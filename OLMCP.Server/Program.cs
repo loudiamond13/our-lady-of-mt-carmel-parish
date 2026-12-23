@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
 using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
+using OLMCP.Server.Shared.Logging;
 using OLMCP.Server.Shared.Security;
 using OLMCP.Server.Shared.Time;
 
@@ -30,6 +31,7 @@ if (!builder.Environment.IsDevelopment())
     builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
 }
 
+builder.Services.AddLogFiles();
 builder.Services.AddErrorResponses();
 // In every environment, so a lost save never shows as a server error.
 builder.Services.AddControllers(options => options.Filters.Add<SaveConflictFilter>());
