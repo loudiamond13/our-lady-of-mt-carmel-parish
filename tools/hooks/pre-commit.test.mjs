@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 const hooksDir = dirname(fileURLToPath(import.meta.url));
 const toolsDir = resolve(hooksDir, '..');
+const word = 'zorblat';
 
-async function makeRepo(t, { hooks = hooksDir, env: extra = {} } = {}) {
+async function makeRepo(t, { hooks = hooksDir, env: extra = {}, list = true } = {}) {
   const base = await mkdtemp(join(tmpdir(), 'olmcp-hook-'));
   t.after(() => rm(base, { recursive: true, force: true }));
   const dir = join(base, 'repo');
@@ -33,6 +34,11 @@ async function makeRepo(t, { hooks = hooksDir, env: extra = {} } = {}) {
   git('config', 'user.name', 'Test User');
   git('config', 'user.email', 'test@example.test');
   git('config', 'core.hooksPath', hooks.replaceAll('\\', '/'));
+  if (list) {
+    const listPath = join(base, 'private-words.txt');
+    await writeFile(listPath, `${word}\n`);
+    git('config', 'olmcp.privateWords', listPath.replaceAll('\\', '/'));
+  }
 
   return {
     git,
@@ -138,3 +144,45 @@ test('a hook without the scanner refuses and says how to get it', async (t) => {
   assert.match(run.output, /tools\/get-tools\.sh/);
   assert.equal(repo.commitCount(), 0);
 });
+
+test('a staged private word is refused and masked', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('notes.txt', `ask ${word}\n`);
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /notes\.txt:1: private word/);
+  assert.ok(!run.output.includes(word));
+  assert.equal(repo.commitCount(), 0);
+});
+
+test('a hook without the word list setting refuses and says what to set', async (t) => {
+  const repo = await makeRepo(t, { list: false });
+  await repo.stage('notes.txt', 'Sunday notes\n');
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /olmcp\.privateWords/);
+  assert.equal(repo.commitCount(), 0);
+});
+
+for (const [name, breakCheck] of [
+  ['missing', (path) => rm(path, { force: true })],
+  ['broken', (path) => writeFile(path, 'this is not javascript(\n')],
+]) {
+  test(`a ${name} private details check stops the commit`, async (t) => {
+    const copy = await mkdtemp(join(tmpdir(), 'olmcp-tools-'));
+    t.after(() => rm(copy, { recursive: true, force: true }));
+    await cp(toolsDir, copy, { recursive: true });
+    await breakCheck(join(copy, 'gates', 'private-details.mjs'));
+    const repo = await makeRepo(t, { hooks: join(copy, 'hooks') });
+    await repo.stage('notes.txt', 'Sunday notes\n');
+
+    const run = repo.commit();
+
+    assert.notEqual(run.status, 0, 'the commit must be refused');
+    assert.equal(repo.commitCount(), 0);
+  });
+}
