@@ -13,6 +13,22 @@ var builder = WebApplication.CreateBuilder(args);
 // Build output would add a catch-all for files missing from the asset list. It declares no access.
 builder.Configuration["DisableStaticAssetNotFoundRuntimeFallback"] = "true";
 
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
+// D-58: one day, this host only, no preload list.
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(1);
+    options.IncludeSubDomains = false;
+    options.Preload = false;
+});
+
+// The redirect does nothing without a known port. Development keeps the port of its launch profile.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
+}
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -40,6 +56,13 @@ var app = builder.Build();
 
 // Created now, so a missing time zone stops the start and not a later request.
 app.Services.GetRequiredService<ParishClock>();
+
+// Before the redirect, so the redirect carries the headers too.
+app.UseSecurityHeaders();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
