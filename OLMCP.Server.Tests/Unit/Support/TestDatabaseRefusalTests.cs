@@ -1,0 +1,441 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.UserSecrets;
+using Microsoft.Extensions.Time.Testing;
+using OLMCP.Server.Tests.Support;
+using Xunit;
+
+namespace OLMCP.Server.Tests.Unit.Support;
+
+// No database server is used: a fake stands in, and the records go to a temporary folder.
+public sealed class TestDatabaseRefusalTests : IDisposable
+{
+    private const string Server = "fake-server";
+    private const string Name = "OLMCP_Test_20261223010203_0123456789abcdef0123456789abcdef";
+    private const string OtherName = "OLMCP_Test_20261223010203_fedcba9876543210fedcba9876543210";
+
+    private static readonly DateTime Created = new(2026, 12, 23, 9, 2, 3, 457);
+    private static readonly TestSqlSettings Settings = new(Server, null, null);
+
+    private readonly string folder = Directory.CreateTempSubdirectory("olmcp-tests-").FullName;
+    private readonly FakeServer server = new();
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 23, 1, 2, 3, TimeSpan.Zero));
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private TestDatabase Guard => new(Settings, server, folder, clock);
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("OLMCP")]
+    [InlineData("Another_Project")]
+    [InlineData(Name + "]")]
+    [InlineData(Name + "'")]
+    [InlineData(Name + " ")]
+    [InlineData(Name + "\n")]
+    [InlineData("[" + Name)]
+    [InlineData("OLMCP_Test_20261223010203_0123456789ABCDEF0123456789ABCDEF")]
+    [InlineData("OLMCP_Test_٢٠٢٦١٢٢٣٠١٠٢٠٣_0123456789abcdef0123456789abcdef")]
+    public async Task ANameTheTestsCannotHaveMadeIsRefusedBeforeAnyConnection(string name)
+    {
+        server.Databases[name] = Created;
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(name, Cancel));
+
+        Assert.Equal("Not a test database name.", refusal.Message);
+        Assert.Empty(server.Calls);
+    }
+
+    [Fact]
+    public async Task ADropWithNoRecordIsRefused()
+    {
+        server.Databases[Name] = Created;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(Name, Cancel));
+
+        Assert.Empty(server.Calls);
+        Assert.Contains(Name, server.Databases.Keys);
+    }
+
+    [Fact]
+    public async Task ARecordForAnotherServerIsRefused()
+    {
+        server.Databases[Name] = Created;
+        Finished(Name, on: "another-fake-server").Save(folder);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(Name, Cancel));
+
+        Assert.Empty(server.Calls);
+        Assert.NotNull(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task ARecordWithNoCreationDateIsRefusedAndAsksForTheOwner()
+    {
+        server.Databases[Name] = Created;
+        (Finished(Name) with { CreatedAt = null }).Save(folder);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(Name, Cancel));
+
+        Assert.Contains(Name, refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("Ask the owner", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(server.Calls);
+    }
+
+    [Fact]
+    public async Task ADatabaseCreatedAtAnotherTimeIsRefused()
+    {
+        server.Databases[Name] = Created.AddMilliseconds(3);
+        Finished(Name).Save(folder);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(Name, Cancel));
+
+        Assert.DoesNotContain($"drop {Name}", server.Calls);
+        Assert.Contains(Name, server.Databases.Keys);
+        Assert.NotNull(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task ARecordThatNamesAnotherDatabaseIsRefused()
+    {
+        server.Databases[Name] = Created;
+        Finished(OtherName).Save(folder);
+        File.Move(RecordFile(OtherName), RecordFile(Name));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(Name, Cancel));
+
+        Assert.Empty(server.Calls);
+    }
+
+    [Fact]
+    public async Task ADatabaseThatMatchesItsRecordIsDroppedAndTheRecordRemoved()
+    {
+        server.Databases[Name] = Created;
+        Finished(Name).Save(folder);
+
+        await Guard.DropAsync(Name, Cancel);
+
+        Assert.Empty(server.Databases);
+        Assert.Null(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task TheRecordOfADatabaseThatIsGoneIsRemoved()
+    {
+        Finished(Name).Save(folder);
+
+        await Guard.DropAsync(Name, Cancel);
+
+        Assert.DoesNotContain($"drop {Name}", server.Calls);
+        Assert.Null(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task TheRecordStaysWhenTheDatabaseIsStillThereAfterTheDrop()
+    {
+        server.Databases[Name] = Created;
+        server.DropDoesNothing = true;
+        Finished(Name).Save(folder);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.DropAsync(Name, Cancel));
+
+        Assert.NotNull(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsTheRecordOfAProcessThatIsStillRunning()
+    {
+        server.Databases[Name] = Created;
+        Running(Name).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Calls);
+        Assert.NotNull(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CleanUpDropsTheDatabaseOfAFinishedProcess(bool idIsReused)
+    {
+        server.Databases[Name] = Created;
+        // The same id with another start time is another process. No process has the largest id.
+        (idIsReused ? Finished(Name) : Running(Name) with { ProcessId = int.MaxValue }).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Databases);
+        Assert.Null(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task CleanUpNamesWhatItMayNotDropAndGoesOn()
+    {
+        server.Databases[Name] = Created;
+        server.Databases[OtherName] = Created;
+        (Finished(Name) with { CreatedAt = null }).Save(folder);
+        Finished(OtherName).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Contains(Name, Assert.Single(left), StringComparison.Ordinal);
+        Assert.Equal([Name], server.Databases.Keys);
+        Assert.NotNull(DatabaseRecord.Find(folder, Name));
+    }
+
+    [Fact]
+    public async Task CleanUpNamesARecordItCannotRead()
+    {
+        server.Databases[Name] = Created;
+        await File.WriteAllTextAsync(RecordFile(Name), "{ half a record", Cancel);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Contains(Name, Assert.Single(left), StringComparison.Ordinal);
+        Assert.Empty(server.Calls);
+    }
+
+    [Fact]
+    public async Task CleanUpReadsOnlyRecordsOfTestDatabases()
+    {
+        await File.WriteAllTextAsync(Path.Combine(folder, "notes.json"), "not a record", Cancel);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Calls);
+    }
+
+    [Fact]
+    public async Task TheRecordIsWrittenBeforeTheCreateAndDatedAfterIt()
+    {
+        DatabaseRecord? duringCreate = null;
+        server.OnCreate = name => duringCreate = DatabaseRecord.Find(folder, name);
+
+        var name = await Guard.CreateAsync(Cancel);
+
+        Assert.Matches(@"^OLMCP_Test_20261223010203_[0-9a-f]{32}\z", name);
+        Assert.NotNull(duringCreate);
+        Assert.Null(duringCreate.CreatedAt);
+        var record = DatabaseRecord.Find(folder, name);
+        Assert.Equal(Running(name), record);
+    }
+
+    [Fact]
+    public async Task ADatabaseThatAlreadyExistsIsNeverReused()
+    {
+        server.EveryNameExists = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.CreateAsync(Cancel));
+
+        Assert.DoesNotContain(server.Calls, call => call.StartsWith("create ", StringComparison.Ordinal));
+        Assert.Empty(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public async Task ABusyServerIsTriedAgain()
+    {
+        server.BusyAnswers = 2;
+
+        var name = await WithTimePassing(Guard.CreateAsync(Cancel));
+
+        Assert.Equal(3, server.Calls.Count(call => call == $"create {name}"));
+    }
+
+    [Fact]
+    public async Task AServerThatStaysBusyIsGivenUpOnAndNoRecordIsLeft()
+    {
+        server.BusyAnswers = int.MaxValue;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => WithTimePassing(Guard.CreateAsync(Cancel)));
+
+        Assert.Empty(server.Databases);
+        Assert.Empty(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public async Task TheRecordFileHoldsNoServerName()
+    {
+        var name = await Guard.CreateAsync(Cancel);
+
+        var text = await File.ReadAllTextAsync(RecordFile(name), Cancel);
+
+        Assert.DoesNotContain(Server, text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(DatabaseRecord.Hash(Server), text, StringComparison.Ordinal);
+        Assert.Equal(64, DatabaseRecord.Hash(Server).Length);
+    }
+
+    [Fact]
+    public void RecordsHaveAFolderOfTheirOwnInLocalApplicationData()
+    {
+        var local = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+
+        Assert.Equal(Path.Combine(local, "OLMCP", "test-databases"), DatabaseRecord.DefaultFolder());
+    }
+
+    [Theory]
+    [InlineData("fake-server;Initial Catalog=other")]
+    [InlineData("fake-server;Database=other")]
+    [InlineData("fake-server;AttachDbFilename=other")]
+    public void AServerSettingThatNamesADatabaseIsRefused(string value)
+    {
+        var refusal = Assert.Throws<InvalidOperationException>(() => From(("TestSql:Server", value)));
+
+        Assert.Contains("TestSql:Server", refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("fake-server", refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("other", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AMissingServerSettingSaysWhatToSetAndShowsNoValue(string? value)
+    {
+        var refusal = Assert.Throws<InvalidOperationException>(() =>
+            From(("TestSql:Server", value), ("TestSql:User", "fake-user"), ("TestSql:Password", "fake-value")));
+
+        Assert.Contains("Set TestSql:Server", refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("fake-", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASqlUserWithoutAPasswordIsRefused()
+    {
+        var refusal = Assert.Throws<InvalidOperationException>(() =>
+            From(("TestSql:Server", Server), ("TestSql:User", "fake-user")));
+
+        Assert.Contains("Set TestSql:Password", refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("fake-", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithNoSqlUserWindowsSignsInAndTheCertificateIsChecked()
+    {
+        var connection = new SqlConnectionStringBuilder(From(("TestSql:Server", Server)).For(Name));
+
+        Assert.Equal(Server, connection.DataSource);
+        Assert.Equal(Name, connection.InitialCatalog);
+        Assert.True(connection.IntegratedSecurity);
+        Assert.False(connection.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void ASqlUserSignsInAndTrustsTheServerCertificate()
+    {
+        var settings = From(("TestSql:Server", Server), ("TestSql:User", "fake-user"), ("TestSql:Password", "fake-value"));
+
+        var connection = new SqlConnectionStringBuilder(settings.For("master"));
+
+        Assert.False(connection.IntegratedSecurity);
+        Assert.Equal("fake-user", connection.UserID);
+        Assert.True(connection.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void PrintedSettingsShowNoValue()
+    {
+        var printed = new TestSqlSettings(Server, "fake-user", "fake-value").ToString();
+
+        Assert.DoesNotContain("fake-", printed, StringComparison.Ordinal);
+    }
+
+    // Without these ids the owner's settings cannot be stored or read. No value is read here.
+    [Fact]
+    public void BothProjectsHaveTheirOwnUserSecrets()
+    {
+        var tests = typeof(TestDatabaseRefusalTests).Assembly.GetCustomAttribute<UserSecretsIdAttribute>();
+        var app = typeof(Program).Assembly.GetCustomAttribute<UserSecretsIdAttribute>();
+
+        Assert.NotNull(tests);
+        Assert.NotNull(app);
+        Assert.NotEqual(app.UserSecretsId, tests.UserSecretsId);
+    }
+
+    private static TestSqlSettings From(params (string Key, string? Value)[] settings) =>
+        TestSqlSettings.From(new ConfigurationBuilder()
+            .AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Key, setting.Value)))
+            .Build());
+
+    private static DatabaseRecord Running(string name, string on = Server)
+    {
+        using var process = Process.GetCurrentProcess();
+        return new(name, process.Id, process.StartTime.ToUniversalTime(), DatabaseRecord.Hash(on), Created);
+    }
+
+    private static DatabaseRecord Finished(string name, string on = Server)
+    {
+        var record = Running(name, on);
+        return record with { ProcessStartedAt = record.ProcessStartedAt.AddHours(-1) };
+    }
+
+    private string RecordFile(string name) =>
+        Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}.json"));
+
+    private async Task<string> WithTimePassing(Task<string> creating)
+    {
+        while (!creating.IsCompleted)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.Yield();
+        }
+
+        return await creating;
+    }
+
+    private sealed class FakeServer : IDatabaseServer
+    {
+        public Dictionary<string, DateTime> Databases { get; } = new(StringComparer.Ordinal);
+
+        public List<string> Calls { get; } = [];
+
+        public Action<string>? OnCreate { get; set; }
+
+        public int BusyAnswers { get; set; }
+
+        public bool EveryNameExists { get; set; }
+
+        public bool DropDoesNothing { get; set; }
+
+        public Task<DateTime?> FindCreationDateAsync(string name, CancellationToken cancel)
+        {
+            Calls.Add($"find {name}");
+            return Task.FromResult(
+                EveryNameExists ? Created : Databases.TryGetValue(name, out var created) ? created : (DateTime?)null);
+        }
+
+        public Task<bool> TryCreateAsync(string name, CancellationToken cancel)
+        {
+            Calls.Add($"create {name}");
+            OnCreate?.Invoke(name);
+            if (BusyAnswers > 0)
+            {
+                BusyAnswers--;
+                return Task.FromResult(false);
+            }
+
+            Databases.Add(name, Created);
+            return Task.FromResult(true);
+        }
+
+        public Task DropAsync(string name, CancellationToken cancel)
+        {
+            Calls.Add($"drop {name}");
+            if (!DropDoesNothing)
+            {
+                Databases.Remove(name);
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+}
