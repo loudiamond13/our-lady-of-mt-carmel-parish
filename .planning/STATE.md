@@ -15,7 +15,7 @@ progress:
   completed_plans: 5
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T04:23:28-06:00"
+updated: "2026-12-23T04:33:10-06:00"
 ---
 
 # Project State
@@ -89,6 +89,7 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-05: each folder below Features is its own slice today. Whether slices in one area may share code is open, the owner has not ruled
 - [Phase 01]: 01-05: the banned list holds the calls the plan names. Whether to add more is open; 1 open finding on it is tracked privately (D-45)
 - [Phase 01]: 01-05: test namespaces leave out the word Shared (CA1716). The age gate is still to be re-run after 2026-12-23T17:57:48Z
+- [Phase 01]: 01-06: Task 1 (the guard for the test databases) is done. Tasks 2 and 3 wait for the owner to set the two private settings (B-10). The plan stays open
 
 ### Pending Todos
 
