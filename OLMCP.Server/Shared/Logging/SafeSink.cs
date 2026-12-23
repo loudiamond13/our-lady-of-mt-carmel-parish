@@ -13,6 +13,9 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
 {
     private const string Removed = "[removed]";
 
+    // A visitor chooses the length of these, and long ones would fill the files.
+    private const int LongestRequestText = 200;
+
     public void Emit(LogEvent logEvent)
     {
         var source = logEvent.Properties.TryGetValue(Constants.SourceContextPropertyName, out var value)
@@ -46,10 +49,16 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
                 // EF Core names the connection in two values of its own.
                 (framework && field.Key is "server" or "database") || Holds(field.Value, texts)
                     ? new ScalarValue(Removed)
-                    : field.Value)),
+                    : Shortened(field.Key, field.Value))),
             entry.TraceId ?? default,
             entry.SpanId ?? default);
     }
+
+    private static LogEventPropertyValue Shortened(string name, LogEventPropertyValue value) =>
+        name is "Method" or "Path" or "RequestPath"
+        && value is ScalarValue { Value: string { Length: > LongestRequestText } text }
+            ? new ScalarValue(text[..LongestRequestText])
+            : value;
 
     private static ReadOnlyCollection<Exception> Causes(Exception error) =>
         error is AggregateException many ? many.InnerExceptions

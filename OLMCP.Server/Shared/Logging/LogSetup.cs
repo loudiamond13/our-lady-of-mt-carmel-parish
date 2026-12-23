@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.Globalization;
 using Serilog;
 using Serilog.Configuration;
 using Serilog.Core;
+using Serilog.Debugging;
 using Serilog.Formatting.Compact;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
@@ -16,9 +18,26 @@ internal static partial class LogSetup
     // Under the content root, which is not served to anyone.
     private const string DefaultFolder = "logs";
 
+    private static string? lastNote;
+
     // Each app has its own logger. The static one of Serilog stays unused.
-    public static IServiceCollection AddLogFiles(this IServiceCollection services) =>
-        services.AddSerilog(Configure, preserveStaticLogger: true);
+    public static IServiceCollection AddLogFiles(this IServiceCollection services)
+    {
+        // Says so on the error output when a file cannot be written.
+        SelfLog.Enable(WriteNote);
+        return services.AddSerilog(Configure, preserveStaticLogger: true);
+    }
+
+    // The logger repeats its note for every entry, so the same one is written only once in a row.
+    private static void WriteNote(string note)
+    {
+        // The time comes first.
+        var text = note[(note.IndexOf(' ', StringComparison.Ordinal) + 1)..];
+        if (Interlocked.Exchange(ref lastNote, text) != text)
+        {
+            Console.Error.WriteLine(note);
+        }
+    }
 
     // One line for each request. Of the request it holds the method and the path, without the query.
     public static void UseRequestLines(this WebApplication app)
@@ -64,8 +83,9 @@ internal static partial class LogSetup
     private static void Configure(IServiceProvider services, LoggerConfiguration log)
     {
         var configuration = services.GetRequiredService<IConfiguration>();
+        var environment = services.GetRequiredService<IHostEnvironment>();
         var folder = Path.Combine(
-            services.GetRequiredService<IHostEnvironment>().ContentRootPath,
+            environment.ContentRootPath,
             configuration["Logs:Folder"] is { Length: > 0 } chosen ? chosen : DefaultFolder);
 
         // The settings say only which levels are logged. What is written, and where, is decided here.
@@ -83,6 +103,11 @@ internal static partial class LogSetup
                 fileSizeLimitBytes: FileSize,
                 rollOnFileSizeLimit: true,
                 retainedFileCountLimit: FilesKept);
+
+            if (environment.IsDevelopment())
+            {
+                write.Console(formatProvider: CultureInfo.InvariantCulture);
+            }
 
             // The app registers none. A test adds one to read what is logged.
             foreach (var sink in services.GetServices<ILogEventSink>())
