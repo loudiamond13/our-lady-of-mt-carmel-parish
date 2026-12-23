@@ -29,3 +29,13 @@ appsettings.*.local.json
 *.bacpac
 *.mdf
 *.ldf
+
+# Downloaded scanners
+tools/bin/
+
+# Built web app, test reports, logs and editor settings
+OLMCP.Server/wwwroot/
+playwright-report/
+test-results/
+logs/
+.vscode/

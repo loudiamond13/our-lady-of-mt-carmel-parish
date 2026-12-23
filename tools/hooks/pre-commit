@@ -1,0 +1,22 @@
+#!/bin/sh
+# Stops a commit that holds a secret. A missing tool or any error also stops it.
+
+stop() {
+  echo "commit stopped: $1" >&2
+  exit 1
+}
+
+tools="$(cd "$(dirname "$0")/.." && pwd)" || stop 'cannot find the tools folder'
+
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) scanner="$tools/bin/betterleaks.exe" ;;
+  *) scanner="$tools/bin/betterleaks" ;;
+esac
+
+[ -x "$scanner" ] || stop 'betterleaks is missing. Run: bash tools/get-tools.sh betterleaks'
+
+# These can swap the scan rules for others, so the scanner never sees them.
+unset BETTERLEAKS_CONFIG BETTERLEAKS_CONFIG_TOML GITLEAKS_CONFIG GITLEAKS_CONFIG_TOML
+
+"$scanner" git --staged --redact --verbose --no-banner --no-color ||
+  stop 'the secret scan found something or failed'
