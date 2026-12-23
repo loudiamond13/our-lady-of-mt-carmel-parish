@@ -56,6 +56,14 @@ public sealed class EndpointPolicyTests
             Undeclared(Endpoints(app)));
     }
 
+    [Fact]
+    public void AnActionWithARuleThatIsNotListedIsReported()
+    {
+        using var app = AppFactory.WithoutDatabase(planted: true);
+
+        Assert.Contains("api/v1/planted/named", Undeclared(Endpoints(app)));
+    }
+
     [Theory]
     [InlineData("undeclared")]
     [InlineData("bare")]
