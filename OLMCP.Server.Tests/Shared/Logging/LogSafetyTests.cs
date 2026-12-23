@@ -116,11 +116,24 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         await using var app = App(("Logs:Folder", Path.Combine(file, "logs")));
         using var client = app.CreateClient();
 
-        using var health = await client.GetAsync(Site + "/health", Cancel);
-        using var error = await client.GetAsync(Errors + "throws", Cancel);
+        var errors = new StringWriter();
+        var before = Console.Error;
+        Console.SetError(TextWriter.Synchronized(errors));
+        try
+        {
+            using var health = await client.GetAsync(Site + "/health", Cancel);
+            using var error = await client.GetAsync(Errors + "throws", Cancel);
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, health.StatusCode);
-        Assert.Equal(HttpStatusCode.InternalServerError, error.StatusCode);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, health.StatusCode);
+            Assert.Equal(HttpStatusCode.InternalServerError, error.StatusCode);
+        }
+        finally
+        {
+            Console.SetError(before);
+        }
+
+        // The error output names the folder, so there is something to find.
+        Assert.Contains(Path.GetFileName(folder.Path), errors.ToString(), StringComparison.Ordinal);
         Assert.Equal("kept", await File.ReadAllTextAsync(file, Cancel));
         Assert.Equal([file], folder.Files());
     }
@@ -179,6 +192,50 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         {
             Assert.DoesNotContain(value, written, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task ALongAddressIsCutToTwoHundredCharacters()
+    {
+        var start = "/api/v1/" + Planted();
+        var asked = start + new string('a', 5000);
+        await using var app = App();
+        using var client = app.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(new string('M', 3000)), Site + asked);
+
+        using var missing = await client.GetAsync(Site + asked, Cancel);
+        using var odd = await client.SendAsync(request, Cancel);
+
+        var lines = await RequestLines(app.LogFiles, 2);
+        Assert.All(lines, line => Assert.Equal(asked[..200], Text(line, "Path")));
+        Assert.All(lines, line => Assert.Equal(asked[..200], Text(line, "RequestPath")));
+        Assert.All(lines, line => Assert.InRange(line.GetRawText().Length, 1, 1500));
+    }
+
+    [Fact]
+    public async Task OnlyDevelopmentWritesToTheConsole()
+    {
+        var inDevelopment = Planted();
+        var inProduction = Planted();
+        var output = new StringWriter();
+        var before = Console.Out;
+        await using var development = AppFactory.WithoutDatabase("Development");
+        await using var production = App();
+        using var first = development.CreateClient();
+        using var second = production.CreateClient();
+        Console.SetOut(TextWriter.Synchronized(output));
+        try
+        {
+            Write(development, inDevelopment);
+            Write(production, inProduction);
+        }
+        finally
+        {
+            Console.SetOut(before);
+        }
+
+        Assert.Contains(inDevelopment, output.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(inProduction, output.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -310,6 +367,11 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
             Assert.Contains("Microsoft.Data.SqlClient.SqlException: Number 2627", error, StringComparison.Ordinal);
             Assert.Contains("   at ", error, StringComparison.Ordinal);
             Assert.Contains(entries, entry => Text(entry, "SourceContext").StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) && Text(entry, "@l") == "Error");
+            // Of the database commands, only the failed one is written.
+            var command = Assert.Single(
+                entries, entry => Text(entry, "SourceContext") == "Microsoft.EntityFrameworkCore.Database.Command");
+            Assert.Equal("Error", Text(command, "@l"));
+            Assert.Contains("INSERT", Text(command, "commandText"), StringComparison.Ordinal);
             Assert.Contains(entries, entry => Text(entry, "Error") == "[removed]" && Text(entry, "@x") == "");
             Assert.DoesNotContain(typed, Written(app.LogFiles), StringComparison.Ordinal);
         }
