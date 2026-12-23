@@ -4,7 +4,7 @@ plan: "08"
 subsystem: api
 tags: [problem-details, error-handling, reference-id, rowversion, concurrency, hsts, aspnetcore, tdd]
 created: "2026-12-23T10:21:00-06:00"
-updated: "2026-12-23T10:35:19-06:00"
+updated: "2026-12-23T10:35:48-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -49,7 +49,7 @@ key-decisions:
   - "Only a server error carries a referenceId, in the text and in the log (D-73, after the plan)."
   - "HSTS is set when the answer starts, so an error answer keeps it. The value of D-58 is unchanged."
   - "Routing is named after the error handler, so a routing failure also gets a reference."
-  - "Titles of error answers are the framework's standard ones. The owner has not ruled on them."
+  - "Titles of error answers are the framework's standard ones until the first real form (D-72)."
   - "The guard adds tables from the EF model to a database it can prove it made. No new rule exception."
 
 requirements-completed: [API-05, API-08]
