@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T09:49:23-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T10:02:53-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -20,7 +20,7 @@
 - [ ] **ROLE-05**: The IT Admin role always has every permission.
 - [ ] **ROLE-06**: The Parish Admin role can manage users and edit all public content.
 - [ ] **ROLE-07**: A Parish Admin can never create, edit, deactivate, delete or reset an IT Admin account, and can never give anyone the IT Admin role. The API enforces this, not only the UI.
-- [ ] **ROLE-08**: Authorization is default-deny. Every endpoint declares its policy, and an endpoint with no declared policy fails a test and denies access at run time.
+- [x] **ROLE-08**: Authorization is default-deny. Every endpoint declares its policy, and an endpoint with no declared policy fails a test and denies access at run time.
 - [ ] **ROLE-09**: One test lists every endpoint against every seeded role, an anonymous caller, and a custom role holding one permission at a time. A new endpoint without an entry fails the build.
 - [ ] **ROLE-10** (derived): The last active IT Admin cannot be deactivated, deleted or moved to another role.
 - [ ] **ROLE-11** (derived): A role that still has users cannot be deleted until they are moved.
@@ -217,7 +217,7 @@
 
 ### Backend
 
-- [ ] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
+- [x] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
 - [ ] **API-02**: EF Core code-first with SQL Server 2025.
 - [x] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
 - [x] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
@@ -232,7 +232,7 @@
 - [ ] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
 - [ ] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps.
 - [ ] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
-- [ ] **SEC-04**: HTTPS only, with HSTS.
+- [x] **SEC-04**: HTTPS only, with HSTS.
 - [ ] **SEC-05**: Cookies are `Secure`, `HttpOnly` where scripts do not need them, and `SameSite`.
 - [ ] **SEC-06**: Requests authorized by a cookie have anti-forgery protection.
 - [ ] **SEC-07**: Sign-in and every endpoint that sends email are rate-limited. Emailed codes and links are limited to 1 a minute and 5 an hour for each account. [D-14]
@@ -381,7 +381,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | ROLE-05 | Phase 4 | Pending |
 | ROLE-06 | Phase 6 | Pending |
 | ROLE-07 | Phase 6 | Pending |
-| ROLE-08 | Phase 1 | Pending |
+| ROLE-08 | Phase 1 | Complete |
 | ROLE-09 | Phase 6 | Pending |
 | ROLE-10 | Phase 6 | Pending |
 | ROLE-11 | Phase 6 | Pending |
@@ -521,7 +521,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | IMG-02 | Phase 7 | Pending |
 | IMG-03 | Phase 7 | Pending |
 | IMG-04 | Phase 7 | Pending |
-| API-01 | Phase 1 | Pending |
+| API-01 | Phase 1 | Complete |
 | API-02 | Phase 1 | Pending |
 | API-03 | Phase 1 | Complete |
 | API-04 | Phase 1 | Complete |
@@ -533,7 +533,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | SEC-01 | Phase 1 | Pending |
 | SEC-02 | Phase 4 | Pending |
 | SEC-03 | Phase 1 | Pending |
-| SEC-04 | Phase 1 | Pending |
+| SEC-04 | Phase 1 | Complete |
 | SEC-05 | Phase 5 | Pending |
 | SEC-06 | Phase 5 | Pending |
 | SEC-07 | Phase 5 | Pending |
