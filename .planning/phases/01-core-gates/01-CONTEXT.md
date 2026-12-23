@@ -1,6 +1,6 @@
 # Phase 1: Core gates - Context
 
-*Created: 2026-12-22T23:05:00-06:00 · Updated: 2026-12-22T23:05:00-06:00*
+*Created: 2026-12-22T23:05:00-06:00 · Updated: 2026-12-22T23:28:48-06:00*
 
 **Gathered:** 2026-12-22
 **Status:** Ready for planning
@@ -37,7 +37,9 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. All were made b
 - **D-47:** The owner creates the public GitHub repo. Before the first push, scan the full history for secrets and private details, show the owner the result, and wait for a yes. — **Reversibility:** one-way — a public push can be copied by anyone and cannot be recalled.
 - **D-48:** The app is always published standalone (self-contained) for `win-x64`. The publish step itself arrives in later phases. In this phase, keep the project settings compatible with it and test D-38 against a standalone publish.
 - **D-49 [informational]:** Planning does not wait for host support. Their answers on idle timeout, email limits and proxy addresses must be recorded before Phase 1 is marked done. The owner sends `01-HOST-QUESTIONS.md`.
-- **D-50:** The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance. **Another project uses the same instance.** Create and change only this project's database. Never stop, delete or reconfigure the instance, and never open, change or drop its other databases. Ask the owner for the instance name if it is not known: it stays out of tracked files. Keep the connection string in user secrets. It uses Windows sign-in, so there is no password. Automated tests do not use LocalDB: they start their own SQL Server containers (D-41), so Docker must be running for them.
+- **D-50:** The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance. **Another project uses the same instance.** Create and change only this project's database. Never stop, delete or reconfigure the instance, and never open, change or drop its other databases. Ask the owner for the instance name if it is not known: it stays out of tracked files. Keep the connection string in user secrets. It uses Windows sign-in, so there is no password. For automated tests, see D-52.
+
+- **D-52 (owner, 2026-12-22):** No Docker on the owner's PC. This replaces the container parts of D-41 and D-50. On the PC, the server tests create their own temporary databases on the same shared LocalDB instance as the development database. They must never open, change or drop a database they did not create, and must never stop or reconfigure the instance. The instance name stays out of tracked files. On GitHub's machines only, the tests may use a throwaway SQL Server 2025 container. The same tests run in both places and get their connection from configuration. `Testcontainers.MsSql` is off the approved list.
 
 ### Message wording
 - **D-51:** The owner approved these two messages word for word.
@@ -84,11 +86,10 @@ Nothing outside these tables may be added without asking the owner (SUP-04). Dir
 | `coverlet.MTP` | 10.1.1 |
 | `Microsoft.AspNetCore.Mvc.Testing` | 10.0.16 |
 | `Microsoft.Extensions.TimeProvider.Testing` | 10.11.1 |
-| `Testcontainers.MsSql` | 4.17.0 |
 | `TngTech.ArchUnitNET` | 0.13.5 |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers` | 5.6.0 |
 | `nuget-license` tool | 4.0.19 |
-| SQL Server 2025 image | `2025-CU11-GDR1-ubuntu-24.04`, pinned by the digest in STACK.md 2.5 |
+| SQL Server 2025 image (GitHub's machines only, D-52) | `2025-CU11-GDR1-ubuntu-24.04`, pinned by the digest in STACK.md 2.5 |
 | gitleaks / actionlint / zizmor | 8.30.1 / 1.7.12 / 1.33.1 |
 
 BannedApiAnalyzers was checked on 2026-12-22: released 2026-07-02, MIT, no OSV advisories, not deprecated, no dependencies. An open report from 2023 says it did not work in one project, so prove that a banned call fails the build.
@@ -110,7 +111,7 @@ BannedApiAnalyzers was checked on 2026-12-22: released 2026-07-02, MIT, no OSV a
 **Downstream agents MUST read these before planning or implementing.**
 
 ### Rulings and scope
-- `.planning/PROJECT.md`: rulings D-01 to D-51, approved numbers P-01 to P-15. The newest ruling wins
+- `.planning/PROJECT.md`: rulings D-01 to D-52, approved numbers P-01 to P-15. The newest ruling wins
 - `.planning/REQUIREMENTS.md`: exact wording of the 48 Phase 1 requirements
 - `.planning/ROADMAP.md`, "Phase 1: Core gates": goal, success criteria and notes
 - `OLMCP-PRD.md` sections 8 to 12: backend, security, CI, hosting, and the Definition of Done (12.3) for the PR template. The rulings change API-03, DEP-06 and CI-08

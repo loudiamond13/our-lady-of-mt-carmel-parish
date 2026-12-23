@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T23:05:00-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T23:28:48-06:00*
 
 ## What This Is
 
@@ -177,8 +177,9 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 | D-47 | The owner creates the public GitHub repo. The first push still needs the owner's yes, after a scan of the full history | - | Copies of a public repo cannot be recalled |
 | D-48 | Changes DEP-06. The app is always published standalone (self-contained) for `win-x64`. Each .NET security fix therefore needs a new build and a deploy by the owner | HOST-01 | The host's .NET version no longer matters |
 | D-49 | Changes the timing of HOST-01. Planning goes ahead now. Support's answers on idle timeout, email limits and proxy addresses must be recorded before Phase 1 is done | HOST-01 | Nothing in Phase 1 runs on the host |
-| D-50 | The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance, which another project also uses. Automated tests still use containers (D-41) | - | Owner's choice. No Docker needed for daily work, and no password |
+| D-50 | The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance, which another project also uses. For automated tests, see D-52 | - | Owner's choice. No Docker needed for daily work, and no password |
 | D-51 | The wording of the server error and save conflict messages is approved, as written in `phases/01-core-gates/01-CONTEXT.md` | API-05, API-08 | Owner approves all wording |
+| D-52 | Changes D-41 and D-50. No Docker on the owner's PC. There, the server tests use temporary databases of their own on the same shared LocalDB instance as the development database. On GitHub's machines only, the tests may use a throwaway SQL Server 2025 container, with the image approved in D-41. `Testcontainers.MsSql` is off the approved list, because the same tests must also run without Docker | - | Owner's choice (2026-12-22). Nothing extra to run on the PC, and CI still tests on SQL Server 2025 |
 
 ### Follow-on effects to carry into requirements
 
