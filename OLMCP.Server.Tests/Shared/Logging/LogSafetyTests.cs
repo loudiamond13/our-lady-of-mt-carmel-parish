@@ -114,13 +114,12 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         await File.WriteAllTextAsync(file, "kept", Cancel);
         // A folder cannot be made below a file.
         await using var app = App(("Logs:Folder", Path.Combine(file, "logs")));
-        using var client = app.CreateClient();
-
         var errors = new StringWriter();
         var before = Console.Error;
         Console.SetError(TextWriter.Synchronized(errors));
         try
         {
+            using var client = app.CreateClient();
             using var health = await client.GetAsync(Site + "/health", Cancel);
             using var error = await client.GetAsync(Errors + "throws", Cancel);
 
@@ -132,8 +131,10 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
             Console.SetError(before);
         }
 
-        // The error output names the folder, so there is something to find.
-        Assert.Contains(Path.GetFileName(folder.Path), errors.ToString(), StringComparison.Ordinal);
+        // The error output names the folder, and does not repeat itself for every entry.
+        var notes = errors.ToString();
+        Assert.Contains(Path.GetFileName(folder.Path), notes, StringComparison.Ordinal);
+        Assert.Single(notes.Split('\n'), line => line.Contains("could not be opened", StringComparison.Ordinal));
         Assert.Equal("kept", await File.ReadAllTextAsync(file, Cancel));
         Assert.Equal([file], folder.Files());
     }
