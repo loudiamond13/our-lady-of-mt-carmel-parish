@@ -343,6 +343,22 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         Assert.Equal(Running(Name), DatabaseRecord.Find(folder, Name));
     }
 
+    [Fact]
+    public async Task ARecordIsRemovedAlsoWhileAnotherRunReadsIt()
+    {
+        Finished(Name).Save(folder);
+        Task removing;
+
+        await using (File.OpenRead(RecordFile(Name)))
+        {
+            removing = Task.Run(() => DatabaseRecord.Delete(folder, Name), Cancel);
+            await Task.Delay(TimeSpan.FromMilliseconds(200), Cancel);
+        }
+
+        await removing;
+        Assert.False(File.Exists(RecordFile(Name)));
+    }
+
     // The first connection to LocalDB starts it, which can take long.
     [Fact]
     public void TheConnectionWaitsLongEnoughForAColdServer() =>
