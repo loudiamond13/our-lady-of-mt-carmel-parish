@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T10:35:19-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T17:51:17-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -81,6 +81,21 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **If the database does not start:** a Claude session may have started it. Wait some minutes after its last test run and try again.
 - **Needed before:** Phase 1 is closed.
 - **Blocks now:** nothing.
+
+### B-21: Which code should the server coverage count?
+
+- **What:** The coverage gate counts everything, as Plan 01-11 says, and fails: 48.03% of lines (limit 90%) and 31.59% of branches (limit 85%). Almost all of the gap is one file that the .NET OpenAPI package writes at build time: 7 of its 384 lines and 0 of its 206 branches run.
+- **Option 1 (recommended):** leave out code that is marked as written by a tool. Result: 99.08% and 88.39%. This is the coverage tool's own normal setting, the migrations still count, and the next such file will not raise the question again.
+- **Option 2:** leave out only that one file. Result: 98.3% and 85.83%. The least is left out, but branches are close to the limit and another such file needs another yes.
+- **Option 3:** stop the package from writing the file. Code comments would then no longer show in the API description on a developer's PC. Not tried.
+- **Needed before:** Plan 01-11 can be closed, and so Plan 12 (CI).
+
+### B-22: The published app test leaves a small key file on this PC
+
+- **What:** Each run of the test makes a throwaway certificate. Windows writes a key file when the app loads it, and it stays because the test stops the app by force. The key folder under your AppData went from 3 files to 13 on 2026-12-23, one for each of 10 runs, about 2 KB each. The certificate was never trusted and lasted one hour. Nothing was deleted.
+- **Option 1 (recommended):** keep the test as it is. The files are harmless, and you can have them removed later.
+- **Option 2:** the test uses this PC's development certificate instead. No new file, but CI must make such a certificate first.
+- **Needed before:** nothing.
 
 ## Answered
 

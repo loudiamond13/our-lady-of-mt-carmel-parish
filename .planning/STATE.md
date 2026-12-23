@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-15-PLAN.md
-last_updated: "2026-12-23T17:00:37.134Z"
+stopped_at: 01-11 tasks done, halted on the coverage gate (B-21)
+last_updated: "2026-12-23T23:52:02.506Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: a664acd9cca9f8ae3cd671486fbbf1f30c9a6ae1
+state_head: 8f772c66059803c0a2a8dfc30b320a4431bdba2c
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 11
+  completed_plans: 12
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T17:27:02-06:00"
+updated: "2026-12-23T17:52:18-06:00"
 ---
 
 # Project State
@@ -69,6 +69,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P08 | 10 min | 2 tasks | 12 files |
 | Phase 01 P10 | 10 min | 3 tasks | 6 files |
 | Phase 01 P15 | 25min | 2 tasks | 15 files |
+| Phase 01 P11 | 25min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -114,6 +115,8 @@ Decisions are logged in PROJECT.md, D-01 to D-77. The ones that matter most for 
 - [Phase 01]: When a database error is anywhere in an error tree, no message of that tree is logged. Types, numbers and stacks stay (01-15).
 - [Phase 01]: Entries below Information and the framework's own Information lines are dropped in code, whatever the settings say (01-15).
 - [Phase 01]: Logged addresses stop at 200 characters, the console is for Development only, only failed database commands are logged, and a log folder that cannot be written gives a note on the error output (D-74 to D-77)
+- [Phase 01]: 01-11: the end-to-end run publishes the app first, because plain build output serves no client files outside Development
+- [Phase 01]: 01-11: halted on the server coverage gate (48.03% lines, 31.59% branches, nearly all from one file the OpenAPI package writes). Nothing is left out until the owner answers B-21. TEST-06 is not marked
 
 ### Pending Todos
 
@@ -135,6 +138,7 @@ None yet.
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
+- 01-11 coverage gate fails until the owner says which code counts (B-21). Plan 12 waits for it
 
 ## Deferred Items
 
@@ -146,6 +150,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T17:00:36.926Z
-Stopped at: Completed 01-15-PLAN.md
+Last session: 2026-12-23T23:52:02.330Z
+Stopped at: 01-11 tasks done, halted on the coverage gate (B-21)
 Resume file: None

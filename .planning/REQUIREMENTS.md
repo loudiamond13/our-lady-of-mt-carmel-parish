@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T11:00:51-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T17:52:18-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -231,7 +231,7 @@
 
 - [ ] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
 - [ ] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps.
-- [ ] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
+- [x] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
 - [x] **SEC-04**: HTTPS only, with HSTS.
 - [ ] **SEC-05**: Cookies are `Secure`, `HttpOnly` where scripts do not need them, and `SameSite`.
 - [ ] **SEC-06**: Requests authorized by a cookie have anti-forgery protection.
@@ -333,8 +333,8 @@
 - [x] **TEST-01**: Work is test-driven: a failing test first, then the code.
 - [x] **TEST-02**: The backend has unit tests, plus integration tests against a real SQL Server.
 - [x] **TEST-03**: The frontend has component tests.
-- [ ] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
-- [ ] **TEST-05**: axe checks run in component and Playwright tests.
+- [x] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
+- [x] **TEST-05**: axe checks run in component and Playwright tests.
 - [ ] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
 - [ ] **TEST-07**: Performance budgets fail the build: first-load JavaScript of 150 KB public and 250 KB admin, compressed, and Lighthouse on mobile of at least performance 90, accessibility 100, best practices 95 and SEO 95. [D-14]
 - [x] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
@@ -532,7 +532,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | API-09 | Phase 1 | Complete |
 | SEC-01 | Phase 1 | Pending |
 | SEC-02 | Phase 4 | Pending |
-| SEC-03 | Phase 1 | Pending |
+| SEC-03 | Phase 1 | Complete |
 | SEC-04 | Phase 1 | Complete |
 | SEC-05 | Phase 5 | Pending |
 | SEC-06 | Phase 5 | Pending |
@@ -597,8 +597,8 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | TEST-01 | Phase 1 | Complete |
 | TEST-02 | Phase 1 | Complete |
 | TEST-03 | Phase 1 | Complete |
-| TEST-04 | Phase 1 | Pending |
-| TEST-05 | Phase 1 | Pending |
+| TEST-04 | Phase 1 | Complete |
+| TEST-05 | Phase 1 | Complete |
 | TEST-06 | Phase 1 | Pending |
 | TEST-07 | Phase 2 | Pending |
 | TEST-08 | Phase 1 | Complete |
