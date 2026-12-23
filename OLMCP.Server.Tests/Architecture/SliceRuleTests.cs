@@ -1,4 +1,7 @@
+using ArchUnitNET.Fluent.Slices;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using ArchLoader = ArchUnitNET.Loader.ArchLoader;
 using CompiledCode = ArchUnitNET.Domain.Architecture;
 
@@ -10,6 +13,7 @@ public sealed class SliceRuleTests
     private const string Features = $"{Server}.Features";
     private const string Tests = $"{Server}.Tests";
     private const string Planted = $"{Tests}.Architecture.PlantedSlices";
+    private static readonly string[] TestKinds = ["Unit", "Integration"];
 
     // Read once. The rules only look at compiled code.
     private static readonly CompiledCode Code = new ArchLoader()
@@ -19,7 +23,7 @@ public sealed class SliceRuleTests
     [Fact]
     public void APlantedSliceThatUsesAnotherIsCaught()
     {
-        Assert.Equal(["Post", "Posts"], SliceNames(Planted));
+        Assert.Equal(["Post", "Post.Publish", "Posts"], SliceNames(Planted));
         Assert.False(SlicesStayApart(Planted));
     }
 
@@ -68,16 +72,48 @@ public sealed class SliceRuleTests
     private static IEnumerable<string?> Namespaces(Type inAssembly) =>
         inAssembly.Assembly.GetTypes().Select(type => type.Namespace);
 
-    // Stand-ins for the failing test run: none of these judges anything.
-    private static string[] SliceNames(string featuresNamespace) => [];
+    // Each folder below the given namespace is a slice of its own, at any depth.
+    private static GivenSlices Slices(string featuresNamespace) =>
+        SliceRuleDefinition.Slices().Matching($"{featuresNamespace}.(*)");
 
-    private static bool SlicesStayApart(string featuresNamespace) => true;
+    private static string[] SliceNames(string featuresNamespace) =>
+        [.. Slices(featuresNamespace).GetObjects(Code).Select(slice => slice.Description).Order(StringComparer.Ordinal)];
 
-    private static bool StaysOutOf(string featuresNamespace, params string[] namespaces) => true;
+    private static bool SlicesStayApart(string featuresNamespace) =>
+        Slices(featuresNamespace).Should().NotDependOnEachOther().HasNoViolations(Code);
 
-    private static bool IsController(Type type) => false;
+    private static bool StaysOutOf(string featuresNamespace, params string[] namespaces) =>
+        namespaces.All(name => Types().That().ResideInNamespaceOrBelow(name)
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceOrBelow(featuresNamespace))
+            .HasNoViolations(Code));
 
-    private static string[] ControllersOutside(string featuresNamespace, IEnumerable<Type> types) => [];
+    // What MVC itself would take for a controller.
+    private static bool IsController(Type type) =>
+        !type.IsAbstract &&
+        (typeof(ControllerBase).IsAssignableFrom(type) ||
+         type.IsDefined(typeof(ControllerAttribute), inherit: true) ||
+         type.Name.EndsWith("Controller", StringComparison.Ordinal));
 
-    private static string[] WithoutTestFolder(IEnumerable<string?> server, IEnumerable<string?> tests) => [];
+    private static string[] ControllersOutside(string featuresNamespace, IEnumerable<Type> types) =>
+        [.. types.Where(type => IsController(type) && !IsAtOrBelow(type.Namespace, featuresNamespace))
+            .Select(type => type.FullName!)
+            .Order(StringComparer.Ordinal)];
+
+    // Tests sit in Unit or Integration, then in folders that mirror the features.
+    private static string[] WithoutTestFolder(IEnumerable<string?> server, IEnumerable<string?> tests)
+    {
+        var testNamespaces = tests.ToArray();
+
+        bool HasTests(string feature) => TestKinds.Any(kind =>
+            testNamespaces.Any(test => IsAtOrBelow(test, $"{Tests}.{kind}{feature[Features.Length..]}")));
+
+        return [.. server.OfType<string>()
+            .Where(name => IsAtOrBelow(name, Features) && !HasTests(name))
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+    }
+
+    // A name that only starts the same, such as Posts beside Post, does not count.
+    private static bool IsAtOrBelow(string? name, string root) =>
+        name == root || name?.StartsWith($"{root}.", StringComparison.Ordinal) == true;
 }

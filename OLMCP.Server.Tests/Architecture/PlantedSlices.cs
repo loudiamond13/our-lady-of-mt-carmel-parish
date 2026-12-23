@@ -9,15 +9,25 @@ namespace OLMCP.Server.Tests.Architecture.PlantedSlices
     internal sealed class PlantedController : ControllerBase;
 }
 
-namespace OLMCP.Server.Tests.Architecture.PlantedSlices.Post.Publish
+namespace OLMCP.Server.Tests.Architecture.PlantedSlices.Post
 {
     internal sealed class PlantedPost;
+}
+
+namespace OLMCP.Server.Tests.Architecture.PlantedSlices.Post.Publish
+{
+    internal sealed class PlantedDraft;
 }
 
 namespace OLMCP.Server.Tests.Architecture.PlantedSlices.Posts
 {
     internal static class PlantedList
     {
-        public static Post.Publish.PlantedPost First() => new();
+        // Used inside the body only, as a handler would.
+        public static async Task<string?> FirstAsync()
+        {
+            await Task.Yield();
+            return new Post.PlantedPost().ToString();
+        }
     }
 }
