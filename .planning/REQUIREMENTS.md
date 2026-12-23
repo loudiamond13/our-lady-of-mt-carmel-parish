@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T01:23:50-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T04:23:28-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -219,13 +219,13 @@
 
 - [ ] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
 - [ ] **API-02**: EF Core code-first with SQL Server 2025.
-- [ ] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
-- [ ] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
+- [x] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
+- [x] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
 - [ ] **API-05**: Production errors are generic and show only a reference ID. Details go to the logs.
 - [ ] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
 - [ ] **API-07** (derived): Lists that can grow, such as news, bulletins, users and the audit log, are paged.
 - [ ] **API-08** (derived): When two people edit the same item, the second save is refused with a clear message instead of silently overwriting the first.
-- [ ] **API-09** (derived): Dates and times are stored as structured values. "Today" always uses the parish's time zone (`Asia/Manila`), and tests run with the server set to a different time zone. [D-06]
+- [x] **API-09** (derived): Dates and times are stored as structured values. "Today" always uses the parish's time zone (`Asia/Manila`), and tests run with the server set to a different time zone. [D-06]
 
 ### Security
 
@@ -337,13 +337,13 @@
 - [ ] **TEST-05**: axe checks run in component and Playwright tests.
 - [ ] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
 - [ ] **TEST-07**: Performance budgets fail the build: first-load JavaScript of 150 KB public and 250 KB admin, compressed, and Lighthouse on mobile of at least performance 90, accessibility 100, best practices 95 and SEO 95. [D-14]
-- [ ] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
+- [x] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
 - [ ] **TEST-09**: Sample content loads only in development and tests, never in production. It holds the 11 public Mass times, with Saturday Confession shown. [D-22]
 
 ### Code quality
 
 - [ ] **CODE-01**: Zero warnings from the compiler, analyzers, lint, types, tests and browser console. Warnings are errors.
-- [ ] **CODE-02**: Comments are short and concise. No dead code. No unexplained suppressions.
+- [x] **CODE-02**: Comments are short and concise. No dead code. No unexplained suppressions.
 
 ## v2 Requirements
 
@@ -523,13 +523,13 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | IMG-04 | Phase 7 | Pending |
 | API-01 | Phase 1 | Pending |
 | API-02 | Phase 1 | Pending |
-| API-03 | Phase 1 | Pending |
-| API-04 | Phase 1 | Pending |
+| API-03 | Phase 1 | Complete |
+| API-04 | Phase 1 | Complete |
 | API-05 | Phase 1 | Pending |
 | API-06 | Phase 1 | Pending |
 | API-07 | Phase 6 | Pending |
 | API-08 | Phase 1 | Pending |
-| API-09 | Phase 1 | Pending |
+| API-09 | Phase 1 | Complete |
 | SEC-01 | Phase 1 | Pending |
 | SEC-02 | Phase 4 | Pending |
 | SEC-03 | Phase 1 | Pending |
@@ -601,10 +601,10 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | TEST-05 | Phase 1 | Pending |
 | TEST-06 | Phase 1 | Pending |
 | TEST-07 | Phase 2 | Pending |
-| TEST-08 | Phase 1 | Pending |
+| TEST-08 | Phase 1 | Complete |
 | TEST-09 | Phase 8 | Pending |
 | CODE-01 | Phase 1 | Pending |
-| CODE-02 | Phase 1 | Pending |
+| CODE-02 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 231 total

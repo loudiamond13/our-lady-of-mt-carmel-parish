@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T04:08:09-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T04:23:28-06:00*
 
 ## Overview
 
@@ -66,7 +66,7 @@ The PRD and the research files use older phase numbers. This table converts them
   3. `/health` says whether the app and its database work, and reveals no versions or names. An endpoint with no declared policy fails a test and refuses access. A production error shows only a reference ID.
   4. With the server set to another time zone and a controlled clock, tests show that "today" still follows `Asia/Manila`. When two people save the same item, a test shows that the second save is refused with a clear message.
   5. The starter samples are gone. What remains is strict TypeScript in the agreed folders, on approved and locked packages, served only over HTTPS with a strict Content Security Policy. The host's limits and support's answers are recorded without server names.
-**Plans:** 4/15 plans executed
+**Plans:** 5/15 plans executed
 
 Plans:
 **Wave 1**
@@ -80,7 +80,7 @@ Plans:
 - [x] 01-03-PLAN.md: Age and license gates for npm and NuGet (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01-05-PLAN.md: Banned calls, the parish clock and slice rules, each seen to fail (wave 4)
+- [x] 01-05-PLAN.md: Banned calls, the parish clock and slice rules, each seen to fail (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-06-PLAN.md: Safe temporary test databases, first migration and real database health. Waits for the owner's two settings (wave 5)
@@ -458,7 +458,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core gates | 4/15 | In Progress | - |
+| 1. Core gates | 5/15 | In Progress | - |
 | 2. Extra gates | 0/TBD | Not started | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |

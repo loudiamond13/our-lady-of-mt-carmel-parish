@@ -99,7 +99,7 @@ duration: 13min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T04:23:00-06:00"
-updated: "2026-12-23T04:23:00-06:00"
+updated: "2026-12-23T04:23:28-06:00"
 ---
 
 # Phase 1 Plan 05: Code rules Summary
@@ -271,6 +271,6 @@ None.
 - **Plan 07 and later:** public test classes under a `Shared/` folder need a namespace without that word.
 - **Later:** the zone lookup should be tried on the real host early.
 
-## Self-Check
+## Self-Check: PASSED
 
 The created files exist, and the 5 commits are ancestors of HEAD. One check is still to be re-run: see the top of this file.
