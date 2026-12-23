@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T08:25:41-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T09:09:29-06:00*
 
 ## What This Is
 
@@ -194,6 +194,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-64 | `.npmrc` keeps `allow-remote=none`. Only the one command that rewrites the client lock file may turn it off, after the license, age and advisory checks pass (owner, 2026-12-23). The one use in Plan 01-09 is accepted | B-12 | Every install stays strict |
 | D-65 | The GitHub settings tool keeps its extra checks: it never repeats or overwrites a rule, `--check` also fails on extras, and `gh` starts in a new empty folder (owner, 2026-12-23) | B-13 | No silent pass and no unasked change |
 | D-66 | GitHub Actions may not create or approve pull requests. The settings tool sets this and checks it (owner, 2026-12-23) | B-14 | A later change shows up |
+| D-67 | Development and the automated tests use another LocalDB instance of the owner than the one chosen for D-50 (owner, 2026-12-23). Its name stays out of git. All other limits of D-50 and D-52 stay | D-50, D-52 | Owner's choice |
 
 ### Follow-on effects to carry into requirements
 
