@@ -53,7 +53,7 @@ public sealed class DatabaseFixture : IAsyncDisposable
     }
 
     // A server error can name the server or the Windows user, so only its number is passed on.
-    private static async Task WithoutServerWords(Func<Task> work)
+    internal static async Task WithoutServerWords(Func<Task> work)
     {
         try
         {

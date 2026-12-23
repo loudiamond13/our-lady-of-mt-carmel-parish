@@ -427,6 +427,36 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         Assert.Equal(Path.Combine(local, "OLMCP", "test-databases"), DatabaseRecord.DefaultFolder());
     }
 
+    // A connection failure has the server error in the middle of the chain, not at its root.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AServerErrorIsPassedOnWithoutItsWords(bool wrapped)
+    {
+        Exception error = new FakeServerFailure(new Win32Exception(5, "fake-inner-words"));
+        if (wrapped)
+        {
+            error = new InvalidOperationException("fake-outer-words", error);
+        }
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DatabaseFixture.WithoutServerWords(() => Task.FromException(error)));
+
+        Assert.DoesNotContain("fake-", refusal.Message, StringComparison.Ordinal);
+        Assert.Null(refusal.InnerException);
+    }
+
+    [Fact]
+    public async Task AnErrorThatIsNotFromTheServerIsPassedOnAsItIs()
+    {
+        var error = new InvalidOperationException("The model has changes.");
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DatabaseFixture.WithoutServerWords(() => Task.FromException(error)));
+
+        Assert.Same(error, thrown);
+    }
+
     [Theory]
     [InlineData("fake-server;Initial Catalog=other")]
     [InlineData("fake-server;Database=other")]
@@ -540,7 +570,7 @@ public sealed class TestDatabaseRefusalTests : IDisposable
     }
 
     // Its words stand in for a server error, which can name private things.
-    private sealed class FakeServerFailure() : DbException("fake-server-words");
+    private sealed class FakeServerFailure(Exception? cause = null) : DbException("fake-server-words", cause);
 
     private sealed class FakeServer : IDatabaseServer
     {
