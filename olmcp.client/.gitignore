@@ -16,6 +16,8 @@ dist-ssr
 coverage
 .vitest
 __screenshots__
+test-results
+playwright-report
 
 # Editor directories and files
 .vscode/*

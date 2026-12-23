@@ -1,0 +1,90 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+declare global {
+  interface Window {
+    reportBlocked: (blocked: string) => Promise<void>;
+  }
+}
+
+const policy =
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; " +
+  "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
+
+const parishName = (page: Page) => page.getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel' });
+
+const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
+
+// Console messages of any level, errors, failed requests and blocked content.
+let problems: string[];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('console', (message) => problems.push(`console ${message.type()}: ${message.text()}`));
+  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  page.on('requestfailed', (request) => problems.push(`failed request: ${request.url()}`));
+  page.on('response', (response) => {
+    if (response.status() >= 400) {
+      problems.push(`answer ${response.status()}: ${response.url()}`);
+    }
+  });
+  await page.exposeFunction('reportBlocked', (blocked: string) => problems.push(`blocked by the policy: ${blocked}`));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      void window.reportBlocked(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+});
+
+test.afterEach(() => {
+  expect(problems).toEqual([]);
+});
+
+test('the page shows under the strict policy and fits the screen', async ({ page }) => {
+  const answer = await page.goto('/');
+
+  await expect(parishName(page)).toBeVisible();
+  expect(answer?.headers()['content-security-policy']).toBe(policy);
+  expect(await pageWidth(page)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+});
+
+test('axe finds nothing', async ({ page }) => {
+  await page.goto('/');
+  await expect(parishName(page)).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+
+  expect(violations.map((violation) => violation.id)).toEqual([]);
+});
+
+test('the page fits a screen of 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+
+  await expect(parishName(page)).toBeVisible();
+  expect(await pageWidth(page)).toBeLessThanOrEqual(320);
+});
+
+test('an unknown page address still shows the page', async ({ page }) => {
+  const answer = await page.goto('/no-such-page');
+
+  expect(answer?.status()).toBe(200);
+  await expect(parishName(page)).toBeVisible();
+});
+
+test('an unknown API address is not found', async ({ request }) => {
+  const answer = await request.get('/api/no-such-address');
+
+  expect(answer.status()).toBe(404);
+});
+
+// The test browser does not ask for the tab icon by itself.
+test('the tab icon is served', async ({ page, request }) => {
+  await page.goto('/');
+  const address = await page.locator('link[rel="icon"]').getAttribute('href');
+
+  const answer = await request.get(address ?? '');
+
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()['content-type']).toBe('image/svg+xml');
+});
