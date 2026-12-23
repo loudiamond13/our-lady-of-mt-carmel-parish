@@ -39,7 +39,8 @@ const rules = [
   { kind: 'LocalDB instance', pattern: /\(localdb\)[\\/]+(?![$<])[^\\/\s"'`;,)<>]+/gi },
   {
     kind: 'email address',
-    pattern: /[\w.%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}/gi,
+    // The look-behind keeps a long line quick: a name is only tried from its start.
+    pattern: /(?<![\w.%+-])[\w.%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}/gi,
     counts: (match) => !allowedEmail(match[0]),
   },
   {
