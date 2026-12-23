@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>e0f4102e-2fab-4f6c-8e74-9c7dac3aead9</UserSecretsId>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 

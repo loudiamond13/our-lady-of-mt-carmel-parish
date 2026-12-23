@@ -1,3 +1,12 @@
+using System.Data.Common;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+
 namespace OLMCP.Server.Tests.Support;
 
 public interface IDatabaseServer
@@ -10,14 +19,176 @@ public interface IDatabaseServer
     Task DropAsync(string name, CancellationToken cancel);
 }
 
-// Stand-in for the failing test run: it checks nothing and does nothing.
-public sealed class TestDatabase(TestSqlSettings settings, IDatabaseServer server, string records, TimeProvider time)
+// The only code that creates or drops a database. Another project uses the same instance,
+// so a database is dropped only when a record proves that the tests made it.
+public sealed partial class TestDatabase(TestSqlSettings settings, IDatabaseServer server, string records, TimeProvider time)
 {
-    public Task<string> CreateAsync(CancellationToken cancel) =>
-        Task.FromResult($"{settings.Server}{server.GetType().Name}{records}{time.GetUtcNow().Year}");
+    private const int CreateAttempts = 5;
+    private static readonly TimeSpan BusyWait = TimeSpan.FromSeconds(1);
+    private static readonly SemaphoreSlim OneCreateAtATime = new(1, 1);
 
-    public Task DropAsync(string name, CancellationToken cancel) => Task.FromResult(records.Length);
+    public TestDatabase(TestSqlSettings settings)
+        : this(settings, new SqlDatabaseServer(settings), DatabaseRecord.DefaultFolder(), TimeProvider.System)
+    {
+    }
 
-    public Task<IReadOnlyList<string>> CleanUpFinishedRunsAsync(CancellationToken cancel) =>
-        Task.FromResult<IReadOnlyList<string>>(new string[0 * records.Length]);
+    public async Task<string> CreateAsync(CancellationToken cancel)
+    {
+        var name = string.Create(
+            CultureInfo.InvariantCulture, $"OLMCP_Test_{time.GetUtcNow():yyyyMMddHHmmss}_{Guid.NewGuid():N}");
+
+        await OneCreateAtATime.WaitAsync(cancel);
+        try
+        {
+            if (await server.FindCreationDateAsync(name, cancel) is not null)
+            {
+                throw new InvalidOperationException($"{name} already exists. It is never used again.");
+            }
+
+            // Before the create, so that a crash cannot leave a database with no record.
+            var record = DatabaseRecord.ForThisProcess(name, settings.Server);
+            record.Save(records);
+
+            for (var attempt = 1; !await server.TryCreateAsync(name, cancel); attempt++)
+            {
+                if (attempt == CreateAttempts)
+                {
+                    if (await server.FindCreationDateAsync(name, cancel) is null)
+                    {
+                        DatabaseRecord.Delete(records, name);
+                    }
+
+                    throw new InvalidOperationException($"The server stayed busy, so {name} was not created.");
+                }
+
+                await Task.Delay(BusyWait, time, cancel);
+            }
+
+            var created = await server.FindCreationDateAsync(name, cancel)
+                ?? throw new InvalidOperationException($"{name} was created but cannot be found. Ask the owner.");
+            (record with { CreatedAt = created }).Save(records);
+            return name;
+        }
+        finally
+        {
+            OneCreateAtATime.Release();
+        }
+    }
+
+    public async Task DropAsync(string name, CancellationToken cancel)
+    {
+        // A name that fails here is not repeated: it may be another project's.
+        if (!OwnName().IsMatch(name))
+        {
+            throw new InvalidOperationException("Not a test database name.");
+        }
+
+        var record = DatabaseRecord.Find(records, name)
+            ?? throw new InvalidOperationException($"There is no record of {name}, so it is not dropped.");
+
+        if (record.Name != name)
+        {
+            throw new InvalidOperationException($"The record of {name} names another database. Ask the owner.");
+        }
+
+        if (record.ServerHash != DatabaseRecord.Hash(settings.Server))
+        {
+            throw new InvalidOperationException($"The record of {name} is for another server. Ask the owner.");
+        }
+
+        if (record.CreatedAt is not { } created)
+        {
+            throw new InvalidOperationException(
+                $"The record of {name} has no creation date. Ask the owner about this database.");
+        }
+
+        if (await server.FindCreationDateAsync(name, cancel) is { } live)
+        {
+            if (live != created)
+            {
+                throw new InvalidOperationException($"{name} was not created when its record says. Ask the owner.");
+            }
+
+            await server.DropAsync(name, cancel);
+
+            if (await server.FindCreationDateAsync(name, cancel) is not null)
+            {
+                throw new InvalidOperationException($"{name} is still there after the drop.");
+            }
+        }
+
+        DatabaseRecord.Delete(records, name);
+    }
+
+    // Drops what finished runs left behind. Returns a line for each database that was left in place.
+    public async Task<IReadOnlyList<string>> CleanUpFinishedRunsAsync(CancellationToken cancel)
+    {
+        var left = new List<string>();
+        foreach (var name in DatabaseRecord.Names(records).Where(name => OwnName().IsMatch(name)))
+        {
+            try
+            {
+                if (DatabaseRecord.Find(records, name) is { } record && !record.ProcessIsRunning())
+                {
+                    await DropAsync(name, cancel);
+                }
+            }
+            catch (InvalidOperationException refusal)
+            {
+                left.Add(refusal.Message);
+            }
+            catch (Exception error) when (error is JsonException or IOException)
+            {
+                left.Add($"The record of {name} cannot be used. Ask the owner about this database.");
+            }
+            catch (DbException)
+            {
+                // The server's own words can hold private names, so they are not passed on.
+                left.Add($"{name} was not dropped: a call to the server failed.");
+            }
+        }
+
+        return left;
+    }
+
+    [GeneratedRegex(@"^OLMCP_Test_[0-9]{14}_[0-9a-f]{32}\z")]
+    private static partial Regex OwnName();
+
+    // Private, so that the only way to a drop is through the checks above.
+    private sealed class SqlDatabaseServer(TestSqlSettings settings) : IDatabaseServer
+    {
+        public async Task<DateTime?> FindCreationDateAsync(string name, CancellationToken cancel)
+        {
+            await using var connection = new SqlConnection(settings.For("master"));
+            await connection.OpenAsync(cancel);
+            using var found = await connection.GetSchemaAsync("Databases", [name], cancel);
+            return found.Rows.Count == 0 ? null : (DateTime)found.Rows[0]["create_date"];
+        }
+
+        public async Task<bool> TryCreateAsync(string name, CancellationToken cancel)
+        {
+            await using var context = ContextFor(name);
+            try
+            {
+                await context.GetService<IRelationalDatabaseCreator>().CreateAsync(cancel);
+                return true;
+            }
+            // 1807: another create holds the model database.
+            catch (Exception error) when (error.GetBaseException() is SqlException { Number: 1807 })
+            {
+                return false;
+            }
+        }
+
+        public async Task DropAsync(string name, CancellationToken cancel)
+        {
+            await using var context = ContextFor(name);
+#pragma warning disable RS0030 // The only allowed drop: the checks above prove that the tests made this database.
+            await context.Database.EnsureDeletedAsync(cancel);
+#pragma warning restore RS0030
+        }
+
+        private DbContext ContextFor(string name) =>
+            new(new DbContextOptionsBuilder().UseSqlServer(settings.For(name)).Options);
+    }
 }

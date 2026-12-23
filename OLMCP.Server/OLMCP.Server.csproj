@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>1d9feaff-a62e-4dbb-baea-1540ac6fe137</UserSecretsId>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <SpaRoot>..\olmcp.client</SpaRoot>
     <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
