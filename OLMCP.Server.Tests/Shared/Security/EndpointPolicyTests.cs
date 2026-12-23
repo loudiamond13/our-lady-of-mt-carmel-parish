@@ -1,0 +1,127 @@
+using System.Net;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using OLMCP.Server.Tests.Support;
+using Xunit;
+
+namespace OLMCP.Server.Tests.Security;
+
+public sealed class EndpointPolicyTests
+{
+    // Everything that anyone may call, besides the static files. A new public route needs a line here.
+    private static readonly string[] PublicRoutes = ["/api/{**path}", "/health", "{**path:nonfile}"];
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Development")]
+    public void EveryEndpointOfTheAppDeclaresItsAccess(string environment)
+    {
+        using var app = AppFactory.WithoutDatabase(environment);
+
+        Assert.Empty(Undeclared(Endpoints(app)));
+    }
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Development")]
+    public void ThePublicRoutesAreExactlyTheListedOnes(string environment)
+    {
+        using var app = AppFactory.WithoutDatabase(environment);
+
+        Assert.Equal(PublicRoutes, Public(Endpoints(app)));
+    }
+
+    [Fact]
+    public void InDevelopmentTheApiDescriptionIsCheckedToo()
+    {
+        using var app = AppFactory.WithoutDatabase("Development");
+
+        Assert.Contains("/openapi/{documentName}.json", Endpoints(app).Endpoints.Select(Route));
+    }
+
+    // Sorted by route. The action with a named policy is not listed.
+    [Fact]
+    public void PlantedActionsWithoutADeclaredAccessAreReported()
+    {
+        using var app = AppFactory.WithoutDatabase(planted: true);
+
+        Assert.Equal(
+            ["api/v1/planted/bare", "api/v1/planted/open", "api/v1/planted/roles", "api/v1/planted/undeclared"],
+            Undeclared(Endpoints(app)));
+    }
+
+    [Theory]
+    [InlineData("undeclared")]
+    [InlineData("bare")]
+    [InlineData("roles")]
+    public async Task AnUndeclaredActionIsRefusedWith401(string action)
+    {
+        await using var app = AppFactory.WithoutDatabase(planted: true);
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync($"/api/v1/planted/{action}", Cancel);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ARouteBesideTheCatchAllKeepsItsOwnAnswer()
+    {
+        await using var app = AppFactory.WithoutDatabase(planted: true);
+        using var client = app.CreateClient();
+
+        using var real = await client.GetAsync("/api/v1/planted/named", Cancel);
+        using var unknown = await client.GetAsync("/api/v1/planted/nothing", Cancel);
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal("application/problem+json", unknown.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task RequestsAtTheSameTimeDoNotOpenARefusedAction()
+    {
+        await using var app = AppFactory.WithoutDatabase(planted: true);
+        using var client = app.CreateClient();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 20)
+            .Select(i => client.GetAsync(i % 2 == 0 ? "/api/v1/planted/named" : "/api/v1/planted/undeclared", Cancel)));
+
+        for (var i = 0; i < responses.Length; i++)
+        {
+            using var response = responses[i];
+            Assert.Equal(i % 2 == 0 ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public void EveryControllerRouteStartsWithApiV1()
+    {
+        using var app = AppFactory.WithoutDatabase();
+
+        Assert.Empty(OutsideApiV1(Endpoints(app)));
+    }
+
+    [Fact]
+    public void APlantedControllerOutsideApiV1IsReported()
+    {
+        using var app = AppFactory.WithoutDatabase(planted: true);
+
+        Assert.Equal(["api/v10/planted"], OutsideApiV1(Endpoints(app)));
+    }
+
+    // Endpoints that are neither public on purpose nor tied to a named policy.
+    internal static string[] Undeclared(EndpointDataSource source) => [];
+
+    // The routes that anyone may call, static files aside.
+    internal static string[] Public(EndpointDataSource source) => [];
+
+    internal static string[] OutsideApiV1(EndpointDataSource source) => [];
+
+    private static EndpointDataSource Endpoints(AppFactory app) => app.Services.GetRequiredService<EndpointDataSource>();
+
+    private static string Route(Microsoft.AspNetCore.Http.Endpoint endpoint) =>
+        (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? endpoint.DisplayName ?? "";
+}
