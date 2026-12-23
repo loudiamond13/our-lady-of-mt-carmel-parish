@@ -86,11 +86,46 @@ public sealed partial class TestDatabase(
     }
 
     // Adds a context's tables to a database that the record proves is ours. Returns how to reach it.
-    public Task<string> CreateTablesAsync<TContext>(
+    public async Task<string> CreateTablesAsync<TContext>(
         string name, Func<DbContextOptions<TContext>, TContext> open, CancellationToken cancel)
-        where TContext : DbContext => Task.FromResult(settings.For(name));
+        where TContext : DbContext
+    {
+        var created = ProvenCreationDate(name);
+        if (await server.FindCreationDateAsync(name, cancel) is not { } live || live != created)
+        {
+            throw new InvalidOperationException($"{name} is not the database its record names. Ask the owner.");
+        }
+
+        var connection = settings.For(name);
+        await using var context = open(new DbContextOptionsBuilder<TContext>().UseSqlServer(connection).Options);
+        // Tables only, from the model. The database is already there.
+        await context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(cancel);
+        return connection;
+    }
 
     public async Task DropAsync(string name, CancellationToken cancel)
+    {
+        var created = ProvenCreationDate(name);
+        if (await server.FindCreationDateAsync(name, cancel) is { } live)
+        {
+            if (live != created)
+            {
+                throw new InvalidOperationException($"{name} was not created when its record says. Ask the owner.");
+            }
+
+            await server.DropAsync(name, cancel);
+
+            if (await server.FindCreationDateAsync(name, cancel) is not null)
+            {
+                throw new InvalidOperationException($"{name} is still there after the drop.");
+            }
+        }
+
+        DatabaseRecord.Delete(records, name);
+    }
+
+    // The creation date from a record that proves the tests made this database, before any connection.
+    private DateTime ProvenCreationDate(string name)
     {
         // A name that fails here is not repeated: it may be another project's.
         if (!OwnName().IsMatch(name))
@@ -111,28 +146,8 @@ public sealed partial class TestDatabase(
             throw new InvalidOperationException($"The record of {name} is for another server. Ask the owner.");
         }
 
-        if (record.CreatedAt is not { } created)
-        {
-            throw new InvalidOperationException(
-                $"The record of {name} has no creation date. Ask the owner about this database.");
-        }
-
-        if (await server.FindCreationDateAsync(name, cancel) is { } live)
-        {
-            if (live != created)
-            {
-                throw new InvalidOperationException($"{name} was not created when its record says. Ask the owner.");
-            }
-
-            await server.DropAsync(name, cancel);
-
-            if (await server.FindCreationDateAsync(name, cancel) is not null)
-            {
-                throw new InvalidOperationException($"{name} is still there after the drop.");
-            }
-        }
-
-        DatabaseRecord.Delete(records, name);
+        return record.CreatedAt ?? throw new InvalidOperationException(
+            $"The record of {name} has no creation date. Ask the owner about this database.");
     }
 
     // Drops what finished runs left behind. Returns a line for each database that was left in place.
