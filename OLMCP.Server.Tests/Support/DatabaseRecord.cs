@@ -10,6 +10,8 @@ namespace OLMCP.Server.Tests.Support;
 public sealed record DatabaseRecord(
     string Name, int ProcessId, DateTime ProcessStartedAt, string ServerHash, DateTime? CreatedAt)
 {
+    private const int MoveAttempts = 250;
+
     // A folder of its own, because OLMCP also holds other files of the owner's.
     public static string DefaultFolder()
     {
@@ -50,7 +52,20 @@ public sealed record DatabaseRecord(
         Directory.CreateDirectory(folder);
         var file = FileFor(folder, Name);
         File.WriteAllText($"{file}.new", JsonSerializer.Serialize(this));
-        File.Move($"{file}.new", file, overwrite: true);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move($"{file}.new", file, overwrite: true);
+                return;
+            }
+            // Another run can be reading the record just now.
+            catch (Exception error) when (attempt < MoveAttempts && error is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(20);
+            }
+        }
     }
 
     // Ids are used again, so the start time must match too. In doubt, the process counts as running.

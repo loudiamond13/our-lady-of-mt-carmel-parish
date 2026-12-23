@@ -39,7 +39,13 @@ public sealed record TestSqlSettings(string Server, string? User, string? Passwo
 
     public string For(string database)
     {
-        var builder = new SqlConnectionStringBuilder { DataSource = Server, InitialCatalog = database };
+        // The first connection to LocalDB starts it, which can take long.
+        var builder = new SqlConnectionStringBuilder
+        {
+            DataSource = Server,
+            InitialCatalog = database,
+            ConnectTimeout = 60,
+        };
         if (string.IsNullOrEmpty(User))
         {
             builder.IntegratedSecurity = true;

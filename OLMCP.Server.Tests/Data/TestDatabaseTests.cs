@@ -73,6 +73,15 @@ public sealed class TestDatabaseTests(DatabaseFixture database)
         }
     }
 
+    // A skip is the only way for a passing run to put a line on the screen.
+    [Fact]
+    public async Task WhatTheCleanUpLeftInPlaceIsNamedForTheOwner()
+    {
+        var left = (await database.DatabaseAsync()).LeftInPlace;
+
+        Assert.SkipWhen(left.Count > 0, $"Left in place: {string.Join(' ', left)}");
+    }
+
     private static async Task DropIfRecorded(TestDatabase guard, string name)
     {
         if (DatabaseRecord.Find(Records, name) is not null)

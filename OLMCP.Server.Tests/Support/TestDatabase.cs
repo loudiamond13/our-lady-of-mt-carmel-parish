@@ -29,7 +29,9 @@ public sealed partial class TestDatabase(
     Func<int, DateTime>? startTimeOf = null)
 {
     private const int CreateAttempts = 5;
+    private const int TurnAttempts = 600;
     private static readonly TimeSpan BusyWait = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan TurnWait = TimeSpan.FromMilliseconds(100);
     private static readonly SemaphoreSlim OneCreateAtATime = new(1, 1);
 
     public TestDatabase(TestSqlSettings settings)
@@ -131,6 +133,7 @@ public sealed partial class TestDatabase(
     // Drops what finished runs left behind. Returns a line for each database that was left in place.
     public async Task<IReadOnlyList<string>> CleanUpFinishedRunsAsync(CancellationToken cancel)
     {
+        await using var turn = await WaitForTurnAsync(cancel);
         var left = new List<string>();
         foreach (var name in DatabaseRecord.Names(records).Where(name => OwnName().IsMatch(name)))
         {
@@ -153,7 +156,7 @@ public sealed partial class TestDatabase(
             {
                 left.Add(refusal.Message);
             }
-            catch (Exception error) when (error is JsonException or IOException)
+            catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
             {
                 left.Add($"The record of {name} cannot be used. Ask the owner about this database.");
             }
@@ -165,6 +168,26 @@ public sealed partial class TestDatabase(
         }
 
         return left;
+    }
+
+    // One clean up at a time, also across runs, so that two never drop the same database.
+    private async Task<FileStream> WaitForTurnAsync(CancellationToken cancel)
+    {
+        Directory.CreateDirectory(records);
+        var file = Path.Combine(records, "cleanup.lock");
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(
+                    file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            // Another run has its turn. Windows can answer with either error.
+            catch (Exception error) when (attempt < TurnAttempts && error is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(TurnWait, cancel);
+            }
+        }
     }
 
     // True only for a sound undated record whose database the server says does not exist.

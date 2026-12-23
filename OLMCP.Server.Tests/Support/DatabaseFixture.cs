@@ -1,5 +1,7 @@
 using System.Data.Common;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using OLMCP.Server.Data;
 using OLMCP.Server.Tests.Support;
 using Xunit;
 
@@ -7,7 +9,8 @@ using Xunit;
 
 namespace OLMCP.Server.Tests.Support;
 
-public sealed record TemporaryDatabase(string Name, string ConnectionString, TestDatabase Guard);
+public sealed record TemporaryDatabase(
+    string Name, string ConnectionString, TestDatabase Guard, IReadOnlyList<string> LeftInPlace);
 
 // One temporary database for the whole run. It is made when the first test asks for it,
 // so the tests that need no database run with no server.
@@ -37,13 +40,13 @@ public sealed class DatabaseFixture : IAsyncDisposable
 
         await WithoutServerWords(async () =>
         {
-            foreach (var line in await guard.CleanUpFinishedRunsAsync(cancel))
-            {
-                TestContext.Current.AddWarning(line);
-            }
-
+            var left = await guard.CleanUpFinishedRunsAsync(cancel);
             var name = await guard.CreateAsync(cancel);
-            made = new(name, settings.For(name), guard);
+            made = new(name, settings.For(name), guard, left);
+
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(made.ConnectionString);
+            await using var context = new AppDbContext(options.Options);
+            await context.Database.MigrateAsync(cancel);
         });
 
         return made!;
