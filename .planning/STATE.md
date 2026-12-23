@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-10-PLAN.md
-last_updated: "2026-12-23T16:32:03.003Z"
+stopped_at: Completed 01-15-PLAN.md
+last_updated: "2026-12-23T17:00:37.134Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: f1d0fad2855d1f8a72d7fddcf4edacfec8c13707
+state_head: a664acd9cca9f8ae3cd671486fbbf1f30c9a6ae1
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T10:35:19-06:00"
+updated: "2026-12-23T11:00:51-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 10 of 15
+Plan: 11 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -68,6 +68,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P07 | 10 min | 2 tasks | 6 files |
 | Phase 01 P08 | 10 min | 2 tasks | 12 files |
 | Phase 01 P10 | 10 min | 3 tasks | 6 files |
+| Phase 01 P15 | 25min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -109,6 +110,9 @@ Decisions are logged in PROJECT.md, D-01 to D-73. The ones that matter most for 
 - [Phase 01]: 01-08: an editable item sets the client's row version as the original value and marks a property modified
 - [Phase 01]: 01-08: titles of error answers stay the framework's standard ones until the first real form (D-72)
 - [Phase 01]: The new browser tab icon is approved (D-62).
+- [Phase 01]: Log files are one JSON entry to a line, 10 MB a file and 14 files (01-15).
+- [Phase 01]: When a database error is anywhere in an error tree, no message of that tree is logged. Types, numbers and stacks stay (01-15).
+- [Phase 01]: Entries below Information and the framework's own Information lines are dropped in code, whatever the settings say (01-15).
 
 ### Pending Todos
 
@@ -141,6 +145,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T16:32:02.856Z
-Stopped at: Completed 01-10-PLAN.md
+Last session: 2026-12-23T17:00:36.926Z
+Stopped at: Completed 01-15-PLAN.md
 Resume file: None
