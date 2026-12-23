@@ -1,0 +1,305 @@
+// Checks GitHub workflows: full commit pins, approved actions, image digests, empty top
+// permissions, no pull_request_target and a "gate result" job that waits for every job.
+// Usage: node tools/gates/workflow-rules.mjs [workflow folder]
+// Exit codes: 0 clean, 1 findings, 2 the check could not run.
+//
+// Node has no YAML reader, so this reads a small part of YAML by lines: two-space
+// indentation, plain keys, one-line values, one-line lists such as `needs: [a, b]`,
+// block lists, `{}` and block text. Any other shape is a finding, never a pass.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const approvedActions = [
+  'actions/checkout',
+  'actions/setup-dotnet',
+  'actions/setup-node',
+  'actions/dependency-review-action',
+];
+
+const lowerCaseKeys = ['uses', 'container', 'services', 'permissions'];
+
+class Unreadable extends Error {
+  constructor(line, reason) {
+    super(reason);
+    this.line = line;
+  }
+}
+
+const ignorable = (line) => /^ *(#.*)?$/.test(line);
+// Spaces only: YAML does not treat other blank characters as indentation.
+const indentOf = (line) => /^ */.exec(line)[0].length;
+const keyValue = /^([A-Za-z0-9_.-]+):(?: +(.*))?$/;
+
+// A one-line value and the comment after it.
+function inline(text, number) {
+  const fail = (reason) => {
+    throw new Unreadable(number, reason);
+  };
+  const value = text.trimEnd();
+  const whole = (pattern) => pattern.exec(value) ?? fail(`value ${JSON.stringify(value)}`);
+
+  if (value.startsWith('"')) {
+    const [, quoted, comment] = whole(/^"([^"\\]*)"(?: +(#.*))?$/);
+    return { type: 'string', text: quoted, comment };
+  }
+  if (value.startsWith("'")) {
+    const [, quoted, comment] = whole(/^'((?:[^']|'')*)'(?: +(#.*))?$/);
+    return { type: 'string', text: quoted.replaceAll("''", "'"), comment };
+  }
+  if (value.startsWith('{')) {
+    whole(/^\{ *\}(?: +#.*)?$/);
+    return { type: 'map', entries: new Map() };
+  }
+  if (value.startsWith('[')) {
+    const [, inner] = whole(/^\[([^[\]{}]*)\](?: +#.*)?$/);
+    if (inner.trim() === '') return { type: 'list', items: [] };
+    const items = inner.split(',').map((part) => {
+      const item = /^(?:([A-Za-z0-9_.*/-]+)|'([^']*)'|"([^"\\]*)")$/.exec(part.trim()) ?? fail(`list item in ${value}`);
+      return { type: 'string', text: item[1] ?? item[2] ?? item[3], line: number };
+    });
+    return { type: 'list', items };
+  }
+  if (/^([&*!%@`>|,\]}]|[?:-]( |$))/.test(value)) fail(`value ${JSON.stringify(value)}`);
+  const [, plain, comment] = /^(.*?)(?: +(#.*))?$/.exec(value);
+  if (/: |:$/.test(plain)) fail(`value ${JSON.stringify(plain)}`);
+  return { type: 'string', text: plain, comment };
+}
+
+function parse(text) {
+  const source = text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
+  const lines = source.split('\n');
+  // Some of these end a line in YAML but not here, so the two readings would differ.
+  const strange = lines.findIndex((line) => /[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029]/.test(line));
+  if (strange !== -1) throw new Unreadable(strange + 1, 'control character or line break');
+  let at = 0;
+
+  // The next line that holds YAML, without moving past block text.
+  const peek = () => {
+    while (at < lines.length && ignorable(lines[at])) at += 1;
+    if (at >= lines.length) return undefined;
+    if (lines[at].includes('\t')) throw new Unreadable(at + 1, 'tab');
+    const indent = indentOf(lines[at]);
+    return { indent, content: lines[at].slice(indent), number: at + 1 };
+  };
+
+  function blockText(keyColumn) {
+    let contentColumn;
+    for (; at < lines.length; at += 1) {
+      const line = lines[at];
+      if (/^\s*$/.test(line)) continue;
+      const indent = indentOf(line);
+      if (indent <= keyColumn) return;
+      contentColumn ??= indent;
+      if (indent < contentColumn) {
+        if (line.trimStart().startsWith('#')) return;
+        throw new Unreadable(at + 1, 'uneven block text');
+      }
+    }
+  }
+
+  // Reads one `key: value` whose key starts at keyColumn.
+  function entry(map, content, keyColumn, number) {
+    const match = keyValue.exec(content);
+    if (!match) throw new Unreadable(number, `line ${JSON.stringify(content)}`);
+    const [, key, rest = ''] = match;
+    // GitHub may read these in any letter case, so only one spelling is read here.
+    const lower = key.toLowerCase();
+    if (key !== lower && lowerCaseKeys.includes(lower)) throw new Unreadable(number, `key "${key}" must be lower case`);
+    if (map.entries.has(key)) throw new Unreadable(number, `key "${key}" given twice`);
+    at += 1;
+
+    let node;
+    if (rest === '' || rest.startsWith('#')) {
+      const next = peek();
+      if (next && next.indent > keyColumn) {
+        if (next.indent !== keyColumn + 2) throw new Unreadable(next.number, 'indentation that is not two spaces');
+        node = collection(next.indent);
+      } else {
+        node = { type: 'empty' };
+      }
+    } else if (/^[|>][+-]?( +#.*)?$/.test(rest)) {
+      blockText(keyColumn);
+      node = { type: 'block' };
+    } else {
+      node = inline(rest, number);
+    }
+    map.entries.set(key, { ...node, line: number });
+  }
+
+  // Reads the map or list whose entries start at this column.
+  function collection(column) {
+    const first = peek();
+    const isList = /^-( |$)/.test(first.content);
+    const node = isList
+      ? { type: 'list', items: [], line: first.number }
+      : { type: 'map', entries: new Map(), line: first.number };
+
+    for (let next = first; next && next.indent >= column; next = peek()) {
+      // A deeper line here would continue the value above, which is not supported.
+      if (next.indent > column) throw new Unreadable(next.number, 'unexpected indentation');
+      if (!isList) {
+        entry(node, next.content, column, next.number);
+        continue;
+      }
+      const item = /^- (\S.*)$/.exec(next.content)?.[1];
+      if (item === undefined || item.startsWith('#')) throw new Unreadable(next.number, 'list shape');
+      if (!keyValue.test(item)) {
+        node.items.push({ ...inline(item, next.number), line: next.number });
+        at += 1;
+        continue;
+      }
+      const map = { type: 'map', entries: new Map(), line: next.number };
+      entry(map, item, column + 2, next.number);
+      for (let more = peek(); more && more.indent >= column + 2; more = peek()) {
+        if (more.indent > column + 2) throw new Unreadable(more.number, 'unexpected indentation');
+        entry(map, more.content, column + 2, more.number);
+      }
+      node.items.push(map);
+    }
+    return node;
+  }
+
+  const first = peek();
+  if (!first) return undefined;
+  if (first.indent !== 0 || /^-( |$)/.test(first.content)) throw new Unreadable(first.number, 'top level');
+  return collection(0);
+}
+
+const get = (node, key) => (node?.type === 'map' ? node.entries.get(key) : undefined);
+const textOf = (node) => (node?.type === 'string' ? node.text : undefined);
+
+// Every node stored under this key, at any depth.
+function* under(node, key) {
+  const children = node.type === 'map' ? [...node.entries] : (node.items ?? []).map((item) => [undefined, item]);
+  for (const [name, child] of children) {
+    if (name === key) yield child;
+    yield* under(child, key);
+  }
+}
+
+function actionProblem(node) {
+  const uses = textOf(node);
+  if (uses === undefined) return 'cannot read this "uses" value';
+  const [action, ref] = uses.split('@');
+  if (!approvedActions.includes(action)) return `${JSON.stringify(uses)} is not one of the approved actions (D-53)`;
+  if (!/^[0-9a-f]{40}$/.test(ref ?? '') || uses !== `${action}@${ref}`) {
+    return `${JSON.stringify(uses)} is not pinned to a full commit`;
+  }
+  if (!/^# *v\d+\.\d+\.\d+$/.test(node.comment ?? '')) return `${action} has no version in a comment, such as # v1.2.3`;
+  return undefined;
+}
+
+// The nodes that name a container image in one job. A wrong shape gives an empty node.
+function imagesOf(job) {
+  const images = [];
+  const container = get(job, 'container');
+  if (container) images.push(container.type === 'map' ? (get(container, 'image') ?? container) : container);
+  const services = get(job, 'services');
+  if (services?.type === 'map') {
+    for (const service of services.entries.values()) images.push(get(service, 'image') ?? service);
+  } else if (services) {
+    images.push(services);
+  }
+  return images;
+}
+
+function triggers(node) {
+  if (node?.type === 'map') return [...node.entries.keys()];
+  if (node?.type === 'list') return node.items.map(textOf);
+  return [textOf(node)];
+}
+
+function gateProblems(jobs, report) {
+  const gates = [...jobs].filter(([, job]) => textOf(get(job, 'name')) === 'gate result');
+  if (gates.length !== 1) {
+    report(undefined, gates.length === 0 ? 'no job named "gate result"' : `${gates.length} jobs named "gate result"`);
+    return;
+  }
+  const [gateId, gate] = gates[0];
+  if (!/^(always\(\)|\$\{\{ *always\(\) *\}\})$/.test(textOf(get(gate, 'if')) ?? '')) {
+    report(gate.line, '"gate result" needs if: always(), or a failed job can leave it skipped');
+  }
+  const needs = get(gate, 'needs');
+  const waitsFor = needs?.type === 'list' ? needs.items.map(textOf) : [textOf(needs)];
+  for (const id of jobs.keys()) {
+    if (id !== gateId && !waitsFor.includes(id)) report(undefined, `job "${id}" is not in the needs list of "gate result"`);
+  }
+}
+
+export function checkWorkflow(name, text) {
+  const findings = [];
+  const report = (line, message) => findings.push(`${name}${line ? `:${line}` : ''}: ${message}`);
+
+  let top;
+  try {
+    top = parse(text);
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    report(error.line, `cannot read this shape: ${error.message}`);
+    return findings;
+  }
+  if (!top) {
+    report(undefined, 'the file is empty');
+    return findings;
+  }
+
+  const permissions = get(top, 'permissions');
+  if (permissions?.type !== 'map' || permissions.entries.size > 0) {
+    report(permissions?.line, 'the top level needs permissions: {}');
+  }
+
+  const on = get(top, 'on');
+  if (!on || on.type === 'empty' || on.type === 'block') report(on?.line, 'no trigger under "on"');
+  else if (triggers(on).some((trigger) => trigger?.toLowerCase() === 'pull_request_target')) report(on.line, 'pull_request_target is not allowed');
+
+  for (const node of under(top, 'uses')) {
+    const problem = actionProblem(node);
+    if (problem) report(node.line, problem);
+  }
+
+  const jobs = get(top, 'jobs');
+  if (jobs?.type !== 'map' || jobs.entries.size === 0) {
+    report(jobs?.line, 'no jobs');
+    return findings;
+  }
+  for (const [id, job] of jobs.entries) {
+    if (job.type !== 'map') report(job.line, `cannot read job "${id}"`);
+    const asked = get(job, 'permissions');
+    if (asked && asked.type !== 'map') report(asked.line, `job "${id}" must list each permission it needs`);
+    for (const image of imagesOf(job)) {
+      if (!/^[^\s@$]+@sha256:[0-9a-f]{64}$/.test(textOf(image) ?? '')) {
+        report(image.line, `job "${id}" has a container image without a sha256 digest`);
+      }
+    }
+  }
+  if (name === 'ci.yml') gateProblems(jobs.entries, report);
+  return findings;
+}
+
+function checkFolder(folder) {
+  const files = existsSync(folder)
+    ? readdirSync(folder, { withFileTypes: true })
+        .filter((entry) => !entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort()
+    : [];
+  if (files.length === 0) return ['no workflow files to check'];
+  const findings = files.flatMap((name) => checkWorkflow(name, readFileSync(join(folder, name), 'utf8')));
+  if (!files.includes('ci.yml')) findings.push('there is no ci.yml to hold the "gate result" job');
+  return findings;
+}
+
+function run(folder = fileURLToPath(new URL('../../.github/workflows', import.meta.url))) {
+  try {
+    const findings = checkFolder(folder);
+    for (const finding of findings) console.error(finding);
+    return findings.length > 0 ? 1 : 0;
+  } catch (error) {
+    console.error(`workflow check could not run: ${error.message}`);
+    return 2;
+  }
+}
+
+// Anything but a plain import runs the check, so it cannot pass by doing nothing.
+if (import.meta.main !== false) process.exitCode = run(process.argv[2]);
