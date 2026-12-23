@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace OLMCP.Server.Shared.Errors;
 
@@ -74,5 +77,22 @@ internal static partial class ErrorResponses
             await Results.Problem(problem).ExecuteAsync(httpContext);
             return true;
         }
+    }
+}
+
+// Someone else saved first. A filter, and not the error handler, so that Development answers the same.
+internal sealed class SaveConflictFilter(ProblemDetailsFactory problems) : IExceptionFilter
+{
+    public void OnException(ExceptionContext context)
+    {
+        if (context.Exception is not DbUpdateConcurrencyException)
+        {
+            return;
+        }
+
+        var problem = problems.CreateProblemDetails(
+            context.HttpContext, StatusCodes.Status409Conflict, detail: ErrorMessages.SaveConflict);
+        context.Result = new ObjectResult(problem) { StatusCode = problem.Status };
+        context.ExceptionHandled = true;
     }
 }

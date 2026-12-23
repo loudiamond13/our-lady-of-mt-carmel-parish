@@ -31,7 +31,8 @@ if (!builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddErrorResponses();
-builder.Services.AddControllers();
+// In every environment, so a lost save never shows as a server error.
+builder.Services.AddControllers(options => options.Filters.Add<SaveConflictFilter>());
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton(TimeProvider.System);
