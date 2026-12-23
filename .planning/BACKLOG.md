@@ -1,14 +1,14 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T09:51:39-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T10:05:40-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-1: Eight open security findings from Plans 01-01 and 01-03 to 01-05
+### B-1: Nine open security findings from Plans 01-01, 01-03 to 01-05 and 01-07
 
-- **What:** 8 findings: 2 about the commit checks, 2 about the repo gates, 3 about the package gates and 1 about the code rules. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
+- **What:** 9 findings: 2 about the commit checks, 2 about the repo gates, 3 about the package gates and 2 about the code rules. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
 - **Needed before:** Plan 12 (the GitHub scan) and Plan 13 (the first push).
 - **Blocks now:** nothing. The checks work, and there is no remote.
 
@@ -68,13 +68,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** the first feature that has an area folder.
 - **Blocks now:** nothing.
 
-### B-16: How to show a test database that the clean-up may not remove
+### B-17: What other sites learn when a visitor follows a link from the parish site
 
-- **What:** the clean-up leaves a database in place when it cannot prove that the tests made it. A passing test run hides normal messages, so you would not see its name.
-- **A (recommended, built today):** one skipped test names it. Why: you see it, and the other tests still count.
-- **B:** the whole run fails until you have dealt with it.
-- **C:** show nothing. You look in the records folder yourself when needed.
-- **Needed before:** Plan 11, which decides how a skipped test counts in the full check.
+- **What:** Plan 01-07 asked for this privacy setting (`Referrer-Policy`) but named no value.
+- **A (recommended, built today):** they learn nothing (`no-referrer`). Why: the most private choice, and nothing on the site needs more.
+- **B:** they see the site's address, but not the page (`strict-origin-when-cross-origin`).
+- **C:** only our own pages see where the visitor came from (`same-origin`).
+- **Needed before:** the first deploy.
 - **Blocks now:** nothing.
 
 ## Answered
@@ -86,6 +86,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-15, tab icon:** approved (D-62).
 - **B-10, private database settings:** both are set, and the instance name is in the private word list.
 - **B-11, record of a test database that was never made:** removed without asking (D-68).
+- **B-16, test database that the clean-up may not remove:** one skipped test names it (D-69).
 
 ## Good to know
 

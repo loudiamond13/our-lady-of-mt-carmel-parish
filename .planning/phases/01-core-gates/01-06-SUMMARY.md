@@ -4,7 +4,7 @@ plan: "06"
 subsystem: testing
 tags: [sql-server, localdb, ef-core, migrations, webapplicationfactory, xunit-v3, test-database, tdd]
 created: "2026-12-23T09:49:00-06:00"
-updated: "2026-12-23T09:51:39-06:00"
+updated: "2026-12-23T10:05:40-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -214,7 +214,7 @@ None. The migration is empty on purpose: no feature has a table yet.
 
 ## Open items for the owner
 
-- Whether a skipped test is the right way to name what cleanup left in place (backlog B-16).
+None. A skipped test names what cleanup left in place (D-69).
 
 ## Next Phase Readiness
 

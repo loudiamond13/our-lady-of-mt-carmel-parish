@@ -15,7 +15,7 @@ progress:
   completed_plans: 8
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T10:02:53-06:00"
+updated: "2026-12-23T10:05:40-06:00"
 ---
 
 # Project State
@@ -71,7 +71,7 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-69. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -98,7 +98,7 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait for 01-11. The plan stays open. The owner keeps its extra checks (D-65) and added D-66
 - [Phase 01]: 01-06: D-68 (owner, 2026-12-23): cleanup removes the record of a test database that was never made, and drops nothing on that path
 - [Phase 01]: 01-06: server tests take DatabaseFixture and AppFactory; the run's database is made on first use, so tests that need none run with no server
-- [Phase 01]: 01-06: what the database cleanup leaves in place is named by a skipped test, because dotnet test drops other output of a passing run. The owner has not ruled
+- [Phase 01]: 01-06: what the database cleanup leaves in place is named by a skipped test, because dotnet test drops other output of a passing run (D-69)
 - [Phase 01]: 01-07: the static asset catch-all for unlisted files is turned off, because it declared no access
 - [Phase 01]: 01-07: Referrer-Policy is no-referrer until the owner rules otherwise
 - [Phase 01]: 01-07: the security headers sit before the HTTPS redirect, and the redirect stays temporary (307)

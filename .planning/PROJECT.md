@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T09:51:39-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T10:05:40-06:00*
 
 ## What This Is
 
@@ -196,6 +196,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-66 | GitHub Actions may not create or approve pull requests. The settings tool sets this and checks it (owner, 2026-12-23) | B-14 | A later change shows up |
 | D-67 | Development and the automated tests use another LocalDB instance of the owner than the one chosen for D-50 (owner, 2026-12-23). Its name stays out of git. All other limits of D-50 and D-52 stay | D-50, D-52 | Owner's choice |
 | D-68 | The clean-up of test databases removes the record of a database that was never made, without asking (owner, 2026-12-23). Only when the record is clearly ours, its test run has finished, and the server confirms that there is no such database. In every other case the record stays. Nothing is dropped on this path | D-50, D-52 | Nothing is lost, and the owner is not asked about a database that is not there |
+| D-69 | A test database that the clean-up may not remove is named by one skipped test, and the run still passes (owner, 2026-12-23). Any other skipped test still counts as a failure where a plan says so | D-50, D-52, D-68 | The owner sees it, and one leftover does not stop all work |
 
 ### Follow-on effects to carry into requirements
 
