@@ -4,7 +4,7 @@ plan: "15"
 subsystem: api
 tags: [serilog, logging, compact-json, log-rotation, redaction, sec-08, aspnetcore, tdd]
 created: "2026-12-23T11:01:00-06:00"
-updated: "2026-12-23T11:00:51-06:00"
+updated: "2026-12-23T17:27:02-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -166,7 +166,7 @@ Each rule of the guard was switched off in turn and then restored. None was comm
 
 ## Health check lines
 
-Measured on a test run: a healthy `/health` call writes about 1 KB (EF Core's command line and the request line). At one call a minute that is about 1.4 MB a day, so 14 files still cover 14 days. Above about 7 calls a minute, files would fill before the day ends and cover less than 14 days.
+Measured on a test run: a healthy `/health` call writes about 1 KB (EF Core's command line and the request line). At one call a minute that is about 1.4 MB a day, so 14 files still cover 14 days. Above about 7 calls a minute, files would fill before the day ends and cover less than 14 days. This was before D-76, which leaves out EF Core's line. It was not measured again.
 
 ## Deviations from Plan
 
@@ -212,23 +212,30 @@ Two tests passed before their code, by design of the step before: the unwritable
 
 ### Plan 11
 
-- The app now writes nothing to the console. Wait for the address to answer, not for console text.
+- Outside Development the app writes nothing to the console (D-75). Wait for the address to answer, not for console text.
 - A run of the real app writes `logs` under its content root. In the project that folder is ignored by git.
 
 ### Plan 14
 
-- The host must let the app write its log folder. If it cannot, the app runs on and says nothing.
+- The host must let the app write its log folder. If it cannot, the app runs on and puts a note on its error output (D-77).
 
 ### Every feature that logs or throws
 
 - Do not put what somebody typed, or a server, database or user name, into an error message or a log value. Only database errors lose their text.
 - A new kind of address that holds personal data in its path needs a look at the request line (flagged assumption of this plan).
 
-## Open for the owner
+## After the plan
 
-- Console output is gone with the built-in log providers. Add it back, and where?
-- EF Core writes the text of each database command (no values) to the files. Keep it?
-- A log folder that cannot be written is silent. Should the app say so somewhere?
+The owner answered the open questions on 2026-12-23.
+
+- D-74: at most 200 characters of a request's address and method are logged.
+- D-75: the log also goes to the console, in Development only.
+- D-76: only failed database commands are logged.
+- D-77: a log folder that cannot be written gives a note on the error output. The same note is not repeated for every entry.
+
+Four tests failed first, then one more for the repeated note. After the code, two full runs at the same time passed 194 each, 0 skipped. Commits `73536ae`, `95b9fb6` and `f5925bd`.
+
+The age gate passes since 2026-12-23: 298 packages, 0 failed, 1 exception (D-56).
 
 ## Known Stubs
 

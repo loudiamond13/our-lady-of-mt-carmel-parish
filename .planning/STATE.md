@@ -15,7 +15,7 @@ progress:
   completed_plans: 11
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T11:00:51-06:00"
+updated: "2026-12-23T17:27:02-06:00"
 ---
 
 # Project State
@@ -74,7 +74,7 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-73. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-77. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -89,15 +89,15 @@ Decisions are logged in PROJECT.md, D-01 to D-73. The ones that matter most for 
 - [Phase 01]: 01-02: how to count package age is open (B-4). Plan 03 counts 15 full days to the second
 - [Phase 01]: 01-04: the repo gates fail closed. Where they are stricter than the plan (write-all on a job, a missing ci.yml, .mjs/.cjs/.sass/.spec files), the owner has not ruled
 - [Phase 01]: 01-04: the commit title check skips merge commits (D-63). 2 new open findings on the gates are tracked privately (D-45)
-- [Phase 01]: 01-03: the age gate counts 15 full days to the second (B-4 is still open). The real age run fails for the 10.0.16 packages until 2026-12-23T17:57:48Z and must be re-run; SUP-07 is not complete
+- [Phase 01]: 01-03: the age gate counts 15 full days to the second (B-4 is still open). The real age run passes since 2026-12-23 (298 packages, 0 failed, 1 exception from D-56). SUP-07 still waits for the check in CI (01-14)
 - [Phase 01]: 01-03: the age and license gates fail closed. Where they are stricter than the plan (client download address, dotnet workflow lines with no .csproj, NuGet results judged again and compared with the lock file), the owner has not ruled; 3 new open findings are tracked privately (D-45)
 - [Phase 01]: 01-05: the parish zone is looked up as Asia/Manila only, and the app does not start without it
 - [Phase 01]: 01-05: each folder below Features is its own slice today. Whether slices in one area may share code is open, the owner has not ruled
 - [Phase 01]: 01-05: the banned list holds the calls the plan names. Whether to add more is open; 1 open finding on it is tracked privately (D-45)
-- [Phase 01]: 01-05: test namespaces leave out the word Shared (CA1716). The age gate is still to be re-run after 2026-12-23T17:57:48Z
+- [Phase 01]: 01-05: test namespaces leave out the word Shared (CA1716).
 - [Phase 01]: 01-06: Task 1 (the guard for the test databases) is done. Tasks 2 and 3 wait for the owner to set the two private settings (B-10). The plan stays open
 - [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner allows this only for writing the lock file (D-64)
-- [Phase 01]: 01-09: the age gate still exits 1 for the 42 .NET packages at 10.0.16 (no npm failure) and is to be re-run after 2026-12-23T17:57:48Z. SUP-07 is not complete
+- [Phase 01]: 01-09: the 42 .NET packages at 10.0.16 were too young then. They pass the age gate now
 - [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait for 01-11. The plan stays open. The owner keeps its extra checks (D-65) and added D-66
 - [Phase 01]: 01-06: D-68 (owner, 2026-12-23): cleanup removes the record of a test database that was never made, and drops nothing on that path
 - [Phase 01]: 01-06: server tests take DatabaseFixture and AppFactory; the run's database is made on first use, so tests that need none run with no server
@@ -113,6 +113,7 @@ Decisions are logged in PROJECT.md, D-01 to D-73. The ones that matter most for 
 - [Phase 01]: Log files are one JSON entry to a line, 10 MB a file and 14 files (01-15).
 - [Phase 01]: When a database error is anywhere in an error tree, no message of that tree is logged. Types, numbers and stacks stay (01-15).
 - [Phase 01]: Entries below Information and the framework's own Information lines are dropped in code, whatever the settings say (01-15).
+- [Phase 01]: Logged addresses stop at 200 characters, the console is for Development only, only failed database commands are logged, and a log folder that cannot be written gives a note on the error output (D-74 to D-77)
 
 ### Pending Todos
 

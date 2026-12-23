@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T10:35:19-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T17:27:02-06:00*
 
 ## What This Is
 
@@ -201,6 +201,10 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-71 | The endpoint test keeps a short, hand-written list of the access rules that an endpoint may name (owner, 2026-12-23). A new rule needs a line in that test | ROLE-08 | A new rule is a visible change, the same way as a new public route |
 | D-72 | The short titles of error answers stay in the framework's standard words for now. The owner approves the wording of messages when the first real form is built (owner, 2026-12-23) | API-05, D-51 | No screen shows them yet |
 | D-73 | Only a server error carries a reference. A missing page, a refused save and bad input carry none (owner, 2026-12-23) | API-05 | Every reference that staff receive can be found in the log |
+| D-74 | The log keeps at most 200 characters of a request's address and method (owner, 2026-12-23) | SEC-08, D-46 | A visitor cannot fill the files with long requests |
+| D-75 | The app writes its log to the console in Development only (owner, 2026-12-23) | D-46 | You see it while working, and the host collects nothing extra |
+| D-76 | Of the database commands, only the failed ones are logged (owner, 2026-12-23) | D-46 | The files stay small and easy to read |
+| D-77 | When the log files cannot be written, the app runs on and puts a note on its error output (owner, 2026-12-23) | D-46 | There is something to find |
 
 ### Follow-on effects to carry into requirements
 
