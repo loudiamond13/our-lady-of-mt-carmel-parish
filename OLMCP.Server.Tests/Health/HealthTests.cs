@@ -6,13 +6,18 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using OLMCP.Server.Data;
+using OLMCP.Server.Tests.Support;
 using Xunit;
 
 namespace OLMCP.Server.Tests.Health;
 
-public sealed partial class HealthTests
+public sealed partial class HealthTests(DatabaseFixture database)
 {
     private const string Unavailable = """{"app":"ok","database":"unavailable"}""";
     private const string DatabaseName = "no-such-test-database";
@@ -28,6 +33,43 @@ public sealed partial class HealthTests
         using var response = await client.GetAsync("/health", Cancel);
 
         await AssertUnavailable(response);
+    }
+
+    [Fact]
+    public async Task ARealDatabaseGivesTheOkAnswer()
+    {
+        var temporary = await database.DatabaseAsync();
+        await using var app = new AppFactory(temporary.Name, temporary.ConnectionString);
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/health", Cancel);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"app":"ok","database":"ok"}""", await response.Content.ReadAsStringAsync(Cancel));
+        using var scope = app.Services.CreateScope();
+        var used = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.GetDbConnection().Database;
+        Assert.Equal(temporary.Name, used);
+    }
+
+    [Fact]
+    public void AnAppThatIsNotOnTheTemporaryDatabaseDoesNotStart()
+    {
+        using var app = new AppFactory("another-test-database", ConnectionTo(UnusedPort()));
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => app.CreateClient());
+
+        Assert.Contains("temporary database", refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(DatabaseName, refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheServersUserSecretsAreNotLoadedInTesting()
+    {
+        await using var app = new App(connectionString: "");
+
+        var configuration = (IConfigurationRoot)app.Services.GetRequiredService<IConfiguration>();
+
+        Assert.DoesNotContain(configuration.Providers.OfType<JsonConfigurationProvider>(), provider => IsUserSecrets(provider.Source));
     }
 
     [Fact]
@@ -140,7 +182,10 @@ public sealed partial class HealthTests
     public async Task TheApiDescriptionIsServedInDevelopment()
     {
         await using var app = new App(connectionString: "", environment: "Development");
-        using var client = app.Client();
+        // Development loads the owner's user secrets, and this test must not use them.
+        await using var withoutSecrets = app.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(
+            (_, configuration) => configuration.Sources.Remove(Assert.Single(configuration.Sources, IsUserSecrets))));
+        using var client = withoutSecrets.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
 
         using var response = await client.GetAsync("/openapi/v1.json", Cancel);
 
@@ -153,6 +198,9 @@ public sealed partial class HealthTests
         Assert.Equal("application/json; charset=utf-8", response.Content.Headers.ContentType?.ToString());
         Assert.Equal(Unavailable, await response.Content.ReadAsStringAsync(Cancel));
     }
+
+    private static bool IsUserSecrets(IConfigurationSource source) =>
+        source is JsonConfigurationSource { Path: "secrets.json" };
 
     private static int UnusedPort()
     {
@@ -186,9 +234,7 @@ public sealed partial class HealthTests
         {
             builder.UseEnvironment(environment);
             builder.UseSetting("ConnectionStrings:AppDb", connectionString);
-
-            // The built client is not there in a test run, so the app gets an empty web root.
-            builder.UseWebRoot(Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "web-root")).FullName);
+            builder.UseWebRoot(AppFactory.EmptyWebRoot());
         }
     }
 }

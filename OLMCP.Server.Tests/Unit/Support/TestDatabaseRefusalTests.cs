@@ -310,6 +310,45 @@ public sealed class TestDatabaseRefusalTests : IDisposable
     }
 
     [Fact]
+    public async Task TwoCleanUpsAtOnceDropADatabaseOnce()
+    {
+        server.Databases[Name] = Created;
+        Finished(Name).Save(folder);
+        var release = new TaskCompletionSource();
+        server.DropWaitsFor = release.Task;
+
+        var first = Guard.CleanUpFinishedRunsAsync(Cancel);
+        var second = Guard.CleanUpFinishedRunsAsync(Cancel);
+        release.SetResult();
+        var left = await Task.WhenAll(first, second);
+
+        Assert.All(left, Assert.Empty);
+        Assert.Single(server.Calls, $"drop {Name}");
+        Assert.Empty(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public async Task ARecordIsSavedAlsoWhileAnotherRunReadsIt()
+    {
+        Finished(Name).Save(folder);
+        Task saving;
+
+        await using (File.OpenRead(RecordFile(Name)))
+        {
+            saving = Task.Run(() => Running(Name).Save(folder), Cancel);
+            await Task.Delay(TimeSpan.FromMilliseconds(200), Cancel);
+        }
+
+        await saving;
+        Assert.Equal(Running(Name), DatabaseRecord.Find(folder, Name));
+    }
+
+    // The first connection to LocalDB starts it, which can take long.
+    [Fact]
+    public void TheConnectionWaitsLongEnoughForAColdServer() =>
+        Assert.Equal(60, new SqlConnectionStringBuilder(Settings.For(Name)).ConnectTimeout);
+
+    [Fact]
     public async Task CleanUpReadsOnlyRecordsOfTestDatabases()
     {
         await File.WriteAllTextAsync(Path.Combine(folder, "notes.json"), "not a record", Cancel);
@@ -519,6 +558,8 @@ public sealed class TestDatabaseRefusalTests : IDisposable
 
         public bool FindFails { get; set; }
 
+        public Task DropWaitsFor { get; set; } = Task.CompletedTask;
+
         public Task<DateTime?> FindCreationDateAsync(string name, CancellationToken cancel)
         {
             Calls.Add($"find {name}");
@@ -545,15 +586,14 @@ public sealed class TestDatabaseRefusalTests : IDisposable
             return Task.FromResult(true);
         }
 
-        public Task DropAsync(string name, CancellationToken cancel)
+        public async Task DropAsync(string name, CancellationToken cancel)
         {
             Calls.Add($"drop {name}");
+            await DropWaitsFor;
             if (!DropDoesNothing)
             {
                 Databases.Remove(name);
             }
-
-            return Task.CompletedTask;
         }
     }
 }

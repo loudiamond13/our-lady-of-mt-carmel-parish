@@ -37,6 +37,9 @@ public sealed partial class TestDatabase(
     {
     }
 
+    public async Task<bool> ExistsAsync(string name, CancellationToken cancel) =>
+        await server.FindCreationDateAsync(name, cancel) is not null;
+
     public async Task<string> CreateAsync(CancellationToken cancel)
     {
         var name = string.Create(

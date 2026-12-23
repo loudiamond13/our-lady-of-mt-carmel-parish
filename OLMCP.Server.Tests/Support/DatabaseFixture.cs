@@ -1,0 +1,66 @@
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
+using OLMCP.Server.Tests.Support;
+using Xunit;
+
+[assembly: AssemblyFixture(typeof(DatabaseFixture))]
+
+namespace OLMCP.Server.Tests.Support;
+
+public sealed record TemporaryDatabase(string Name, string ConnectionString, TestDatabase Guard);
+
+// One temporary database for the whole run. It is made when the first test asks for it,
+// so the tests that need no database run with no server.
+public sealed class DatabaseFixture : IAsyncDisposable
+{
+    private readonly Lazy<Task<TemporaryDatabase>> database;
+    private TemporaryDatabase? made;
+
+    public DatabaseFixture() => database = new(PrepareAsync);
+
+    public Task<TemporaryDatabase> DatabaseAsync() => database.Value;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (made is not null)
+        {
+            // Not cancelled with the run: the database is removed also then.
+            await WithoutServerWords(() => made.Guard.DropAsync(made.Name, CancellationToken.None));
+        }
+    }
+
+    private async Task<TemporaryDatabase> PrepareAsync()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        var settings = TestSqlSettings.Load();
+        var guard = new TestDatabase(settings);
+
+        await WithoutServerWords(async () =>
+        {
+            foreach (var line in await guard.CleanUpFinishedRunsAsync(cancel))
+            {
+                TestContext.Current.AddWarning(line);
+            }
+
+            var name = await guard.CreateAsync(cancel);
+            made = new(name, settings.For(name), guard);
+        });
+
+        return made!;
+    }
+
+    // A server error can name the server or the Windows user, so only its number is passed on.
+    private static async Task WithoutServerWords(Func<Task> work)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception error) when (error.GetBaseException() is SqlException or DbException)
+        {
+            var number = (error.GetBaseException() as SqlException)?.Number;
+            throw new InvalidOperationException(
+                $"A call to the test server failed (SQL error {number}). Check TestSql:Server and that the server runs.");
+        }
+    }
+}
