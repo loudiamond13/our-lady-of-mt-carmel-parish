@@ -1,0 +1,310 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { checkWorkflow } from './workflow-rules.mjs';
+
+const script = fileURLToPath(new URL('./workflow-rules.mjs', import.meta.url));
+
+const commit = '0123456789'.repeat(4);
+const digest = 'f'.repeat(64);
+const checkout = `actions/checkout@${commit} # v7.0.1`;
+const image = `mcr.microsoft.com/mssql/server@sha256:${digest}`;
+
+const good = `# A comment at the top.
+name: ci
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+permissions: {}
+concurrency:
+  group: ci-\${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      sql:
+        image: ${image}
+        env:
+          ACCEPT_EULA: "Y"
+        ports:
+          - "1433"
+        options: >-
+          --health-interval 5s
+          --health-retries 24
+    steps:
+      - uses: ${checkout}
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@${commit} # v6.1.0
+      - run: dotnet restore --locked-mode
+      - name: Text inside a script is not read as YAML
+        run: |
+          # uses: someone/else@main
+          echo "image: alpine:latest"
+
+          echo "permissions: write-all"
+  web:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: ${checkout}
+      - uses: actions/setup-node@${commit} # v7.2.0
+      - uses: actions/dependency-review-action@${commit} # v5.0.1
+  gate-result:
+    name: gate result
+    if: \${{ always() }}
+    needs: [server, web]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Every job must succeed
+        env:
+          RESULTS: \${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done
+`;
+
+function change(from, to, text = good) {
+  assert.ok(text.includes(from), `the sample has no ${JSON.stringify(from)}`);
+  return text.replace(from, () => to);
+}
+
+function refused(text, expected, name = 'ci.yml') {
+  const findings = checkWorkflow(name, text);
+  assert.ok(findings.length > 0, `passed: ${expected}`);
+  assert.match(findings.join('\n'), expected);
+}
+
+test('a workflow that follows the rules passes', () => {
+  assert.deepEqual(checkWorkflow('ci.yml', good), []);
+});
+
+test('Windows line endings and a byte order mark are read the same way', () => {
+  assert.deepEqual(checkWorkflow('ci.yml', `\uFEFF${good.replaceAll('\n', '\r\n')}`), []);
+});
+
+test('an action that is not pinned to a full commit is refused', () => {
+  for (const ref of ['v7', 'v7.0.1', 'main', commit.slice(0, 7), `${commit}0`]) {
+    refused(change(`actions/checkout@${commit}`, `actions/checkout@${ref}`), /full commit/);
+  }
+  refused(change(checkout, 'actions/checkout'), /full commit/);
+});
+
+test('a pin without a version comment is refused', () => {
+  for (const comment of ['', ' # pinned', ' # v7', ' #v7.0']) {
+    refused(change(checkout, `actions/checkout@${commit}${comment}`), /version in a comment/);
+  }
+});
+
+test('an action outside the approved four is refused', () => {
+  for (const uses of [
+    `actions/upload-artifact@${commit} # v4.0.0`,
+    `someone/checkout@${commit} # v7.0.1`,
+    `actions/checkout/sub@${commit} # v7.0.1`,
+    './.github/actions/local',
+    `docker://alpine@sha256:${digest}`,
+  ]) {
+    refused(change(checkout, uses), /approved actions/);
+  }
+});
+
+test('a job that calls another workflow is refused', () => {
+  const text = `${good}  other:
+    uses: someone/repo/.github/workflows/x.yml@${commit} # v1.0.0
+`;
+
+  refused(text, /approved actions/);
+});
+
+test('a container image without a sha256 digest is refused', () => {
+  for (const value of [
+    'mcr.microsoft.com/mssql/server:2025-latest',
+    'mcr.microsoft.com/mssql/server',
+    `mcr.microsoft.com/mssql/server@sha256:${digest.slice(1)}`,
+    '${{ matrix.image }}',
+  ]) {
+    refused(change(image, value), /sha256/);
+  }
+  const container = (lines) => change('    timeout-minutes: 15\n', `    timeout-minutes: 15\n${lines}`);
+  refused(container('    container: node:24\n'), /sha256/);
+  refused(container('    container:\n      image: node:24\n'), /sha256/);
+  refused(container('    container:\n      options: --init\n'), /sha256/);
+  assert.deepEqual(checkWorkflow('ci.yml', container(`    container: node@sha256:${digest}\n`)), []);
+});
+
+test('a workflow without empty top permissions is refused', () => {
+  for (const value of [
+    '',
+    'permissions: read-all\n',
+    'permissions: write-all\n',
+    'permissions:\n',
+    'permissions:\n  contents: read\n',
+  ]) {
+    refused(change('permissions: {}\n', value), /permissions: \{\}/);
+  }
+});
+
+test('a job that asks for every permission is refused', () => {
+  for (const value of ['write-all', 'read-all']) {
+    const text = change('    permissions:\n      contents: read\n    services:', `    permissions: ${value}\n    services:`);
+    refused(text, /job "server".*permission/);
+  }
+});
+
+test('a job left out of needs is refused and named', () => {
+  const text = change('needs: [server, web]', 'needs: [server]');
+
+  assert.deepEqual(checkWorkflow('ci.yml', text), ['ci.yml: job "web" is not in the needs list of "gate result"']);
+});
+
+test('every form of needs is read', () => {
+  assert.deepEqual(checkWorkflow('ci.yml', change('needs: [server, web]', 'needs:\n      - server\n      - web')), []);
+  assert.deepEqual(checkWorkflow('ci.yml', change('needs: [server, web]', "needs: ['server', \"web\"]")), []);
+  refused(change('needs: [server, web]', 'needs: server'), /job "web"/);
+  refused(change('    needs: [server, web]\n', ''), /job "server"[\s\S]*job "web"/);
+});
+
+test('a gate result job that can be skipped is refused', () => {
+  for (const value of ['', '    if: success()\n', '    if: ${{ always() && false }}\n', '    if: false\n']) {
+    refused(change('    if: ${{ always() }}\n', value), /if: always\(\)/);
+  }
+  assert.deepEqual(checkWorkflow('ci.yml', change('if: ${{ always() }}', 'if: always()')), []);
+});
+
+test('ci.yml needs exactly one gate result job, and no other file needs one', () => {
+  const without = change('name: gate result', 'name: summary');
+  refused(without, /no job named "gate result"/);
+  refused(change('  web:\n', '  web:\n    name: gate result\n'), /2 jobs named "gate result"/);
+  assert.deepEqual(checkWorkflow('hygiene.yml', without), []);
+});
+
+test('a pull_request_target trigger is refused in every form', () => {
+  const block = good.slice(good.indexOf('on:\n'), good.indexOf('permissions: {}'));
+  for (const trigger of [
+    'on: pull_request_target\n',
+    'on: [push, pull_request_target]\n',
+    'on:\n  - push\n  - pull_request_target\n',
+    'on:\n  pull_request_target:\n    branches: [main]\n',
+    "on: ['pull_request_target']\n",
+  ]) {
+    refused(change(block, trigger), /pull_request_target/);
+  }
+});
+
+test('an empty workflow file is refused', () => {
+  for (const text of ['', '\n\n', '# nothing here\n']) refused(text, /empty/);
+});
+
+test('a workflow without a trigger or a job is refused', () => {
+  const jobs = good.slice(good.indexOf('jobs:\n'));
+  refused(change(jobs, ''), /no jobs/);
+  refused(change(jobs, 'jobs: {}\n'), /no jobs/);
+  const block = good.slice(good.indexOf('on:\n'), good.indexOf('permissions: {}'));
+  refused(change(block, ''), /no trigger/);
+});
+
+test('an unreadable shape fails, it does not pass', () => {
+  const step = `      - uses: ${checkout}\n        with:`;
+  const stepAs = (value) => change(step, `${value}\n        with:`);
+  const shapes = {
+    'a step in braces': change('      - run: dotnet restore --locked-mode', '      - {uses: someone/else@main}'),
+    'steps on one line': change('jobs:\n', 'jobs:\n  a:\n    steps: [uses: someone/else@main]\n'),
+    'a filled brace value': change('permissions: {}\nconcurrency', 'permissions: {contents: write}\nconcurrency'),
+    'an anchor': change('    runs-on: ubuntu-24.04\n', '    runs-on: &os ubuntu-24.04\n'),
+    'an alias': change('    runs-on: ubuntu-24.04\n', '    runs-on: *os\n'),
+    'a merge key': change('    runs-on: ubuntu-24.04\n', '    <<: *base\n'),
+    'a tag': change('    runs-on: ubuntu-24.04\n', '    runs-on: !!str ubuntu-24.04\n'),
+    'a quoted key': stepAs(`      - "uses": someone/else@main`),
+    'a space before the colon': stepAs('      - uses : someone/else@main'),
+    'a key with no space after the colon': change('    timeout-minutes: 15', '    timeout-minutes:15'),
+    'a value on the next line': stepAs('      - uses:\n          someone/else@main'),
+    'a value folded over two lines': stepAs(`      - uses: ${checkout.split(' ')[0]}\n          more`),
+    'a block value for an action': stepAs('      - uses: >-\n          someone/else@main'),
+    'a block with a given indent': change('run: |\n          for', 'run: |2\n          for'),
+    'a list on the next lines in brackets': change('needs: [server, web]', 'needs: [server,\n      web]'),
+    'four space indentation': 'on:\n    push:\npermissions: {}\n',
+    'a list level with its key': change('    branches:\n      - main', '    branches:\n    - main'),
+    'a tab': change('    timeout-minutes: 15', '\ttimeout-minutes: 15'),
+    'a lone carriage return': change('    timeout-minutes: 15', '    timeout-minutes: 15\r    container: node:24'),
+    'a Unicode line break': change('    timeout-minutes: 15', '    timeout-minutes: 15\u2028    container: node:24'),
+    'two documents': `${good}---\n${good}`,
+    'a key given twice': change('permissions: {}\n', 'permissions: {}\npermissions: write-all\n'),
+    'an escape in quotes': change('ACCEPT_EULA: "Y"', 'ACCEPT_EULA: "\\x59"'),
+    'an open quote': change('ACCEPT_EULA: "Y"', 'ACCEPT_EULA: "Y'),
+    'a list at the top': '- on: push\n',
+  };
+  for (const [shape, text] of Object.entries(shapes)) {
+    const findings = checkWorkflow('ci.yml', text);
+
+    assert.match(findings.join('\n'), /cannot read/, shape);
+  }
+});
+
+async function check(t, files) {
+  const base = await mkdtemp(join(tmpdir(), 'olmcp-workflows-'));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const folder = join(base, 'workflows');
+  if (files !== null) {
+    await mkdir(folder);
+    for (const [name, text] of Object.entries(files)) await writeFile(join(folder, name), text);
+  }
+  const result = spawnSync(process.execPath, [script, folder], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
+
+test('the command passes a folder of good workflows', async (t) => {
+  const run = await check(t, { 'ci.yml': good, 'hygiene.yml': good });
+
+  assert.equal(run.status, 0, run.output);
+});
+
+test('the command reads every file and names the one that fails', async (t) => {
+  const run = await check(t, { 'ci.yml': good, 'hygiene.yml': change('permissions: {}\n', '') });
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /^hygiene\.yml: /m);
+  assert.doesNotMatch(run.output, /^ci\.yml/m);
+});
+
+test('the command fails on an empty or missing workflow folder', async (t) => {
+  for (const files of [{}, null]) {
+    const run = await check(t, files);
+
+    assert.equal(run.status, 1, run.output);
+    assert.match(run.output, /no workflow files/);
+  }
+});
+
+test('the command fails on an empty workflow file', async (t) => {
+  const run = await check(t, { 'ci.yml': good, 'hygiene.yml': '' });
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /hygiene\.yml: .*empty/);
+});
+
+test('the command fails when there is no ci.yml to hold the gate result rules', async (t) => {
+  const run = await check(t, { 'build.yml': good });
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /no ci\.yml/);
+});
