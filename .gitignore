@@ -1,0 +1,31 @@
+# Design references stay on the owner's machine (owner ruling D-13)
+/design/
+
+# Visual Studio and .NET
+.vs/
+*.user
+*.suo
+[Bb]in/
+[Oo]bj/
+TestResults/
+
+# Node and Vite
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+appsettings.*.local.json
+
+# Database backups
+*.bak
+*.bacpac
+*.mdf
+*.ldf

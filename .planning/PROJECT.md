@@ -1,0 +1,192 @@
+# Our Lady of Mt. Carmel Parish (OLMCP)
+
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T21:20:00-06:00*
+
+## What This Is
+
+A web app for a Catholic parish in the Philippines, with two faces. The public site gives Mass times, news, the bulletin board, the weekly bulletin and contact details. The admin portal lets parish staff manage that content, users and roles without a developer.
+
+## Core Value
+
+A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
+
+## Sources and Authority
+
+| Source | Decides |
+|---|---|
+| Rulings in this file (D-xx) | Everything they cover. The newest ruling wins |
+| `OLMCP-PRD.md` | Requirements, with stable IDs such as `AUTH-01` |
+| `design/OLMC-Parish-Design-Spec-for-GSD-Core.md` and `design/OLMC-Parish-Screens-v2.html` | How the designed screens look, read and behave |
+| `design/React.ts File Structure.txt` | Frontend folders |
+
+**The `design/` folder is not in git (D-13).** It exists only in the owner's main working folder. CI, fresh clones and separate git worktrees do not have it. So:
+
+- Read it from the main working folder when planning.
+- Copy every value a phase needs (tokens, copy, sizes, layout rules) into that phase's committed UI contract.
+- No build, test or CI step may depend on a file in `design/`.
+
+If the spec and the screens disagree, or something is missing, ask the owner. Do not guess.
+
+## Users
+
+| User | Needs |
+|---|---|
+| Parishioner or visitor (no account) | Mass times, news, notices, weekly bulletin, how to reach the parish |
+| Parish Admin | Keep public content current; manage staff accounts, except IT Admins |
+| IT Admin (the owner) | Everything: users, roles, permissions and content |
+| Custom role user | Only what the IT Admin granted to that role |
+
+## Requirements
+
+The full wording is in `OLMCP-PRD.md`. The groups below are hypotheses until shipped.
+
+### Validated
+
+(None yet: ship to validate)
+
+### Active
+
+- [ ] Public site: home, schedule, news, bulletin board, bulletin archive, parish information (PUB-01 to PUB-14)
+- [ ] Data-driven roles with default-deny access and protected IT Admin accounts (ROLE-01 to ROLE-12)
+- [ ] Invitation-only accounts and profiles (ACCT-01 to ACCT-09)
+- [ ] Two-step sign-in, sessions and password reset (AUTH-01 to AUTH-14, plus D-15 to D-18)
+- [ ] Reliable, safe email (MAIL-01 to MAIL-05)
+- [ ] Admin shell and dashboard on real data (ADM-01 to ADM-05)
+- [ ] Parish information editing with live preview (INFO-01 to INFO-05)
+- [ ] "Pages and Links" admin page for the remaining public content (D-08)
+- [ ] Mass schedule: regular, special, multi-day and first-week entries (MASS-01 to MASS-08, D-10, D-11)
+- [ ] News and bulletin board (NEWS-01 to NEWS-05, BOARD-01 to BOARD-04)
+- [ ] Weekly bulletin PDFs (BULL-01 to BULL-04)
+- [ ] User and role management, and an append-only audit log (USER-01 to USER-04, AUDIT-01 to AUDIT-04)
+- [ ] Frontend structure, one API client, skeletons, prefetch, responsive layout, WCAG 2.2 AA, images (WEB, NET, LOAD, UI, A11Y, IMG)
+- [ ] .NET API in vertical slices with SQL Server (API-01 to API-09)
+- [ ] Security, merge gate, CI, deploy, supply chain and hosting (SEC, GATE, CI, DEP, OPS, REPO, SUP, SAFE, HOST)
+- [ ] Tests, coverage, budgets and clean code (TEST, CODE)
+
+### Out of Scope
+
+- Public sign-up: excluded by the owner
+- Paid tools, services or licenses: excluded, beyond the hosting and domain already paid for
+- Automatic deploys on merge: excluded by the owner
+- Database migrations at app startup: excluded by the owner
+- Online donation processing, parishioner accounts, newsletters, comments, sacrament registration, native apps: never requested
+- A translated site: v1 is in English (D-06). Staff may still write content in any language
+- An embedded map: it shares visitor data and loosens the Content Security Policy (D-19)
+- Staff-editable categories, Mass types and locations: fixed lists in v1 (D-22)
+
+## Context
+
+- **The parish is in the Philippines.** Its time zone is `Asia/Manila` (UTC+8), which has no daylight saving time. The build machine and the host may use other time zones, so "today" must never come from the server's own clock setting.
+- **No live site exists on the domain and there is no fixed launch date.** The owner controls the domain's DNS. The domain name stays out of git.
+- **Existing code is only the Visual Studio starter template:** `OLMCP.Server` (.NET 10 with the weather sample) and `olmcp.client` (React 19 and Vite 8). It is not committed yet. Phase 1 must deal with these gaps:
+  - The client is JavaScript. WEB-01 requires strict TypeScript.
+  - `Microsoft.AspNetCore.SpaProxy` uses the floating version `10.*-*`. SUP-03 forbids that.
+  - There is no central package file and no NuGet lock file.
+  - The template's npm packages, including `@vitejs/devtools`, have not been through the SUP-04 check.
+  - The sample controller, page, styles and images must be removed.
+- **Hosting is SmarterASP.NET Basic:** 256 MB of memory, one SQL Server database, 1 GB of database space, no scheduled tasks. There is no room for a staging database, so CI containers are the only rehearsal for migrations.
+- **Tools on the owner's machine:** gitleaks, Docker and the GitHub CLI were found. betterleaks was not found and is needed for SAFE-01.
+- **Email code strength:** NIST SP 800-63B-4 does not accept email as a second step. D-15 adds an authenticator app for that reason.
+
+## Constraints
+
+- **Tech stack**: .NET 10, ASP.NET Core controllers, EF Core, SQL Server 2025, React, strict TypeScript, Vite, Tailwind CSS, `lucide-react`, zod. No axios. Stated by the owner.
+- **Design**: the design is a strict contract. Improvements are proposed first, never made silently.
+- **Budget**: free only, beyond the hosting and domain already paid for.
+- **Licenses**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus the named exceptions in D-05. Never GPL, AGPL, SSPL or commercial.
+- **Packages**: each exact version is checked and at least 15 days old, and the owner approves it before it is added. D-24 covers urgent fixes.
+- **Memory**: under 200 MB under load, because Basic restarts apps at 256 MB.
+- **Privacy**: the repo is public from day one. No secrets, real names, emails, server or database names, domain names or parish data in any tracked file.
+- **SQL**: no inline SQL in application code. No new database triggers without the owner's approval.
+- **Process**: test-driven, zero warnings, files staged by path, no push or merge to `main` without the owner's instruction.
+
+## Approved Numbers
+
+Approved by the owner on 2026-12-22 (D-14).
+
+| ID | Setting | Value |
+|---|---|---|
+| P-01 | Invitation link lifetime | 72 hours |
+| P-02 | Password reset link lifetime | 30 minutes |
+| P-03 | Email change link lifetime | 24 hours |
+| P-04 | Password length | **At least 8 characters** (the PRD proposed 12). Any characters allowed, common passwords refused, no forced expiry |
+| P-05 | Lockout | 15 minutes after 5 wrong passwords or codes |
+| P-06 | Sign-in rate limit | 10 attempts a minute for each address |
+| P-07 | Emailed codes and links | 1 a minute and 5 an hour for each account |
+| P-08 | Backend coverage | 90% of lines, 85% of branches |
+| P-09 | Frontend coverage | 85% of lines, 80% of branches |
+| P-10 | First-load JavaScript, compressed | Public 150 KB, admin 250 KB |
+| P-11 | Lighthouse on mobile | Performance 90, accessibility 100, best practices 95, SEO 95 |
+| P-12 | App memory under load | Under 200 MB |
+| P-13 | Photo upload | 10 MB; JPEG, PNG or WebP |
+| P-14 | Bulletin PDF upload | 10 MB. Check the storage service's own limit |
+| P-15 | Session without "Remember me" | Ends when the browser closes, or after 12 hours |
+
+## Key Decisions
+
+All rulings were made by the owner on 2026-12-22. All outcomes are pending.
+
+| ID | Decision | Answers | Rationale |
+|---|---|---|---|
+| D-01 | Use gsd-core 1.25.0 although it is 10 days old | PRD 1.2 | One-time exception. A planning tool that never ships in the app |
+| D-02 | Skip codebase mapping | - | Only the starter template exists |
+| D-03 | Hosting is the Basic plan | Q-04 | What the owner has. P-12 applies |
+| D-04 | The repo is public from the start | Q-02 | Every free GitHub check and protected deploy secret works |
+| D-05 | License exceptions by name: `axe-core` and `@axe-core/playwright` (tests only), `lightningcss` (build only), Red Hat Display and Red Hat Text (shipped with their notice) | Q-03 | Needed by the required tools and design. All are free |
+| D-06 | Time zone `Asia/Manila`. The site's own text is in English | Q-06, Q-24 | The parish is in the Philippines |
+| D-07 | Focus ring is `#2446E0` on light surfaces and gold `#FFC857` on navy. Input border is `#7886A6` | Q-07 | The designed colors miss the 3:1 contrast that WCAG AA needs |
+| D-08 | Add one admin destination, "Pages and Links", built from existing components | Q-08 | All public content must be editable |
+| D-09 | Philippine address format: street, barangay, city or municipality, province, ZIP code. Phones accept +63 mobile and landline formats | - | Replaces the design's US "State and ZIP" field |
+| D-10 | Each special date has a "replaces regular times" choice | Q-10 | Fits both Christmas Day (replace) and Simbang Gabi (add) |
+| D-11 | A regular entry holds a set of days, plus an optional "first week of the month only" choice | Q-10 | Supports "Mon to Fri" and "First Friday only". It means the first time that weekday occurs in the month |
+| D-12 | Bulletin PDFs are stored in Cloudinary, with PDF delivery turned on by the owner. The API client lives in `core/api/`, with separate `services/` for public and admin. Folders are followed exactly, sample items are examples only, and tests sit beside their files | Q-01, Q-11, Q-12 | One place for uploads, safe from deploys. Keeps admin code out of the public site |
+| D-13 | Commit `.planning/` and the PRD. Keep `design/` out of git | Q-13 | Decisions stay recorded. The owner asked for the design folder to be ignored |
+| D-14 | P-01 to P-15 are approved, with the password minimum changed to 8 | Section 13 | Owner's choice |
+| D-15 | Add an authenticator app with recovery codes, required for IT Admins and optional for others | S-03, Q-16 | A stronger second step that also works when email is down |
+| D-16 | "Send a new code" is available after 60 seconds, and a new code cancels the old one | Q-16 | Shared-hosting email can be slow |
+| D-17 | "Remember me" lasts 90 days from sign-in, with no code while that session is valid. Signing out ends it. Role changes and other sensitive actions ask for the password again | Q-17 | Convenient, with a fixed end |
+| D-18 | Sign-in is held in `HttpOnly` cookies on one shared origin | Q-18 | Scripts can never read them |
+| D-19 | Plan a Visit, About, Privacy and the four sacraments are pages that staff edit. Give Online and Directions are web addresses that staff set, hidden while empty. The map is an image that links to a map service | Q-09 | No dead controls, no shared visitor data |
+| D-20 | A Parish Admin may assign only roles with no more permissions than their own. IT Admins are visible to them but read-only. Each user has one role | Q-19 | Prevents handing out more power than one has |
+| D-21 | The name shown everywhere is "Our Lady of Mt. Carmel", with "Parish" where the design has it | Q-15 | Approved change to the design's "Mount" |
+| D-22 | Seed the 11 public Mass times in development only, with Saturday Confession shown. All counts come from data. Categories, Mass types and locations are fixed lists. A post with a future publish date stays hidden until that date | Q-20, Q-21, Q-22 | Removes the conflicts in the sample data |
+| D-23 | Audit entries are kept for 2 years, then removed by the daily job. Staff can never delete them. Expired codes, links and sessions are removed after 30 days | Q-23 | Useful history that fits a 1 GB database |
+| D-24 | A version younger than 15 days may be used if it fixes a known vulnerability and the owner approves that case | Q-25 | A known hole is worse than a new release |
+| D-25 | Screens without a design get a UI contract in their phase, which the owner approves before building | Q-14 | Work can start now |
+| D-26 | Suggestions approved: S-01, S-02 and S-04 to S-12 | Section 16 | S-09 means betterleaks also runs in CI, which changes CI-08 |
+| D-27 | Commits in this repo use the owner's GitHub no-reply address | - | Keeps the personal address out of public history |
+
+### Follow-on effects to carry into requirements
+
+- API-09 asks for daylight saving tests. Manila has none. The useful test is a server running in a different time zone from the parish.
+- The schedule's language list must include Filipino. The design's "Mass in Spanish" entry stays as development sample data only.
+- The parish is in the Philippines, so its Data Privacy Act may apply to staff accounts and to names in notices. This needs research. Nothing is decided.
+
+### Facts still needed
+
+| Item | Needed by |
+|---|---|
+| Host support's answers: exact .NET 10 version, email sending limits, idle timeout | Phase 1 (HOST-01) |
+| Existing SPF, DKIM and DMARC records, kept out of git | Sign-in phase |
+| Cloudinary account, with PDF delivery turned on | First phase with uploads |
+| Real parish details and photos to replace the bracketed placeholders | Launch |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check: still the right priority?
+3. Audit Out of Scope: reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-12-22 after initialization*
