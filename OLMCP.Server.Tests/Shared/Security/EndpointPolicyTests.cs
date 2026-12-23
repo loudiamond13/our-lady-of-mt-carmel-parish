@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.StaticAssets;
 using Microsoft.Extensions.DependencyInjection;
 using OLMCP.Server.Tests.Support;
+using OLMCP.Server.Tests.Support.Planted;
 using Xunit;
 
 namespace OLMCP.Server.Tests.Security;
@@ -14,6 +15,9 @@ public sealed class EndpointPolicyTests
 {
     // Everything that anyone may call, besides the static files. A new public route needs a line here.
     private static readonly string[] PublicRoutes = ["/api/{**path}", "/health", "{*path:nonfile}"];
+
+    // The access rules that an endpoint may name (D-71). A new rule needs a line here.
+    private static readonly string[] AccessRules = ["ApiDescription"];
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -45,7 +49,7 @@ public sealed class EndpointPolicyTests
         Assert.Contains("/openapi/{documentName}.json", Endpoints(app).Endpoints.Select(Route));
     }
 
-    // Sorted by route. The action with a named policy is not listed.
+    // Sorted by route. With the planted rule allowed, the action that names it is not listed.
     [Fact]
     public void PlantedActionsWithoutADeclaredAccessAreReported()
     {
@@ -53,7 +57,7 @@ public sealed class EndpointPolicyTests
 
         Assert.Equal(
             ["api/v1/planted/bare", "api/v1/planted/open", "api/v1/planted/roles", "api/v1/planted/undeclared"],
-            Undeclared(Endpoints(app)));
+            Undeclared(Endpoints(app), PlantedAccessController.Policy));
     }
 
     [Fact]
@@ -124,9 +128,10 @@ public sealed class EndpointPolicyTests
         Assert.Equal(["api/v10/planted"], OutsideApiV1(Endpoints(app)));
     }
 
-    // Endpoints that are neither public on purpose nor tied to a named policy.
-    internal static string[] Undeclared(EndpointDataSource source) => Sorted(source.Endpoints.Where(endpoint =>
-        !IsStaticFile(endpoint) && (IsOpen(endpoint) ? !PublicRoutes.Contains(Route(endpoint)) : !NamesAPolicy(endpoint))));
+    // Endpoints that are neither public on purpose nor tied to a listed rule.
+    internal static string[] Undeclared(EndpointDataSource source, params string[] alsoAllowed) =>
+        Sorted(source.Endpoints.Where(endpoint => !IsStaticFile(endpoint)
+            && (IsOpen(endpoint) ? !PublicRoutes.Contains(Route(endpoint)) : !NamesListedRules(endpoint, alsoAllowed))));
 
     // The routes that anyone may call, static files aside.
     internal static string[] Public(EndpointDataSource source) =>
@@ -139,9 +144,13 @@ public sealed class EndpointPolicyTests
     // Allowing everyone wins over any policy on the same endpoint.
     private static bool IsOpen(Endpoint endpoint) => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
 
-    // A bare Authorize, or one with roles only, names no policy.
-    private static bool NamesAPolicy(Endpoint endpoint) =>
-        endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => !string.IsNullOrWhiteSpace(data.Policy));
+    // A bare Authorize, or one with roles only, names no rule.
+    private static bool NamesListedRules(Endpoint endpoint, string[] alsoAllowed)
+    {
+        var rules = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Select(data => data.Policy).Where(rule => !string.IsNullOrWhiteSpace(rule)).ToList();
+        return rules.Count > 0 && rules.TrueForAll(rule => AccessRules.Contains(rule) || alsoAllowed.Contains(rule));
+    }
 
     private static bool IsStaticFile(Endpoint endpoint) => endpoint.Metadata.GetMetadata<StaticAssetDescriptor>() is not null;
 
