@@ -41,6 +41,8 @@ export default defineConfig(({ command, mode }) => ({
     proxy: { '/api': toServer, '/health': toServer },
     ...(command === 'serve' && mode !== 'test' && !env.VITEST ? { https: devCertificate() } : {}),
   },
+  // Bundled up front, or Vite reloads a test while it runs.
+  optimizeDeps: { include: ['react-dom/client'] },
   build: {
     outDir: '../OLMCP.Server/wwwroot',
     emptyOutDir: true,

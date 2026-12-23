@@ -1,3 +1,8 @@
+// A placeholder page until the designed screens arrive.
 export default function App() {
-  return null;
+  return (
+    <main>
+      <h1>Our Lady of Mt. Carmel</h1>
+    </main>
+  );
 }

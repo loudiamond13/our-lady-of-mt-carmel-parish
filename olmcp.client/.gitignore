@@ -14,7 +14,7 @@ dist-ssr
 
 # Test output
 coverage
-.vitest-attachments
+.vitest
 __screenshots__
 
 # Editor directories and files
