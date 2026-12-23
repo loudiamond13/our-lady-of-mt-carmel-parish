@@ -1,14 +1,14 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T03:44:57-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T03:56:46-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-1: Two open security findings from Plan 01-01
+### B-1: Four open security findings from Plans 01-01 and 01-04
 
-- **What:** 2 findings about the commit checks. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
+- **What:** 4 findings: 2 about the commit checks and 2 about the repo gates. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
 - **Needed before:** Plan 12 (the GitHub scan) and Plan 13 (the first push).
 - **Blocks now:** nothing. The checks work, and there is no remote.
 
@@ -39,6 +39,23 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **What:** the approved test package brings Microsoft's usage reporting with it. It is planned to be off in GitHub's runs. A test run started by hand or in Visual Studio may still send it.
 - **A (recommended):** the project's own scripts turn it off for their own run. No PC setting changes.
 - **B:** leave runs started by hand as they are.
+- **Blocks now:** nothing.
+
+### B-6: Should the commit title check skip merge commits?
+
+- **What:** Plan 01-04 says to check every commit, so it does. GitHub's "Update branch" button makes a merge commit whose title does not follow the rule. The check would then fail that pull request.
+- **A (recommended):** skip merge commits. Why: GitHub writes those titles, and a squash merge drops them.
+- **B:** keep checking them, and update branches by rebase only.
+- **Needed before:** Plan 12, which runs this check on GitHub.
+- **Blocks now:** nothing.
+
+### B-7: Keep the places where the repo gates are stricter than the plan?
+
+- **Workflow gate:** also refuses `read-all` and `write-all` on a job, a folder with no `ci.yml`, and keys such as `Uses:` in another letter case.
+- **Title check:** needs both commit ids, and a pull request title that is set but empty fails.
+- **Client folder gate:** treats `.mjs` and `.cjs` as JavaScript, `.sass` as SCSS and `.spec` as `.test`.
+- **A (recommended):** keep them. Why: each one closes a way around a rule you already approved.
+- **B:** drop the ones you name.
 - **Blocks now:** nothing.
 
 ## Good to know
