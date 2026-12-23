@@ -1,5 +1,6 @@
 #!/bin/sh
-# Stops a commit that holds a secret. A missing tool or any error also stops it.
+# Stops a commit that holds a secret or a private detail.
+# A missing tool or any error also stops it.
 
 stop() {
   echo "commit stopped: $1" >&2
@@ -20,3 +21,6 @@ unset BETTERLEAKS_CONFIG BETTERLEAKS_CONFIG_TOML GITLEAKS_CONFIG GITLEAKS_CONFIG
 
 "$scanner" git --staged --redact --verbose --no-banner --no-color ||
   stop 'the secret scan found something or failed'
+
+node "$tools"/gates/private-details.mjs --staged ||
+  stop 'the private details check found something or could not run'

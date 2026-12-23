@@ -157,6 +157,19 @@ test('a staged private word is refused and masked', async (t) => {
   assert.equal(repo.commitCount(), 0);
 });
 
+test('a private word that commit of a named path would add is refused', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('notes.txt', 'Sunday notes\n');
+  assert.equal(repo.commit().status, 0);
+  await repo.write('notes.txt', `ask ${word}\n`);
+
+  const run = repo.commit('notes.txt');
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /notes\.txt:1: private word/);
+  assert.equal(repo.commitCount(), 1);
+});
+
 test('a hook without the word list setting refuses and says what to set', async (t) => {
   const repo = await makeRepo(t, { list: false });
   await repo.stage('notes.txt', 'Sunday notes\n');

@@ -1,0 +1,189 @@
+// Finds names, paths and addresses that secret scanners miss.
+// --staged checks what is about to be committed, --history checks every commit.
+// Exit codes: 0 clean, 1 findings, 2 the check could not run.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const howToSet = 'Set it with: git config --local olmcp.privateWords <word list outside the repo, one word per line, saved as UTF-8>';
+
+const allowedEmail = (address) => {
+  const lower = address.toLowerCase();
+  const domain = lower.slice(lower.indexOf('@') + 1);
+  return (
+    lower === 'noreply@anthropic.com' ||
+    lower === 'git@github.com' ||
+    domain === 'users.noreply.github.com' ||
+    domain.endsWith('.test') ||
+    /(^|\.)example\.[a-z]+$/.test(domain)
+  );
+};
+
+const connectionKey =
+  /\b(Database|Initial Catalog|User Id|Uid|Password|Pwd|Integrated Security|Trusted_Connection|TrustServerCertificate|Encrypt|AttachDbFilename)\s*=/i;
+// This PC only, or a placeholder instead of a real name.
+const allowedServer = /^((tcp:)?127\.0\.0\.1([,:]\d+)?$|(tcp:)?[$<]|\(localdb\)\\+[$<])/i;
+
+// A server setting counts when it looks like a connection string, not like code.
+const isServerSetting = (match, line) => {
+  const [, before, after, double, single, bare] = match;
+  const value = (double ?? single ?? bare).trim();
+  if (value === '' || /^[=>]/.test(value) || allowedServer.test(value)) return false;
+  return (before === '' && after === '') || connectionKey.test(line);
+};
+
+const rules = [
+  {
+    kind: 'local user path',
+    pattern: /(?:\b[a-z]:|(?<![\w.])\/(?:mnt\/)?[a-z])[\\/]+Users[\\/]+(?!<)[^\\/\s"'`<>|*?]+/gi,
+  },
+  { kind: 'LocalDB instance', pattern: /\(localdb\)[\\/]+(?![$<])[^\\/\s"'`;,)<>]+/gi },
+  {
+    kind: 'email address',
+    pattern: /[\w.%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}/gi,
+    counts: (match) => !allowedEmail(match[0]),
+  },
+  {
+    kind: 'connection string',
+    pattern: /\b(?:Data Source|Server)(\s*)=(\s*)(?:"([^"]*)"|'([^']*)'|([^;"'`]*))/gi,
+    counts: isServerSetting,
+  },
+];
+
+const wordRule = (word) => ({
+  kind: 'private word',
+  pattern: new RegExp(
+    `(?<![\\p{L}\\p{M}\\p{N}])${word.normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{M}\\p{N}])`,
+    'giu',
+  ),
+});
+
+// Never the whole match, however short it is.
+const mask = (text) => `${text.slice(0, Math.min(2, text.length - 1))}***`;
+
+function matches(text, words) {
+  const line = text.normalize('NFC');
+  return [...rules, ...words.map(wordRule)].flatMap(({ kind, pattern, counts }) =>
+    [...line.matchAll(pattern)]
+      .filter((match) => !counts || counts(match, line))
+      .map((match) => ({ kind, text: match[0], column: match.index })),
+  );
+}
+
+const maskAll = (text, words) =>
+  matches(text, words).reduce((out, found) => out.replaceAll(found.text, mask(found.text)), text.normalize('NFC'));
+
+export function findPrivateDetails(addedLines, words) {
+  return addedLines
+    .flatMap(({ file, line, text }) =>
+      matches(text, words).map((found) => ({
+        file: maskAll(file, words),
+        line,
+        column: found.column,
+        kind: found.kind,
+        masked: mask(found.text),
+      })),
+    )
+    .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
+}
+
+const git = (...args) =>
+  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 512 * 1024 * 1024 });
+
+function loadWords() {
+  let path;
+  try {
+    path = git('config', '--type=path', '--get', 'olmcp.privateWords').trim();
+  } catch {
+    throw new Error(`the private word list is not set. ${howToSet}`);
+  }
+  let content;
+  try {
+    content = readFileSync(path, 'utf8');
+  } catch {
+    throw new Error(`the private word list cannot be read. ${howToSet}`);
+  }
+  if (content.includes('\0') || content.includes('\uFFFD')) {
+    throw new Error(`the private word list is not UTF-8. ${howToSet}`);
+  }
+  const words = content
+    .replace(/^\uFEFF/, '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'));
+  if (words.length === 0) throw new Error(`the private word list has no words. ${howToSet}`);
+  return words;
+}
+
+const diffOptions = [
+  '--unified=0',
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--submodule=short',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+];
+
+// Binary files have no added lines in a diff, so they are skipped.
+function addedLines(diff) {
+  const added = [];
+  let commit = '';
+  let file = '';
+  let line = 0;
+  let inHunk = false;
+  for (const row of diff.split('\n')) {
+    if (row.startsWith('commit:')) {
+      commit = `commit ${row.slice(7, 14)} `;
+      inHunk = false;
+    } else if (row.startsWith('diff --git ')) {
+      inHunk = false;
+    } else if (row.startsWith('@@')) {
+      line = Number(/\+(\d+)/.exec(row)[1]);
+      inHunk = true;
+    } else if (!inHunk && row.startsWith('+++ ')) {
+      file = row.slice(4).replace(/\t$/, '').replace(/^"?b\//, '').replace(/"$/, '');
+    } else if (inHunk && row.startsWith('+')) {
+      added.push({ file: `${commit}${file}`, line, text: row.slice(1).replace(/\r$/, '') });
+      line += 1;
+    }
+  }
+  return added;
+}
+
+const stagedLines = () => addedLines(git('-c', 'core.quotePath=false', 'diff', '--cached', ...diffOptions));
+
+function historyLines() {
+  const settings = ['-c', 'core.quotePath=false', '-c', 'log.showSignature=false', '-c', 'log.showRoot=true'];
+  const changes = addedLines(
+    git(...settings, 'log', '--all', '--diff-merges=first-parent', '--format=commit:%H', '-p', ...diffOptions),
+  );
+  const fields = git(...settings, 'log', '--all', '--format=%H%x00%ae%x00%ce%x00%B%x00').split('\0');
+  const details = [];
+  for (let at = 0; at + 3 < fields.length; at += 4) {
+    const [hash, author, committer, message] = fields.slice(at, at + 4);
+    const commit = `commit ${hash.trim().slice(0, 7)}`;
+    details.push({ file: `${commit} author address`, line: 1, text: author });
+    details.push({ file: `${commit} committer address`, line: 1, text: committer });
+    message.split('\n').forEach((text, index) => details.push({ file: `${commit} message`, line: index + 1, text }));
+  }
+  return [...changes, ...details];
+}
+
+function run(mode) {
+  const sources = { '--staged': stagedLines, '--history': historyLines };
+  let words = [];
+  try {
+    if (!Object.hasOwn(sources, mode)) throw new Error('use --staged or --history');
+    words = loadWords();
+    const findings = findPrivateDetails(sources[mode](), words);
+    for (const { file, line, kind, masked } of findings) console.error(`${file}:${line}: ${kind}: ${masked}`);
+    if (findings.length > 0) console.error(`private details found: ${findings.length}`);
+    return findings.length > 0 ? 1 : 0;
+  } catch (error) {
+    console.error(`private details check could not run: ${maskAll(error.message, words)}`);
+    return 2;
+  }
+}
+
+// Anything but a plain import runs the check, so it cannot pass by doing nothing.
+if (import.meta.main !== false) process.exitCode = run(process.argv[2]);
