@@ -93,6 +93,15 @@ test('a connection string to 127.0.0.1 and ordinary server code are allowed', ()
   }
 });
 
+test('a very long line is checked quickly', () => {
+  const started = Date.now();
+
+  const findings = find(`${'a'.repeat(100_000)} ${email('someone', 'mail.invalid')}`);
+
+  assert.equal(findings.length, 1);
+  assert.ok(Date.now() - started < 5_000, `took ${Date.now() - started} ms`);
+});
+
 test('a private word is found as a whole word, without case', () => {
   for (const text of ['ZorBlat', 'ask zorblat.', 'backup_zorblat_1', 'C--zorblat-repo']) {
     assert.deepEqual(kinds(text), ['private word'], text);
