@@ -1,7 +1,7 @@
 // Runs the commit hook in throwaway repositories.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -54,7 +54,9 @@ async function makeRepo(t, { hooks = hooksDir, env: extra = {}, list = true } = 
 
 // Built at run time so that no secret-looking text is stored in this file.
 function fakeSecret() {
-  const value = randomBytes(32).toString('hex');
+  // A letter, then a digit, because the scanner skips a value that spells a word.
+  const pair = () => `${'bcdfghjkqz'[randomInt(10)]}${randomInt(10)}`;
+  const value = Array.from({ length: 32 }, pair).join('');
   return { value, line: `${['api', 'key'].join('_')} = "${value}"\n` };
 }
 
