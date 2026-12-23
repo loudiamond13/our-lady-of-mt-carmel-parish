@@ -75,6 +75,10 @@ public sealed class ParishClockTests
     }
 
     [Fact]
+    public void AZoneNameThatDoesNotExistGivesNothing() =>
+        Assert.Null(ParishClock.FindSystemZone("Asia/No-Such-Place"));
+
+    [Fact]
     public async Task TheAppDoesNotStartWithoutTheParishTimeZone()
     {
         await using var app = App(services => services.AddSingleton(new TimeZoneFinder(_ => null)));

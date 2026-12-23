@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -467,6 +468,35 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         Assert.Contains(Entries(folder), entry => Text(entry, "Value") == last);
     }
 
+    [Fact]
+    public async Task ADatabaseMessageInsideAListAMapOrAnObjectIsRemovedToo()
+    {
+        var message = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Planted");
+
+        LogShapes(logger, [message], new() { ["first"] = message }, new(message), new PlantedDatabaseError(message));
+
+        var logged = Assert.Single(Entries(app.LogFiles), entry => Text(entry, "SourceContext") == "Planted");
+        Assert.All(["List", "Map", "Item"], field => Assert.Equal("[removed]", Text(logged, field)));
+        Assert.DoesNotContain(message, Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
+    // Outside Development the error handler answers first. Here the refusal passes the request line itself.
+    [Fact]
+    public async Task InDevelopmentARefusedRequestKeepsItsStatusInTheLine()
+    {
+        await using var app = AppFactory.WithoutDatabase("Development", planted: true);
+        using var client = app.CreateClient();
+
+        using var refused = await client.GetAsync(Errors + "too-large", Cancel);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, refused.StatusCode);
+        var line = Assert.Single(await RequestLines(app.LogFiles, 1));
+        Assert.Equal("413", Text(line, "Status"));
+    }
+
     private static AppFactory App(params (string Key, string Value)[] settings) =>
         AppFactory.WithoutDatabase("Production", planted: true, settings: settings.ToDictionary(set => set.Key, set => set.Value));
 
@@ -514,6 +544,10 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     [LoggerMessage(Level = LogLevel.Error, Message = "Could not connect.")]
     private static partial void LogRefused(ILogger logger, Exception exception);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Rows {List} {Map} {@Item}")]
+    private static partial void LogShapes(
+        ILogger logger, List<string> list, Dictionary<string, string> map, PlantedRow item, Exception exception);
+
     private static string Today() => TimeProvider.System.GetLocalNow().ToString("yyyyMMdd", null);
 
     private static void Write(AppFactory app, string value) => Write(app.Services, value);
@@ -560,6 +594,11 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
             next(app);
         };
     }
+
+    private sealed record PlantedRow(string Word);
+
+    // Stands for any database error.
+    private sealed class PlantedDatabaseError(string message) : DbException(message);
 
     // A made-up table whose key is what somebody typed.
     private sealed class Word
