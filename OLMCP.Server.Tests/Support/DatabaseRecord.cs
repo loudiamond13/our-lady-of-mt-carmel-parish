@@ -54,12 +54,11 @@ public sealed record DatabaseRecord(
     }
 
     // Ids are used again, so the start time must match too. In doubt, the process counts as running.
-    public bool ProcessIsRunning()
+    public bool ProcessIsRunning(Func<int, DateTime>? startTimeOf = null)
     {
         try
         {
-            using var process = Process.GetProcessById(ProcessId);
-            return process.StartTime.ToUniversalTime() == ProcessStartedAt;
+            return (startTimeOf ?? StartTimeOf)(ProcessId) == ProcessStartedAt;
         }
         catch (ArgumentException)
         {
@@ -69,6 +68,12 @@ public sealed record DatabaseRecord(
         {
             return true;
         }
+    }
+
+    private static DateTime StartTimeOf(int id)
+    {
+        using var process = Process.GetProcessById(id);
+        return process.StartTime.ToUniversalTime();
     }
 
     private static string FileFor(string folder, string name) => Path.Combine(folder, $"{name}.json");

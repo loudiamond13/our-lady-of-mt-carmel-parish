@@ -21,7 +21,12 @@ public interface IDatabaseServer
 
 // The only code that creates or drops a database. Another project uses the same instance,
 // so a database is dropped only when a record proves that the tests made it.
-public sealed partial class TestDatabase(TestSqlSettings settings, IDatabaseServer server, string records, TimeProvider time)
+public sealed partial class TestDatabase(
+    TestSqlSettings settings,
+    IDatabaseServer server,
+    string records,
+    TimeProvider time,
+    Func<int, DateTime>? startTimeOf = null)
 {
     private const int CreateAttempts = 5;
     private static readonly TimeSpan BusyWait = TimeSpan.FromSeconds(1);
@@ -128,7 +133,7 @@ public sealed partial class TestDatabase(TestSqlSettings settings, IDatabaseServ
         {
             try
             {
-                if (DatabaseRecord.Find(records, name) is { } record && !record.ProcessIsRunning())
+                if (DatabaseRecord.Find(records, name) is { } record && !record.ProcessIsRunning(startTimeOf))
                 {
                     await DropAsync(name, cancel);
                 }

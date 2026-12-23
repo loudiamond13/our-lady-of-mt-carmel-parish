@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -191,6 +193,110 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         Assert.NotNull(DatabaseRecord.Find(folder, Name));
     }
 
+    // D-68: the record of a database that was never made is removed without asking.
+    [Fact]
+    public async Task CleanUpRemovesTheRecordOfADatabaseThatWasNeverMade()
+    {
+        Undated(Finished(Name)).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Equal([$"find {Name}"], server.Calls);
+        Assert.False(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsAnUndatedRecordWhenTheDatabaseExists()
+    {
+        server.Databases[Name] = Created;
+        Undated(Finished(Name)).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Contains("Ask the owner", Assert.Single(left), StringComparison.Ordinal);
+        Assert.DoesNotContain($"drop {Name}", server.Calls);
+        Assert.Contains(Name, server.Databases.Keys);
+        Assert.True(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsAnUndatedRecordWhenTheServerCallFails()
+    {
+        server.FindFails = true;
+        Undated(Finished(Name)).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        var line = Assert.Single(left);
+        Assert.Contains(Name, line, StringComparison.Ordinal);
+        Assert.DoesNotContain("fake-", line, StringComparison.Ordinal);
+        Assert.True(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsAnUndatedRecordOfAProcessThatIsStillRunning()
+    {
+        Undated(Running(Name)).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Calls);
+        Assert.True(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsAnUndatedRecordOfAProcessThatCannotBeRead()
+    {
+        var guard = new TestDatabase(Settings, server, folder, clock, _ => throw new Win32Exception());
+        Undated(Finished(Name)).Save(folder);
+
+        var left = await guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Calls);
+        Assert.True(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsAnUndatedRecordForAnotherServer()
+    {
+        Undated(Finished(Name, on: "another-fake-server")).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Contains(Name, Assert.Single(left), StringComparison.Ordinal);
+        Assert.Empty(server.Calls);
+        Assert.True(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpKeepsAnUndatedRecordThatNamesAnotherDatabase()
+    {
+        Undated(Finished(OtherName)).Save(folder);
+        File.Move(RecordFile(OtherName), RecordFile(Name));
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Contains(Name, Assert.Single(left), StringComparison.Ordinal);
+        Assert.Empty(server.Calls);
+        Assert.True(File.Exists(RecordFile(Name)));
+    }
+
+    [Fact]
+    public async Task CleanUpLeavesAnUndatedRecordWithAnotherKindOfName()
+    {
+        const string Other = "Another_Project";
+        Undated(Finished(Other)).Save(folder);
+
+        var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Calls);
+        Assert.True(File.Exists(RecordFile(Other)));
+    }
+
     [Fact]
     public async Task CleanUpNamesARecordItCannotRead()
     {
@@ -378,6 +484,8 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         return record with { ProcessStartedAt = record.ProcessStartedAt.AddHours(-1) };
     }
 
+    private static DatabaseRecord Undated(DatabaseRecord record) => record with { CreatedAt = null };
+
     private string RecordFile(string name) =>
         Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}.json"));
 
@@ -391,6 +499,9 @@ public sealed class TestDatabaseRefusalTests : IDisposable
 
         return await creating;
     }
+
+    // Its words stand in for a server error, which can name private things.
+    private sealed class FakeServerFailure() : DbException("fake-server-words");
 
     private sealed class FakeServer : IDatabaseServer
     {
@@ -406,9 +517,16 @@ public sealed class TestDatabaseRefusalTests : IDisposable
 
         public bool DropDoesNothing { get; set; }
 
+        public bool FindFails { get; set; }
+
         public Task<DateTime?> FindCreationDateAsync(string name, CancellationToken cancel)
         {
             Calls.Add($"find {name}");
+            if (FindFails)
+            {
+                throw new FakeServerFailure();
+            }
+
             return Task.FromResult(
                 EveryNameExists ? Created : Databases.TryGetValue(name, out var created) ? created : (DateTime?)null);
         }
