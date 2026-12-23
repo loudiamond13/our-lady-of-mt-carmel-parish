@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-07-PLAN.md
-last_updated: "2026-12-23T16:02:41.827Z"
+stopped_at: Completed 01-08-PLAN.md
+last_updated: "2026-12-23T16:21:07.273Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: 2c145a1cfb3e0273fa2577b8c855aebfecaa5dfb
+state_head: 11a52abfb2472a8adfc121c30528c69c66375240
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 8
+  completed_plans: 9
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T10:05:40-06:00"
+updated: "2026-12-23T10:21:18-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 8 of 15
+Plan: 9 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -66,6 +66,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P09 | 14 min | 3 tasks | 15 files |
 | Phase 01 P06 | 35 min | 3 tasks | 14 files |
 | Phase 01 P07 | 10 min | 2 tasks | 6 files |
+| Phase 01 P08 | 10 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -102,6 +103,10 @@ Decisions are logged in PROJECT.md, D-01 to D-69. The ones that matter most for 
 - [Phase 01]: 01-07: the static asset catch-all for unlisted files is turned off, because it declared no access
 - [Phase 01]: 01-07: Referrer-Policy is no-referrer until the owner rules otherwise
 - [Phase 01]: 01-07: the security headers sit before the HTTPS redirect, and the redirect stays temporary (307)
+- [Phase 01]: 01-08: every problem answer carries a referenceId; only server errors show it in the text and log it as an error
+- [Phase 01]: 01-08: HSTS is set when the answer starts, so error answers keep it; routing runs inside the error handler
+- [Phase 01]: 01-08: an editable item sets the client's row version as the original value and marks a property modified
+- [Phase 01]: 01-08: titles of error answers are the framework's standard ones; the owner has not ruled on them
 
 ### Pending Todos
 
@@ -134,6 +139,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T16:02:41.614Z
-Stopped at: Completed 01-07-PLAN.md
+Last session: 2026-12-23T16:21:07.123Z
+Stopped at: Completed 01-08-PLAN.md
 Resume file: None

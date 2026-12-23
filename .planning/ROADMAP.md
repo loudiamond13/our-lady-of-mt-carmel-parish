@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T10:02:53-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T10:21:18-06:00*
 
 ## Overview
 
@@ -66,7 +66,7 @@ The PRD and the research files use older phase numbers. This table converts them
   3. `/health` says whether the app and its database work, and reveals no versions or names. An endpoint with no declared policy fails a test and refuses access. A production error shows only a reference ID.
   4. With the server set to another time zone and a controlled clock, tests show that "today" still follows `Asia/Manila`. When two people save the same item, a test shows that the second save is refused with a clear message.
   5. The starter samples are gone. What remains is strict TypeScript in the agreed folders, on approved and locked packages, served only over HTTPS with a strict Content Security Policy. The host's limits and support's answers are recorded without server names.
-**Plans:** 8/15 plans executed
+**Plans:** 9/15 plans executed
 
 Plans:
 **Wave 1**
@@ -91,7 +91,7 @@ Plans:
 - [ ] 01-10-PLAN.md: New tab icon and F5 in Visual Studio. Waits for the owner's yes to the icon (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 01-08-PLAN.md: Error answers with a reference ID, and save conflicts (wave 7)
+- [x] 01-08-PLAN.md: Error answers with a reference ID, and save conflicts (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 01-15-PLAN.md: Log files that stay small and hold nothing private. Runs between plans 08 and 11 (wave 8)
@@ -458,7 +458,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core gates | 8/15 | In Progress | - |
+| 1. Core gates | 9/15 | In Progress | - |
 | 2. Extra gates | 0/TBD | Not started | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
