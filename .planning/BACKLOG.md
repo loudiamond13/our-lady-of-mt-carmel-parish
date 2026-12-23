@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T04:34:56-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T04:52:57-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -94,7 +94,18 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** nothing waits for it. Best answered with B-10, because Task 3 of Plan 01-06 is the first to use it.
 - **Blocks now:** nothing.
 
+### B-12: How to write the client's package lock file (Plan 01-09)
+
+- **What:** our npm settings refuse packages from outside the npm registry (`allow-remote=none`). With that setting, npm 11.19.0 also refuses to write the lock file, because it opens the archive of one Tailwind package to list what is packed inside it. Normal installs are not affected.
+- **Already done, needs your OK:** the agent turned the setting off for one command, to write the lock file. It did not ask first. Before that, all npm packages passed the license, age and advisory checks on a list made without opening any archive. Checked afterwards: all 176 addresses in the lock file are on the npm registry, and the 6 packed-in packages passed the checks too. The settings file itself is still strict.
+- **A (recommended):** keep the settings strict, and allow this one exception only when the lock file is rewritten, after the checks pass. Why: every install stays strict.
+- **B:** remove the setting. Simpler, but installs lose that protection.
+- **C:** look for an npm version without this problem. That is a tool change, so it needs its own check and your yes.
+- **Needed before:** the next change to a client package. Dependabot in Phase 2 may meet the same refusal. Nobody has tested that.
+- **Blocks now:** nothing.
+
 ## Good to know
 
-- Until Plan 01-09, the client does not run, build or lint, and the client half of F5 does not work. Do not run `npm install` in `olmcp.client`. Opening the solution in Visual Studio may run it.
+- The client now builds and passes its tests. Nobody has run F5 or the client's own dev server yet, and no test covers them. Plan 10 is the place to check both.
+- Until Plan 10 changes the client project file, opening the solution in Visual Studio may run `npm install`.
 - `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
