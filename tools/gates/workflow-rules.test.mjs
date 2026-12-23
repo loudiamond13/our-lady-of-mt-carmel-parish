@@ -256,6 +256,20 @@ test('an unreadable shape fails, it does not pass', () => {
   }
 });
 
+test('a key or an indent that GitHub could read in another way fails', () => {
+  const inServer = (line) => change('    timeout-minutes: 15\n', `    timeout-minutes: 15\n${line}\n`);
+  for (const [shape, text] of Object.entries({
+    'a capital in uses': change('      - run: dotnet restore --locked-mode', '      - Uses: someone/else@main'),
+    'a capital in container': inServer('    Container: node:24'),
+    'a capital in services': change('    services:\n', '    Services:\n'),
+    'a capital in permissions': inServer('    PERMISSIONS: write-all'),
+    'a no-break space as indent': change('    timeout-minutes: 15', '\u00a0\u00a0\u00a0\u00a0timeout-minutes: 15'),
+  })) {
+    assert.match(checkWorkflow('ci.yml', text).join('\n'), /cannot read/, shape);
+  }
+  refused(change('  push:\n', '  Pull_Request_Target:\n'), /pull_request_target/);
+});
+
 async function check(t, files) {
   const base = await mkdtemp(join(tmpdir(), 'olmcp-workflows-'));
   t.after(() => rm(base, { recursive: true, force: true }));
