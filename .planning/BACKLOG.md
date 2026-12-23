@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T08:25:41-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T09:51:39-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -68,22 +68,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** the first feature that has an area folder.
 - **Blocks now:** nothing.
 
-### B-10: Set the two private database settings (Plan 01-06, Task 2)
+### B-16: How to show a test database that the clean-up may not remove
 
-- **What:** the server tests need the name of your LocalDB instance. They make their own short-lived databases there and remove only those. They never open another project's databases. No agent may do this step for you.
-- **When:** any time now. Task 1 of Plan 01-06 is committed, and both projects have the ids that these commands need.
-- **Step 1:** in the project folder, run `dotnet user-secrets set "TestSql:Server" "your instance address" --project OLMCP.Server.Tests`
-- **Step 2:** pick a new database name for this project that does not exist on the instance yet. Then run `dotnet user-secrets set "ConnectionStrings:AppDb" "your connection string with Windows sign-in" --project OLMCP.Server`
-- **Step 3:** check that the instance name is on its own line in your private word list. `git config olmcp.privateWords` shows where the list is.
-- **Then:** say "set". Do not paste the values in the chat. Both stay on your PC, outside the repo, and there is no password.
-- **Blocks now:** Task 3 of Plan 01-06 (first migration and the health test on a real database) and the plans that build on it.
-
-### B-11: What to do with a record of a test database that was never made
-
-- **What:** the tests write a record before they make a database. If the create fails, or a run is stopped at the wrong moment, a record with no creation date can stay behind while the server has no database of that name.
-- **A (recommended):** remove such a record without asking. Why: nothing is dropped, and you are not asked about a database that is not there.
-- **B:** keep it, as planned and built today. Every run names it until you delete the record file.
-- **Needed before:** nothing waits for it. Best answered with B-10, because Task 3 of Plan 01-06 is the first to use it.
+- **What:** the clean-up leaves a database in place when it cannot prove that the tests made it. A passing test run hides normal messages, so you would not see its name.
+- **A (recommended, built today):** one skipped test names it. Why: you see it, and the other tests still count.
+- **B:** the whole run fails until you have dealt with it.
+- **C:** show nothing. You look in the records folder yourself when needed.
+- **Needed before:** Plan 11, which decides how a skipped test counts in the full check.
 - **Blocks now:** nothing.
 
 ## Answered
@@ -93,6 +84,8 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-13, extra checks in the GitHub settings tool:** kept (D-65).
 - **B-14, automation and pull requests:** may not approve them (D-66).
 - **B-15, tab icon:** approved (D-62).
+- **B-10, private database settings:** both are set, and the instance name is in the private word list.
+- **B-11, record of a test database that was never made:** removed without asking (D-68).
 
 ## Good to know
 

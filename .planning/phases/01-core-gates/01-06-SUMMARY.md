@@ -4,7 +4,7 @@ plan: "06"
 subsystem: testing
 tags: [sql-server, localdb, ef-core, migrations, webapplicationfactory, xunit-v3, test-database, tdd]
 created: "2026-12-23T09:49:00-06:00"
-updated: "2026-12-23T09:49:23-06:00"
+updated: "2026-12-23T09:51:39-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -214,8 +214,7 @@ None. The migration is empty on purpose: no feature has a table yet.
 
 ## Open items for the owner
 
-- The private word list does not hold the LocalDB instance name yet, so the commit hook would not catch it. Add it on its own line in the file shown by `git config olmcp.privateWords` (step 4 of Task 2).
-- Whether a skipped test is the right way to name what cleanup left in place.
+- Whether a skipped test is the right way to name what cleanup left in place (backlog B-16).
 
 ## Next Phase Readiness
 
