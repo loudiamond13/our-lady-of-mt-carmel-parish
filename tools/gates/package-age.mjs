@@ -102,7 +102,7 @@ export function npmPackages(lock) {
     }));
 }
 
-const nugetPackages = (lock, path) =>
+export const nugetPackages = (lock, path) =>
   Object.values(lock?.dependencies ?? {})
     .flatMap((target) => Object.entries(target))
     .filter(([, entry]) => entry.type !== 'Project')
