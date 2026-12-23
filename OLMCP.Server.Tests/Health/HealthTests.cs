@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Xunit;
 
 namespace OLMCP.Server.Tests.Health;
@@ -26,6 +28,22 @@ public sealed partial class HealthTests
         using var response = await client.GetAsync("/health", Cancel);
 
         await AssertUnavailable(response);
+    }
+
+    [Fact]
+    public async Task AReachableDatabaseGivesTheOkAnswer()
+    {
+        await using var app = new App(connectionString: "");
+        // Stands in for the database check: these tests open no database.
+        await using var reachable = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.Configure<HealthCheckServiceOptions>(options =>
+                Assert.Single(options.Registrations, check => check.Name == "database").Factory = _ => new Reachable())));
+        using var client = reachable.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+
+        using var response = await client.GetAsync("/health", Cancel);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"app":"ok","database":"ok"}""", await response.Content.ReadAsStringAsync(Cancel));
     }
 
     [Fact]
@@ -154,6 +172,12 @@ public sealed partial class HealthTests
     [GeneratedRegex(@"\d+\.\d+")]
     private static partial Regex VersionNumber();
 
+    private sealed class Reachable : IHealthCheck
+    {
+        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
+            Task.FromResult(HealthCheckResult.Healthy());
+    }
+
     private sealed class App(string connectionString, string environment = "Testing") : WebApplicationFactory<Program>
     {
         public HttpClient Client() => CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
@@ -162,6 +186,9 @@ public sealed partial class HealthTests
         {
             builder.UseEnvironment(environment);
             builder.UseSetting("ConnectionStrings:AppDb", connectionString);
+
+            // The built client is not there in a test run, so the app gets an empty web root.
+            builder.UseWebRoot(Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "web-root")).FullName);
         }
     }
 }
