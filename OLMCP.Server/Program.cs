@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
+using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
 using OLMCP.Server.Shared.Security;
 using OLMCP.Server.Shared.Time;
@@ -29,6 +30,7 @@ if (!builder.Environment.IsDevelopment())
     builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
 }
 
+builder.Services.AddErrorResponses();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -57,14 +59,22 @@ var app = builder.Build();
 // Created now, so a missing time zone stops the start and not a later request.
 app.Services.GetRequiredService<ParishClock>();
 
+// First, so it answers whatever a later step throws. Development keeps the framework's own page.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler();
+}
+
 // Before the redirect, so the redirect carries the headers too.
 app.UseSecurityHeaders();
 if (!app.Environment.IsDevelopment())
 {
-    app.UseHsts();
+    app.UseHstsOnEveryAnswer();
 }
 
 app.UseHttpsRedirection();
+// Named here, so that routing runs inside the error handler.
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
