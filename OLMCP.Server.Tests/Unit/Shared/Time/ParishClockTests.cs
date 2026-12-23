@@ -1,9 +1,9 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using OLMCP.Server.Shared.Time;
+using OLMCP.Server.Tests.Support;
 using Xunit;
 
 // No "Shared" in the namespace: a public type under that word fails the build (CA1716).
@@ -108,8 +108,8 @@ public sealed class ParishClockTests
 
     private static ParishClock ClockFrom(TimeProvider time) => ParishClock.Create(time, ParishClock.FindSystemZone);
 
-    private static WebApplicationFactory<Program> App(Action<IServiceCollection> replace) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    private static TestApp App(Action<IServiceCollection> replace) =>
+        new(builder =>
         {
             builder.UseEnvironment("Testing");
             builder.UseWebRoot(Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "web-root")).FullName);

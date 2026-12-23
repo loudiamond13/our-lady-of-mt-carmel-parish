@@ -1,19 +1,18 @@
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using OLMCP.Server.Data;
 using OLMCP.Server.Tests.Support.Planted;
+using Serilog.Core;
 
 namespace OLMCP.Server.Tests.Support;
 
 // The app under test, tied to the temporary database.
-public sealed class AppFactory : WebApplicationFactory<Program>
+public sealed class AppFactory : TestApp
 {
     private const string NoDatabase = "no-such-test-database";
 
@@ -39,11 +38,16 @@ public sealed class AppFactory : WebApplicationFactory<Program>
     // A folder that stands in for the built client. Null means an empty one.
     public string? WebRoot { get; init; }
 
+    // Settings of this app only, over those of the server.
+    public IReadOnlyDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>();
+
     // What the app under test logs.
     public CapturedLogs Logs { get; } = new();
 
     // For tests that need no database. Nothing listens at the address, so they need no server.
-    public static AppFactory WithoutDatabase(string environment = "Testing", bool planted = false, string? webRoot = null) =>
+    public static AppFactory WithoutDatabase(
+        string environment = "Testing", bool planted = false, string? webRoot = null,
+        IReadOnlyDictionary<string, string>? settings = null) =>
         new(NoDatabase, new SqlConnectionStringBuilder
         {
             DataSource = "127.0.0.1,1",
@@ -55,6 +59,7 @@ public sealed class AppFactory : WebApplicationFactory<Program>
             EnvironmentName = environment,
             WithPlantedEndpoints = planted,
             WebRoot = webRoot,
+            Settings = settings ?? new Dictionary<string, string>(),
         };
 
     // The built client is not there in a test run, so the app gets an empty web root.
@@ -63,11 +68,17 @@ public sealed class AppFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        base.ConfigureWebHost(builder);
         builder.UseEnvironment(EnvironmentName);
         // In memory, for this app only.
         builder.UseSetting("ConnectionStrings:AppDb", connectionString);
         builder.UseWebRoot(WebRoot ?? EmptyWebRoot());
-        builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+        builder.ConfigureServices(services => services.AddSingleton<ILogEventSink>(Logs));
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
+
         // Development would load the owner's user secrets, and tests must not use them.
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
