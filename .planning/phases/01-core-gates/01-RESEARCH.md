@@ -1,6 +1,6 @@
 # Phase 1: Core gates - Research
 
-*Created: 2026-12-22T23:27:37-06:00 · Updated: 2026-12-22T23:36:20-06:00*
+*Created: 2026-12-22T23:27:37-06:00 · Updated: 2026-12-23T00:41:27-06:00*
 
 **Researched:** 2026-12-22
 **Domain:** Repository protection, CI gates and an empty .NET 10 + React app
@@ -896,18 +896,25 @@ Add the raw SQL methods (`FromSql`, `SqlQuery`, `ExecuteSql` and their variants)
 | A14 | GitHub's machines accept no outside connections | Pattern 2 | Bind the port to the loopback address |
 | A15 | Dependabot alerts for NuGet are incomplete with central versions | Pattern 4 | None. NuGet audit still runs |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Host answers.** All eight say "Waiting". Phase 1 cannot be marked done until 1 to 3 are recorded (D-49). The host's SQL version decides EF's compatibility level. Consider asking the host for its collation too.
-2. **LocalDB instance name.** The owner must supply it for user secrets. It was not looked up or written here.
-3. **D-50 text.** CONTEXT.md still says tests need Docker. D-52 overrides it, but an agent could misread it. Suggest a short "changed by D-52" note.
-4. **REQUIREMENTS CI-02 step 7** says "SQL Server 2025 container". It fits D-52 for CI. Add how it runs on the PC when Phase 2 is planned.
-5. **Draft PRs.** CI-05 is Phase 2. Until then drafts run the full CI. This is simple and free.
-6. **Fork and Dependabot PRs.** Both get a read-only token and no secrets. [CITED: docs.github.com, Dependabot on Actions] Phase 1 needs no secrets, so both work.
-7. **Code owner review.** With 0 approvals, `CODEOWNERS` only informs. That is what REPO-04 asks for.
-8. **Coverage of an almost empty app.** 90% is easy to miss or meet by chance with little code. Keep start-up code thin and test it through the app factory. Do not add exclusions without asking.
-9. **Definition of Done items that do not apply yet,** such as design match and skeletons. Suggest that the template allows "not applicable" with a reason. The owner decides, because the Phase 2 merge script will check every box.
-10. **Age of Node 24.24.0** counts as 15 days on 2026-12-22 by date.
+These are answered. They keep their first numbers, because other parts of this file point at them. Numbers 1, 2 and 4 still wait, so they are in the next section.
+
+3. **D-50 text.** RESOLVED: D-52 replaces the container parts of D-41 and D-50, and the D-50 row in `.planning/PROJECT.md` points to it. Every plan of this phase says: no Docker on this PC.
+5. **Draft PRs.** RESOLVED: CI-05 belongs to Phase 2. In Phase 1 a draft runs the full CI, which is simple and free. Plan 12, Task 1 has no shortcut for drafts.
+6. **Fork and Dependabot PRs.** RESOLVED: both get a read-only token and no secrets. [CITED: docs.github.com, Dependabot on Actions] Phase 1 needs no secrets, so both work. Plan 12, Task 1 allows reading only.
+7. **Code owner review.** RESOLVED: REPO-04 asks for no more than this. With 0 approvals, `CODEOWNERS` only informs. Plan 12, Tasks 2 and 3 set it up that way.
+8. **Coverage of an almost empty app.** RESOLVED: the limits of D-14 stay as they are, and nobody adds an exclusion without asking the owner. Start-up code stays thin and is tested through the app factory. Plan 09, Task 3 and Plan 11, Task 3 measure it.
+9. **Definition of Done items that do not apply yet,** such as design match and skeletons. RESOLVED: PRD section 12.3 says that such an item is ticked with a short reason beside it. Plan 12, Task 2 puts that sentence in the template.
+10. **Age of Node 24.24.0.** RESOLVED: it counted as 15 days on 2026-12-22 by date, and the owner approved it for CI in D-54.
+
+## Waiting Items (not resolved)
+
+Each one waits for someone, and has the place where it is closed. No plan guesses the answer.
+
+1. **Host answers.** WAITING for host support, through the owner. All eight say "Waiting". Answers 1 to 3 are needed before Phase 1 is done (D-49). Plan 14, Task 3 closes this. The host's SQL Server version is question 5 of the message. It decides EF's compatibility level, and Phase 3 needs it. Asking for the host's collation too is only a suggestion. Plan 14, Task 3 puts it to the owner.
+2. **LocalDB instance name.** WAITING for the owner, who puts it in user secrets. It was not looked up or written here. Plan 06, Task 2 closes this.
+4. **REQUIREMENTS CI-02 step 7** says "SQL Server 2025 container". The CI half is settled by D-52. How that step runs on the PC is WAITING for the planning of Phase 2, because CI-02 belongs to that phase.
 
 ## Environment Availability
 

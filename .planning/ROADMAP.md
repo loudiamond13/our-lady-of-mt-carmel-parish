@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-22T23:05:00-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T00:47:28-06:00*
 
 ## Overview
 
@@ -66,7 +66,47 @@ The PRD and the research files use older phase numbers. This table converts them
   3. `/health` says whether the app and its database work, and reveals no versions or names. An endpoint with no declared policy fails a test and refuses access. A production error shows only a reference ID.
   4. With the server set to another time zone and a controlled clock, tests show that "today" still follows `Asia/Manila`. When two people save the same item, a test shows that the second save is refused with a clear message.
   5. The starter samples are gone. What remains is strict TypeScript in the agreed folders, on approved and locked packages, served only over HTTPS with a strict Content Security Policy. The host's limits and support's answers are recorded without server names.
-**Plans**: TBD
+**Plans:** 15 plans
+
+Plans:
+**Wave 1**
+- [ ] 01-01-PLAN.md: Commit guard: a secret or a private detail cannot be committed (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md: Pinned server build, default deny and a safe `/health` through every layer (wave 2)
+- [ ] 01-04-PLAN.md: Gate scripts for titles, coverage, client folders and workflows (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-03-PLAN.md: Age and license gates for npm and NuGet (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01-05-PLAN.md: Banned calls, the parish clock and slice rules, each seen to fail (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 01-06-PLAN.md: Safe temporary test databases, first migration and real database health. Waits for the owner's two settings (wave 5)
+- [ ] 01-09-PLAN.md: Client in strict TypeScript on approved, locked packages, with tests (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 01-07-PLAN.md: Endpoint policy test, strict headers and HTTPS only (wave 6)
+- [ ] 01-10-PLAN.md: New tab icon and F5 in Visual Studio. Waits for the owner's yes to the icon (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 01-08-PLAN.md: Error answers with a reference ID, and save conflicts (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 01-15-PLAN.md: Log files that stay small and hold nothing private. Runs between plans 08 and 11 (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 01-11-PLAN.md: Built app in a browser, published app without the banned file, server coverage (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 01-12-PLAN.md: CI workflows, CODEOWNERS, PR template and planned GitHub settings (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 01-13-PLAN.md: Security and package records, full history scan. Waits for the owner to create the repo and answer (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 01-14-PLAN.md: First push, protected `main`, trial pull requests. Waits for the host's answers (wave 12)
 
 **Research**: Already covered. It needs exact version checks, not more research.
 
@@ -418,7 +458,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core gates | 0/TBD | Not started | - |
+| 1. Core gates | 0/14 | Not started | - |
 | 2. Extra gates | 0/TBD | Not started | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |

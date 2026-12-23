@@ -1,6 +1,6 @@
 # Phase 1: Core gates - Pattern Map
 
-*Created: 2026-12-22T23:37:45-06:00 · Updated: 2026-12-22T23:42:18-06:00*
+*Created: 2026-12-22T23:37:45-06:00 · Updated: 2026-12-23T00:41:27-06:00*
 
 **Files mapped:** 65 rows (a row may cover a small group of files)
 **With an analog:** 17 of 65. In 14 of them the starter file itself is converted. In 3, a starter file is a partial model.
@@ -44,7 +44,7 @@
 | same, 17 | `MapOpenApi()` in Development | Needs a declared policy, or default deny refuses it. The test environment is `Testing`, so the endpoint test will not see this route unless it also covers Development | ROLE-08 |
 | same, 20 to 22 | HTTPS redirect, then authorization. No HSTS, headers, error handler or authentication | Use the order in RESEARCH 592 | SEC-03, SEC-04, API-05 |
 | same, 26 | `MapFallbackToFile("/index.html")` | Add `.AllowAnonymous()`, with an `/api` 404 before it | RESEARCH 580, 581 |
-| `OLMCP.Server/appsettings.json` 8 | `"AllowedHosts": "*"` | Real hosts go in production settings outside git | RESEARCH 1009 |
+| `OLMCP.Server/appsettings.json` 8 | `"AllowedHosts": "*"` | Real hosts go in production settings outside git | RESEARCH 1016 |
 | same, and `appsettings.Development.json`, 2 to 7 | `Logging` section | Serilog levels, if Serilog replaces the default logger | D-46 |
 | `olmcp.client/package.json` 9 | `"lint": "eslint ."` | Oxlint. Also add `typecheck`, `test`, `e2e` and format scripts | D-37 |
 | same, 13 to 28 | `^` ranges | Exact versions | D-42 |
