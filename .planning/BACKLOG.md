@@ -1,14 +1,14 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T04:09:18-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T04:25:02-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-1: Seven open security findings from Plans 01-01, 01-03 and 01-04
+### B-1: Eight open security findings from Plans 01-01 and 01-03 to 01-05
 
-- **What:** 7 findings: 2 about the commit checks, 2 about the repo gates and 3 about the package gates. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
+- **What:** 8 findings: 2 about the commit checks, 2 about the repo gates, 3 about the package gates and 1 about the code rules. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
 - **Needed before:** Plan 12 (the GitHub scan) and Plan 13 (the first push).
 - **Blocks now:** nothing. The checks work, and there is no remote.
 
@@ -66,6 +66,25 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **A (recommended):** keep them. Why: each one closes a way around a rule you already approved.
 - **B:** drop the ones you name.
 - **Blocks now:** nothing.
+
+### B-9: May the parts of one feature area share code?
+
+- **What:** the test that keeps features apart treats every folder under `Features` as its own part. So `Features/News/PublishPost` may not use a type in `Features/News`. Also, a type placed directly in `Features` belongs to no part, so it could link two parts without being seen.
+- **A (recommended):** let a part use shared code in its own area folder, keep the parts beside each other apart, and report types placed directly in `Features`. Why: the researched layout puts shared code there.
+- **B:** keep the strict rule. Shared code goes to `Shared` or `Domain`.
+- **C:** treat each top folder under `Features` as one part.
+- **Needed before:** the first feature that has an area folder.
+- **Blocks now:** nothing.
+
+### B-10: Set the two private database settings (Plan 01-06, Task 2)
+
+- **What:** the server tests need the name of your LocalDB instance. They make their own short-lived databases there and remove only those. They never open another project's databases. No agent may do this step for you.
+- **When:** after Task 1 of Plan 01-06 is committed, because it adds the ids that these commands need.
+- **Step 1:** in the project folder, run `dotnet user-secrets set "TestSql:Server" "your instance address" --project OLMCP.Server.Tests`
+- **Step 2:** pick a new database name for this project that does not exist on the instance yet. Then run `dotnet user-secrets set "ConnectionStrings:AppDb" "your connection string with Windows sign-in" --project OLMCP.Server`
+- **Step 3:** check that the instance name is on its own line in your private word list. `git config olmcp.privateWords` shows where the list is.
+- **Then:** say "set". Do not paste the values in the chat. Both stay on your PC, outside the repo, and there is no password.
+- **Blocks now:** Task 3 of Plan 01-06 (first migration and the health test on a real database) and the plans that build on it.
 
 ## Good to know
 
