@@ -59,11 +59,19 @@ public sealed class DatabaseFixture : IAsyncDisposable
         {
             await work();
         }
-        catch (Exception error) when (error.GetBaseException() is SqlException or DbException)
+        catch (Exception error) when (Chain(error).Any(cause => cause is DbException))
         {
-            var number = (error.GetBaseException() as SqlException)?.Number;
+            var number = Chain(error).OfType<SqlException>().FirstOrDefault()?.Number;
             throw new InvalidOperationException(
                 $"A call to the test server failed (SQL error {number}). Check TestSql:Server and that the server runs.");
+        }
+    }
+
+    private static IEnumerable<Exception> Chain(Exception error)
+    {
+        for (var cause = error; cause is not null; cause = cause.InnerException)
+        {
+            yield return cause;
         }
     }
 }
