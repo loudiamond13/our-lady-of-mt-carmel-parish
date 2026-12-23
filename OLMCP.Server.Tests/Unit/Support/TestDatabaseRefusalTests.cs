@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using Microsoft.Extensions.Time.Testing;
@@ -124,6 +125,48 @@ public sealed class TestDatabaseRefusalTests : IDisposable
 
         Assert.Empty(server.Databases);
         Assert.Null(DatabaseRecord.Find(folder, Name));
+    }
+
+    // Tables are added under the same proof as a drop.
+    [Theory]
+    [InlineData("not ours")]
+    [InlineData("no record")]
+    [InlineData("another server")]
+    [InlineData("no creation date")]
+    [InlineData("another database in the record")]
+    [InlineData("created at another time")]
+    [InlineData("gone")]
+    public async Task TablesAreNotAddedToADatabaseWithoutProof(string flaw)
+    {
+        var name = flaw == "not ours" ? "Another_Project" : Name;
+        if (flaw != "gone")
+        {
+            server.Databases[name] = flaw == "created at another time" ? Created.AddMilliseconds(3) : Created;
+        }
+
+        if (flaw == "another database in the record")
+        {
+            Finished(OtherName).Save(folder);
+            File.Move(RecordFile(OtherName), RecordFile(Name));
+        }
+        else if (flaw is not ("not ours" or "no record"))
+        {
+            var record = flaw == "another server" ? Finished(Name, on: "another-fake-server") : Finished(Name);
+            (flaw == "no creation date" ? record with { CreatedAt = null } : record).Save(folder);
+        }
+
+        var opened = false;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.CreateTablesAsync<DbContext>(
+            name,
+            options =>
+            {
+                opened = true;
+                return new DbContext(options);
+            },
+            Cancel));
+
+        Assert.False(opened);
     }
 
     [Fact]

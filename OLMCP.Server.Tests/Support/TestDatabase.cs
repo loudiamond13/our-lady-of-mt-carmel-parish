@@ -85,6 +85,11 @@ public sealed partial class TestDatabase(
         }
     }
 
+    // Adds a context's tables to a database that the record proves is ours. Returns how to reach it.
+    public Task<string> CreateTablesAsync<TContext>(
+        string name, Func<DbContextOptions<TContext>, TContext> open, CancellationToken cancel)
+        where TContext : DbContext => Task.FromResult(settings.For(name));
+
     public async Task DropAsync(string name, CancellationToken cancel)
     {
         // A name that fails here is not repeated: it may be another project's.
