@@ -32,8 +32,11 @@ public sealed class AppFactory : WebApplicationFactory<Program>
     // Adds the controllers of the test project. The real app never has them.
     public bool WithPlantedEndpoints { get; init; }
 
+    // A folder that stands in for the built client. Null means an empty one.
+    public string? WebRoot { get; init; }
+
     // For tests that need no database. Nothing listens at the address, so they need no server.
-    public static AppFactory WithoutDatabase(string environment = "Testing", bool planted = false) =>
+    public static AppFactory WithoutDatabase(string environment = "Testing", bool planted = false, string? webRoot = null) =>
         new(NoDatabase, new SqlConnectionStringBuilder
         {
             DataSource = "127.0.0.1,1",
@@ -44,6 +47,7 @@ public sealed class AppFactory : WebApplicationFactory<Program>
         {
             EnvironmentName = environment,
             WithPlantedEndpoints = planted,
+            WebRoot = webRoot,
         };
 
     // The built client is not there in a test run, so the app gets an empty web root.
@@ -55,7 +59,7 @@ public sealed class AppFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(EnvironmentName);
         // In memory, for this app only.
         builder.UseSetting("ConnectionStrings:AppDb", connectionString);
-        builder.UseWebRoot(EmptyWebRoot());
+        builder.UseWebRoot(WebRoot ?? EmptyWebRoot());
         // Development would load the owner's user secrets, and tests must not use them.
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
