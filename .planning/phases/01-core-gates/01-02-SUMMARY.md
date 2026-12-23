@@ -53,7 +53,7 @@ key-decisions:
   - "The types under Shared/ are internal. A public type there fails the build (CA1716), and no warning may be switched off."
   - "The API description has a named rule that lets anyone read it, and it exists in Development only. The owner has not ruled on this."
   - "The test app gets an empty web root, so a test run logs no missing folder warning."
-  - "Package age is counted in calendar days, as D-39 does for 10.0.16."
+  - "Package age was read as calendar days here, as D-39 allows for 10.0.16. The owner has not ruled on this."
 
 patterns-established:
   - "A failing health or database error goes no further than the word unavailable"
@@ -111,7 +111,7 @@ duration: 16min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T01:43:37-06:00"
-updated: "2026-12-23T03:42:10-06:00"
+updated: "2026-12-23T03:44:57-06:00"
 ---
 
 # Phase 1 Plan 02: Pinned build and safe health path Summary
@@ -344,7 +344,7 @@ None.
 
 ## Next Phase Readiness
 
-- Plan 03 should count package age in calendar days, or the 10.0.16 packages fail its check for part of 2026-12-23.
+- Plan 03 counts package age to the second, so the 10.0.16 packages fail its check until 2026-12-23 17:57 UTC. How to count is a question for the owner (B-4).
 - Later plans that add types under `Shared/` hit CA1716 if the types are public.
 - A missing file outside `/api` now answers 401, not 404. This matters for the browser console checks once the client exists.
 - 2 open findings from Plan 01 are still tracked privately (D-45).

@@ -15,7 +15,7 @@ progress:
   completed_plans: 2
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T03:42:23-06:00"
+updated: "2026-12-23T03:44:57-06:00"
 ---
 
 # Project State
@@ -77,7 +77,7 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-01: the commit hook clears the environment variables that can swap the scanner rules; 2 open findings on the commit checks are tracked privately (D-45)
 - [Phase 01]: 01-02: types under Shared/ are internal, because a public one there fails the build (CA1716) and no warning may be switched off
 - [Phase 01]: 01-02: the API description is served in Development only, under a named rule that lets anyone read it; the owner has not ruled on this
-- [Phase 01]: 01-02: package age is counted in calendar days, as D-39 does for 10.0.16
+- [Phase 01]: 01-02: how to count package age is open (B-4). Plan 03 counts 15 full days to the second
 
 ### Pending Todos
 
