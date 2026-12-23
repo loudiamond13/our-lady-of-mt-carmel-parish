@@ -12,14 +12,24 @@ public sealed class LogFolder : IDisposable
     public string[] Files() =>
         Directory.Exists(Path) ? [.. Directory.GetFiles(Path, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)] : [];
 
-    // Every line of every file, also while the app still writes.
+    // Every whole line of every file, also while the app still writes. Only a line feed ends a line.
     public IReadOnlyList<string> Lines() => [.. Files().SelectMany(ReadLines)];
 
-    public void Dispose()
+    public void Dispose() => Delete(Path);
+
+    // The app also stops on its own thread, so a file may still be closing for a moment.
+    private static void Delete(string folder)
     {
-        if (Directory.Exists(Path))
+        for (var attempt = 1; Directory.Exists(folder); attempt++)
         {
-            Directory.Delete(Path, recursive: true);
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException) when (attempt < 100)
+            {
+                Thread.Sleep(50);
+            }
         }
     }
 
@@ -27,10 +37,8 @@ public sealed class LogFolder : IDisposable
     {
         using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);
-        while (reader.ReadLine() is { } line)
-        {
-            yield return line;
-        }
+        // The last piece is empty, or a line that is not finished.
+        return reader.ReadToEnd().Split('\n')[..^1].Select(line => line.TrimEnd('\r'));
     }
 }
 

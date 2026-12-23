@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OLMCP.Server.Data;
 
 // Made-up controllers for the tests. Only a test app that asks for them serves them.
 namespace OLMCP.Server.Tests.Support.Planted;
@@ -59,6 +61,14 @@ public sealed class PlantedErrorController : ControllerBase
 
     [HttpPost("read")]
     public IActionResult Read(PlantedInput input) => Ok(input);
+
+    // Fails when the test app points at a made-up server.
+    [HttpGet("database")]
+    public async Task<IActionResult> Database([FromServices] AppDbContext database, CancellationToken cancel)
+    {
+        await database.Database.OpenConnectionAsync(cancel);
+        return Ok();
+    }
 
     // Both routes match a number, so the request fails before any action runs.
     [HttpGet("twice/{number:int}")]

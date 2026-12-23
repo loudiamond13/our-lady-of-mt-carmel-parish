@@ -1,17 +1,22 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OLMCP.Server.Shared.Time;
 using OLMCP.Server.Tests.Support;
 using Xunit;
 
 namespace OLMCP.Server.Tests.Logging;
 
 // Everything here is read back from the written files.
-public sealed partial class LogSafetyTests
+public sealed partial class LogSafetyTests(DatabaseFixture database)
 {
     private const int MegaByte = 1024 * 1024;
 
@@ -137,8 +142,308 @@ public sealed partial class LogSafetyTests
         Assert.Contains("PlantedErrorController.Throws", error, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task NothingAVisitorSendsIsWritten()
+    {
+        var inQuery = Planted();
+        var inHeader = Planted();
+        var inBody = Planted();
+        const string Address = "203.0.113.77";
+        await using var app = App();
+        await using var visited = app.WithWebHostBuilder(builder => builder.ConfigureServices(
+            services => services.AddSingleton<IStartupFilter>(new Visitor(Address))));
+        using var client = visited.CreateClient();
+        foreach (var header in new[] { "User-Agent", "Referer", "Cookie", "Authorization", "X-Forwarded-For", "X-Planted" })
+        {
+            client.DefaultRequestHeaders.TryAddWithoutValidation(header, inHeader);
+        }
+
+        using var content = new StringContent($"{{\"text\": \"{inBody}\", ", Encoding.UTF8, "application/json");
+        using var failed = await client.GetAsync($"{Errors}throws?name={inQuery}", Cancel);
+        using var refused = await client.PostAsync($"{Errors}read?name={inQuery}", content, Cancel);
+        using var missing = await client.GetAsync($"{Site}/api/v1/nothing?name={inQuery}", Cancel);
+
+        var requests = await RequestLines(app.LogFiles, 3);
+        Assert.Equal(
+            [
+                "GET /api/v1/planted-errors/throws 500",
+                "POST /api/v1/planted-errors/read 400",
+                "GET /api/v1/nothing 404",
+            ],
+            requests.Select(line => $"{Text(line, "Method")} {Text(line, "Path")} {Text(line, "Status")}"));
+        // A request line is never an error entry, so one failed request gives one.
+        Assert.All(requests, line => Assert.Equal("", Text(line, "@l")));
+        Assert.All(requests, line => Assert.True(line.GetProperty("ElapsedMs").GetDouble() >= 0));
+        var written = Written(app.LogFiles);
+        foreach (var value in new[] { inQuery, inHeader, inBody, Address })
+        {
+            Assert.DoesNotContain(value, written, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task APageKeepsTheAskedPathInItsLine()
+    {
+        var page = Directory.CreateTempSubdirectory("olmcp-test-page-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(page.FullName, "index.html"), "<p>planted</p>", Cancel);
+            await using var app = AppFactory.WithoutDatabase("Production", webRoot: page.FullName);
+            using var client = app.CreateClient();
+
+            using var response = await client.GetAsync(Site + "/some/page", Cancel);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("/some/page", Text(Assert.Single(await RequestLines(app.LogFiles, 1)), "Path"));
+        }
+        finally
+        {
+            page.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SettingsThatAskForMoreStillWriteNoVisitorText()
+    {
+        var planted = Planted();
+        await using var app = App(
+            ("Serilog:MinimumLevel:Default", "Verbose"),
+            ("Serilog:MinimumLevel:Override:Microsoft.AspNetCore", "Verbose"),
+            ("Serilog:MinimumLevel:Override:Microsoft.AspNetCore.Hosting.Diagnostics", "Verbose"));
+        using var client = app.CreateClient();
+        using var content = new StringContent($"{{\"text\": \"{planted}\", ", Encoding.UTF8, "application/json");
+
+        using var refused = await client.PostAsync($"{Errors}read?name={planted}", content, Cancel);
+        using var missing = await client.GetAsync($"{Site}/api/v1/nothing?name={planted}", Cancel);
+
+        await RequestLines(app.LogFiles, 2);
+        var entries = Entries(app.LogFiles);
+        Assert.DoesNotContain(entries, entry => Text(entry, "@l") is "Debug" or "Verbose");
+        Assert.DoesNotContain(
+            entries,
+            entry => Text(entry, "@l") == ""
+                && Text(entry, "SourceContext").StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
+        Assert.DoesNotContain(planted, Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFailedConnectionIsLoggedWithoutItsNames()
+    {
+        var server = Planted() + ".invalid";
+        var name = Planted();
+        var user = Planted();
+        var connection = new SqlConnectionStringBuilder
+        {
+            DataSource = server,
+            InitialCatalog = name,
+            UserID = user,
+            Password = Planted(),
+            ConnectTimeout = 2,
+            ConnectRetryCount = 0,
+        };
+        await using var app = new AppFactory(name, connection.ConnectionString)
+        {
+            EnvironmentName = "Production",
+            WithPlantedEndpoints = true,
+        };
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync(Errors + "database", Cancel);
+        var reference = await ReferenceOf(response);
+
+        var entries = Entries(app.LogFiles);
+        var error = Text(Assert.Single(entries, entry => Text(entry, "ReferenceId") == reference), "@x");
+        Assert.Contains("Microsoft.Data.SqlClient.SqlException: Number ", error, StringComparison.Ordinal);
+        Assert.Contains("   at ", error, StringComparison.Ordinal);
+        // The framework's own entry carries the names as values of their own.
+        var framework = Assert.Single(
+            entries,
+            entry => Text(entry, "SourceContext") == "Microsoft.EntityFrameworkCore.Database.Connection");
+        Assert.Equal("[removed]", Text(framework, "server"));
+        Assert.Equal("[removed]", Text(framework, "database"));
+        var written = Written(app.LogFiles);
+        foreach (var value in new[] { server, name, user })
+        {
+            Assert.DoesNotContain(value, written, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task ADuplicateKeyIsLoggedWithoutTheTypedValue()
+    {
+        var temporary = await database.DatabaseAsync();
+        var typed = Planted();
+        var name = "";
+        var connection = "";
+        await DatabaseFixture.WithoutServerWords(async () =>
+        {
+            name = await temporary.Guard.CreateAsync(Cancel);
+            connection = await temporary.Guard.CreateTablesAsync<WordContext>(name, options => new(options), Cancel);
+        });
+
+        try
+        {
+            await using var app = App();
+            using var client = app.CreateClient();
+            var factory = app.Services.GetRequiredService<ILoggerFactory>();
+            var options = new DbContextOptionsBuilder<WordContext>().UseSqlServer(connection).UseLoggerFactory(factory).Options;
+            await Save(options, typed);
+
+            var refused = await Assert.ThrowsAsync<DbUpdateException>(() => Save(options, typed));
+            var cause = Assert.IsType<SqlException>(refused.InnerException);
+            Assert.Contains(typed, cause.Message, StringComparison.Ordinal);
+
+            // The same error as a text, as a value, and deep inside other errors.
+            var logger = factory.CreateLogger("Planted");
+            var wrapped = new AggregateException(
+                new InvalidOperationException("No database error here."),
+                new InvalidOperationException($"Wrapped: {cause.Message}", refused));
+            LogFailed(logger, cause.Message, refused, wrapped);
+
+            var entries = Entries(app.LogFiles);
+            var error = Text(Assert.Single(entries, entry => Text(entry, "SourceContext") == "Planted"), "@x");
+            Assert.Contains("System.AggregateException", error, StringComparison.Ordinal);
+            Assert.Contains("System.InvalidOperationException", error, StringComparison.Ordinal);
+            Assert.Contains("Microsoft.EntityFrameworkCore.DbUpdateException", error, StringComparison.Ordinal);
+            Assert.Contains("Microsoft.Data.SqlClient.SqlException: Number 2627", error, StringComparison.Ordinal);
+            Assert.Contains("   at ", error, StringComparison.Ordinal);
+            Assert.Contains(entries, entry => Text(entry, "SourceContext").StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) && Text(entry, "@l") == "Error");
+            Assert.DoesNotContain(typed, Written(app.LogFiles), StringComparison.Ordinal);
+        }
+        finally
+        {
+            await DatabaseFixture.WithoutServerWords(() => temporary.Guard.DropAsync(name, CancellationToken.None));
+        }
+    }
+
+    [Fact]
+    public async Task ARefusedLoginIsLoggedWithoutTheNames()
+    {
+        var temporary = await database.DatabaseAsync();
+        var missing = Planted();
+        var user = Planted();
+        var noSuchDatabase = await Refusal(new(temporary.ConnectionString) { InitialCatalog = missing, Pooling = false });
+        var noSuchUser = await Refusal(new(temporary.ConnectionString)
+        {
+            IntegratedSecurity = false,
+            UserID = user,
+            Password = Planted(),
+            InitialCatalog = "master",
+            Pooling = false,
+        });
+        // The server's own texts do name them.
+        Assert.True(noSuchDatabase.Message.Contains(missing, StringComparison.Ordinal), "The database is not named.");
+        Assert.True(noSuchUser.Message.Contains(user, StringComparison.Ordinal), "The user is not named.");
+        await using var app = App();
+        using var client = app.CreateClient();
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Planted");
+
+        LogRefused(logger, noSuchDatabase);
+        LogRefused(logger, noSuchUser);
+
+        var errors = Entries(app.LogFiles).Where(entry => Text(entry, "SourceContext") == "Planted")
+            .Select(entry => Text(entry, "@x")).ToList();
+        Assert.Contains($"SqlException: Number {noSuchDatabase.Number}", errors[0], StringComparison.Ordinal);
+        Assert.Contains($"SqlException: Number {noSuchUser.Number}", errors[1], StringComparison.Ordinal);
+        var written = Written(app.LogFiles);
+        foreach (var value in new[] { missing, user, "Login failed", "Cannot open database" })
+        {
+            Assert.DoesNotContain(value, written, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task ALineBreakNeverStartsANewEntry()
+    {
+        const string Broken = "first\r\nsecond\nthird";
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        using var feed = await client.GetAsync(Site + "/api/v1/nothing%0Aplanted", Cancel);
+        using var both = await client.GetAsync(Site + "/api/v1/nothing%0D%0Aplanted", Cancel);
+        var requests = await RequestLines(app.LogFiles, 2);
+        Write(app, Broken);
+
+        Assert.Equal(
+            ["/api/v1/nothing%0Aplanted", "/api/v1/nothing%0D%0Aplanted"],
+            requests.Select(line => Text(line, "Path")));
+        var lines = app.LogFiles.Lines();
+        // One line for each entry that was logged.
+        Assert.Equal(app.Logs.Entries.Count, lines.Count);
+        Assert.DoesNotContain(lines, line => line.Contains('\r', StringComparison.Ordinal));
+        Assert.Equal(Broken, Text(Entries(app.LogFiles)[^1], "Value"));
+    }
+
+    [Fact]
+    public async Task AStartThatFailsIsInTheFile()
+    {
+        await using var app = App();
+        await using var broken = app.WithWebHostBuilder(builder => builder.ConfigureServices(
+            services => services.AddSingleton(new TimeZoneFinder(_ => null))));
+
+        Assert.Throws<InvalidOperationException>(() => broken.CreateClient());
+
+        var entry = Assert.Single(Entries(app.LogFiles), logged => Text(logged, "@l") == "Fatal");
+        Assert.Contains("parish time zone", Text(entry, "@x"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheLastEntryIsThereAfterTheAppStops()
+    {
+        using var folder = new LogFolder();
+        var last = Planted();
+        await using (var app = App(("Logs:Folder", folder.Path)))
+        {
+            using var client = app.CreateClient();
+            Write(app, last);
+        }
+
+        Assert.Contains(Entries(folder), entry => Text(entry, "Value") == last);
+    }
+
     private static AppFactory App(params (string Key, string Value)[] settings) =>
         AppFactory.WithoutDatabase("Production", planted: true, settings: settings.ToDictionary(set => set.Key, set => set.Value));
+
+    private static string Planted() => "planted-" + Guid.NewGuid().ToString("N")[..12];
+
+    // The request line is written after the answer is sent, so it may land a moment later.
+    private static async Task<List<JsonElement>> RequestLines(LogFolder folder, int count)
+    {
+        for (var tries = 0; ; tries++)
+        {
+            var lines = Entries(folder).Where(entry => entry.TryGetProperty("ElapsedMs", out _)).ToList();
+            if (lines.Count >= count || tries == 200)
+            {
+                Assert.Equal(count, lines.Count);
+                return lines;
+            }
+
+            await Task.Delay(25, Cancel);
+        }
+    }
+
+    // Every value of every entry, as it reads once the file format is undone.
+    private static string Written(LogFolder folder) =>
+        string.Join('\n', Entries(folder).SelectMany(entry => entry.EnumerateObject()).Select(field => field.Value.ToString()));
+
+    private static async Task Save(DbContextOptions<WordContext> options, string word)
+    {
+        await using var words = new WordContext(options);
+        words.Add(new Word { Id = word });
+        await words.SaveChangesAsync(Cancel);
+    }
+
+    private static async Task<SqlException> Refusal(SqlConnectionStringBuilder connection)
+    {
+        await using var refused = new SqlConnection(connection.ConnectionString);
+        return await Assert.ThrowsAsync<SqlException>(() => refused.OpenAsync(Cancel));
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Save failed: {Reason} {Error}")]
+    private static partial void LogFailed(ILogger logger, string reason, object error, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not connect.")]
+    private static partial void LogRefused(ILogger logger, Exception exception);
 
     private static string Today() => TimeProvider.System.GetLocalNow().ToString("yyyyMMdd", null);
 
@@ -172,4 +477,29 @@ public sealed partial class LogSafetyTests
 
     [GeneratedRegex(@"^olmcp-\d{8}\.log$")]
     private static partial Regex DailyFile();
+
+    // Gives every request an address, as a real visitor has one.
+    private sealed class Visitor(string address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, then) =>
+            {
+                context.Connection.RemoteIpAddress = IPAddress.Parse(address);
+                return then(context);
+            });
+            next(app);
+        };
+    }
+
+    // A made-up table whose key is what somebody typed.
+    private sealed class Word
+    {
+        public required string Id { get; set; }
+    }
+
+    private sealed class WordContext(DbContextOptions<WordContext> options) : DbContext(options)
+    {
+        public DbSet<Word> Words => Set<Word>();
+    }
 }
