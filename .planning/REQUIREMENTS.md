@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-22T23:05:00-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T01:23:50-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -319,7 +319,7 @@
 ### Local safety
 
 - [ ] **SAFE-01**: betterleaks scans every staged change before each commit, through a pre-commit hook plus a manual check. gitleaks scans again in CI.
-- [ ] **SAFE-02**: Files are staged by path. Never `git add -A`.
+- [x] **SAFE-02**: Files are staged by path. Never `git add -A`.
 - [ ] **SAFE-03**: No pushes or merges to `main` without the owner's instruction.
 
 ### Hosting
@@ -330,7 +330,7 @@
 
 ### Tests
 
-- [ ] **TEST-01**: Work is test-driven: a failing test first, then the code.
+- [x] **TEST-01**: Work is test-driven: a failing test first, then the code.
 - [ ] **TEST-02**: The backend has unit tests, plus integration tests against a real SQL Server.
 - [ ] **TEST-03**: The frontend has component tests.
 - [ ] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
@@ -589,12 +589,12 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | SUP-06 | Phase 1 | Pending |
 | SUP-07 | Phase 1 | Pending |
 | SAFE-01 | Phase 1 | Pending |
-| SAFE-02 | Phase 1 | Pending |
+| SAFE-02 | Phase 1 | Complete |
 | SAFE-03 | Phase 1 | Pending |
 | HOST-01 | Phase 1 | Pending |
 | HOST-02 | Phase 12 | Pending |
 | HOST-03 | Phase 12 | Pending |
-| TEST-01 | Phase 1 | Pending |
+| TEST-01 | Phase 1 | Complete |
 | TEST-02 | Phase 1 | Pending |
 | TEST-03 | Phase 1 | Pending |
 | TEST-04 | Phase 1 | Pending |

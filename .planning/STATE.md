@@ -1,20 +1,21 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 1
+current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Phase 1 planned, ready to execute
-last_updated: "2026-12-23T06:47:09.077Z"
-last_activity: "2026-12-23: Phase 1 planned, 15 plans, checked twice"
-state_head: fdd7646df6fc43b80628f22951004800a4966a69
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-12-23T07:23:29.495Z"
+last_activity: 2026-12-23
+last_activity_desc: Phase 01 execution started
+state_head: 82241274e1440d01984a6b1bc68bcd56158e34e6
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T00:47:37-06:00"
+updated: "2026-12-23T01:23:50-06:00"
 ---
 
 # Project State
@@ -24,14 +25,14 @@ updated: "2026-12-23T00:47:37-06:00"
 See: .planning/PROJECT.md (updated 2026-12-22)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 1: Core gates
+**Current focus:** Phase 01 — Core gates
 
 ## Current Position
 
-Phase: 1 of 12 (Core gates): ready to execute
-Plan: 0 of 15 in current phase
+Phase: 01 (Core gates) — EXECUTING
+Plan: 2 of 15
 Status: Ready to execute
-Last activity: 2026-12-23: Phase 1 planned, 15 plans, checked twice
+Last activity: 2026-12-23 — Phase 01 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -53,6 +54,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01 P01 | 21 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -66,6 +72,8 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - D-24: a package younger than 15 days is allowed only for a known security fix, case by case
 - D-35: each phase works on its own branch and merges only through a pull request
 - D-37 to D-61: the Phase 1 answers, with exact package versions in `phases/01-core-gates/01-CONTEXT.md`
+- [Phase 01]: 01-01: each behavior gets its failing test commit before the code, so Task 1 is two commits
+- [Phase 01]: 01-01: the commit hook clears the environment variables that can swap the scanner rules; 2 open findings on the commit checks are tracked privately (D-45)
 
 ### Pending Todos
 
@@ -78,7 +86,6 @@ None yet.
 
 **During Phase 1:**
 - No GitHub repo exists yet. The owner creates it (D-47).
-- betterleaks is not installed on the owner's machine (SAFE-01).
 - The starter template is not committed. Phase 1 replaces or converts it.
 
 **Ask now, because answers take time:**
@@ -99,6 +106,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T05:03:18.342Z
-Stopped at: Phase 1 planned, ready to execute
-Resume file: .planning/phases/01-core-gates/01-01-PLAN.md
+Last session: 2026-12-23T07:23:29.171Z
+Stopped at: Completed 01-01-PLAN.md
+Resume file: None
