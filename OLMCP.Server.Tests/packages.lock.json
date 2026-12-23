@@ -758,6 +758,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.AspNetCore.SpaProxy": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.16, )",
+          "Microsoft.Identity.Client.NativeInterop": "[0.20.6, )",
           "Serilog.AspNetCore": "[10.0.0, )"
         }
       },

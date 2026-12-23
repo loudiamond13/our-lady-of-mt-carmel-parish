@@ -21,6 +21,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <!-- D-38: named here only to keep it out of the output. It may not be handed out. -->
+    <PackageReference Include="Microsoft.Identity.Client.NativeInterop" ExcludeAssets="all" />
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 
