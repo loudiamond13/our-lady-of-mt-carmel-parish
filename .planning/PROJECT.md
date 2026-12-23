@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T22:46:42-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T23:05:00-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and "Research N" is the question number in `research/SUMMARY.md`. Its questions 10 to 48 are still open and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -164,6 +164,21 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 | D-34 | 12 phases: the PRD's order, with phases 1 and 3 each split in two, and the work moved as listed in `research/SUMMARY.md` | Research 3 and 4 | Smaller steps, and the early deploy becomes possible |
 | D-35 | Each phase works on its own branch and merges only through a pull request | Research 9 | Fits the merge gate |
 | D-36 | Until launch, visitors to the domain see only a "Coming soon" page, and search engines are told not to list the unfinished site. The owner can still open it to test. The 12-phase roadmap is approved | Roadmap review | The early deploy must not look like the real site |
+| D-37 | Oxlint checks the client code, with TypeScript 7.0.2 | Research 10 | Fewest packages, and no new license exceptions |
+| D-38 | License exceptions by name: `Microsoft.Data.SqlClient.SNI.runtime` and `Microsoft.Identity.Client.NativeInterop`. The second one stays out of the published app, and a Phase 1 test proves the app still connects without it | Research 11 | Free Microsoft terms. The second file may not be shared |
+| D-39 | Use 10.0.16 for the whole Microsoft .NET package family, from 2026-12-23 | Research 12 | 10.0.15 has a known hole. No age exception is needed from that date |
+| D-40 | Changes API-03. Server tests live in a separate test project whose folders mirror the features | Research 13 | Owner's choice |
+| D-41 | The Phase 1 test and checking tools are approved at the exact versions listed in `phases/01-core-gates/01-CONTEXT.md` | Research 14 | All free and checked on 2026-12-22 |
+| D-42 | The Phase 1 client packages are approved at the exact versions listed in the same file. `graceful-fs` is held at 4.2.11. The D-05 exception for `lightningcss` covers its platform packages | - | Three starter packages are too new |
+| D-43 | betterleaks 1.10.1 now, version 2 later. The owner says yes again before it is installed | Research 15 | 2.0.3 is too new |
+| D-44 | Remove the starter's devtools. Keep the client `.esproj` for Visual Studio only, outside CI. Pin `Microsoft.AspNetCore.SpaProxy` to 10.0.16 so F5 still starts both parts | Research 16 | Fewer packages, same way of working |
+| D-45 | Security holes that are not fixed yet go in a private GitHub advisory. Public files say only how many are open | Research 17 | The repo is public |
+| D-46 | `Serilog.AspNetCore` 10.0.0 is approved for log files | Research 22, Serilog part | .NET has no built-in file logger |
+| D-47 | The owner creates the public GitHub repo. The first push still needs the owner's yes, after a scan of the full history | - | Copies of a public repo cannot be recalled |
+| D-48 | Changes DEP-06. The app is always published standalone (self-contained) for `win-x64`. Each .NET security fix therefore needs a new build and a deploy by the owner | HOST-01 | The host's .NET version no longer matters |
+| D-49 | Changes the timing of HOST-01. Planning goes ahead now. Support's answers on idle timeout, email limits and proxy addresses must be recorded before Phase 1 is done | HOST-01 | Nothing in Phase 1 runs on the host |
+| D-50 | The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance, which another project also uses. Automated tests still use containers (D-41) | - | Owner's choice. No Docker needed for daily work, and no password |
+| D-51 | The wording of the server error and save conflict messages is approved, as written in `phases/01-core-gates/01-CONTEXT.md` | API-05, API-08 | Owner approves all wording |
 
 ### Follow-on effects to carry into requirements
 
@@ -175,7 +190,7 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 
 | Item | Needed by |
 |---|---|
-| Host support's answers: exact .NET 10 version, email sending limits, idle timeout | Phase 1 (HOST-01) |
+| Host support's answers: email sending limits, idle timeout, proxy addresses. The .NET version is no longer needed (D-48) | Before Phase 1 is done (HOST-01, D-49) |
 | Existing SPF, DKIM and DMARC records, kept out of git | Sign-in phase |
 | Cloudinary account, with PDF delivery turned on | First phase with uploads |
 | Real parish details and photos to replace the bracketed placeholders | Launch |

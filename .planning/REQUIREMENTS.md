@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-22T22:46:42-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-22T23:05:00-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -219,7 +219,7 @@
 
 - [ ] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
 - [ ] **API-02**: EF Core code-first with SQL Server 2025.
-- [ ] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator, handler and tests.
+- [ ] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
 - [ ] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
 - [ ] **API-05**: Production errors are generic and show only a reference ID. Details go to the logs.
 - [ ] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
@@ -282,7 +282,7 @@
 - [ ] **DEP-03**: It runs on a Windows runner with Web Deploy: take the site offline with `app_offline.htm`, deploy, bring it back, check `/health`.
 - [ ] **DEP-04**: It has offline, online and dry-run options. The dry run checks only the login, port and certificate.
 - [ ] **DEP-05**: The GitHub environment `production` holds the Web Deploy secrets and is limited to `main`. [D-04]
-- [ ] **DEP-06**: The app is published self-contained for `win-x64` if the host's .NET runtime is older than needed.
+- [ ] **DEP-06**: The app is always published self-contained for `win-x64`. [D-48]
 - [ ] **DEP-07**: The owner applies the reviewed idempotent migration script by hand before a deploy.
 - [ ] **DEP-08**: Two deploys never run at once, and a running deploy is never cancelled.
 - [ ] **DEP-09** (derived): A deploy never deletes files the app needs to keep, such as keys and logs.
@@ -324,7 +324,7 @@
 
 ### Hosting
 
-- [ ] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before phase planning, without server names or account details. [D-03]
+- [ ] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before Phase 1 is done, without server names or account details. [D-03, D-49]
 - [ ] **HOST-02**: The app runs within the Basic plan's 256 MB, and stays under 200 MB in a load test. [D-03, D-14]
 - [ ] **HOST-03** (derived): Backup and restore are written down, and a restore is tested once before launch.
 

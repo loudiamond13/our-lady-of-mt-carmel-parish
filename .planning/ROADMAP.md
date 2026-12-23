@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-22T22:46:42-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-22T23:05:00-06:00*
 
 ## Overview
 
@@ -70,20 +70,11 @@ The PRD and the research files use older phase numbers. This table converts them
 
 **Research**: Already covered. It needs exact version checks, not more research.
 
-**Owner questions before planning**:
-- 10: Oxlint or ESLint for checking the client code
-- 11: two free Microsoft files that come with the SQL Server client
-- 12: the Microsoft 10.0.16 packages, which pass the 15-day rule on 2026-12-23
-- 13: where server tests live
-- 14: the test and checking tools, as one table
-- 15: which betterleaks version
-- 16: removing the starter's devtools, and leaving the Visual Studio client project out of CI
-- 17: where unfixed security holes are written down, since the repo is public
-- 22 (part): Serilog
+**Owner questions before planning**: all answered on 2026-12-22, in D-37 to D-46.
 
 **Waits for**:
-- Owner: create the public GitHub repo, or approve creating it. The ruleset, dependency review and push protection need it. The first push to `main` also needs the owner's instruction (SAFE-03).
-- Host support: the .NET 10 patch, idle timeout, email limits, and the proxy with its address range. HOST-01 asks for these before planning, so ask now.
+- Owner: create the public GitHub repo (D-47). The ruleset, dependency review and push protection need it. The first push also needs the owner's instruction (SAFE-03).
+- Owner: send the message in `phases/01-core-gates/01-HOST-QUESTIONS.md` to host support. The answers are needed before this phase is done, not before planning (D-49).
 
 **Notes**:
 - The starter template in `OLMCP.Server` and `olmcp.client` is not committed. This phase replaces or converts it. The known gaps are in the Context section of `PROJECT.md`. Do not commit its `package-lock.json` as it stands: it holds packages that are too new.

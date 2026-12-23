@@ -1,6 +1,6 @@
 # OLMCP project guide
 
-*Created: 2026-12-22T22:46:58-06:00 · Updated: 2026-12-22T22:46:58-06:00*
+*Created: 2026-12-22T22:46:58-06:00 · Updated: 2026-12-22T23:05:00-06:00*
 
 ## Read first
 
@@ -37,7 +37,7 @@ A web app for a Catholic parish in the Philippines, with two faces. The public s
 
 ## Technology Stack
 
-The stack itself is fixed by the owner: see Constraints above. **No package version is approved yet.** `.planning/research/STACK.md` holds proposals only. Ask the owner before adding or bumping any package (SUP-04), and record the answer as a ruling in `.planning/PROJECT.md`.
+The stack itself is fixed by the owner: see Constraints above. **Only the package versions named in rulings D-37 to D-46 are approved**, with the full lists in `.planning/phases/01-core-gates/01-CONTEXT.md`. Everything else in `.planning/research/STACK.md` is still a proposal. Ask the owner before adding or bumping any package (SUP-04), and record the answer as a ruling in `.planning/PROJECT.md`.
 
 <!-- GSD:stack-end -->
 

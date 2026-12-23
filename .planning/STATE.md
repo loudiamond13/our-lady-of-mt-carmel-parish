@@ -1,14 +1,20 @@
 ---
-gsd_state_version: '1.0'
+gsd_state_version: "1.0"
+current_phase: 1
+current_phase_name: Core gates
 status: planning
-created: 2026-12-22T22:01:40-06:00
-updated: 2026-12-22T22:46:42-06:00
+stopped_at: Phase 1 context gathered
+last_updated: "2026-12-23T05:03:18.503Z"
+last_activity: "2026-12-22: roadmap approved by the owner"
+state_head: 8e0f113c779b2d5ecc688f4a16e64927a3ff8e76
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
+created: "2026-12-22T22:01:40-06:00"
+updated: "2026-12-22T23:15:00-06:00"
 ---
 
 # Project State
@@ -52,13 +58,14 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-36. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-51. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
 - D-13: `.planning/` and the PRD are committed. `design/` is not
 - D-24: a package younger than 15 days is allowed only for a known security fix, case by case
 - D-35: each phase works on its own branch and merges only through a pull request
+- D-37 to D-51: the Phase 1 answers, with exact package versions in `phases/01-core-gates/01-CONTEXT.md`
 
 ### Pending Todos
 
@@ -66,12 +73,11 @@ None yet.
 
 ### Blockers/Concerns
 
-**Before Phase 1 is planned:**
-- The owner must answer research questions 10 to 17, and the Serilog part of 22.
-- Host support must give the .NET 10 patch, idle timeout, email limits, and the proxy with its address range (HOST-01).
+**Before Phase 1 is done:**
+- Host support must give the idle timeout, email limits, and the proxy with its address range (HOST-01, D-49). The message to send is `phases/01-core-gates/01-HOST-QUESTIONS.md`.
 
 **During Phase 1:**
-- No GitHub repo exists yet. The owner creates it or approves creating it.
+- No GitHub repo exists yet. The owner creates it (D-47).
 - betterleaks is not installed on the owner's machine (SAFE-01).
 - The starter template is not committed. Phase 1 replaces or converts it.
 
@@ -93,6 +99,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22
-Stopped at: Roadmap and state files written. Approved by the owner
-Resume file: None
+Last session: 2026-12-23T05:03:18.342Z
+Stopped at: Phase 1 context gathered
+Resume file: .planning/phases/01-core-gates/01-CONTEXT.md
