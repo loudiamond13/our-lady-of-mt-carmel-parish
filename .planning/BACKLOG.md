@@ -1,14 +1,14 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T10:05:40-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T10:25:19-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-1: Nine open security findings from Plans 01-01, 01-03 to 01-05 and 01-07
+### B-1: Eight open security findings from Plans 01-01 and 01-03 to 01-05
 
-- **What:** 9 findings: 2 about the commit checks, 2 about the repo gates, 3 about the package gates and 2 about the code rules. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
+- **What:** 8 findings: 2 about the commit checks, 2 about the repo gates, 3 about the package gates and 1 about the code rules. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
 - **Needed before:** Plan 12 (the GitHub scan) and Plan 13 (the first push).
 - **Blocks now:** nothing. The checks work, and there is no remote.
 
@@ -68,13 +68,22 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** the first feature that has an area folder.
 - **Blocks now:** nothing.
 
-### B-17: What other sites learn when a visitor follows a link from the parish site
+### B-18: The short titles of error answers
 
-- **What:** Plan 01-07 asked for this privacy setting (`Referrer-Policy`) but named no value.
-- **A (recommended, built today):** they learn nothing (`no-referrer`). Why: the most private choice, and nothing on the site needs more.
-- **B:** they see the site's address, but not the page (`strict-origin-when-cross-origin`).
-- **C:** only our own pages see where the visitor came from (`same-origin`).
-- **Needed before:** the first deploy.
+- **What:** an error answer also carries a short title in the framework's own words, such as "Conflict", "Not Found" or "An error occurred while processing your request." No screen shows them yet, but a visitor's browser receives them.
+- **A (recommended, built today):** keep them for now, and approve the wording of messages when the first real form is built. Why: nobody sees them yet.
+- **B:** remove the titles.
+- **C:** give your own wording now.
+- **Needed before:** the first real form.
+- **Blocks now:** nothing.
+
+### B-19: A reference on errors that are not server errors
+
+- **What:** the plan put a reference on every error answer. For a missing page or a refused save it is not in the log, so nobody can look it up.
+- **A (recommended):** a reference on server errors only. Why: the office never gets a reference that leads nowhere.
+- **B:** keep it on every error answer, as built today.
+- **C:** log every error answer, so each reference can be found. The log grows faster.
+- **Needed before:** Phase 1 is closed.
 - **Blocks now:** nothing.
 
 ## Answered
@@ -87,6 +96,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-10, private database settings:** both are set, and the instance name is in the private word list.
 - **B-11, record of a test database that was never made:** removed without asking (D-68).
 - **B-16, test database that the clean-up may not remove:** one skipped test names it (D-69).
+- **B-17, what other sites learn from a followed link:** nothing (D-70).
 
 ## Good to know
 

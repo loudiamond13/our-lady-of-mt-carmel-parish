@@ -4,7 +4,7 @@ plan: "08"
 subsystem: api
 tags: [problem-details, error-handling, reference-id, rowversion, concurrency, hsts, aspnetcore, tdd]
 created: "2026-12-23T10:21:00-06:00"
-updated: "2026-12-23T10:21:00-06:00"
+updated: "2026-12-23T10:25:19-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -210,9 +210,9 @@ None.
 
 ## Open for the owner
 
-- **Titles of error answers.** A visitor's browser receives the framework's standard titles, such as "An error occurred while processing your request." and "Conflict". The owner has not approved them.
-- **Reference on other answers.** A 400, 404 or 409 also carries a `referenceId`, but none is logged as an error, and a 404 or 409 is not logged at all.
-- Backlog B-3 (API description) and B-17 (Referrer-Policy) are unchanged.
+- **Titles of error answers (backlog B-18).** A visitor's browser receives the framework's standard titles, such as "An error occurred while processing your request." and "Conflict". The owner has not approved them.
+- **Reference on other answers (backlog B-19).** A 400, 404 or 409 also carries a `referenceId`, but none is logged as an error, and a 404 or 409 is not logged at all.
+- Backlog B-3 (API description) is unchanged.
 
 ---
 *Phase: 01-core-gates*

@@ -4,7 +4,7 @@ plan: "07"
 subsystem: api
 tags: [authorization, default-deny, endpoint-test, csp, hsts, https-redirect, security-headers, webapplicationfactory, tdd]
 created: "2026-12-23T10:02:53-06:00"
-updated: "2026-12-23T10:02:53-06:00"
+updated: "2026-12-23T10:25:19-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -41,7 +41,7 @@ key-files:
 
 key-decisions:
   - "The framework's catch-all for files missing from the asset list is turned off. It declared no access, so it could serve nothing."
-  - "Referrer-Policy is no-referrer, the strictest value. The plan asked for a value and named none. The owner has not ruled on it."
+  - "Referrer-Policy is no-referrer, the strictest value. The plan asked for a value and named none. The owner confirmed it (D-70)."
   - "The security headers sit before the HTTPS redirect, so the redirect carries them too."
   - "The redirect stays temporary (307), so browsers do not keep it longer than the one day of D-58."
   - "Who may read the API description is unchanged (backlog B-3)."
@@ -197,9 +197,13 @@ Each `feat` commit follows its `test` commit. The classifier returned `RED_EVIDE
 
 None.
 
+## After the plan
+
+- D-70: `no-referrer` stays.
+- D-71: the endpoint test accepts only listed access rules. The new test failed first (1 of 14), then the full project passed (176 passed, 0 skipped).
+
 ## Open for the owner
 
-- Which `Referrer-Policy` to keep. Today it is `no-referrer`.
 - Backlog B-3, who may read the API description, is still open.
 
 ---
