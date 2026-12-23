@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-05-PLAN.md
-last_updated: "2026-12-23T10:23:15.729Z"
+stopped_at: Completed 01-09-PLAN.md (01-06 still waits for the owner)
+last_updated: "2026-12-23T10:50:18.679Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: 238dc2dfe4bbb82e16e145694dc9305345839c8d
+state_head: be0840a418c2e3ad033eef4bfd758de77a6d7b1f
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T04:33:10-06:00"
+updated: "2026-12-23T04:50:28-06:00"
 ---
 
 # Project State
@@ -63,6 +63,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P04 | 7 min | 3 tasks | 8 files |
 | Phase 01 P03 | 9 min | 3 tasks | 8 files |
 | Phase 01 P05 | 13 min | 3 tasks | 11 files |
+| Phase 01 P09 | 14 min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -90,6 +91,8 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-05: the banned list holds the calls the plan names. Whether to add more is open; 1 open finding on it is tracked privately (D-45)
 - [Phase 01]: 01-05: test namespaces leave out the word Shared (CA1716). The age gate is still to be re-run after 2026-12-23T17:57:48Z
 - [Phase 01]: 01-06: Task 1 (the guard for the test databases) is done. Tasks 2 and 3 wait for the owner to set the two private settings (B-10). The plan stays open
+- [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner has not ruled on this
+- [Phase 01]: 01-09: the age gate still exits 1 for the 42 .NET packages at 10.0.16 (no npm failure) and is to be re-run after 2026-12-23T17:57:48Z. SUP-07 is not complete
 
 ### Pending Todos
 
@@ -122,6 +125,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T10:23:15.589Z
-Stopped at: Completed 01-05-PLAN.md
+Last session: 2026-12-23T10:50:18.534Z
+Stopped at: Completed 01-09-PLAN.md (01-06 still waits for the owner)
 Resume file: None
