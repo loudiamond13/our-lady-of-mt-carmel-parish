@@ -78,6 +78,13 @@ async function makeRepo(t) {
       git('commit', '--quiet', '--allow-empty', '-m', message);
       return git('rev-parse', 'HEAD');
     },
+    merge(message) {
+      git('checkout', '--quiet', '-b', 'side', 'HEAD~1');
+      git('commit', '--quiet', '--allow-empty', '-m', 'fix: side');
+      git('checkout', '--quiet', 'trunk');
+      git('merge', '--quiet', '--no-ff', '-m', message, 'side');
+      return git('rev-parse', 'HEAD');
+    },
     check: (env) => run(process.execPath, [script], env),
   };
 }
@@ -104,6 +111,31 @@ test('a bad commit title in the range fails and is named', async (t) => {
   assert.equal(run.status, 1, run.output);
   assert.match(run.output, /Update stuff/);
   assert.match(run.output, /Conventional Commit/);
+});
+
+test('the title of a merge commit is not checked', async (t) => {
+  const repo = await makeRepo(t);
+  const base = repo.commit('feat: one');
+  repo.commit('feat: two');
+  const head = repo.merge("Merge branch 'side' into trunk");
+
+  const run = repo.check({ BASE_SHA: base, HEAD_SHA: head });
+
+  assert.equal(run.status, 0, run.output);
+  assert.match(run.output, /2 commit titles/);
+});
+
+test('a bad title that a merge brings in still fails', async (t) => {
+  const repo = await makeRepo(t);
+  const base = repo.commit('feat: one');
+  repo.commit('Update stuff');
+  const head = repo.merge("Merge branch 'side' into trunk");
+
+  const run = repo.check({ BASE_SHA: base, HEAD_SHA: head });
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /Update stuff/);
+  assert.doesNotMatch(run.output, /Merge branch/);
 });
 
 test('a base of all zeros checks every commit up to the head', async (t) => {

@@ -95,7 +95,7 @@ const sent = [
     path: `${base}/actions/permissions/selected-actions`,
     body: { github_owned_allowed: true, verified_allowed: false, patterns_allowed: [] },
   },
-  { method: 'PUT', path: `${base}/actions/permissions/workflow`, body: { default_workflow_permissions: 'read' } },
+  { method: 'PUT', path: `${base}/actions/permissions/workflow`, body: { default_workflow_permissions: 'read', can_approve_pull_request_reviews: false } },
   {
     method: 'PUT',
     path: `${base}/actions/permissions/fork-pr-contributor-approval`,
@@ -425,6 +425,10 @@ test('--check fails on each kind of difference', () => {
       /patterns_allowed: not planned "someone\/\*"/,
     ],
     'no pins needed': [(table) => (table[`${base}/actions/permissions`].body.sha_pinning_required = false), /sha_pinning_required/],
+    'actions may approve pull requests': [
+      (table) => (table[`${base}/actions/permissions/workflow`].body.can_approve_pull_request_reviews = true),
+      /can_approve_pull_request_reviews: planned false, GitHub has true/,
+    ],
     'a bypass entry': [(table, remote) => remote.bypass_actors.push({ actor_type: 'RepositoryRole', actor_id: 5 }), /bypass_actors: not planned/],
     'a second merge way': [(table, remote) => rule(remote, 'pull_request').parameters.allowed_merge_methods.push('merge'), /not planned "merge"/],
     'a missing rule': [(table, remote) => (remote.rules = remote.rules.filter((entry) => entry.type !== 'deletion')), /rules: missing "deletion"/],
