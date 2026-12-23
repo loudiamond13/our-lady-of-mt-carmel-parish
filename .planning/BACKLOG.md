@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T04:52:57-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T05:03:36-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -102,6 +102,25 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B:** remove the setting. Simpler, but installs lose that protection.
 - **C:** look for an npm version without this problem. That is a tool change, so it needs its own check and your yes.
 - **Needed before:** the next change to a client package. Dependabot in Phase 2 may meet the same refusal. Nobody has tested that.
+- **Blocks now:** nothing.
+
+### B-13: Keep the places where the GitHub settings tool does more than the plan?
+
+- **Before it adds the rule for `main`:** it looks first. It never makes a second rule of that name. If one exists and differs, it stops and changes nothing.
+- **When it checks:** extra rules, extra checks, extra merge ways and extra allowed actions also fail. An account without admin rights gives "could not read", not a pass.
+- **When it calls GitHub:** it starts the `gh` program from a new empty folder, so a planted program in the project folder cannot run in its place.
+- **A (recommended):** keep them. Why: each one stops a silent pass or a change you did not ask for.
+- **B:** let the tool update an existing rule of that name to the planned one, and keep the rest.
+- **C:** drop the ones you name.
+- **Needed before:** Plan 14, which uses the tool on the real repo.
+- **Blocks now:** nothing.
+
+### B-14: Should GitHub's automation be stopped from approving pull requests?
+
+- **What:** GitHub has a switch that lets its automation (Actions) create and approve pull requests. The plan only asks for a read-only key for the automation, so the tool does not set or check this switch. It is probably off for a new repo, but nobody has confirmed that.
+- **A (recommended):** add "off" to the planned settings and check it. Why: it is one line, and a later change would then show up.
+- **B:** leave it as GitHub sets it.
+- **Needed before:** Plan 14.
 - **Blocks now:** nothing.
 
 ## Good to know
