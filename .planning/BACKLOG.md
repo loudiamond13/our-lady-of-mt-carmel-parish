@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T05:04:38-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T08:25:41-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -39,14 +39,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **What:** the approved test package brings Microsoft's usage reporting with it. It is planned to be off in GitHub's runs. A test run started by hand or in Visual Studio may still send it.
 - **A (recommended):** the project's own scripts turn it off for their own run. No PC setting changes.
 - **B:** leave runs started by hand as they are.
-- **Blocks now:** nothing.
-
-### B-6: Should the commit title check skip merge commits?
-
-- **What:** Plan 01-04 says to check every commit, so it does. GitHub's "Update branch" button makes a merge commit whose title does not follow the rule. The check would then fail that pull request.
-- **A (recommended):** skip merge commits. Why: GitHub writes those titles, and a squash merge drops them.
-- **B:** keep checking them, and update branches by rebase only.
-- **Needed before:** Plan 12, which runs this check on GitHub.
 - **Blocks now:** nothing.
 
 ### B-7: Keep the places where the repo gates are stricter than the plan?
@@ -94,43 +86,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** nothing waits for it. Best answered with B-10, because Task 3 of Plan 01-06 is the first to use it.
 - **Blocks now:** nothing.
 
-### B-12: How to write the client's package lock file (Plan 01-09)
+## Answered
 
-- **What:** our npm settings refuse packages from outside the npm registry (`allow-remote=none`). With that setting, npm 11.19.0 also refuses to write the lock file, because it opens the archive of one Tailwind package to list what is packed inside it. Normal installs are not affected.
-- **Already done, needs your OK:** the agent turned the setting off for one command, to write the lock file. It did not ask first. Before that, all npm packages passed the license, age and advisory checks on a list made without opening any archive. Checked afterwards: all 176 addresses in the lock file are on the npm registry, and the 6 packed-in packages passed the checks too. The settings file itself is still strict.
-- **A (recommended):** keep the settings strict, and allow this one exception only when the lock file is rewritten, after the checks pass. Why: every install stays strict.
-- **B:** remove the setting. Simpler, but installs lose that protection.
-- **C:** look for an npm version without this problem. That is a tool change, so it needs its own check and your yes.
-- **Needed before:** the next change to a client package. Dependabot in Phase 2 may meet the same refusal. Nobody has tested that.
-- **Blocks now:** nothing.
-
-### B-13: Keep the places where the GitHub settings tool does more than the plan?
-
-- **Before it adds the rule for `main`:** it looks first. It never makes a second rule of that name. If one exists and differs, it stops and changes nothing.
-- **When it checks:** extra rules, extra checks, extra merge ways and extra allowed actions also fail. An account without admin rights gives "could not read", not a pass.
-- **When it calls GitHub:** it starts the `gh` program from a new empty folder, so a planted program in the project folder cannot run in its place.
-- **A (recommended):** keep them. Why: each one stops a silent pass or a change you did not ask for.
-- **B:** let the tool update an existing rule of that name to the planned one, and keep the rest.
-- **C:** drop the ones you name.
-- **Needed before:** Plan 14, which uses the tool on the real repo.
-- **Blocks now:** nothing.
-
-### B-14: Should GitHub's automation be stopped from approving pull requests?
-
-- **What:** GitHub has a switch that lets its automation (Actions) create and approve pull requests. The plan only asks for a read-only key for the automation, so the tool does not set or check this switch. It is probably off for a new repo, but nobody has confirmed that.
-- **A (recommended):** add "off" to the planned settings and check it. Why: it is one line, and a later change would then show up.
-- **B:** leave it as GitHub sets it.
-- **Needed before:** Plan 14.
-- **Blocks now:** nothing.
-
-### B-15: Is the new browser tab icon fine?
-
-- **What:** a new icon is drawn (D-61): a gold cross above a white mountain, in a navy circle. The white is my choice, because the ruling names no color for the mountain. The picture is `.gsd/01-10-icon-preview.png`, and the icon itself is `olmcp.client/public/favicon.svg`. Neither is in git.
-- **Look at:** can you tell the cross and the mountain apart at the smallest size? Are you happy for the public to see it until the parish has its own?
-- **A (recommended):** say "approved". Why: both shapes can be told apart at 16 px, and the template's logo must not ship.
-- **B:** say what to change, and you get a new picture.
-- **Needed before:** the icon is committed (Plan 10). The browser tests of Plan 11 need it in git.
-- **Blocks now:** only the icon's own commit.
+- **B-6, merge commits:** skipped by the title check (D-63).
+- **B-12, client lock file:** one exception, only to rewrite that file (D-64).
+- **B-13, extra checks in the GitHub settings tool:** kept (D-65).
+- **B-14, automation and pull requests:** may not approve them (D-66).
+- **B-15, tab icon:** approved (D-62).
 
 ## Good to know
 

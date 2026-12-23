@@ -83,7 +83,7 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-02: the API description is served in Development only, under a named rule that lets anyone read it; the owner has not ruled on this
 - [Phase 01]: 01-02: how to count package age is open (B-4). Plan 03 counts 15 full days to the second
 - [Phase 01]: 01-04: the repo gates fail closed. Where they are stricter than the plan (write-all on a job, a missing ci.yml, .mjs/.cjs/.sass/.spec files), the owner has not ruled
-- [Phase 01]: 01-04: whether the commit title check skips merge commits is open; it reads every commit today. 2 new open findings on the gates are tracked privately (D-45)
+- [Phase 01]: 01-04: the commit title check skips merge commits (D-63). 2 new open findings on the gates are tracked privately (D-45)
 - [Phase 01]: 01-03: the age gate counts 15 full days to the second (B-4 is still open). The real age run fails for the 10.0.16 packages until 2026-12-23T17:57:48Z and must be re-run; SUP-07 is not complete
 - [Phase 01]: 01-03: the age and license gates fail closed. Where they are stricter than the plan (client download address, dotnet workflow lines with no .csproj, NuGet results judged again and compared with the lock file), the owner has not ruled; 3 new open findings are tracked privately (D-45)
 - [Phase 01]: 01-05: the parish zone is looked up as Asia/Manila only, and the app does not start without it
@@ -91,9 +91,9 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-05: the banned list holds the calls the plan names. Whether to add more is open; 1 open finding on it is tracked privately (D-45)
 - [Phase 01]: 01-05: test namespaces leave out the word Shared (CA1716). The age gate is still to be re-run after 2026-12-23T17:57:48Z
 - [Phase 01]: 01-06: Task 1 (the guard for the test databases) is done. Tasks 2 and 3 wait for the owner to set the two private settings (B-10). The plan stays open
-- [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner has not ruled on this
+- [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner allows this only for writing the lock file (D-64)
 - [Phase 01]: 01-09: the age gate still exits 1 for the 42 .NET packages at 10.0.16 (no npm failure) and is to be re-run after 2026-12-23T17:57:48Z. SUP-07 is not complete
-- [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait (01-11, and open question B-6). The plan stays open. Where the tool does more than the plan says, the owner has not ruled
+- [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait for 01-11. The plan stays open. The owner keeps its extra checks (D-65) and added D-66
 
 ### Pending Todos
 
