@@ -33,6 +33,9 @@ public sealed class AppFactory : WebApplicationFactory<Program>
     // Adds the controllers of the test project. The real app never has them.
     public bool WithPlantedEndpoints { get; init; }
 
+    // The sample's own database. Set, it adds what the planted sample controller needs.
+    public string? SampleNotesConnection { get; init; }
+
     // A folder that stands in for the built client. Null means an empty one.
     public string? WebRoot { get; init; }
 
@@ -72,6 +75,15 @@ public sealed class AppFactory : WebApplicationFactory<Program>
                 .Where(source => source.Path == "secrets.json").ToList();
             secrets.ForEach(source => configuration.Sources.Remove(source));
         });
+
+        if (SampleNotesConnection is { } sample)
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.AddDbContext<SampleNoteContext>(options => options.UseSqlServer(sample));
+                services.AddSingleton<SaveMeeting>();
+            });
+        }
 
         if (WithPlantedEndpoints)
         {
