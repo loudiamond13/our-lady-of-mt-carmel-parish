@@ -342,6 +342,7 @@ test('--apply without an answer from GitHub gives exit 2 and sends nothing more'
     const result = tool(['--apply'], { github: fresh({ [`PATCH ${base}`]: answer }) });
 
     assert.equal(result.code, 2, result.all);
+    assert.ok(result.err.includes(`stopped at: ${names[0]}: `), result.err);
     assert.equal(result.calls.length, 1);
   }
 });
@@ -372,6 +373,7 @@ test('--apply does not send the rule when the rules cannot be read', () => {
     const result = tool(['--apply'], { github: fakeGitHub(table) });
 
     assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /stopped at: Rule "Protect main": /);
     assert.ok(!writes(result.calls).some((call) => call.method === 'POST'));
   }
 });
