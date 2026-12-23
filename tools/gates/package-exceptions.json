@@ -1,0 +1,50 @@
+[
+  {
+    "system": "nuget",
+    "name": "Microsoft.Data.SqlClient.SNI.runtime",
+    "version": "6.0.3",
+    "kind": "license",
+    "reason": "Free Microsoft terms, needed to reach SQL Server.",
+    "ruling": "D-38"
+  },
+  {
+    "system": "nuget",
+    "name": "Microsoft.Identity.Client.NativeInterop",
+    "version": "0.20.6",
+    "kind": "license",
+    "reason": "Free Microsoft terms. It stays out of the published app.",
+    "ruling": "D-38"
+  },
+  {
+    "system": "msbuild-sdk",
+    "name": "Microsoft.VisualStudio.JavaScript.Sdk",
+    "version": "1.0.6165494",
+    "kind": "license",
+    "reason": "Free Microsoft terms. Visual Studio on the PC only, in the .esproj file.",
+    "ruling": "D-60"
+  },
+  {
+    "system": "dotnet-tool",
+    "name": "nuget-license",
+    "version": "4.0.20",
+    "kind": "age",
+    "reason": "Urgent security fix for the version approved before it.",
+    "ruling": "D-56"
+  },
+  {
+    "system": "npm",
+    "name": "axe-core",
+    "version": "4.14.1",
+    "kind": "license",
+    "reason": "Used by tests only.",
+    "ruling": "D-05"
+  },
+  {
+    "system": "npm",
+    "name": "@axe-core/playwright",
+    "version": "4.14.1",
+    "kind": "license",
+    "reason": "Used by tests only.",
+    "ruling": "D-05"
+  }
+]
