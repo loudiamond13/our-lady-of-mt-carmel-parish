@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-12-23T09:55:18.834Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-23T10:08:04.153Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: 0f5d9a7351dede8f60d2d4b877e1dd4a2a52f881
+state_head: d68192f172e6062fd9786d724f61c75b77fab40b
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T03:55:29-06:00"
+updated: "2026-12-23T04:08:09-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -61,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | 21 min | 2 tasks | 7 files |
 | Phase 01 P02 | 16 min | 2 tasks | 14 files |
 | Phase 01 P04 | 7 min | 3 tasks | 8 files |
+| Phase 01 P03 | 9 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-02: how to count package age is open (B-4). Plan 03 counts 15 full days to the second
 - [Phase 01]: 01-04: the repo gates fail closed. Where they are stricter than the plan (write-all on a job, a missing ci.yml, .mjs/.cjs/.sass/.spec files), the owner has not ruled
 - [Phase 01]: 01-04: whether the commit title check skips merge commits is open; it reads every commit today. 2 new open findings on the gates are tracked privately (D-45)
+- [Phase 01]: 01-03: the age gate counts 15 full days to the second (B-4 is still open). The real age run fails for the 10.0.16 packages until 2026-12-23T17:57:48Z and must be re-run; SUP-07 is not complete
+- [Phase 01]: 01-03: the age and license gates fail closed. Where they are stricter than the plan (client download address, dotnet workflow lines with no .csproj, NuGet results judged again and compared with the lock file), the owner has not ruled; 3 new open findings are tracked privately (D-45)
 
 ### Pending Todos
 
@@ -113,6 +116,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T09:55:18.693Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-12-23T10:08:04.011Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
