@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T23:42:18-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T08:25:13-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -189,6 +189,7 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 | D-59 | Installs on the owner's PC approved: betterleaks 1.10.1 (this is the second yes that D-43 asks for) and the Chromium that Playwright 1.65.2 downloads | D-43 | Scans and browser tests run before a push |
 | D-60 | License exception by name: `Microsoft.VisualStudio.JavaScript.Sdk` 1.0.6165494, used only by `olmcp.client.esproj`. It is free, but its Microsoft license is not open source and allows use only with Visual Studio or VS Code. Visual Studio on the PC only: never in CI, the server build or the published app | D-44, D-05 | The client stays visible as a project in Visual Studio |
 | D-61 | Phase 1 creates a browser tab icon to replace the template's. The owner sees it and says yes before it is committed | - | Owner's choice |
+| D-62 | The new browser tab icon is approved: a gold cross above a white mountain, in a navy circle (owner, 2026-12-23). It stays until the parish has its own | D-61 | Owner's choice |
 
 ### Follow-on effects to carry into requirements
 
