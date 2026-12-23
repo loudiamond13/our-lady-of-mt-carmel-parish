@@ -4,10 +4,10 @@ current_phase: 01
 current_phase_name: Core gates
 status: executing
 stopped_at: Completed 01-09-PLAN.md (01-06 still waits for the owner)
-last_updated: "2026-12-23T10:50:18.679Z"
+last_updated: "2026-12-23T11:02:09.704Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: be0840a418c2e3ad033eef4bfd758de77a6d7b1f
+state_head: fb7262c3e54c0667a2ce7e54fb3ee34887c42ee3
 progress:
   total_phases: 12
   completed_phases: 0
@@ -93,6 +93,7 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-06: Task 1 (the guard for the test databases) is done. Tasks 2 and 3 wait for the owner to set the two private settings (B-10). The plan stays open
 - [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner has not ruled on this
 - [Phase 01]: 01-09: the age gate still exits 1 for the 42 .NET packages at 10.0.16 (no npm failure) and is to be re-run after 2026-12-23T17:57:48Z. SUP-07 is not complete
+- [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait (01-11, and open question B-6). The plan stays open. Where the tool does more than the plan says, the owner has not ruled
 
 ### Pending Todos
 
