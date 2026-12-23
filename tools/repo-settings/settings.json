@@ -54,10 +54,10 @@
     "body": { "github_owned_allowed": true, "verified_allowed": false, "patterns_allowed": [] }
   },
   {
-    "name": "Read-only default token",
+    "name": "Read-only default token, and no approving of pull requests",
     "method": "PUT",
     "path": "/actions/permissions/workflow",
-    "body": { "default_workflow_permissions": "read" }
+    "body": { "default_workflow_permissions": "read", "can_approve_pull_request_reviews": false }
   },
   {
     "name": "Approval for all outside contributors",

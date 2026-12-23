@@ -112,7 +112,7 @@ const names = [
   'Dependabot security updates',
   'Only chosen actions, pinned to full commits',
   "The chosen actions are GitHub's own",
-  'Read-only default token',
+  'Read-only default token, and no approving of pull requests',
   'Approval for all outside contributors',
   'Rule "Protect main"',
 ];
