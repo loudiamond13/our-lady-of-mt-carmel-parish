@@ -1,0 +1,140 @@
+// Runs the commit hook in throwaway repositories.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const hooksDir = dirname(fileURLToPath(import.meta.url));
+const toolsDir = resolve(hooksDir, '..');
+
+async function makeRepo(t, { hooks = hooksDir, env: extra = {} } = {}) {
+  const base = await mkdtemp(join(tmpdir(), 'olmcp-hook-'));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const dir = join(base, 'repo');
+  const globalConfig = join(base, 'gitconfig');
+  await mkdir(dir);
+  await writeFile(globalConfig, '');
+
+  // Keep the throwaway repo apart from this repo and from the PC's git settings.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  env.GIT_CONFIG_GLOBAL = globalConfig;
+  env.GIT_CONFIG_NOSYSTEM = '1';
+  Object.assign(env, extra);
+
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: dir, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
+    return { status: run.status, output: `${run.stdout}${run.stderr}` };
+  };
+  git('init', '--quiet');
+  git('config', 'user.name', 'Test User');
+  git('config', 'user.email', 'test@example.test');
+  git('config', 'core.hooksPath', hooks.replaceAll('\\', '/'));
+
+  return {
+    git,
+    write: (name, content) => writeFile(join(dir, name), content),
+    async stage(name, content) {
+      await writeFile(join(dir, name), content);
+      assert.equal(git('add', '--', name).status, 0);
+    },
+    commit: (...args) => git('commit', '-m', 'test commit', ...args),
+    commitCount: () => Number(git('rev-list', '--all', '--count').output.trim()),
+  };
+}
+
+// Built at run time so that no secret-looking text is stored in this file.
+function fakeSecret() {
+  const value = randomBytes(32).toString('hex');
+  return { value, line: `${['api', 'key'].join('_')} = "${value}"\n` };
+}
+
+test('a staged fake secret is refused and masked', async (t) => {
+  const repo = await makeRepo(t);
+  const secret = fakeSecret();
+  await repo.stage('settings.txt', secret.line);
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /settings\.txt/);
+  assert.ok(!run.output.includes(secret.value.slice(0, 12)), 'the value must be masked');
+  assert.equal(repo.commitCount(), 0);
+});
+
+test('two fake secrets on touching lines are both reported', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('settings.txt', fakeSecret().line + fakeSecret().line);
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /leaks found: 2\b/);
+  assert.match(run.output, /│\s*1\s*│/);
+  assert.match(run.output, /│\s*2\s*│/);
+});
+
+for (const [name, args] of [
+  ['commit -a', ['-a']],
+  ['commit of a named path', ['settings.txt']],
+]) {
+  test(`a secret that ${name} would add is refused`, async (t) => {
+    const repo = await makeRepo(t);
+    await repo.stage('settings.txt', 'Sunday notes\n');
+    assert.equal(repo.commit().status, 0);
+    await repo.write('settings.txt', fakeSecret().line);
+
+    const run = repo.commit(...args);
+
+    assert.notEqual(run.status, 0, 'the commit must be refused');
+    assert.match(run.output, /leaks found/);
+    assert.equal(repo.commitCount(), 1);
+  });
+}
+
+test('a setting in the environment cannot swap the scan rules', async (t) => {
+  const noRules = 'title = "none"\n[[rules]]\nid = "never"\nregex = \'\'\'never-matches-anything\'\'\'\n';
+  const repo = await makeRepo(t, { env: { BETTERLEAKS_CONFIG_TOML: noRules, GITLEAKS_CONFIG_TOML: noRules } });
+  await repo.stage('settings.txt', fakeSecret().line);
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.equal(repo.commitCount(), 0);
+});
+
+test('a clean staged file is committed through the same hook', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('notes.txt', 'Sunday notes\n');
+
+  const run = repo.commit();
+
+  assert.equal(run.status, 0, run.output);
+  assert.match(run.output, /no leaks found/, 'the scan must have run');
+  assert.equal(repo.commitCount(), 1);
+});
+
+test('an empty commit passes the hook', async (t) => {
+  const repo = await makeRepo(t);
+
+  const run = repo.commit('--allow-empty');
+
+  assert.equal(run.status, 0, run.output);
+});
+
+test('a hook without the scanner refuses and says how to get it', async (t) => {
+  const copy = await mkdtemp(join(tmpdir(), 'olmcp-tools-'));
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  await cp(toolsDir, copy, { recursive: true, filter: (source) => basename(source) !== 'bin' });
+  const repo = await makeRepo(t, { hooks: join(copy, 'hooks') });
+  await repo.stage('notes.txt', 'Sunday notes\n');
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /tools\/get-tools\.sh/);
+  assert.equal(repo.commitCount(), 0);
+});
