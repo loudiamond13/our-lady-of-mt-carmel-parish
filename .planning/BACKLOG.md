@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T05:03:36-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T05:04:38-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -122,6 +122,15 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B:** leave it as GitHub sets it.
 - **Needed before:** Plan 14.
 - **Blocks now:** nothing.
+
+### B-15: Is the new browser tab icon fine?
+
+- **What:** a new icon is drawn (D-61): a gold cross above a white mountain, in a navy circle. The white is my choice, because the ruling names no color for the mountain. The picture is `.gsd/01-10-icon-preview.png`, and the icon itself is `olmcp.client/public/favicon.svg`. Neither is in git.
+- **Look at:** can you tell the cross and the mountain apart at the smallest size? Are you happy for the public to see it until the parish has its own?
+- **A (recommended):** say "approved". Why: both shapes can be told apart at 16 px, and the template's logo must not ship.
+- **B:** say what to change, and you get a new picture.
+- **Needed before:** the icon is committed (Plan 10). The browser tests of Plan 11 need it in git.
+- **Blocks now:** only the icon's own commit.
 
 ## Good to know
 
