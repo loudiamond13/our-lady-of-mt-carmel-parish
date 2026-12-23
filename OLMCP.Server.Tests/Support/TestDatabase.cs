@@ -135,7 +135,15 @@ public sealed partial class TestDatabase(
             {
                 if (DatabaseRecord.Find(records, name) is { } record && !record.ProcessIsRunning(startTimeOf))
                 {
-                    await DropAsync(name, cancel);
+                    if (await WasNeverMadeAsync(name, record, cancel))
+                    {
+                        // D-68: only the record is removed. There is nothing to drop.
+                        DatabaseRecord.Delete(records, name);
+                    }
+                    else
+                    {
+                        await DropAsync(name, cancel);
+                    }
                 }
             }
             catch (InvalidOperationException refusal)
@@ -155,6 +163,13 @@ public sealed partial class TestDatabase(
 
         return left;
     }
+
+    // True only for a sound undated record whose database the server says does not exist.
+    private async Task<bool> WasNeverMadeAsync(string name, DatabaseRecord record, CancellationToken cancel) =>
+        record.CreatedAt is null
+        && record.Name == name
+        && record.ServerHash == DatabaseRecord.Hash(settings.Server)
+        && await server.FindCreationDateAsync(name, cancel) is null;
 
     [GeneratedRegex(@"^OLMCP_Test_[0-9]{14}_[0-9a-f]{32}\z")]
     private static partial Regex OwnName();
