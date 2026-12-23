@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-// Made-up controllers for EndpointPolicyTests. Only a test app that asks for them serves them.
+// Made-up controllers for the tests. Only a test app that asks for them serves them.
 namespace OLMCP.Server.Tests.Support.Planted;
 
 [ApiController, Route("api/v1/planted")]
@@ -34,4 +35,35 @@ public sealed class PlantedOutsideController : ControllerBase
 {
     [HttpGet, Authorize(PlantedAccessController.Policy)]
     public IActionResult Get() => Ok();
+}
+
+public sealed record PlantedInput(string Text, int Count);
+
+// Actions that fail, for ErrorResponseTests.
+[ApiController, Route("api/v1/planted-errors"), Authorize(PlantedAccessController.Policy)]
+public sealed class PlantedErrorController : ControllerBase
+{
+    // A made-up server name, as a real failure might carry one.
+    public const string PlantedText = "Cannot reach planted-db-server";
+
+    [HttpGet("throws")]
+    public IActionResult Throws() => throw new InvalidOperationException($"{PlantedText} for {Request.Path}");
+
+    // Answers 500 itself, with no exception.
+    [HttpGet("answers")]
+    public IActionResult Answers() => Problem(detail: PlantedText, statusCode: StatusCodes.Status500InternalServerError);
+
+    [HttpGet("too-large")]
+    public IActionResult TooLarge() =>
+        throw new BadHttpRequestException($"{PlantedText} for {Request.Path}", StatusCodes.Status413PayloadTooLarge);
+
+    [HttpPost("read")]
+    public IActionResult Read(PlantedInput input) => Ok(input);
+
+    // Both routes match a number, so the request fails before any action runs.
+    [HttpGet("twice/{number:int}")]
+    public IActionResult First(int number) => Ok(number);
+
+    [HttpGet("twice/{number:long}")]
+    public IActionResult Second(long number) => Ok(number);
 }

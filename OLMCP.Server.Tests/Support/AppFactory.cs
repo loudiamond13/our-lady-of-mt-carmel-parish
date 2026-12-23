@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using OLMCP.Server.Data;
 using OLMCP.Server.Tests.Support.Planted;
 
@@ -35,6 +36,9 @@ public sealed class AppFactory : WebApplicationFactory<Program>
     // A folder that stands in for the built client. Null means an empty one.
     public string? WebRoot { get; init; }
 
+    // What the app under test logs.
+    public CapturedLogs Logs { get; } = new();
+
     // For tests that need no database. Nothing listens at the address, so they need no server.
     public static AppFactory WithoutDatabase(string environment = "Testing", bool planted = false, string? webRoot = null) =>
         new(NoDatabase, new SqlConnectionStringBuilder
@@ -60,6 +64,7 @@ public sealed class AppFactory : WebApplicationFactory<Program>
         // In memory, for this app only.
         builder.UseSetting("ConnectionStrings:AppDb", connectionString);
         builder.UseWebRoot(WebRoot ?? EmptyWebRoot());
+        builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         // Development would load the owner's user secrets, and tests must not use them.
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
