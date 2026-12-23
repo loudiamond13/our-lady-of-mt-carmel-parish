@@ -1,5 +1,9 @@
 using System.Net;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.StaticAssets;
 using Microsoft.Extensions.DependencyInjection;
 using OLMCP.Server.Tests.Support;
 using Xunit;
@@ -9,7 +13,7 @@ namespace OLMCP.Server.Tests.Security;
 public sealed class EndpointPolicyTests
 {
     // Everything that anyone may call, besides the static files. A new public route needs a line here.
-    private static readonly string[] PublicRoutes = ["/api/{**path}", "/health", "{**path:nonfile}"];
+    private static readonly string[] PublicRoutes = ["/api/{**path}", "/health", "{*path:nonfile}"];
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -113,15 +117,31 @@ public sealed class EndpointPolicyTests
     }
 
     // Endpoints that are neither public on purpose nor tied to a named policy.
-    internal static string[] Undeclared(EndpointDataSource source) => [];
+    internal static string[] Undeclared(EndpointDataSource source) => Sorted(source.Endpoints.Where(endpoint =>
+        !IsStaticFile(endpoint) && (IsOpen(endpoint) ? !PublicRoutes.Contains(Route(endpoint)) : !NamesAPolicy(endpoint))));
 
     // The routes that anyone may call, static files aside.
-    internal static string[] Public(EndpointDataSource source) => [];
+    internal static string[] Public(EndpointDataSource source) =>
+        Sorted(source.Endpoints.Where(endpoint => !IsStaticFile(endpoint) && IsOpen(endpoint)));
 
-    internal static string[] OutsideApiV1(EndpointDataSource source) => [];
+    internal static string[] OutsideApiV1(EndpointDataSource source) => Sorted(source.Endpoints.Where(endpoint =>
+        endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is not null
+        && !Route(endpoint).StartsWith("api/v1/", StringComparison.Ordinal)));
+
+    // Allowing everyone wins over any policy on the same endpoint.
+    private static bool IsOpen(Endpoint endpoint) => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
+
+    // A bare Authorize, or one with roles only, names no policy.
+    private static bool NamesAPolicy(Endpoint endpoint) =>
+        endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => !string.IsNullOrWhiteSpace(data.Policy));
+
+    private static bool IsStaticFile(Endpoint endpoint) => endpoint.Metadata.GetMetadata<StaticAssetDescriptor>() is not null;
+
+    private static string[] Sorted(IEnumerable<Endpoint> endpoints) =>
+        [.. endpoints.Select(Route).Distinct().Order(StringComparer.Ordinal)];
 
     private static EndpointDataSource Endpoints(AppFactory app) => app.Services.GetRequiredService<EndpointDataSource>();
 
-    private static string Route(Microsoft.AspNetCore.Http.Endpoint endpoint) =>
+    private static string Route(Endpoint endpoint) =>
         (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? endpoint.DisplayName ?? "";
 }

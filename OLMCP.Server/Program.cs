@@ -10,6 +10,9 @@ const string ApiDescriptionPolicy = "ApiDescription";
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Build output would add a catch-all for files missing from the asset list. It declares no access.
+builder.Configuration["DisableStaticAssetNotFoundRuntimeFallback"] = "true";
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
