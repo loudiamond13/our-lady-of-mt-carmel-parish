@@ -1,6 +1,6 @@
 # Phase 1: Core gates - Context
 
-*Created: 2026-12-22T23:05:00-06:00 · Updated: 2026-12-22T23:36:20-06:00*
+*Created: 2026-12-22T23:05:00-06:00 · Updated: 2026-12-22T23:42:18-06:00*
 
 **Gathered:** 2026-12-22
 **Status:** Ready for planning
@@ -50,6 +50,8 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. All were made b
 - **D-57:** One trial pull request with a clearly fake secret, public for good. The commit check may be skipped for that one trial commit only.
 - **D-58:** HSTS of 1 day, no subdomains, no preload.
 - **D-59:** betterleaks 1.10.1 and the Chromium for Playwright 1.65.2 may be installed on the PC. Check the betterleaks SHA-256 first.
+- **D-60:** `Microsoft.VisualStudio.JavaScript.Sdk` 1.0.6165494 is a license exception by name, only for `olmcp.client.esproj` in Visual Studio on the PC. It must never be used in CI, the server build or the published app.
+- **D-61:** Create a browser tab icon to replace the template's. Show it to the owner and wait for a yes before committing it.
 
 ### Message wording
 - **D-51:** The owner approved these two messages word for word.
@@ -119,7 +121,7 @@ BannedApiAnalyzers was checked on 2026-12-22: released 2026-07-02, MIT, no OSV a
 **Downstream agents MUST read these before planning or implementing.**
 
 ### Rulings and scope
-- `.planning/PROJECT.md`: rulings D-01 to D-59, approved numbers P-01 to P-15. The newest ruling wins
+- `.planning/PROJECT.md`: rulings D-01 to D-61, approved numbers P-01 to P-15. The newest ruling wins
 - `.planning/REQUIREMENTS.md`: exact wording of the 48 Phase 1 requirements
 - `.planning/ROADMAP.md`, "Phase 1: Core gates": goal, success criteria and notes
 - `OLMCP-PRD.md` sections 8 to 12: backend, security, CI, hosting, and the Definition of Done (12.3) for the PR template. The rulings change API-03, DEP-06 and CI-08
