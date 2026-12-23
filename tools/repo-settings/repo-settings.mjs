@@ -57,16 +57,18 @@ function readAnswer({ error, status, stdout }) {
 // One call through gh. `execute` is spawnSync, or a stand-in in the tests.
 export function ghClient(execute) {
   return (method, path, body) => {
-    const folder = body === undefined ? undefined : mkdtempSync(join(tmpdir(), 'olmcp-gh-'));
+    // Windows looks for gh in the starting folder first, so that folder is a new one.
+    const folder = mkdtempSync(join(tmpdir(), 'olmcp-gh-'));
     try {
       const args = ['api', '--hostname', 'github.com', '--include', '--method', method, path];
-      if (folder) {
+      if (body !== undefined) {
         const file = join(folder, 'body.json');
         writeFileSync(file, JSON.stringify(body));
         args.push('--input', file);
       }
       return readAnswer(
         execute('gh', args, {
+          cwd: folder,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
           timeout: 120_000,
@@ -74,7 +76,7 @@ export function ghClient(execute) {
         }),
       );
     } finally {
-      if (folder) rmSync(folder, { recursive: true, force: true });
+      rmSync(folder, { recursive: true, force: true });
     }
   };
 }
