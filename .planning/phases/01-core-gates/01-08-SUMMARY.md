@@ -4,7 +4,7 @@ plan: "08"
 subsystem: api
 tags: [problem-details, error-handling, reference-id, rowversion, concurrency, hsts, aspnetcore, tdd]
 created: "2026-12-23T10:21:00-06:00"
-updated: "2026-12-23T10:25:19-06:00"
+updated: "2026-12-23T10:35:19-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -25,7 +25,7 @@ plan_head_after: 11a52abfb2472a8adfc121c30528c69c66375240
 tech-stack:
   added: []
   patterns:
-    - "Problem answers come from the framework's problem details, which adds the reference and removes the trace field"
+    - "Problem answers come from the framework's problem details, which adds the reference to server errors and removes the trace field"
     - "An editable item: set the row version the client sent as the original value, and mark a property modified"
     - "AppFactory.Logs holds what the app under test logged"
 
@@ -46,7 +46,7 @@ key-files:
     - OLMCP.Server.Tests/Unit/Support/TestDatabaseRefusalTests.cs
 
 key-decisions:
-  - "Every problem answer carries a referenceId, as the plan says. Only server errors put it in the text and log it as an error."
+  - "Only a server error carries a referenceId, in the text and in the log (D-73, after the plan)."
   - "HSTS is set when the answer starts, so an error answer keeps it. The value of D-58 is unchanged."
   - "Routing is named after the error handler, so a routing failure also gets a reference."
   - "Titles of error answers are the framework's standard ones. The owner has not ruled on them."
@@ -178,8 +178,8 @@ The 5 cases that passed before the filter are the 400 answers, which the sample'
 ## What the answers hold
 
 - A server error: `type`, the framework's title, `status`, the approved text in `detail`, and `referenceId` (10 letters and digits without look-alikes).
-- A save conflict: the same fields, with the title `Conflict`.
-- A bad request: the framework's standard words, with a `referenceId` and no parser detail.
+- A save conflict: the same fields without `referenceId`, with the title `Conflict`.
+- A bad request: the framework's standard words, with no reference and no parser detail.
 - In Development an exception still shows the framework's own error page. A save conflict shows the approved text there too.
 
 ## Notes for later plans
@@ -208,10 +208,13 @@ The 5 cases that passed before the filter are the 400 answers, which the sample'
 
 None.
 
+## After the plan
+
+- D-72: the standard titles stay until the first real form is built.
+- D-73: only a server error carries a reference. The changed tests failed first (11 of 32), then the full project passed (176 passed, 0 skipped). Commits `bbd63b3` and `0f56d79`.
+
 ## Open for the owner
 
-- **Titles of error answers (backlog B-18).** A visitor's browser receives the framework's standard titles, such as "An error occurred while processing your request." and "Conflict". The owner has not approved them.
-- **Reference on other answers (backlog B-19).** A 400, 404 or 409 also carries a `referenceId`, but none is logged as an error, and a 404 or 409 is not logged at all.
 - Backlog B-3 (API description) is unchanged.
 
 ---

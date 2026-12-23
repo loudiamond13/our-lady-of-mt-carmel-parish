@@ -15,7 +15,7 @@ progress:
   completed_plans: 10
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T10:32:18-06:00"
+updated: "2026-12-23T10:35:19-06:00"
 ---
 
 # Project State
@@ -73,7 +73,7 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-71. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-73. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -104,10 +104,10 @@ Decisions are logged in PROJECT.md, D-01 to D-71. The ones that matter most for 
 - [Phase 01]: 01-07: the static asset catch-all for unlisted files is turned off, because it declared no access
 - [Phase 01]: 01-07: Referrer-Policy is no-referrer (D-70), and an endpoint may name only a listed access rule (D-71)
 - [Phase 01]: 01-07: the security headers sit before the HTTPS redirect, and the redirect stays temporary (307)
-- [Phase 01]: 01-08: every problem answer carries a referenceId; only server errors show it in the text and log it as an error
+- [Phase 01]: 01-08: only a server error carries a referenceId, in the answer and in the log (D-73)
 - [Phase 01]: 01-08: HSTS is set when the answer starts, so error answers keep it; routing runs inside the error handler
 - [Phase 01]: 01-08: an editable item sets the client's row version as the original value and marks a property modified
-- [Phase 01]: 01-08: titles of error answers are the framework's standard ones; the owner has not ruled on them
+- [Phase 01]: 01-08: titles of error answers stay the framework's standard ones until the first real form (D-72)
 - [Phase 01]: The new browser tab icon is approved (D-62).
 
 ### Pending Todos

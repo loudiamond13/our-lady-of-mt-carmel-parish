@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T10:32:00-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T10:35:19-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -68,24 +68,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** the first feature that has an area folder.
 - **Blocks now:** nothing.
 
-### B-18: The short titles of error answers
-
-- **What:** an error answer also carries a short title in the framework's own words, such as "Conflict", "Not Found" or "An error occurred while processing your request." No screen shows them yet, but a visitor's browser receives them.
-- **A (recommended, built today):** keep them for now, and approve the wording of messages when the first real form is built. Why: nobody sees them yet.
-- **B:** remove the titles.
-- **C:** give your own wording now.
-- **Needed before:** the first real form.
-- **Blocks now:** nothing.
-
-### B-19: A reference on errors that are not server errors
-
-- **What:** the plan put a reference on every error answer. For a missing page or a refused save it is not in the log, so nobody can look it up.
-- **A (recommended):** a reference on server errors only. Why: the office never gets a reference that leads nowhere.
-- **B:** keep it on every error answer, as built today.
-- **C:** log every error answer, so each reference can be found. The log grows faster.
-- **Needed before:** Phase 1 is closed.
-- **Blocks now:** nothing.
-
 ### B-20: Two checks by hand at the end of Phase 1
 
 - **What:** Plan 01-10 leaves two checks that only you can do. Neither has been tried.
@@ -111,6 +93,8 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-11, record of a test database that was never made:** removed without asking (D-68).
 - **B-16, test database that the clean-up may not remove:** one skipped test names it (D-69).
 - **B-17, what other sites learn from a followed link:** nothing (D-70).
+- **B-18, the short titles of error answers:** they stay for now, and the owner approves message wording with the first real form (D-72).
+- **B-19, a reference on smaller errors:** only server errors carry one (D-73).
 
 ## Good to know
 
