@@ -1,13 +1,13 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-22T21:53:35-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-22T22:46:42-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
 
 **How to read this:** IDs match `OLMCP-PRD.md`. The mark in brackets at the end names the ruling in `PROJECT.md` that changed or added a requirement. No mark means the PRD wording is unchanged. **(derived)** means the owner did not state it, but a stated requirement cannot work without it.
 
-**Data fields** are in PRD section 8.1. **Definition of Done** for every pull request is in PRD section 12.3. Questions that wait for a phase are in `research/SUMMARY.md`, numbers 9 to 48. Each one needs the owner's answer before its phase is planned.
+**Data fields** are in PRD section 8.1. **Definition of Done** for every pull request is in PRD section 12.3. Questions that wait for a phase are in `research/SUMMARY.md`, numbers 10 to 48. Each one needs the owner's answer before its phase is planned.
 
 ## v1 Requirements
 
@@ -288,6 +288,7 @@
 - [ ] **DEP-09** (derived): A deploy never deletes files the app needs to keep, such as keys and logs.
 - [ ] **DEP-10** (derived): A written, tested rollback exists: redeploy an earlier package. Migrations therefore stay compatible with the previous release.
 - [ ] **DEP-11**: The empty app is deployed to the real host early, right after the design system phase. [D-26 (S-06)]
+- [ ] **DEP-12**: Until launch, visitors see only a "Coming soon" page, and search engines are told not to list the unfinished site. The owner can still open it to test. [D-36]
 
 ### Maintenance
 
@@ -369,15 +370,246 @@ Tracked, but not in this roadmap. Only the first one comes from a ruling. The ot
 
 ## Traceability
 
-Filled in when the roadmap is created.
+Each requirement belongs to one phase in `ROADMAP.md`.
 
 | Requirement | Phase | Status |
 |---|---|---|
+| ROLE-01 | Phase 4 | Pending |
+| ROLE-02 | Phase 4 | Pending |
+| ROLE-03 | Phase 6 | Pending |
+| ROLE-04 | Phase 6 | Pending |
+| ROLE-05 | Phase 4 | Pending |
+| ROLE-06 | Phase 6 | Pending |
+| ROLE-07 | Phase 6 | Pending |
+| ROLE-08 | Phase 1 | Pending |
+| ROLE-09 | Phase 6 | Pending |
+| ROLE-10 | Phase 6 | Pending |
+| ROLE-11 | Phase 6 | Pending |
+| ROLE-12 | Phase 6 | Pending |
+| ROLE-13 | Phase 6 | Pending |
+| ROLE-14 | Phase 4 | Pending |
+| ACCT-01 | Phase 5 | Pending |
+| ACCT-02 | Phase 6 | Pending |
+| ACCT-03 | Phase 6 | Pending |
+| ACCT-04 | Phase 6 | Pending |
+| ACCT-05 | Phase 6 | Pending |
+| ACCT-06 | Phase 6 | Pending |
+| ACCT-07 | Phase 6 | Pending |
+| ACCT-08 | Phase 6 | Pending |
+| ACCT-09 | Phase 5 | Pending |
+| AUTH-01 | Phase 5 | Pending |
+| AUTH-02 | Phase 5 | Pending |
+| AUTH-03 | Phase 5 | Pending |
+| AUTH-04 | Phase 5 | Pending |
+| AUTH-05 | Phase 5 | Pending |
+| AUTH-06 | Phase 5 | Pending |
+| AUTH-07 | Phase 5 | Pending |
+| AUTH-08 | Phase 5 | Pending |
+| AUTH-09 | Phase 5 | Pending |
+| AUTH-10 | Phase 5 | Pending |
+| AUTH-11 | Phase 5 | Pending |
+| AUTH-12 | Phase 5 | Pending |
+| AUTH-13 | Phase 5 | Pending |
+| AUTH-14 | Phase 5 | Pending |
+| AUTH-15 | Phase 5 | Pending |
+| AUTH-16 | Phase 5 | Pending |
+| AUTH-17 | Phase 5 | Pending |
+| AUTH-18 | Phase 5 | Pending |
+| AUTH-19 | Phase 5 | Pending |
+| AUTH-20 | Phase 5 | Pending |
+| AUTH-21 | Phase 5 | Pending |
+| MAIL-01 | Phase 4 | Pending |
+| MAIL-02 | Phase 4 | Pending |
+| MAIL-03 | Phase 4 | Pending |
+| MAIL-04 | Phase 4 | Pending |
+| MAIL-05 | Phase 4 | Pending |
+| PUB-01 | Phase 11 | Pending |
+| PUB-02 | Phase 8 | Pending |
+| PUB-03 | Phase 8 | Pending |
+| PUB-04 | Phase 8 | Pending |
+| PUB-05 | Phase 8 | Pending |
+| PUB-06 | Phase 9 | Pending |
+| PUB-07 | Phase 9 | Pending |
+| PUB-08 | Phase 9 | Pending |
+| PUB-09 | Phase 10 | Pending |
+| PUB-10 | Phase 7 | Pending |
+| PUB-11 | Phase 11 | Pending |
+| PUB-12 | Phase 7 | Pending |
+| PUB-13 | Phase 3 | Pending |
+| PUB-14 | Phase 3 | Pending |
+| PUB-15 | Phase 7 | Pending |
+| PUB-16 | Phase 7 | Pending |
+| PUB-17 | Phase 7 | Pending |
+| PUB-18 | Phase 7 | Pending |
+| PUB-19 | Phase 3 | Pending |
+| PUB-20 | Phase 7 | Pending |
+| ADM-01 | Phase 3 | Pending |
+| ADM-02 | Phase 6 | Pending |
+| ADM-03 | Phase 11 | Pending |
+| ADM-04 | Phase 11 | Pending |
+| ADM-05 | Phase 11 | Pending |
+| INFO-01 | Phase 7 | Pending |
+| INFO-02 | Phase 7 | Pending |
+| INFO-03 | Phase 7 | Pending |
+| INFO-04 | Phase 7 | Pending |
+| INFO-05 | Phase 7 | Pending |
+| INFO-06 | Phase 7 | Pending |
+| INFO-07 | Phase 7 | Pending |
+| INFO-08 | Phase 7 | Pending |
+| MASS-01 | Phase 8 | Pending |
+| MASS-02 | Phase 8 | Pending |
+| MASS-03 | Phase 8 | Pending |
+| MASS-04 | Phase 8 | Pending |
+| MASS-05 | Phase 8 | Pending |
+| MASS-06 | Phase 8 | Pending |
+| MASS-07 | Phase 8 | Pending |
+| MASS-08 | Phase 8 | Pending |
+| MASS-09 | Phase 8 | Pending |
+| MASS-10 | Phase 8 | Pending |
+| MASS-11 | Phase 8 | Pending |
+| NEWS-01 | Phase 9 | Pending |
+| NEWS-02 | Phase 9 | Pending |
+| NEWS-03 | Phase 7 | Pending |
+| NEWS-04 | Phase 7 | Pending |
+| NEWS-05 | Phase 9 | Pending |
+| NEWS-06 | Phase 9 | Pending |
+| BOARD-01 | Phase 9 | Pending |
+| BOARD-02 | Phase 9 | Pending |
+| BOARD-03 | Phase 9 | Pending |
+| BOARD-04 | Phase 9 | Pending |
+| BULL-01 | Phase 10 | Pending |
+| BULL-02 | Phase 10 | Pending |
+| BULL-03 | Phase 10 | Pending |
+| BULL-04 | Phase 10 | Pending |
+| USER-01 | Phase 6 | Pending |
+| USER-02 | Phase 6 | Pending |
+| USER-03 | Phase 6 | Pending |
+| USER-04 | Phase 6 | Pending |
+| AUDIT-01 | Phase 4 | Pending |
+| AUDIT-02 | Phase 6 | Pending |
+| AUDIT-03 | Phase 4 | Pending |
+| AUDIT-04 | Phase 4 | Pending |
+| WEB-01 | Phase 1 | Pending |
+| WEB-02 | Phase 1 | Pending |
+| WEB-03 | Phase 1 | Pending |
+| WEB-04 | Phase 3 | Pending |
+| WEB-05 | Phase 3 | Pending |
+| WEB-06 | Phase 3 | Pending |
+| WEB-07 | Phase 3 | Pending |
+| WEB-08 | Phase 3 | Pending |
+| WEB-09 | Phase 3 | Pending |
+| NET-01 | Phase 3 | Pending |
+| NET-02 | Phase 3 | Pending |
+| NET-03 | Phase 5 | Pending |
+| NET-04 | Phase 3 | Pending |
+| LOAD-01 | Phase 3 | Pending |
+| LOAD-02 | Phase 3 | Pending |
+| LOAD-03 | Phase 3 | Pending |
+| LOAD-04 | Phase 3 | Pending |
+| UI-01 | Phase 3 | Pending |
+| UI-02 | Phase 3 | Pending |
+| UI-03 | Phase 3 | Pending |
+| UI-04 | Phase 5 | Pending |
+| UI-05 | Phase 5 | Pending |
+| UI-06 | Phase 5 | Pending |
+| A11Y-01 | Phase 3 | Pending |
+| A11Y-02 | Phase 3 | Pending |
+| A11Y-03 | Phase 3 | Pending |
+| A11Y-04 | Phase 3 | Pending |
+| A11Y-05 | Phase 3 | Pending |
+| IMG-01 | Phase 7 | Pending |
+| IMG-02 | Phase 7 | Pending |
+| IMG-03 | Phase 7 | Pending |
+| IMG-04 | Phase 7 | Pending |
+| API-01 | Phase 1 | Pending |
+| API-02 | Phase 1 | Pending |
+| API-03 | Phase 1 | Pending |
+| API-04 | Phase 1 | Pending |
+| API-05 | Phase 1 | Pending |
+| API-06 | Phase 1 | Pending |
+| API-07 | Phase 6 | Pending |
+| API-08 | Phase 1 | Pending |
+| API-09 | Phase 1 | Pending |
+| SEC-01 | Phase 1 | Pending |
+| SEC-02 | Phase 4 | Pending |
+| SEC-03 | Phase 1 | Pending |
+| SEC-04 | Phase 1 | Pending |
+| SEC-05 | Phase 5 | Pending |
+| SEC-06 | Phase 5 | Pending |
+| SEC-07 | Phase 5 | Pending |
+| SEC-08 | Phase 1 | Pending |
+| SEC-09 | Phase 5 | Pending |
+| SEC-10 | Phase 4 | Pending |
+| SEC-11 | Phase 12 | Pending |
+| GATE-01 | Phase 1 | Pending |
+| GATE-02 | Phase 2 | Pending |
+| GATE-03 | Phase 2 | Pending |
+| GATE-04 | Phase 2 | Pending |
+| GATE-05 | Phase 2 | Pending |
+| GATE-06 | Phase 1 | Pending |
+| CI-01 | Phase 1 | Pending |
+| CI-02 | Phase 2 | Pending |
+| CI-03 | Phase 2 | Pending |
+| CI-04 | Phase 1 | Pending |
+| CI-05 | Phase 2 | Pending |
+| CI-06 | Phase 1 | Pending |
+| CI-07 | Phase 1 | Pending |
+| CI-08 | Phase 1 | Pending |
+| CI-09 | Phase 2 | Pending |
+| CI-10 | Phase 2 | Pending |
+| CI-11 | Phase 2 | Pending |
+| CI-12 | Phase 2 | Pending |
+| DEP-01 | Phase 3 | Pending |
+| DEP-02 | Phase 3 | Pending |
+| DEP-03 | Phase 3 | Pending |
+| DEP-04 | Phase 3 | Pending |
+| DEP-05 | Phase 3 | Pending |
+| DEP-06 | Phase 3 | Pending |
+| DEP-07 | Phase 3 | Pending |
+| DEP-08 | Phase 3 | Pending |
+| DEP-09 | Phase 3 | Pending |
+| DEP-10 | Phase 12 | Pending |
+| DEP-11 | Phase 3 | Pending |
+| DEP-12 | Phase 3 | Pending |
+| OPS-01 | Phase 12 | Pending |
+| OPS-02 | Phase 12 | Pending |
+| OPS-03 | Phase 12 | Pending |
+| OPS-04 | Phase 12 | Pending |
+| OPS-05 | Phase 12 | Pending |
+| REPO-01 | Phase 1 | Pending |
+| REPO-02 | Phase 1 | Pending |
+| REPO-03 | Phase 1 | Pending |
+| REPO-04 | Phase 1 | Pending |
+| REPO-05 | Phase 1 | Pending |
+| SUP-01 | Phase 1 | Pending |
+| SUP-02 | Phase 1 | Pending |
+| SUP-03 | Phase 1 | Pending |
+| SUP-04 | Phase 1 | Pending |
+| SUP-05 | Phase 1 | Pending |
+| SUP-06 | Phase 1 | Pending |
+| SUP-07 | Phase 1 | Pending |
+| SAFE-01 | Phase 1 | Pending |
+| SAFE-02 | Phase 1 | Pending |
+| SAFE-03 | Phase 1 | Pending |
+| HOST-01 | Phase 1 | Pending |
+| HOST-02 | Phase 12 | Pending |
+| HOST-03 | Phase 12 | Pending |
+| TEST-01 | Phase 1 | Pending |
+| TEST-02 | Phase 1 | Pending |
+| TEST-03 | Phase 1 | Pending |
+| TEST-04 | Phase 1 | Pending |
+| TEST-05 | Phase 1 | Pending |
+| TEST-06 | Phase 1 | Pending |
+| TEST-07 | Phase 2 | Pending |
+| TEST-08 | Phase 1 | Pending |
+| TEST-09 | Phase 8 | Pending |
+| CODE-01 | Phase 1 | Pending |
+| CODE-02 | Phase 1 | Pending |
 
 **Coverage:**
-- v1 requirements: 230 total
-- Mapped to phases: 0
-- Unmapped: 230
+- v1 requirements: 231 total
+- Mapped to phases: 231
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-22*

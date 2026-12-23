@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T21:53:37-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T22:46:42-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22. D-28 to D-35 came after the research, and "Research N" is the question number in `research/SUMMARY.md`. Its questions 10 to 48 are still open and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and "Research N" is the question number in `research/SUMMARY.md`. Its questions 10 to 48 are still open and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -163,6 +163,7 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-35 came after the re
 | D-33 | Add a Facebook link, a second phone number and a "Mass Intentions" page with no form | Research 8 | Common on Philippine parish sites |
 | D-34 | 12 phases: the PRD's order, with phases 1 and 3 each split in two, and the work moved as listed in `research/SUMMARY.md` | Research 3 and 4 | Smaller steps, and the early deploy becomes possible |
 | D-35 | Each phase works on its own branch and merges only through a pull request | Research 9 | Fits the merge gate |
+| D-36 | Until launch, visitors to the domain see only a "Coming soon" page, and search engines are told not to list the unfinished site. The owner can still open it to test. The 12-phase roadmap is approved | Roadmap review | The early deploy must not look like the real site |
 
 ### Follow-on effects to carry into requirements
 
