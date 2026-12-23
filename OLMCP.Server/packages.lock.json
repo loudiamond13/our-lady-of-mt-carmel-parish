@@ -17,6 +17,12 @@
         "resolved": "10.0.16",
         "contentHash": "XnmsB7eTPiMTg+7hm3PsuUPO8DPZIcMJ6HwTo6BT7CE8pYQ7L+vIQXEPMjrp/6HP1Qz5aYs2HePhZ7go6vftRQ=="
       },
+      "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
+        "type": "Direct",
+        "requested": "[5.6.0, )",
+        "resolved": "5.6.0",
+        "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
+      },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Direct",
         "requested": "[10.0.16, )",

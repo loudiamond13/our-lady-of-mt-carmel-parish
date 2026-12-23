@@ -1,0 +1,24 @@
+P:System.DateTime.Now;Use ParishClock or TimeProvider.
+P:System.DateTime.UtcNow;Use ParishClock or TimeProvider.
+P:System.DateTime.Today;Use ParishClock or TimeProvider.
+P:System.DateTimeOffset.Now;Use ParishClock or TimeProvider.
+P:System.DateTimeOffset.UtcNow;Use ParishClock or TimeProvider.
+P:System.TimeZoneInfo.Local;Use ParishClock or TimeProvider.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureDeleted;Only the test database guard may create or drop a database.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureDeletedAsync(System.Threading.CancellationToken);Only the test database guard may create or drop a database.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreated;Only the test database guard may create or drop a database.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreatedAsync(System.Threading.CancellationToken);Only the test database guard may create or drop a database.
+M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSql``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.FormattableString);No SQL text in the app. Use LINQ.
+M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSqlRaw``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.String,System.Object[]);No SQL text in the app. Use LINQ.
+M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSqlInterpolated``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.FormattableString);No SQL text in the app. Use LINQ.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.SqlQuery``1(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.FormattableString);No SQL text in the app. Use LINQ.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.SqlQueryRaw``1(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);No SQL text in the app. Use LINQ.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSql(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.FormattableString);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Collections.Generic.IEnumerable{System.Object});No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolated(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.FormattableString);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.FormattableString,System.Threading.CancellationToken);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Threading.CancellationToken);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Collections.Generic.IEnumerable{System.Object},System.Threading.CancellationToken);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.FormattableString,System.Threading.CancellationToken);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
