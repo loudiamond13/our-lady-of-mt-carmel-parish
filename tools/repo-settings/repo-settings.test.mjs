@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -614,7 +614,8 @@ function fakeProgram(result) {
   const execute = (name, args, options) => {
     const at = args.indexOf('--input');
     const file = at === -1 ? undefined : args[at + 1];
-    seen.push({ name, args, options, file, body: file && readFileSync(file, 'utf8') });
+    const holds = options.cwd && readdirSync(options.cwd);
+    seen.push({ name, args, options, file, holds, body: file && readFileSync(file, 'utf8') });
     if (result instanceof Error) throw result;
     return result;
   };
@@ -640,6 +641,20 @@ test('a call with nothing to send has no input file', () => {
 
   assert.deepEqual(gh('PUT', `${base}/vulnerability-alerts`), { status: 204, body: undefined });
   assert.ok(!seen[0].args.includes('--input'));
+});
+
+// Windows looks for a program in the starting folder before the search path.
+test('gh starts in a new folder that holds nothing but the input file', () => {
+  for (const [body, holds] of [
+    [undefined, []],
+    [{ a: 1 }, ['body.json']],
+  ]) {
+    const { gh, seen } = fakeProgram({ status: 0, stdout: http(204), stderr: '' });
+
+    gh('PUT', base, body);
+    assert.deepEqual(seen[0].holds, holds);
+    assert.ok(!existsSync(seen[0].options.cwd), 'the folder is still there');
+  }
 });
 
 test('a refusal from gh is read as an answer, and the input file is removed', () => {
