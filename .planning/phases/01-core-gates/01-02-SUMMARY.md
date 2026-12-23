@@ -111,7 +111,7 @@ duration: 16min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T01:43:37-06:00"
-updated: "2026-12-23T01:43:37-06:00"
+updated: "2026-12-23T03:42:10-06:00"
 ---
 
 # Phase 1 Plan 02: Pinned build and safe health path Summary
@@ -332,7 +332,7 @@ See `key-decisions` above. No new owner ruling was made.
 
 ## Issues Encountered
 
-- The busy rule was broken once. The first run of the verify commands was chained to its busy check, so it ran although the check showed another project's test run. It used no port or database of that project, and nothing of theirs was touched. The verify commands were run again after that run had ended, and those are the results above.
+- The busy rule was not fully kept. Several test runs during Task 2 started without a fresh busy check, and the first run of the verify commands was chained to its check, so it ran although the check showed the test run of another project. That run began while Task 2 was being tested, so some of these runs likely overlapped it. These tests use no fixed port and no database, and nothing of the other project was touched. The verify commands were run again after that run had ended, and those are the results above.
 
 ## Known Stubs
 

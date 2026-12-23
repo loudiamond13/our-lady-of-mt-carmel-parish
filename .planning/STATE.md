@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-23T07:23:29.495Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-23T09:42:16.761Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: 82241274e1440d01984a6b1bc68bcd56158e34e6
+state_head: ca1b42fec675096d4d9679a7c43dd43ba597933a
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T01:23:50-06:00"
+updated: "2026-12-23T03:42:23-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 21 min | 2 tasks | 7 files |
+| Phase 01 P02 | 16 min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,9 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - D-37 to D-61: the Phase 1 answers, with exact package versions in `phases/01-core-gates/01-CONTEXT.md`
 - [Phase 01]: 01-01: each behavior gets its failing test commit before the code, so Task 1 is two commits
 - [Phase 01]: 01-01: the commit hook clears the environment variables that can swap the scanner rules; 2 open findings on the commit checks are tracked privately (D-45)
+- [Phase 01]: 01-02: types under Shared/ are internal, because a public one there fails the build (CA1716) and no warning may be switched off
+- [Phase 01]: 01-02: the API description is served in Development only, under a named rule that lets anyone read it; the owner has not ruled on this
+- [Phase 01]: 01-02: package age is counted in calendar days, as D-39 does for 10.0.16
 
 ### Pending Todos
 
@@ -106,6 +110,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T07:23:29.171Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-23T09:42:16.620Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
