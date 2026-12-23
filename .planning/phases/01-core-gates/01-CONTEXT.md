@@ -1,6 +1,6 @@
 # Phase 1: Core gates - Context
 
-*Created: 2026-12-22T23:05:00-06:00 · Updated: 2026-12-22T23:28:48-06:00*
+*Created: 2026-12-22T23:05:00-06:00 · Updated: 2026-12-22T23:36:20-06:00*
 
 **Gathered:** 2026-12-22
 **Status:** Ready for planning
@@ -40,6 +40,16 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. All were made b
 - **D-50:** The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance. **Another project uses the same instance.** Create and change only this project's database. Never stop, delete or reconfigure the instance, and never open, change or drop its other databases. Ask the owner for the instance name if it is not known: it stays out of tracked files. Keep the connection string in user secrets. It uses Windows sign-in, so there is no password. For automated tests, see D-52.
 
 - **D-52 (owner, 2026-12-22):** No Docker on the owner's PC. This replaces the container parts of D-41 and D-50. On the PC, the server tests create their own temporary databases on the same shared LocalDB instance as the development database. They must never open, change or drop a database they did not create, and must never stop or reconfigure the instance. The instance name stays out of tracked files. On GitHub's machines only, the tests may use a throwaway SQL Server 2025 container. The same tests run in both places and get their connection from configuration. `Testcontainers.MsSql` is off the approved list.
+
+### Answers after the research (owner, 2026-12-22)
+
+- **D-53:** Use only these GitHub Actions, pinned to the commits in `01-RESEARCH.md`: checkout v7.0.1, setup-dotnet v6.1.0, setup-node v7.2.0, dependency-review-action v5.0.1. No `upload-artifact`.
+- **D-54:** Node.js 24.24.0 in CI. The owner's PC stays on 24.21.0.
+- **D-55:** The D-38 connection test runs on the PC and in a small Windows job on GitHub that uses the LocalDB already on that image. Confirm its SQL Server version on the first run.
+- **D-56:** `nuget-license` 4.0.20 now, under D-24. Not 4.0.19.
+- **D-57:** One trial pull request with a clearly fake secret, public for good. The commit check may be skipped for that one trial commit only.
+- **D-58:** HSTS of 1 day, no subdomains, no preload.
+- **D-59:** betterleaks 1.10.1 and the Chromium for Playwright 1.65.2 may be installed on the PC. Check the betterleaks SHA-256 first.
 
 ### Message wording
 - **D-51:** The owner approved these two messages word for word.
@@ -88,15 +98,13 @@ Nothing outside these tables may be added without asking the owner (SUP-04). Dir
 | `Microsoft.Extensions.TimeProvider.Testing` | 10.11.1 |
 | `TngTech.ArchUnitNET` | 0.13.5 |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers` | 5.6.0 |
-| `nuget-license` tool | 4.0.19 |
+| `nuget-license` tool | 4.0.20 (D-56) |
 | SQL Server 2025 image (GitHub's machines only, D-52) | `2025-CU11-GDR1-ubuntu-24.04`, pinned by the digest in STACK.md 2.5 |
 | gitleaks / actionlint / zizmor | 8.30.1 / 1.7.12 / 1.33.1 |
 
 BannedApiAnalyzers was checked on 2026-12-22: released 2026-07-02, MIT, no OSV advisories, not deprecated, no dependencies. An open report from 2023 says it did not work in one project, so prove that a banned call fails the build.
 
 ### Still needs a yes during the phase
-- Each GitHub Action, with its version and commit SHA (SUP-01, SUP-04). STACK.md did not check them. Bring them as one table.
-- Node.js 24.24.0 for CI, a security release. The owner's machine has 24.21.0, and only the owner updates it.
 - Creating the repo, the first push, the repo settings and the ruleset.
 
 ### Claude's Discretion
@@ -111,7 +119,7 @@ BannedApiAnalyzers was checked on 2026-12-22: released 2026-07-02, MIT, no OSV a
 **Downstream agents MUST read these before planning or implementing.**
 
 ### Rulings and scope
-- `.planning/PROJECT.md`: rulings D-01 to D-52, approved numbers P-01 to P-15. The newest ruling wins
+- `.planning/PROJECT.md`: rulings D-01 to D-59, approved numbers P-01 to P-15. The newest ruling wins
 - `.planning/REQUIREMENTS.md`: exact wording of the 48 Phase 1 requirements
 - `.planning/ROADMAP.md`, "Phase 1: Core gates": goal, success criteria and notes
 - `OLMCP-PRD.md` sections 8 to 12: backend, security, CI, hosting, and the Definition of Done (12.3) for the PR template. The rulings change API-03, DEP-06 and CI-08

@@ -58,14 +58,14 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-51. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-59. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
 - D-13: `.planning/` and the PRD are committed. `design/` is not
 - D-24: a package younger than 15 days is allowed only for a known security fix, case by case
 - D-35: each phase works on its own branch and merges only through a pull request
-- D-37 to D-51: the Phase 1 answers, with exact package versions in `phases/01-core-gates/01-CONTEXT.md`
+- D-37 to D-59: the Phase 1 answers, with exact package versions in `phases/01-core-gates/01-CONTEXT.md`
 
 ### Pending Todos
 

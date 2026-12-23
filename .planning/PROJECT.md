@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T23:28:48-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T23:36:20-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-59 from the Phase 1 research. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -180,6 +180,13 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 | D-50 | The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance, which another project also uses. For automated tests, see D-52 | - | Owner's choice. No Docker needed for daily work, and no password |
 | D-51 | The wording of the server error and save conflict messages is approved, as written in `phases/01-core-gates/01-CONTEXT.md` | API-05, API-08 | Owner approves all wording |
 | D-52 | Changes D-41 and D-50. No Docker on the owner's PC. There, the server tests use temporary databases of their own on the same shared LocalDB instance as the development database. On GitHub's machines only, the tests may use a throwaway SQL Server 2025 container, with the image approved in D-41. `Testcontainers.MsSql` is off the approved list, because the same tests must also run without Docker | - | Owner's choice (2026-12-22). Nothing extra to run on the PC, and CI still tests on SQL Server 2025 |
+| D-53 | GitHub Actions approved: `actions/checkout` v7.0.1, `actions/setup-dotnet` v6.1.0, `actions/setup-node` v7.2.0 and `actions/dependency-review-action` v5.0.1, each pinned to the commit listed in `phases/01-core-gates/01-RESEARCH.md`. `upload-artifact` is not approved | CI-08 | All by GitHub, MIT, at least 15 days old |
+| D-54 | CI uses Node.js 24.24.0. The owner's PC stays on 24.21.0 until the owner updates it | - | Security release |
+| D-55 | The D-38 connection test runs on the owner's PC and in a small Windows job on GitHub that uses the LocalDB already on that image. Confirm its SQL Server version on the first run | D-38 | A later package update cannot break the connection unseen |
+| D-56 | `nuget-license` 4.0.20 replaces 4.0.19 now, as an urgent security fix under D-24 | D-24, D-41 | 4.0.19 bundles a library with a high-severity flaw. 4.0.20 was 11 days old on 2026-12-22 |
+| D-57 | The secret check is proven with a trial pull request that holds a clearly fake value and stays public. The agent may skip the commit check for that one trial commit only, and for nothing else | - | Shows the real GitHub check failing |
+| D-58 | HSTS starts at 1 day, with no subdomains and no preload. Raise it after launch, with the owner's yes | SEC-04 | Easy to undo |
+| D-59 | Installs on the owner's PC approved: betterleaks 1.10.1 (this is the second yes that D-43 asks for) and the Chromium that Playwright 1.65.2 downloads | D-43 | Scans and browser tests run before a push |
 
 ### Follow-on effects to carry into requirements
 

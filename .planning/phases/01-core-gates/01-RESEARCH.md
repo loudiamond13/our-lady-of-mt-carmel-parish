@@ -1,6 +1,6 @@
 # Phase 1: Core gates - Research
 
-*Created: 2026-12-22T23:27:37-06:00 · Updated: 2026-12-22T23:27:58-06:00*
+*Created: 2026-12-22T23:27:37-06:00 · Updated: 2026-12-22T23:36:20-06:00*
 
 **Researched:** 2026-12-22
 **Domain:** Repository protection, CI gates and an empty .NET 10 + React app
@@ -171,7 +171,7 @@ Three findings change the plan. First, GitHub's service containers run only on U
 
 ## Owner decisions needed
 
-None of these is decided. The recommendation comes first.
+**Answered by the owner on 2026-12-22:** 1A (D-53), 2A (D-54), 3A (D-55), 4B (D-56), 5A and 6A (D-57), 8A (D-58), 9A (D-59). Question 7 stays at the agent's discretion: use option A. Where this file still says `nuget-license` 4.0.19, use 4.0.20.
 
 | # | Question | Options |
 |---|---|---|
