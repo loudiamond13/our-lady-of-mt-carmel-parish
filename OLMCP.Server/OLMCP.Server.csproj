@@ -22,4 +22,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The types under Shared/ are internal, and the tests use some of them. -->
+    <InternalsVisibleTo Include="OLMCP.Server.Tests" />
+  </ItemGroup>
+
 </Project>
