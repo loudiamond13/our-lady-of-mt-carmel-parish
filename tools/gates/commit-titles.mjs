@@ -1,4 +1,4 @@
-// Checks the pull request title and every commit title against Conventional Commits.
+// Checks the pull request title and every commit title, except merge commits, against Conventional Commits.
 // Reads PR_TITLE, BASE_SHA and HEAD_SHA from the environment.
 // Exit codes: 0 clean, 1 bad titles, 2 the check could not run.
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,7 @@ function commitTitles(base, head) {
     throw new Error('set BASE_SHA and HEAD_SHA to full commit ids');
   }
   const range = /^0+$/.test(base) ? head : `${base}..${head}`;
-  const log = execFileSync('git', ['-c', 'log.showSignature=false', 'log', '--format=%H%x00%s', range, '--'], {
+  const log = execFileSync('git', ['-c', 'log.showSignature=false', 'log', '--no-merges', '--format=%H%x00%s', range, '--'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 64 * 1024 * 1024,
