@@ -1,14 +1,14 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T03:56:46-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T04:09:18-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-1: Four open security findings from Plans 01-01 and 01-04
+### B-1: Seven open security findings from Plans 01-01, 01-03 and 01-04
 
-- **What:** 4 findings: 2 about the commit checks and 2 about the repo gates. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
+- **What:** 7 findings: 2 about the commit checks, 2 about the repo gates and 3 about the package gates. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
 - **Needed before:** Plan 12 (the GitHub scan) and Plan 13 (the first push).
 - **Blocks now:** nothing. The checks work, and there is no remote.
 
@@ -32,7 +32,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **A (recommended):** keep 15 full days, as Plan 01-03 says. Why: it is the stricter reading, and the wait is never more than one extra day.
 - **B:** count calendar days, as D-39 did.
 - **Until answered:** Plan 01-03 is built as written.
-- **Blocks now:** nothing after 2026-12-23 17:57 UTC.
+- **Blocks now:** the age check fails until 2026-12-23 17:57:48 UTC, for the 42 packages at 10.0.16 only. It is run again after that.
 
 ### B-5: Test tools that can send usage data to Microsoft
 
@@ -58,6 +58,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B:** drop the ones you name.
 - **Blocks now:** nothing.
 
+### B-8: Keep the places where the package gates are stricter than the plan?
+
+- **Age gate:** also fails a client package that would be downloaded from an address other than the normal one for its name and version.
+- **License gate:** also fails a workflow line such as `dotnet build` that names no `.csproj`, because it would build the client project too (D-60).
+- **NuGet gate:** checks each license again itself, and fails when a locked package was not looked at.
+- **A (recommended):** keep them. Why: each one closes a way around a rule you already approved.
+- **B:** drop the ones you name.
+- **Blocks now:** nothing.
+
 ## Good to know
 
 - Until Plan 01-09, the client does not run, build or lint, and the client half of F5 does not work. Do not run `npm install` in `olmcp.client`. Opening the solution in Visual Studio may run it.
+- `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
