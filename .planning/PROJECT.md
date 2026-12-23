@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T21:20:00-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T21:53:37-06:00*
 
 ## What This Is
 
@@ -49,12 +49,12 @@ The full wording is in `OLMCP-PRD.md`. The groups below are hypotheses until shi
 - [ ] Public site: home, schedule, news, bulletin board, bulletin archive, parish information (PUB-01 to PUB-14)
 - [ ] Data-driven roles with default-deny access and protected IT Admin accounts (ROLE-01 to ROLE-12)
 - [ ] Invitation-only accounts and profiles (ACCT-01 to ACCT-09)
-- [ ] Two-step sign-in, sessions and password reset (AUTH-01 to AUTH-14, plus D-15 to D-18)
+- [ ] Two-step sign-in, sessions and password reset (AUTH-01 to AUTH-14, plus D-15 to D-18 and D-31)
 - [ ] Reliable, safe email (MAIL-01 to MAIL-05)
 - [ ] Admin shell and dashboard on real data (ADM-01 to ADM-05)
 - [ ] Parish information editing with live preview (INFO-01 to INFO-05)
-- [ ] "Pages and Links" admin page for the remaining public content (D-08)
-- [ ] Mass schedule: regular, special, multi-day and first-week entries (MASS-01 to MASS-08, D-10, D-11)
+- [ ] "Pages and Links" admin page for the remaining public content (D-08), including Give and Mass Intentions (D-30, D-33)
+- [ ] Mass schedule: regular, special, multi-day and first-week entries (MASS-01 to MASS-11)
 - [ ] News and bulletin board (NEWS-01 to NEWS-05, BOARD-01 to BOARD-04)
 - [ ] Weekly bulletin PDFs (BULL-01 to BULL-04)
 - [ ] User and role management, and an append-only audit log (USER-01 to USER-04, AUDIT-01 to AUDIT-04)
@@ -69,7 +69,7 @@ The full wording is in `OLMCP-PRD.md`. The groups below are hypotheses until shi
 - Paid tools, services or licenses: excluded, beyond the hosting and domain already paid for
 - Automatic deploys on merge: excluded by the owner
 - Database migrations at app startup: excluded by the owner
-- Online donation processing, parishioner accounts, newsletters, comments, sacrament registration, native apps: never requested
+- Online donation processing (the Give page only shows how to give, D-30), parishioner accounts, newsletters, comments, sacrament registration, native apps: never requested
 - A translated site: v1 is in English (D-06). Staff may still write content in any language
 - An embedded map: it shares visitor data and loosens the Content Security Policy (D-19)
 - Staff-editable categories, Mass types and locations: fixed lists in v1 (D-22)
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22. D-28 to D-35 came after the research, and "Research N" is the question number in `research/SUMMARY.md`. Its questions 10 to 48 are still open and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -155,6 +155,14 @@ All rulings were made by the owner on 2026-12-22. All outcomes are pending.
 | D-25 | Screens without a design get a UI contract in their phase, which the owner approves before building | Q-14 | Work can start now |
 | D-26 | Suggestions approved: S-01, S-02 and S-04 to S-12 | Section 16 | S-09 means betterleaks also runs in CI, which changes CI-08 |
 | D-27 | Commits in this repo use the owner's GitHub no-reply address | - | Keeps the personal address out of public history |
+| D-28 | Extends D-10. For each special date staff choose: add, replace all, drop only the ticked regular times, or "No Mass today" with a note. "Replace all" also covers Confession and Adoration. If every special time is hidden, regular times return and staff are warned | Research 1 | Simbang Gabi can drop only some Masses, and Good Friday has none |
+| D-29 | A special entry may cover several days in a row, with a first date and an optional last date | Research 2 | One entry for Simbang Gabi instead of nine |
+| D-30 | Changes D-19. Give Online opens a "Give" page that staff edit: bank details, QR image and an optional outside link. Changing payment details asks for the password again and emails the IT Admin. The site never handles money | Research 6 | GCash and bank details have no web address |
+| D-31 | Keep rotating tokens (AUTH-10), with a 30-second grace time | Research 5 | The owner's original requirement. The grace time protects people with two tabs open |
+| D-32 | Staff mark news, notices and pages as English or Filipino. English is the default | Research 7 | WCAG AA needs it for screen readers |
+| D-33 | Add a Facebook link, a second phone number and a "Mass Intentions" page with no form | Research 8 | Common on Philippine parish sites |
+| D-34 | 12 phases: the PRD's order, with phases 1 and 3 each split in two, and the work moved as listed in `research/SUMMARY.md` | Research 3 and 4 | Smaller steps, and the early deploy becomes possible |
+| D-35 | Each phase works on its own branch and merges only through a pull request | Research 9 | Fits the merge gate |
 
 ### Follow-on effects to carry into requirements
 
