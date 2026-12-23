@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
 using OLMCP.Server.Shared.Health;
 using OLMCP.Server.Shared.Security;
+using OLMCP.Server.Shared.Time;
 
 const string ApiDescriptionPolicy = "ApiDescription";
 
@@ -11,6 +12,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TimeZoneFinder>(ParishClock.FindSystemZone);
+builder.Services.AddSingleton(services => ParishClock.Create(
+    services.GetRequiredService<TimeProvider>(), services.GetRequiredService<TimeZoneFinder>()));
 
 // With no connection string the app still starts, and /health reports the database as unavailable.
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
@@ -28,6 +34,9 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(ApiDescriptionPolicy, policy => policy.RequireAssertion(_ => true));
 
 var app = builder.Build();
+
+// Created now, so a missing time zone stops the start and not a later request.
+app.Services.GetRequiredService<ParishClock>();
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
