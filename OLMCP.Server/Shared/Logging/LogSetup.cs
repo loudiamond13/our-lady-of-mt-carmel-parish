@@ -1,11 +1,14 @@
+using System.Diagnostics;
 using Serilog;
+using Serilog.Configuration;
 using Serilog.Core;
 using Serilog.Formatting.Compact;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace OLMCP.Server.Shared.Logging;
 
 // Log files on the host: one a day, one JSON entry to a line, and never many.
-internal static class LogSetup
+internal static partial class LogSetup
 {
     private const long FileSize = 10 * 1024 * 1024;
     private const int FilesKept = 14;
@@ -16,6 +19,47 @@ internal static class LogSetup
     // Each app has its own logger. The static one of Serilog stays unused.
     public static IServiceCollection AddLogFiles(this IServiceCollection services) =>
         services.AddSerilog(Configure, preserveStaticLogger: true);
+
+    // One line for each request. Of the request it holds the method and the path, without the query.
+    public static void UseRequestLines(this WebApplication app)
+    {
+        var logger = Logger(app);
+        app.Use(async (context, next) =>
+        {
+            var started = Stopwatch.GetTimestamp();
+            var method = context.Request.Method;
+            // Read first, because the page fallback changes it. Encoded, so it holds no line break.
+            var path = context.Request.PathBase.Add(context.Request.Path).ToUriComponent();
+            // Stays when an error gets past every handler.
+            var status = StatusCodes.Status500InternalServerError;
+            try
+            {
+                await next(context);
+                status = context.Response.StatusCode;
+            }
+            catch (BadHttpRequestException bad)
+            {
+                status = bad.StatusCode;
+                throw;
+            }
+            finally
+            {
+                var took = Math.Round(Stopwatch.GetElapsedTime(started).TotalMilliseconds, 1);
+                LogRequest(logger, method, path, status, took);
+            }
+        });
+    }
+
+    // Writes why the app could not start, and closes the log file.
+    public static void LogFailedStart(this WebApplication app, Exception error)
+    {
+        var logger = Logger(app);
+        LogStartFailed(logger, error);
+        ((IDisposable)app).Dispose();
+    }
+
+    private static ILogger Logger(WebApplication app) =>
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(LogSetup));
 
     private static void Configure(IServiceProvider services, LoggerConfiguration log)
     {
@@ -30,18 +74,27 @@ internal static class LogSetup
             .Build();
         log.ReadFrom.Configuration(levels);
 
-        log.WriteTo.File(
-            new CompactJsonFormatter(),
-            Path.Combine(folder, "olmcp-.log"),
-            rollingInterval: RollingInterval.Day,
-            fileSizeLimitBytes: FileSize,
-            rollOnFileSizeLimit: true,
-            retainedFileCountLimit: FilesKept);
-
-        // The app registers none. A test adds one to read what is logged.
-        foreach (var sink in services.GetServices<ILogEventSink>())
+        log.WriteTo.Sink(new SafeSink(LoggerSinkConfiguration.CreateSink(write =>
         {
-            log.WriteTo.Sink(sink);
-        }
+            write.File(
+                new CompactJsonFormatter(),
+                Path.Combine(folder, "olmcp-.log"),
+                rollingInterval: RollingInterval.Day,
+                fileSizeLimitBytes: FileSize,
+                rollOnFileSizeLimit: true,
+                retainedFileCountLimit: FilesKept);
+
+            // The app registers none. A test adds one to read what is logged.
+            foreach (var sink in services.GetServices<ILogEventSink>())
+            {
+                write.Sink(sink);
+            }
+        })));
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Method} {Path} answered {Status} in {ElapsedMs} ms")]
+    private static partial void LogRequest(ILogger logger, string method, string path, int status, double elapsedMs);
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The app could not start.")]
+    private static partial void LogStartFailed(ILogger logger, Exception error);
 }

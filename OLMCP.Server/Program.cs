@@ -60,9 +60,20 @@ builder.Services.AddAuthorizationBuilder()
 var app = builder.Build();
 
 // Created now, so a missing time zone stops the start and not a later request.
-app.Services.GetRequiredService<ParishClock>();
+try
+{
+    app.Services.GetRequiredService<ParishClock>();
+}
+catch (Exception error)
+{
+    app.LogFailedStart(error);
+    throw;
+}
 
-// First, so it answers whatever a later step throws. Development keeps the framework's own page.
+// First of all, so the line holds the status and the time of the finished answer.
+app.UseRequestLines();
+
+// Early, so it answers whatever a later step throws. Development keeps the framework's own page.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler();

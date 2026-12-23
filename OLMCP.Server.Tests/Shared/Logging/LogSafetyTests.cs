@@ -299,15 +299,18 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
                 new InvalidOperationException("No database error here."),
                 new InvalidOperationException($"Wrapped: {cause.Message}", refused));
             LogFailed(logger, cause.Message, refused, wrapped);
+            // Only as a value, so nothing but the printed text shows what it is.
+            LogValue(logger, refused);
 
             var entries = Entries(app.LogFiles);
-            var error = Text(Assert.Single(entries, entry => Text(entry, "SourceContext") == "Planted"), "@x");
+            var error = Text(Assert.Single(entries, entry => Text(entry, "SourceContext") == "Planted" && Text(entry, "@x") != ""), "@x");
             Assert.Contains("System.AggregateException", error, StringComparison.Ordinal);
             Assert.Contains("System.InvalidOperationException", error, StringComparison.Ordinal);
             Assert.Contains("Microsoft.EntityFrameworkCore.DbUpdateException", error, StringComparison.Ordinal);
             Assert.Contains("Microsoft.Data.SqlClient.SqlException: Number 2627", error, StringComparison.Ordinal);
             Assert.Contains("   at ", error, StringComparison.Ordinal);
             Assert.Contains(entries, entry => Text(entry, "SourceContext").StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) && Text(entry, "@l") == "Error");
+            Assert.Contains(entries, entry => Text(entry, "Error") == "[removed]" && Text(entry, "@x") == "");
             Assert.DoesNotContain(typed, Written(app.LogFiles), StringComparison.Ordinal);
         }
         finally
@@ -441,6 +444,9 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Save failed: {Reason} {Error}")]
     private static partial void LogFailed(ILogger logger, string reason, object error, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Save failed: {Error}")]
+    private static partial void LogValue(ILogger logger, object error);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Could not connect.")]
     private static partial void LogRefused(ILogger logger, Exception exception);
