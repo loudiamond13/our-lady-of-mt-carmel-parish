@@ -142,7 +142,7 @@ public sealed class ErrorResponseTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var answer = await response.Content.ReadAsStringAsync(Cancel);
-        foreach (var detail in new[] { "LineNumber", "BytePosition", "JsonException", "System.", "invalid", "planted-value", "traceId" })
+        foreach (var detail in new[] { "LineNumber", "BytePosition", "JsonException", "System.", "invalid", "planted-value", "traceId", "referenceId" })
         {
             Assert.DoesNotContain(detail, answer, StringComparison.Ordinal);
         }
@@ -160,11 +160,12 @@ public sealed class ErrorResponseTests
         var body = await response.Content.ReadAsStringAsync(Cancel);
         Assert.DoesNotContain("planted", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Something went wrong", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("referenceId", body, StringComparison.Ordinal);
         Assert.DoesNotContain(app.Logs.Entries, entry => entry.Level >= LogLevel.Error);
     }
 
     [Fact]
-    public async Task AnUnknownApiPathCarriesNoTraceField()
+    public async Task AnUnknownApiPathCarriesNoTraceAndNoReference()
     {
         await using var app = App("Production");
         using var client = app.CreateClient();
@@ -174,7 +175,7 @@ public sealed class ErrorResponseTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var fields = await ReadFields(response);
         Assert.DoesNotContain("traceId", fields.Keys);
-        Assert.Matches(Reference, fields["referenceId"]);
+        Assert.DoesNotContain("referenceId", fields.Keys);
     }
 
     // The framework's own error page stays in Development.

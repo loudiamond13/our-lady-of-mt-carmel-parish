@@ -171,7 +171,7 @@ public sealed class SaveConflictTests(SampleNotesDatabase sample) : IClassFixtur
         var body = await response.Content.ReadAsStringAsync(Cancel);
         using var json = JsonDocument.Parse(body);
         Assert.Equal(
-            ["detail", "referenceId", "status", "title", "type"],
+            ["detail", "status", "title", "type"],
             json.RootElement.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(ConflictText, json.RootElement.GetProperty("detail").GetString());
         Assert.Equal("Conflict", json.RootElement.GetProperty("title").GetString());
