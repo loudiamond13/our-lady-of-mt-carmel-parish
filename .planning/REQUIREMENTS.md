@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T04:50:28-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T09:49:23-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -222,7 +222,7 @@
 - [x] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
 - [x] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
 - [ ] **API-05**: Production errors are generic and show only a reference ID. Details go to the logs.
-- [ ] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
+- [x] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
 - [ ] **API-07** (derived): Lists that can grow, such as news, bulletins, users and the audit log, are paged.
 - [ ] **API-08** (derived): When two people edit the same item, the second save is refused with a clear message instead of silently overwriting the first.
 - [x] **API-09** (derived): Dates and times are stored as structured values. "Today" always uses the parish's time zone (`Asia/Manila`), and tests run with the server set to a different time zone. [D-06]
@@ -331,7 +331,7 @@
 ### Tests
 
 - [x] **TEST-01**: Work is test-driven: a failing test first, then the code.
-- [ ] **TEST-02**: The backend has unit tests, plus integration tests against a real SQL Server.
+- [x] **TEST-02**: The backend has unit tests, plus integration tests against a real SQL Server.
 - [x] **TEST-03**: The frontend has component tests.
 - [ ] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
 - [ ] **TEST-05**: axe checks run in component and Playwright tests.
@@ -526,7 +526,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | API-03 | Phase 1 | Complete |
 | API-04 | Phase 1 | Complete |
 | API-05 | Phase 1 | Pending |
-| API-06 | Phase 1 | Pending |
+| API-06 | Phase 1 | Complete |
 | API-07 | Phase 6 | Pending |
 | API-08 | Phase 1 | Pending |
 | API-09 | Phase 1 | Complete |
@@ -595,7 +595,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | HOST-02 | Phase 12 | Pending |
 | HOST-03 | Phase 12 | Pending |
 | TEST-01 | Phase 1 | Complete |
-| TEST-02 | Phase 1 | Pending |
+| TEST-02 | Phase 1 | Complete |
 | TEST-03 | Phase 1 | Complete |
 | TEST-04 | Phase 1 | Pending |
 | TEST-05 | Phase 1 | Pending |

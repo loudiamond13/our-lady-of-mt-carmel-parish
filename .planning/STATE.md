@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-09-PLAN.md (01-06 still waits for the owner)
-last_updated: "2026-12-23T11:02:09.704Z"
+stopped_at: Completed 01-06-PLAN.md
+last_updated: "2026-12-23T15:49:10.565Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: fb7262c3e54c0667a2ce7e54fb3ee34887c42ee3
+state_head: c331dce762766f3cd9846643cef2396fb2322c81
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T04:50:28-06:00"
+updated: "2026-12-23T09:49:23-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 6 of 15
+Plan: 7 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -64,6 +64,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P03 | 9 min | 3 tasks | 8 files |
 | Phase 01 P05 | 13 min | 3 tasks | 11 files |
 | Phase 01 P09 | 14 min | 3 tasks | 15 files |
+| Phase 01 P06 | 35 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -94,6 +95,9 @@ Decisions are logged in PROJECT.md, D-01 to D-61. The ones that matter most for 
 - [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner allows this only for writing the lock file (D-64)
 - [Phase 01]: 01-09: the age gate still exits 1 for the 42 .NET packages at 10.0.16 (no npm failure) and is to be re-run after 2026-12-23T17:57:48Z. SUP-07 is not complete
 - [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait for 01-11. The plan stays open. The owner keeps its extra checks (D-65) and added D-66
+- [Phase 01]: 01-06: D-68 (owner, 2026-12-23): cleanup removes the record of a test database that was never made, and drops nothing on that path
+- [Phase 01]: 01-06: server tests take DatabaseFixture and AppFactory; the run's database is made on first use, so tests that need none run with no server
+- [Phase 01]: 01-06: what the database cleanup leaves in place is named by a skipped test, because dotnet test drops other output of a passing run. The owner has not ruled
 
 ### Pending Todos
 
@@ -126,6 +130,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T10:50:18.534Z
-Stopped at: Completed 01-09-PLAN.md (01-06 still waits for the owner)
+Last session: 2026-12-23T15:49:10.435Z
+Stopped at: Completed 01-06-PLAN.md
 Resume file: None
