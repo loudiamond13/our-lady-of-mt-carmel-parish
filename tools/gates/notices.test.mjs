@@ -38,7 +38,7 @@ const client = (name, extra = {}) => ({
   ...extra,
 });
 
-// Server packages: { name, version, type, files, and the nuspec fields }.
+// Server packages: { name, version, kind, files, and the nuspec fields }.
 async function sample(t, { server = [{ name: 'Alpha.One' }], web = [client('web-one')], exceptions = [] } = {}) {
   const base = await mkdtemp(join(tmpdir(), 'olmcp-notices-'));
   t.after(() => rm(base, { recursive: true, force: true }));
@@ -49,9 +49,9 @@ async function sample(t, { server = [{ name: 'Alpha.One' }], web = [client('web-
   const output = join(base, 'out', 'THIRD-PARTY-NOTICES.txt');
 
   const libraries = { 'OLMCP.Server/1.0.0': { type: 'project' } };
-  for (const { name, version = '1.0.0', type = 'package', files = {}, ...spec } of server) {
-    const prefix = type === 'runtimepack' ? 'runtimepack.' : '';
-    libraries[`${prefix}${name}/${version}`] = { type };
+  for (const { name, version = '1.0.0', kind = 'package', files = {}, ...spec } of server) {
+    const prefix = kind === 'runtimepack' ? 'runtimepack.' : '';
+    libraries[`${prefix}${name}/${version}`] = { type: kind };
     const folder = join(cache, name.toLowerCase(), version);
     await write(join(folder, `${name.toLowerCase()}.nuspec`), nuspec(spec));
     for (const [file, content] of Object.entries(files)) await write(join(folder, file), content);
@@ -162,7 +162,7 @@ test('a client package is named with the text of the client list', async (t) => 
 test('a runtime pack is named', async (t) => {
   const name = 'Microsoft.NETCore.App.Runtime.win-x64';
   const notices = await passes(t, {
-    server: [{ name, version: '10.0.1', type: 'runtimepack', files: { 'LICENSE.TXT': 'Runtime words.' } }],
+    server: [{ name, version: '10.0.1', kind: 'runtimepack', files: { 'LICENSE.TXT': 'Runtime words.' } }],
   });
 
   assert.match(notices, /Microsoft\.NETCore\.App\.Runtime\.win-x64 10\.0\.1/);
