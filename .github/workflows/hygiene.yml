@@ -59,7 +59,8 @@ jobs:
       - run: tools/bin/actionlint
       - run: tools/bin/zizmor --offline .github/workflows
       # It hardly sees NuGet packages, so our own license, age and audit gates stay the real check.
-      # The last list is the D-05 packages of tools/gates/package-exceptions.json.
+      # The last list is each license exception of tools/gates/package-exceptions.json that this
+      # review can see (D-05, D-38, D-94). It goes by name only. A test keeps the two in step.
       - name: Dependency review
         if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
@@ -81,4 +82,5 @@ jobs:
             pkg:npm/lightningcss-linux-x64-gnu,
             pkg:npm/lightningcss-linux-x64-musl,
             pkg:npm/lightningcss-win32-arm64-msvc,
-            pkg:npm/lightningcss-win32-x64-msvc
+            pkg:npm/lightningcss-win32-x64-msvc,
+            pkg:nuget/Microsoft.Identity.Client.NativeInterop
