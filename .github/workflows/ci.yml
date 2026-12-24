@@ -77,6 +77,8 @@ jobs:
       - run: dotnet tool restore
       - run: node tools/gates/nuget-licenses.mjs
       - run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release
+      - run: dotnet format OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --verify-no-changes --no-restore
+      - run: dotnet format OLMCP.Server/OLMCP.Server.csproj --verify-no-changes --no-restore
       # The published app test needs Windows, so its own job runs it.
       # One test reports a test database left in place by skipping. It runs in the next step.
       - name: Tests with coverage, where a skipped test fails
