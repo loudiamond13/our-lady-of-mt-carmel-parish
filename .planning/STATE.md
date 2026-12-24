@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-17-PLAN.md. 02-03 and 02-12 still wait for the owner
-last_updated: "2026-12-24T23:00:17.243Z"
+stopped_at: Completed 02-18-PLAN.md. 02-03 and 02-12 still wait for the owner
+last_updated: "2026-12-24T23:07:36.228Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-17 done, 02-03 and 02-12 wait for the owner
-state_head: 21533fa360452861dbb470afd11cd85c2a1fcf66
+last_activity_desc: Plan 02-18 done, 02-03 and 02-12 wait for the owner
+state_head: acd913086dc0219390c24dd0129337efc357bb60
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 29
+  completed_plans: 30
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T17:00:32-06:00"
+updated: "2026-12-24T17:07:42-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 18 of 28
+Plan: 19 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-17 done, 02-03 and 02-12 wait for the owner
+Last activity: 2026-12-24: Plan 02-18 done, 02-03 and 02-12 wait for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -87,6 +87,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P14 | 8 min | 2 tasks | 3 files |
 | Phase 02 P15 | 7 min | 2 tasks | 2 files |
 | Phase 02 P17 | 15 min | 3 tasks | 7 files |
+| Phase 02 P18 | 5 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -164,6 +165,8 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-15: without a terminal the merge command still reads and shows the pull request, then ends with 2 and asks nothing
 - [Phase 02]: 02-17: a browser test passed its second try only when the last try passed; a skip on the second try is a finding, though Playwright calls it flaky
 - [Phase 02]: 02-17: the owner has not ruled on naming a flaky test on the run page when the same run also failed, on an empty still-to-do group in client tests, or on a script test file with no test
+- [Phase 02]: 02-18: the manifest and the license list are on only in the Vite mode report, written to TestResults/client-report
+- [Phase 02]: 02-18: the server job checks the runtime packs after the restore of the test project, which also restores the server project
 
 ### Pending Todos
 
@@ -195,6 +198,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T23:00:16.673Z
-Stopped at: Completed 02-17-PLAN.md. 02-03 and 02-12 still wait for the owner
+Last session: 2026-12-24T23:07:35.654Z
+Stopped at: Completed 02-18-PLAN.md. 02-03 and 02-12 still wait for the owner
 Resume file: None
