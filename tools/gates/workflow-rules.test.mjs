@@ -16,7 +16,10 @@ const reviewCommit = 'bbc44d14a204704ccc493733616cd1e93a0321ec';
 const otherCommit = '0123456789'.repeat(4);
 const digest = 'f'.repeat(64);
 const checkout = `actions/checkout@${commit} # v7.0.1`;
-const image = `mcr.microsoft.com/mssql/server@sha256:${digest}`;
+// D-135
+const sqlImage = 'mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901';
+const zapImage = 'ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c';
+const image = sqlImage;
 
 const good = `# A comment at the top.
 name: ci
@@ -176,7 +179,204 @@ test('a container image without a sha256 digest is refused', () => {
   refused(container('    container: node:24\n'), /sha256/);
   refused(container('    container:\n      image: node:24\n'), /sha256/);
   refused(container('    container:\n      options: --init\n'), /sha256/);
-  assert.deepEqual(checkWorkflow('ci.yml', container(`    container: node@sha256:${digest}\n`)), []);
+  assert.deepEqual(checkWorkflow('ci.yml', container(`    container: ${sqlImage}\n`)), []);
+});
+
+test('D-135: a service or job container runs the approved database image and no other', () => {
+  const container = (value) => change('    timeout-minutes: 15\n', `    timeout-minutes: 15\n    container: ${value}\n`);
+  for (const value of [
+    `alpine@sha256:${digest}`,
+    `mcr.microsoft.com/mssql/server@sha256:${digest}`,
+    `someone/server@${sqlImage.split('@')[1]}`,
+    zapImage,
+  ]) {
+    refused(change(image, value), /not approved.*D-135/);
+    refused(container(value), /not approved.*D-135/);
+  }
+});
+
+const restore = '      - run: dotnet restore --locked-mode\n';
+const withStep = (lines) => change(restore, `${restore}${lines}`);
+const oneLine = (script) => withStep(`      - run: ${script}\n`);
+function blockStep(style, script) {
+  const body = script
+    .split('\n')
+    .map((line) => (line === '' ? '' : `          ${line}`))
+    .join('\n');
+  return withStep(`      - run: ${style}\n${body}\n`);
+}
+
+const mount = '-v "$RUNNER_TEMP/zap:/zap/wrk:rw"';
+const scan = 'zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent"';
+const scanRun = `docker run --rm --network host ${mount} ${zapImage} ${scan}`;
+const withOption = (option) => `docker run --rm ${option} ${zapImage} ${scan}`;
+const withImage = (name) => `docker run --rm ${name} ${scan}`;
+
+test('D-135: docker run with the approved scan image passes in every form of run', () => {
+  const continued = [
+    'set +e',
+    'node tools/with-app.mjs "$RUNNER_TEMP/app" --log "$RUNNER_TEMP/zap.log" -- \\',
+    '  docker run --rm --network host \\',
+    `  ${mount} \\`,
+    `  ${zapImage} \\`,
+    `  ${scan}`,
+    'code=$?',
+    'node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code"',
+  ].join('\n');
+  const folded = [
+    'node tools/with-app.mjs "$RUNNER_TEMP/app" --',
+    'docker run --rm --network host',
+    mount,
+    zapImage,
+    scan,
+  ].join('\n');
+  for (const [form, text] of Object.entries({
+    'one line': oneLine(scanRun),
+    'behind another program': oneLine(`node tools/with-app.mjs app -- ${scanRun}`),
+    'a quoted image': oneLine(withImage(`"${zapImage}"`)),
+    'a read-only mount': oneLine(scanRun.replace(':rw"', ':ro"')),
+    'a block with continued lines': blockStep('|', continued),
+    'a folded block': blockStep('>-', folded),
+    'a folded block with deeper lines': blockStep('>', `docker run --rm \\\n  ${zapImage} \\\n  ${scan}`),
+    'before other commands': oneLine(`${scanRun} && echo done`),
+  })) {
+    assert.deepEqual(checkWorkflow('ci.yml', text), [], form);
+  }
+});
+
+test('D-135: docker run with any other image is refused', () => {
+  for (const name of [
+    'node:24',
+    `alpine@sha256:${digest}`,
+    sqlImage,
+    'ghcr.io/zaproxy/zaproxy',
+    'ghcr.io/zaproxy/zaproxy:2.17.1',
+    zapImage.slice(0, -1),
+    `ghcr.io/zaproxy/zaproxy@sha256:${digest}`,
+    '"$IMAGE"',
+    '$IMAGE',
+    '${{ env.IMAGE }}',
+  ]) {
+    refused(oneLine(withImage(name)), /D-135/);
+    refused(blockStep('|', withImage(name)), /D-135/);
+  }
+  refused(oneLine('docker run'), /D-135/);
+});
+
+test('D-135: every docker command but run is refused', () => {
+  for (const script of [
+    `docker pull ${zapImage}`,
+    `docker create ${zapImage}`,
+    'docker build .',
+    'docker compose up',
+    'docker-compose up',
+    'docker exec sql sh',
+    'docker container run node:24',
+    `docker --config . run ${zapImage} ${scan}`,
+    'echo ok && docker pull node:24',
+    'echo ok; docker pull node:24',
+    'echo ok | docker pull node:24',
+    `${scanRun} && docker pull node:24`,
+    'echo "$(docker pull node:24)"',
+    'x=$(docker pull node:24)',
+  ]) {
+    refused(oneLine(script), /D-135/);
+  }
+  refused(blockStep('|', `${scanRun}\ndocker pull node:24`), /D-135/);
+  refused(blockStep('>-', 'docker\npull\nnode:24'), /D-135/);
+});
+
+test('D-135: a docker run option outside the short list is refused', () => {
+  for (const option of [
+    '-p 8080:8080',
+    '-p8080:8080',
+    '--publish 8080:8080',
+    '--publish=8080:8080',
+    '-P',
+    '--publish-all',
+    '--privileged',
+    '--entrypoint sh',
+    '-e TOKEN=x',
+    '--env-file vars.txt',
+    '--network bridge',
+    '-v /var/run/docker.sock:/var/run/docker.sock',
+    '--mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
+    '-v /var/run:/zap/wrk',
+    '-v /:/zap/wrk',
+    '-v "$RUNNER_TEMP/../../var/run:/zap/wrk"',
+    '-v "$RUNNER_TEMP:/zap/wrk"',
+    '-v "$HOME/zap:/zap/wrk"',
+    "-v '$RUNNER_TEMP/zap:/zap/wrk'",
+    '-v "$RUNNER_TEMP/zap:/zap"',
+    '$OPTIONS',
+  ]) {
+    refused(oneLine(withOption(option)), /D-135/);
+  }
+});
+
+test('D-135: only the baseline scan may start in the image', () => {
+  for (const program of [
+    '',
+    'zap-full-scan.py -t https://127.0.0.1:7218/',
+    'zap-webswing.sh',
+    'sh -c zap-baseline.py',
+    '"$PROGRAM"',
+    'zap-baseline.py -t "$TARGET"',
+    'zap-baseline.py $EXTRA',
+  ]) {
+    refused(oneLine(`docker run --rm ${zapImage} ${program}`), /D-135/);
+  }
+});
+
+test('D-135: a docker command that cannot be read for sure is refused', () => {
+  for (const script of [
+    'do""cker pull node:24',
+    '\\docker pull node:24',
+    '"docker" run node:24',
+    '/usr/bin/docker run node:24',
+    'DOCKER_HOST=x $DOCKER pull node:24',
+    'bash -c "docker pull node:24"',
+    `\`docker pull node:24\``,
+    `echo "docker ${zapImage}`,
+  ]) {
+    refused(oneLine(script), /D-135/);
+  }
+  refused(blockStep('|', 'dock\\\ner pull node:24'), /D-135/);
+  refused(blockStep('|', 'bash <<EOF\ndocker pull node:24\nEOF'), /D-135/);
+  refused(blockStep('|', '# note \\\ndocker pull node:24'), /D-135/);
+  refused(blockStep('|', 'echo ok # note \\\ndocker pull node:24'), /D-135/);
+  refused(blockStep('|', `docker run --rm \\\n  # why \\\n  ${zapImage} ${scan}`), /D-135/);
+});
+
+test('D-135: a custom shell is read like a run, and both keys have one spelling', () => {
+  refused(withStep('      - run: echo ok\n        shell: docker run node:24 {0}\n'), /D-135/);
+  refused(withStep('      - Run: docker pull node:24\n'), /must be lower case/);
+  refused(withStep('      - run: echo ok\n        Shell: bash\n'), /must be lower case/);
+});
+
+test('D-135: the finding names the line of the run', () => {
+  const text = blockStep('|', 'echo ok\ndocker pull node:24');
+  const line = text.split('\n').findIndex((entry) => entry === '      - run: |') + 1;
+
+  const findings = checkWorkflow('ci.yml', text);
+
+  assert.equal(findings.length, 1, findings.join('\n'));
+  assert.ok(findings[0].startsWith(`ci.yml:${line}: `), findings[0]);
+});
+
+test('a comment that names a docker command does not count', () => {
+  assert.deepEqual(checkWorkflow('ci.yml', blockStep('|', `# docker run node:24\necho ok # docker pull\n${scanRun}`)), []);
+  assert.deepEqual(checkWorkflow('ci.yml', oneLine('echo ok # docker run node:24')), []);
+});
+
+test('a run that does not name docker is not read as commands', () => {
+  for (const script of [
+    'cat <<EOF\nit\'s\nEOF',
+    'echo `date` "$(echo ")")"',
+    'echo "open',
+  ]) {
+    assert.deepEqual(checkWorkflow('ci.yml', blockStep('|', script)), [], script);
+  }
 });
 
 test('a workflow without empty top permissions is refused', () => {
