@@ -48,6 +48,8 @@ export default defineConfig(({ command, mode }) => ({
     emptyOutDir: true,
     // The security policy allows no inline data.
     assetsInlineLimit: 0,
+    // For the size check and the notices file. Neither list may ship.
+    ...(mode === 'report' ? { manifest: true, license: { fileName: 'licenses.json' } } : {}),
   },
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.ts'],

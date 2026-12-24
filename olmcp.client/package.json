@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:report": "vite build --mode report --outDir ../TestResults/client-report --emptyOutDir",
     "typecheck": "tsc",
     "lint": "oxlint --type-aware --deny-warnings",
     "format": "prettier --write .",
