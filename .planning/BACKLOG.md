@@ -1,23 +1,12 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T09:19:38-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T09:23:58-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-36: One server test can fail on a busy PC
-
-- **What:** `TheAppDoesNotStartWithoutTheParishTimeZone` failed once on 2026-12-24, while all script tests ran beside it. Alone it passed 3 of 3, and the full run after that passed 212 of 212. The app is fine: the test tool sometimes finds it already closed and reports another error than the test expects.
-- **A (recommended):** make the test steady in Phase 2. Why: it changes no app code, and a wrong failure only needs a second run.
-- **B:** leave it, and run the check again when it fails.
-- **Blocks now:** nothing.
-
-### B-37: One private finding of the last Phase 1 check
-
-- **What:** 1 private finding, low, reported to the owner (D-45). The details are not in the repo.
-- **Waits for:** the owner's choice of when it is fixed.
-- **Blocks now:** nothing.
+Nothing is waiting.
 
 ## Answered
 
@@ -33,6 +22,8 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-29, name and icon:** Parish is added, the icon stays (D-105).
 - **B-30, three accepted risks:** accepted (D-106).
 - **B-31, five requirements that grow later:** ticked with Phase 1 (D-107).
+- **B-36, the server test that can fail on a busy PC:** made steady early in Phase 2 (D-115).
+- **B-37, the private finding of the last Phase 1 check:** fixed early in Phase 2 (D-116).
 - **B-23, the merge of Phase 1:** the owner told the session to merge it once the checks were green. Merged on 2026-12-24, and `ci` and `hygiene` pass on `main` (D-113).
 - **B-25 and B-34, the two records and the 18 judged rules:** the owner read them all, and all are fine (D-112).
 - **B-33, GitHub's own no-reply address:** allowed, that one exact address (D-110).

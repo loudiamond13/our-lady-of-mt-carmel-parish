@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T09:19:38-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T09:23:58-06:00*
 
 ## Overview
 
@@ -146,6 +146,7 @@ Plans:
 **Notes**:
 - Lighthouse has only an almost empty site to measure here. Its limits start to matter when the public pages arrive.
 - Do not use `@lhci/cli`. Its licenses do not fit SUP-05.
+- Early tasks: make `TheAppDoesNotStartWithoutTheParishTimeZone` steady (D-115), and fix the private finding of the last Phase 1 check (D-116). Its details are in the owner's private file, not in the repo.
 - A skipped client or script test must fail CI (D-84). Today only skipped server tests do.
 - The .NET runtime packs need a license, age and advisory check (D-90).
 - Small tests to add (D-108): a CSS file outside `src` is refused, and a client test fails on any console message without setup in each file.

@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T09:19:38-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T09:23:58-06:00*
 
 ## What This Is
 
@@ -242,6 +242,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-112 | The package record, the security review and the 18 judged rules of Phase 1 are read and accepted (owner, 2026-12-24) | B-25, B-34 | The last check that only the owner could do before the merge |
 | D-113 | A session may merge pull request 1 for the owner, once its checks are green. This one merge only (owner, 2026-12-24) | B-23, D-91, D-109 | The owner had read the records and asked for it |
 | D-114 | The private finding of the check after the merge is fixed first on the Phase 2 branch, then checked again, and then Phase 1 is closed. The fix reaches `main` with Phase 2 (owner, 2026-12-24) | D-45, D-111 | It is small, and the app is not online yet |
+| D-115 | The server test that can fail on a busy PC is made steady early in Phase 2 (owner, 2026-12-24) | B-36 | A false alarm could block a merge |
+| D-116 | The private finding of the last Phase 1 check is fixed early in Phase 2, with a test (owner, 2026-12-24) | B-37, D-45 | It is one line and a test |
 
 ### Follow-on effects to carry into requirements
 

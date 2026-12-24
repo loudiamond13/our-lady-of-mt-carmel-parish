@@ -15,7 +15,7 @@ progress:
   completed_plans: 15
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T09:19:38-06:00"
+updated: "2026-12-24T09:23:58-06:00"
 ---
 
 # Project State
@@ -78,7 +78,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-114. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-116. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -136,7 +136,7 @@ None yet.
 ### Blockers/Concerns
 
 **Phase 2, before planning:**
-- The owner answers questions 18, 19 and 20 in `ROADMAP.md`, and B-36 and B-37 in `BACKLOG.md`.
+- The owner answers questions 18, 19 and 20 in `ROADMAP.md`.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 
 **Ask now, because answers take time:**
