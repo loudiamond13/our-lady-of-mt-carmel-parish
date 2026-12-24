@@ -110,3 +110,16 @@ test('Dependabot groups its updates, waits 15 days and leaves out major versions
     ...entry('github-actions', '/', 'actions', 'ci'),
   ]);
 });
+
+test('the license names the owner and the readme says what it leaves out', () => {
+  const [, owner] = /^\* @(\S+)$/m.exec(read('.github/CODEOWNERS'));
+  const license = read('LICENSE').split('\n');
+  assert.equal(license[0], 'MIT License');
+  assert.ok(license.includes(`Copyright (c) 2026 ${owner}`), 'no copyright line with the owner');
+  assert.ok(
+    read('README.md').includes(
+      "The license does not cover the parish's name, logo, photos and texts. They stay the parish's own, and nobody may use them without its permission.",
+    ),
+    'no note on what the license leaves out',
+  );
+});
