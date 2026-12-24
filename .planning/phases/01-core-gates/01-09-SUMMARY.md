@@ -18,8 +18,8 @@ actuals:
   tokens: 32296
   tasks: 3
   commits: 5
-plan_head_before: c12cf6ab9b5518b812e70770ef15769a46264055
-plan_head_after: be0840a418c2e3ad033eef4bfd758de77a6d7b1f
+plan_head_before: 43cc4c9bb94784f3769b061388671420e0b4dfd3
+plan_head_after: 0ec8b670822f1fed8b1301beb40e77cc3d2cc006
 
 tech-stack:
   added:
@@ -109,7 +109,7 @@ duration: 14min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T04:50:00-06:00"
-updated: "2026-12-23T04:50:28-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 09: Client packages, one plain page and client rules Summary
@@ -138,9 +138,9 @@ The size in `actuals` counts the whole lock file. Without it, the changed files 
 
 ## Task Commits
 
-1. **Task 1: packages and lock file:** `4c39022` (build)
-2. **Task 2: one plain page:** `90822da` (test), `1fefe7f` (feat)
-3. **Task 3: client rules:** `be0840a` (chore), after `e576969` (test) for the exception list test
+1. **Task 1: packages and lock file:** `6e8f8e4` (build)
+2. **Task 2: one plain page:** `ed4c7d4` (test), `1644f40` (feat)
+3. **Task 3: client rules:** `0ec8b67` (chore), after `129376b` (test) for the exception list test
 
 ## Checks before the first download
 
@@ -193,7 +193,7 @@ Each proof added one temporary file under `src/utils`, which was removed at once
 
 ## TDD Gate Compliance
 
-`feat` `1fefe7f` follows `test` `90822da`. The failing run was made against stand-ins that render nothing.
+`feat` `1644f40` follows `test` `ed4c7d4`. The failing run was made against stand-ins that render nothing.
 
 | Tests | Before the code | Target that failed | After |
 |---|---|---|---|
@@ -220,16 +220,16 @@ All were untracked starter files in `olmcp.client`: `CHANGELOG.md`, `README.md`,
 **2. [Rule 1 - Bug] A test run could reload itself**
 - **Issue:** Vite bundled `react-dom/client` during the run and warned that it reloaded a test.
 - **Fix:** `optimizeDeps.include`. A run from an empty cache then showed no warning.
-- **Commit:** `1fefe7f`
+- **Commit:** `1644f40`
 
 **3. [Rule 3 - Blocking] The exception list test failed**
-- **Issue:** It names every approved exception. The 12 new entries of Task 1 were not in it, and the tool tests were not run before that commit, so `4c39022` has 1 failing tool test.
+- **Issue:** It names every approved exception. The 12 new entries of Task 1 were not in it, and the tool tests were not run before that commit, so `6e8f8e4` has 1 failing tool test.
 - **Fix:** The 12 entries are named one by one. 155 of 155 pass.
-- **Commit:** `e576969`
+- **Commit:** `129376b`
 
 **4. [Rule 3 - Blocking] A lint rule flagged the console check**
 - **Fix:** `vitest/no-standalone-expect` stays on, and `afterEach` counts as a test block.
-- **Commit:** `be0840a`
+- **Commit:** `0ec8b67`
 
 ### Added beyond the plan
 

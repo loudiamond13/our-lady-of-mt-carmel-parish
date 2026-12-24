@@ -18,8 +18,8 @@ actuals:
   tokens: 998
   tasks: 3
   commits: 1
-plan_head_before: c8bc01d13bbe54005204aad0caa39cae671370fd
-plan_head_after: f1d0fad2855d1f8a72d7fddcf4edacfec8c13707
+plan_head_before: 907516db6bfd3040afc20c9b1236619fda6a50f1
+plan_head_after: 415af7f063d59377e857af0a550a90f50c598745
 
 tech-stack:
   added:
@@ -47,7 +47,7 @@ coverage:
     description: "The browser tab icon is a gold cross above a mountain in a navy circle, with no code or outside link, committed after the owner's yes"
     verification:
       - kind: manual_procedural
-        ref: "Owner approval, ruling D-62; commit 4ec7a4e before cf38757"
+        ref: "Owner approval, ruling D-62; commit afe1cdb before a5b9f1d"
         status: pass
     human_judgment: false
   - id: D2
@@ -81,7 +81,7 @@ duration: 10min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T10:33:00-06:00"
-updated: "2026-12-23T10:33:00-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 10: Tab icon, client project file and solution Summary
@@ -108,12 +108,12 @@ No development database was created or changed.
 
 ## Task Commits
 
-1. **Task 2 (parked question):** `002fed5` (docs)
-2. **Task 3, the owner's ruling D-62:** `4ec7a4e` (docs)
-3. **Task 3, the icon:** `cf38757` (feat)
-4. **Task 3, client project, solution and launch profiles:** `f1d0fad` (chore)
+1. **Task 2 (parked question):** `1647558` (docs)
+2. **Task 3, the owner's ruling D-62:** `afe1cdb` (docs)
+3. **Task 3, the icon:** `a5b9f1d` (feat)
+4. **Task 3, client project, solution and launch profiles:** `415af7f` (chore)
 
-`commits` in the frontmatter is 1, because the count starts at `c8bc01d`. The first three commits are older than that and belong to this plan too. Task 1 has no commit of its own, because the icon could not be committed before the owner's yes.
+`commits` in the frontmatter is 1, because the count starts at `907516d`. The first three commits are older than that and belong to this plan too. Task 1 has no commit of its own, because the icon could not be committed before the owner's yes.
 
 ## Accomplishments
 
@@ -142,7 +142,7 @@ $ node tools/gates/private-details.mjs --history   exit 0
 Plan checks and acceptance criteria:
 
 - The second automated check (test project in the solution, SDK version unchanged) exits 0.
-- The icon has its own commit, `cf38757`, after the ruling commit `4ec7a4e`.
+- The icon has its own commit, `a5b9f1d`, after the ruling commit `afe1cdb`.
 - The client project file has `ShouldRunNpmInstall` set to `false`.
 - `git grep -n "esproj" -- OLMCP.Server OLMCP.Server.Tests .github` prints nothing.
 

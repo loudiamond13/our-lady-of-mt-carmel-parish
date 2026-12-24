@@ -4,7 +4,7 @@ plan: "12"
 subsystem: infra
 tags: [github-actions, ci, hygiene, gitleaks, betterleaks, codeowners, ruleset, localdb]
 created: "2026-12-23T19:09:00-06:00"
-updated: "2026-12-23T19:26:45-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -102,12 +102,12 @@ The tasks were done in two runs. Task 3 came first.
 
 | Task | Commits |
 |---|---|
-| 3, settings tool | `6ba3fb7` (test), `adb58b4` (test), `66d9703` (feat), `a93cb10` (test), `fb7262c` (fix) |
-| 3, after D-63 and D-66 | `2c77e49` (test), `1153b24` (feat), `4c99592` (feat) |
-| 1, `ci.yml` | `1ff927a` (ci) |
-| 2, `hygiene.yml`, CODEOWNERS, template | `c841a80` (ci) |
+| 3, settings tool | `434fc91` (test), `cbb852c` (test), `0efce73` (feat), `c5c8328` (test), `f78055d` (fix) |
+| 3, after D-63 and D-66 | `c5d50e5` (test), `b0437d2` (feat), `f75e8a5` (feat) |
+| 1, `ci.yml` | `9f7f3f2` (ci) |
+| 2, `hygiene.yml`, CODEOWNERS, template | `ea883d9` (ci) |
 
-Also `f7b5889` and `9774532` (docs). The count of 12 is `git log --grep='(01-12)'` before this summary. The saved start commit of the plan (`1a9ccd3`) is not used for the count, because plans 01-06 to 01-11 and 01-15 committed in the same range.
+Also `ec051f8` and `eeb877c` (docs). The count of 12 is `git log --grep='(01-12)'` before this summary. The saved start commit of the plan (`7194314`) is not used for the count, because plans 01-06 to 01-11 and 01-15 committed in the same range.
 
 ## What runs where
 
@@ -195,16 +195,16 @@ Node 24.24.0 comes with npm 11.21.3 (Node's release list). The source of npm 11.
 
 **1. [Rule 2] The scans skipped what a merge commit adds**
 - **Fix:** `--diff-merges=first-parent` for both scanners.
-- **Commit:** `c841a80`
+- **Commit:** `ea883d9`
 
 **2. [Rule 1] gitleaks passes on a range that git cannot read**
 - **Fix:** `git rev-list --count` runs first and stops the step.
-- **Commit:** `c841a80`
+- **Commit:** `ea883d9`
 
 **3. [Rule 3] D-69 needs two test steps**
 - **Issue:** `--fail-skips` counts every skip, also the one that only reports a leftover test database.
 - **Fix:** The main run fails on skips and leaves that one test out by name. The next step runs it alone. If the test is renamed, that step fails.
-- **Commit:** `1ff927a`
+- **Commit:** `9f7f3f2`
 
 **4. [Rule 2] Task 3: more care around the real GitHub calls**
 - The tool reads the rules before it sends one, and never overwrites a rule. `gh` starts in a new empty folder. The owner kept both (D-65).

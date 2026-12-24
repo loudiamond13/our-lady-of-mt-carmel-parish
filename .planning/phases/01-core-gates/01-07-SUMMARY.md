@@ -4,7 +4,7 @@ plan: "07"
 subsystem: api
 tags: [authorization, default-deny, endpoint-test, csp, hsts, https-redirect, security-headers, webapplicationfactory, tdd]
 created: "2026-12-23T10:02:53-06:00"
-updated: "2026-12-23T10:25:19-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -19,8 +19,8 @@ actuals:
   tokens: 5127
   tasks: 2
   commits: 4
-plan_head_before: dc45435626d402f03111c741257cf9b14de89ead
-plan_head_after: 2c145a1cfb3e0273fa2577b8c855aebfecaa5dfb
+plan_head_before: ffe0d45d1040adda7268fbfd51ade9009f1303f9
+plan_head_after: 92735a98bcb3cef811b153c5fc7b08d5155441f1
 
 tech-stack:
   added: []
@@ -101,8 +101,8 @@ status: complete
 
 ## Task Commits
 
-1. **Task 1: declared access:** `907e1d9` (test), `d408078` (feat)
-2. **Task 2: headers and HTTPS:** `967ea7d` (test), `2c145a1` (feat)
+1. **Task 1: declared access:** `b7b5ecd` (test), `3ee32ef` (feat)
+2. **Task 2: headers and HTTPS:** `a655932` (test), `92735a9` (feat)
 
 ## What the app already did
 
@@ -110,7 +110,7 @@ The refusing default and fallback policy, the 404 for unknown `/api` paths and t
 
 ## Evidence
 
-Run on 2026-12-23 at `2c145a1`.
+Run on 2026-12-23 at `92735a9`.
 
 | Check | Result |
 |---|---|
@@ -156,7 +156,7 @@ Each `feat` commit follows its `test` commit. The classifier returned `RED_EVIDE
 - **Found during:** Task 1, by the new check
 - **Issue:** In build output the static asset step adds a catch-all `{**path:file}` for files missing from its list. It had no policy and was not public. It was refused every time, so it could serve nothing.
 - **Fix:** Turned off with the framework's own setting, `DisableStaticAssetNotFoundRuntimeFallback`, in `Program.cs`. A missing file still answers 401.
-- **Commit:** `d408078`
+- **Commit:** `3ee32ef`
 
 ### Smaller differences from the plan text
 

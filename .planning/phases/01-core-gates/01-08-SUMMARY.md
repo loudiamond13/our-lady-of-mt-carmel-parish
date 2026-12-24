@@ -4,7 +4,7 @@ plan: "08"
 subsystem: api
 tags: [problem-details, error-handling, reference-id, rowversion, concurrency, hsts, aspnetcore, tdd]
 created: "2026-12-23T10:21:00-06:00"
-updated: "2026-12-23T10:35:48-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -19,8 +19,8 @@ actuals:
   tokens: 10977
   tasks: 2
   commits: 6
-plan_head_before: b92565135e56fdd4670210511809d1b779d2da6d
-plan_head_after: 11a52abfb2472a8adfc121c30528c69c66375240
+plan_head_before: e0332e5f848fd9259c8b3150773ad8cbbe654ac0
+plan_head_after: 21c8eb6952b62cd43234b2d79b40ae72cf919bb1
 
 tech-stack:
   added: []
@@ -98,12 +98,12 @@ status: complete
 
 ## Task Commits
 
-1. **Task 1: server errors:** `737d16b` (test), `536e56f` (feat)
-2. **Task 2: save conflict:** `1aae168`, `b9ebf9f` (test: the guard), `fa76697` (test), `11a52ab` (feat)
+1. **Task 1: server errors:** `33b16f5` (test), `7fae237` (feat)
+2. **Task 2: save conflict:** `126dee0`, `0ec1f12` (test: the guard), `7185a3e` (test), `21c8eb6` (feat)
 
 ## Evidence
 
-Run on 2026-12-23 at `11a52ab`.
+Run on 2026-12-23 at `21c8eb6`.
 
 | Check | Result |
 |---|---|
@@ -150,19 +150,19 @@ The 5 cases that passed before the filter are the 400 answers, which the sample'
 - **Found during:** Task 1, by the header test on a 500
 - **Issue:** The framework's HSTS step sets the header at once. The error handler clears all headers.
 - **Fix:** The same framework step now runs when the answer starts, in `SecurityHeaders.cs`. The value is unchanged.
-- **Commit:** `536e56f`
+- **Commit:** `7fae237`
 
 **2. [Rule 2] A routing failure got no reference**
 - **Found during:** Task 1, by a planted route that matches two actions
 - **Issue:** Routing ran before the error handler.
 - **Fix:** `app.UseRouting()` is now called after it.
-- **Commit:** `536e56f`
+- **Commit:** `7fae237`
 
 **3. [Rule 1] An old save with unchanged text passed**
 - **Found during:** Task 2, in the design of the sample
 - **Issue:** With nothing changed, EF sends no update, so the version is not checked.
 - **Fix:** The sample marks the text as modified. A test covers it.
-- **Commit:** `fa76697`
+- **Commit:** `7185a3e`
 
 ### Smaller differences from the plan text
 
@@ -211,7 +211,7 @@ None.
 ## After the plan
 
 - D-72: the standard titles stay until the first real form is built.
-- D-73: only a server error carries a reference. The changed tests failed first (11 of 32), then the full project passed (176 passed, 0 skipped). Commits `bbd63b3` and `0f56d79`.
+- D-73: only a server error carries a reference. The changed tests failed first (11 of 32), then the full project passed (176 passed, 0 skipped). Commits `6b1a593` and `fb42228`.
 
 ## Open for the owner
 

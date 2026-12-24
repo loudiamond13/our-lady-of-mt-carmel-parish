@@ -18,8 +18,8 @@ actuals:
   tokens: 13445
   tasks: 3
   commits: 7
-plan_head_before: bc9433620b85a778796c80694249c584e7f36143
-plan_head_after: 4899aa23c04c4483c67e9803e7d6ed3d024a9b46
+plan_head_before: fc15bc9a2b80e6eddbf3f591a54b8285cf0ea5e1
+plan_head_after: 270d425669e016649e3226310c4d5cd9b6464e20
 
 tech-stack:
   added: []
@@ -99,7 +99,7 @@ duration: 7min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T03:55:00-06:00"
-updated: "2026-12-23T03:55:00-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 04: Repo gates Summary
@@ -125,15 +125,15 @@ updated: "2026-12-23T03:55:00-06:00"
 ## Task Commits
 
 1. **Task 1: commit title gate and coverage gate**
-   - `b0efd09` (test)
-   - `4035609` (feat)
+   - `d4bb195` (test)
+   - `6ee042e` (feat)
 2. **Task 2: client folder, CSS and test position gate**
-   - `766ac04` (test)
-   - `ea661f8` (feat)
+   - `e9cf2e9` (test)
+   - `c8f5155` (feat)
 3. **Task 3: workflow gate**
-   - `3b2c946` (test)
-   - `fd9c9c4` (test): keys that GitHub could read in another letter case
-   - `4899aa2` (feat)
+   - `4abc950` (test)
+   - `8c87e16` (test): keys that GitHub could read in another letter case
+   - `270d425` (feat)
 
 ## TDD Gate Compliance
 
@@ -182,14 +182,14 @@ See `key-decisions` above. No new owner ruling was made.
 - **Issue:** A folder with no `ci.yml` skipped all `gate result` rules. A job could ask for `write-all`. A key in another letter case, or an indent made of other blank characters, could be read here in one way and by GitHub in another.
 - **Fix:** Each of these is now a finding, with a test.
 - **Files:** `tools/gates/workflow-rules.mjs` and its test
-- **Commits:** `fd9c9c4`, `4899aa2`
+- **Commits:** `8c87e16`, `270d425`
 
 **2. [Rule 2 - Missing Critical] The other gates could pass by checking nothing**
 - **Found during:** Tasks 1 and 2
 - **Issue:** The plan does not say what happens when an input is missing or has a near twin.
 - **Fix:** The title check fails without both commit ids, and refuses anything that is not a full commit id. The layout gate also covers `.mjs`, `.cjs`, `.sass` and `.spec` files.
 - **Files:** `tools/gates/commit-titles.mjs`, `tools/gates/client-layout.mjs` and their tests
-- **Commits:** `4035609`, `ea661f8`
+- **Commits:** `6ee042e`, `c8f5155`
 
 ### One extra test commit
 

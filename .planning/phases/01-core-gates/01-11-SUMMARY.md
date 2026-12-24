@@ -4,7 +4,7 @@ plan: "11"
 subsystem: testing
 tags: [playwright, axe, csp, publish, win-x64, d-38, coverlet, coverage]
 created: "2026-12-23T17:53:00-06:00"
-updated: "2026-12-23T18:04:15-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -21,8 +21,8 @@ actuals:
   tokens: 6110
   tasks: 3
   commits: 5
-plan_head_before: 3582b0807860758280f10a9057ad2c69cc14cbaa
-plan_head_after: 8f772c66059803c0a2a8dfc30b320a4431bdba2c
+plan_head_before: a8987bdf542dd31c428aa1d67d57bbfcc7613cf3
+plan_head_after: 73aacb47993e0f03583c7e12d15db1000082fef2
 
 tech-stack:
   added: []
@@ -95,7 +95,7 @@ The first run counted everything, as the plan says, and the gate failed. The pla
 | Without only the OpenAPI package's file | 347 of 353, 98.3% | 103 of 120, 85.83% | passes |
 
 - Almost all of the gap was `OpenApiXmlCommentSupport.generated.cs`, which `Microsoft.AspNetCore.OpenApi` writes at build time: 7 of 384 lines and 0 of 206 branches.
-- The setting is `excludeByAttribute` with `GeneratedCodeAttribute` in `testconfig.json`. Commit `8784b08`.
+- The setting is `excludeByAttribute` with `GeneratedCodeAttribute` in `testconfig.json`. Commit `441f6b0`.
 - Migrations count in every row. Only the two lines of `Down` are not run.
 - TEST-06 stays open until the check has run in CI (01-14).
 
@@ -109,9 +109,9 @@ The first run counted everything, as the plan says, and the gate failed. The pla
 
 ## Task Commits
 
-1. **Task 1, built page:** `90651d3` (test)
-2. **Task 2, published app:** `d308a57` (test), `23e1e59` (fix)
-3. **Task 3, coverage:** `5cb7d88` (test), `8f772c6` (chore), `8784b08` (chore, after D-78)
+1. **Task 1, built page:** `edf61f5` (test)
+2. **Task 2, published app:** `9b1df53` (test), `7342f44` (fix)
+3. **Task 3, coverage:** `748aa91` (test), `73aacb4` (chore), `441f6b0` (chore, after D-78)
 
 ## Red runs
 
@@ -136,7 +136,7 @@ Collection: ["Microsoft.Identity.Client.NativeInterop.dll", "msalruntime.dll"]
 
 ## Evidence
 
-Run on 2026-12-23 at `8f772c6`, before D-78. The Task 3 row was run again with the setting of `8784b08`.
+Run on 2026-12-23 at `73aacb4`, before D-78. The Task 3 row was run again with the setting of `441f6b0`.
 
 | Check | Result |
 |---|---|
@@ -155,7 +155,7 @@ Run on 2026-12-23 at `8f772c6`, before D-78. The Task 3 row was run again with t
 | `private-details.mjs --history` | exit 0 |
 | After the runs | our ports free, no app process, no temporary or log folder, no test database or record |
 
-One flaky test was seen in a later check: the commit hook test with a fake secret. About 1 in 400 random hex values held a word that the scanner skips. The test now makes values that it always catches (`2634784`). The hook is unchanged.
+One flaky test was seen in a later check: the commit hook test with a fake secret. About 1 in 400 random hex values held a word that the scanner skips. The test now makes values that it always catches (`6532af2`). The hook is unchanged.
 
 ## Deviations from Plan
 
@@ -164,17 +164,17 @@ One flaky test was seen in a later check: the commit hook test with a fake secre
 **1. [Rule 3] Plain build output serves no client files outside Development**
 - **Issue:** The build lists a compressed copy of each client file, but those copies stay under `obj/` and are only found in Development. A browser got an empty answer with no type.
 - **Fix:** The end-to-end run publishes to a new temporary folder and starts that. The app is unchanged. The folder, with the logs, is removed after the run.
-- **Commit:** `90651d3`
+- **Commit:** `edf61f5`
 
 **2. [Rule 3] The format check read the Playwright result files**
 - **Issue:** Prettier reads only the client's own `.gitignore`.
 - **Fix:** `test-results` and `playwright-report` were added to it. Git already ignored both.
-- **Commit:** `90651d3`
+- **Commit:** `edf61f5`
 
 **3. [Rule 2] Three behaviors had no test**
 - **Issue:** A database message inside a list, map or object of a log entry, a time zone name that does not exist, and the status of a refused request in Development.
 - **Fix:** One test each.
-- **Commit:** `5cb7d88`
+- **Commit:** `748aa91`
 
 ### Smaller differences from the plan text
 

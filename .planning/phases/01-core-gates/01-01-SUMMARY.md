@@ -16,8 +16,8 @@ actuals:
   tokens: 7448
   tasks: 2
   commits: 6
-plan_head_before: 0cdfcc1ceff2f4503847dced5727efb8d5dce9ba
-plan_head_after: 0ccf60b00c86de3eb2963bb761786c63875e601b
+plan_head_before: 21d470b2a1455455cf3a296d6ea8dd7816b6da12
+plan_head_after: 677dc1ab39b946304e9f52a447de8cdf9b948da6
 
 tech-stack:
   added: ["betterleaks 1.10.1 (D-43, D-59), downloaded to tools/bin, not tracked"]
@@ -116,7 +116,7 @@ duration: 21min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T01:22:28-06:00"
-updated: "2026-12-23T01:22:28-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 01: Safe commits Summary
@@ -141,13 +141,13 @@ updated: "2026-12-23T01:22:28-06:00"
 ## Task Commits
 
 1. **Task 1: one staged file through the scan to a commit**
-   - `15c8c2f` (test): failing hook tests
-   - `d5d4eb3` (feat): hook, installer, line endings, ignore rules
+   - `23fb2b5` (test): failing hook tests
+   - `aa9f682` (feat): hook, installer, line endings, ignore rules
 2. **Task 2: private details that scanners miss**
-   - `2a12442` (test): failing tests
-   - `4817f99` (feat): the check, called by the hook
-   - `044e190` (test): failing test for a very long line
-   - `0ccf60b` (fix): email pattern made quick on long lines
+   - `d6a3b3d` (test): failing tests
+   - `07a722b` (feat): the check, called by the hook
+   - `66f43fe` (test): failing test for a very long line
+   - `677dc1a` (fix): email pattern made quick on long lines
 
 ## Test-first evidence
 
@@ -179,7 +179,7 @@ See `key-decisions` above. No new owner ruling was made.
 
 - **Found during:** Task 1
 - **Issue:** The plan asks for one commit of five files. The run instructions and test-driven mode ask for a failing-test commit before the passing one.
-- **What was done:** Two commits, `15c8c2f` (the test) and `d5d4eb3` (the other four files). Together they list exactly the five planned files. So the last commit of Task 1 lists four files, not five.
+- **What was done:** Two commits, `23fb2b5` (the test) and `aa9f682` (the other four files). Together they list exactly the five planned files. So the last commit of Task 1 lists four files, not five.
 
 ### Auto-fixed Issues
 
@@ -188,14 +188,14 @@ See `key-decisions` above. No new owner ruling was made.
 - **Issue:** The scanner reads replacement rules from four environment variables. The plan says no variable may turn the scan off.
 - **Fix:** The hook clears them before the scan. The test for this fails without that line.
 - **Files:** `tools/hooks/pre-commit`, `tools/hooks/pre-commit.test.mjs`
-- **Commit:** `d5d4eb3`
+- **Commit:** `aa9f682`
 
 **2. [Rule 1 - Bug] The email pattern was slow on long lines**
 - **Found during:** self-review after Task 2
 - **Issue:** Time grew with the square of the line length. An 80,000 character line took 10.7 seconds.
 - **Fix:** A name is only tried from its start. The same line now takes a few milliseconds.
 - **Files:** `tools/gates/private-details.mjs` and its test
-- **Commits:** `044e190`, `0ccf60b`
+- **Commits:** `66f43fe`, `677dc1a`
 
 ---
 

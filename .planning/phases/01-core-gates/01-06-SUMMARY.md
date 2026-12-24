@@ -4,7 +4,7 @@ plan: "06"
 subsystem: testing
 tags: [sql-server, localdb, ef-core, migrations, webapplicationfactory, xunit-v3, test-database, tdd]
 created: "2026-12-23T09:49:00-06:00"
-updated: "2026-12-23T10:05:40-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -22,8 +22,8 @@ actuals:
   # Measured over the range below. 13 commits are this plan's; the others are from plans
   # 01-09, 01-10 and 01-12, run while this plan waited for the owner.
   commits: 34
-plan_head_before: 63214e4
-plan_head_after: c331dce
+plan_head_before: 45e6de2
+plan_head_after: 9017fc0
 
 tech-stack:
   added: []
@@ -125,11 +125,11 @@ status: complete
 
 ## Task Commits
 
-1. **Task 1: the guard** - `fc3bbd8` (test), `665839a` (feat), `7ea5fdd` (docs)
-2. **Task 2: owner's settings** - no code. `c12cf6a`, `626d636` (docs). The owner said "set", and both user secrets were checked by key name only
-3. **D-68: record of a database never made** - `54485cf` (test), `21b7f80` (feat)
-4. **Task 3: migration and health** - `c497e34` (test), `df68831` (feat)
-5. **Fixes found while proving Task 3** - `43a1ec6` (test), `0d80cea` (fix), `583aca4` (test), `c331dce` (fix)
+1. **Task 1: the guard** - `ee9573c` (test), `319e576` (feat), `2c6fa01` (docs)
+2. **Task 2: owner's settings** - no code. `43cc4c9`, `a186f55` (docs). The owner said "set", and both user secrets were checked by key name only
+3. **D-68: record of a database never made** - `1b4a5ca` (test), `a9effb6` (feat)
+4. **Task 3: migration and health** - `d76e8ba` (test), `e975389` (feat)
+5. **Fixes found while proving Task 3** - `8a7a972` (test), `c6c50d1` (fix), `55104c5` (test), `9017fc0` (fix)
 
 ## Evidence for the acceptance points
 
@@ -181,10 +181,10 @@ Every `feat` and `fix` commit has its `test` commit before it.
 
 ### Auto-fixed
 
-1. **[Rule 1] Two runs could clean up the same leftover.** One cleanup now waits for the other through a lock file that removes itself. `c497e34`, `df68831`
-2. **[Rule 1] A record being read blocked its own save or removal on Windows.** Both now wait and try again. A record that disappears while it is looked up counts as not there. `c497e34`, `df68831`, `583aca4`, `c331dce`
-3. **[Rule 1] Server error words reached the screen.** The first wrapper looked only at the innermost error. Found by a run with a fake server, before the plan closed. `43a1ec6`, `0d80cea`
-4. **[Rule 3] Printing what was left in place.** The plan says to print the name on screen. Warnings, diagnostics and console text from a passing run do not show under `dotnet test`, so one test is skipped with the names. It passes when there is nothing to name. `df68831`
+1. **[Rule 1] Two runs could clean up the same leftover.** One cleanup now waits for the other through a lock file that removes itself. `d76e8ba`, `e975389`
+2. **[Rule 1] A record being read blocked its own save or removal on Windows.** Both now wait and try again. A record that disappears while it is looked up counts as not there. `d76e8ba`, `e975389`, `55104c5`, `9017fc0`
+3. **[Rule 1] Server error words reached the screen.** The first wrapper looked only at the innermost error. Found by a run with a fake server, before the plan closed. `8a7a972`, `c6c50d1`
+4. **[Rule 3] Printing what was left in place.** The plan says to print the name on screen. Warnings, diagnostics and console text from a passing run do not show under `dotnet test`, so one test is skipped with the names. It passes when there is nothing to name. `e975389`
 
 ### From Task 1
 

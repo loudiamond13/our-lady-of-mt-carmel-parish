@@ -18,8 +18,8 @@ actuals:
   tokens: 16370
   tasks: 2
   commits: 3
-plan_head_before: edeed91c923c2afc14623b610d3345245f4c9b3e
-plan_head_after: 716ad77ef31600886dd640317eccad17159f945e
+plan_head_before: a242945984494a80d16b9876170bf4fbd0c3b783
+plan_head_after: 82a1b5a10dd6be25f942bffc9d5fad512e4b3af9
 
 tech-stack:
   added:
@@ -111,7 +111,7 @@ duration: 16min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T01:43:37-06:00"
-updated: "2026-12-23T03:44:57-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 02: Pinned build and safe health path Summary
@@ -136,12 +136,12 @@ updated: "2026-12-23T03:44:57-06:00"
 ## Task Commits
 
 1. **Task 1: pinned build and locked packages**
-   - `f478088` (chore)
+   - `5ad49f0` (chore)
 2. **Task 2: one request from HTTP to EF Core and back**
-   - `c583976` (test): failing tests
-   - `716ad77` (feat): the server code
+   - `116a49e` (test): failing tests
+   - `82a1b5a` (feat): the server code
 
-`f478088` and `c583976` do not build from a clean checkout on their own: `Program.cs` was still untracked until `716ad77`.
+`5ad49f0` and `116a49e` do not build from a clean checkout on their own: `Program.cs` was still untracked until `82a1b5a`.
 
 ## Test-first evidence
 
@@ -311,19 +311,19 @@ See `key-decisions` above. No new owner ruling was made.
 - **Found during:** Task 2
 - **Issue:** CA1716 refuses a public type in a namespace named `Shared`, and the plan fixes that folder.
 - **Fix:** The three types there are internal. No rule was switched off.
-- **Commit:** `716ad77`
+- **Commit:** `82a1b5a`
 
 **2. [Rule 2 - Missing Critical] Three behaviors had no test**
 - **Found during:** Task 2
 - **Issue:** Nothing proved the 3 second limit, the refusal of an undeclared path or the 200 answer.
 - **Fix:** One test for each, in `HealthTests.cs`. A fourth checks that the API description is still served in Development.
-- **Commits:** `c583976`, `716ad77`
+- **Commits:** `116a49e`, `82a1b5a`
 
 **3. [Rule 1 - Bug] Test runs logged a missing web root warning**
 - **Found during:** Task 2
 - **Issue:** The built client is not there, so each app start logged a warning.
 - **Fix:** The test app gets an empty web root. A server started without the built client still logs it until Plan 09.
-- **Commit:** `716ad77`
+- **Commit:** `82a1b5a`
 
 ---
 

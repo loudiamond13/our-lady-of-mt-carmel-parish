@@ -4,7 +4,7 @@ plan: "15"
 subsystem: api
 tags: [serilog, logging, compact-json, log-rotation, redaction, sec-08, aspnetcore, tdd]
 created: "2026-12-23T11:01:00-06:00"
-updated: "2026-12-23T17:27:02-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -20,8 +20,8 @@ actuals:
   tokens: 9064
   tasks: 2
   commits: 5
-plan_head_before: d404543a68ce90ff83689f466bbea43498ee7e56
-plan_head_after: a664acd9cca9f8ae3cd671486fbbf1f30c9a6ae1
+plan_head_before: 1d1fc0bd46faa2730a6e4a48b993461ffd26a87a
+plan_head_after: fc49750d900ca4697211c2dcd028afe71f66f0b8
 
 tech-stack:
   added: ["Serilog.AspNetCore 10.0.0 (D-46), which brings in 8 Serilog packages"]
@@ -97,9 +97,9 @@ status: complete
 
 ## Task Commits
 
-1. **Package:** `adc7602` (chore)
-2. **Task 1: daily files:** `84573f4` (test), `dcd6ce3` (feat)
-3. **Task 2: nothing private:** `c571c8b` (test), `a664acd` (feat)
+1. **Package:** `209ea72` (chore)
+2. **Task 1: daily files:** `e7691dc` (test), `0512116` (feat)
+3. **Task 2: nothing private:** `e11064f` (test), `fc49750` (feat)
 
 ## Packages
 
@@ -122,7 +122,7 @@ Approved by name: `Serilog.AspNetCore` 10.0.0 (D-46). It brought in these. All n
 
 ## Evidence
 
-Run on 2026-12-23 at `a664acd`.
+Run on 2026-12-23 at `fc49750`.
 
 | Check | Result |
 |---|---|
@@ -175,17 +175,17 @@ Measured on a test run: a healthy `/health` call writes about 1 KB (EF Core's co
 **1. [Rule 2] A failed start left nothing in the log**
 - **Issue:** The time zone check at start threw before anything was written.
 - **Fix:** `Program.cs` writes it at Critical, closes the file and passes the error on unchanged. A test covers it.
-- **Commit:** `a664acd`
+- **Commit:** `fc49750`
 
 **2. [Rule 3] Two test apps would have written to the project's log folder**
 - **Issue:** `HealthTests` and `ParishClockTests` start the app without `AppFactory`.
 - **Fix:** A shared base class, `TestApp`, gives every test app its own folder.
-- **Commit:** `84573f4`
+- **Commit:** `e7691dc`
 
 **3. [Rule 1] Removing a test's log folder failed once**
 - **Issue:** The test host closes the app from two threads, so the file could still be open for a moment.
 - **Fix:** The delete is tried again for up to five seconds.
-- **Commit:** `c571c8b`
+- **Commit:** `e11064f`
 
 ### Smaller differences from the plan text
 
@@ -233,7 +233,7 @@ The owner answered the open questions on 2026-12-23.
 - D-76: only failed database commands are logged.
 - D-77: a log folder that cannot be written gives a note on the error output. The same note is not repeated for every entry.
 
-Four tests failed first, then one more for the repeated note. After the code, two full runs at the same time passed 194 each, 0 skipped. Commits `73536ae`, `95b9fb6` and `f5925bd`.
+Four tests failed first, then one more for the repeated note. After the code, two full runs at the same time passed 194 each, 0 skipped. Commits `8316b30`, `0d50f63` and `bdf4363`.
 
 The age gate passes since 2026-12-23: 298 packages, 0 failed, 1 exception (D-56).
 

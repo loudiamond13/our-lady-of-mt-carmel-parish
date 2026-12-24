@@ -19,8 +19,8 @@ actuals:
   tokens: 15148
   tasks: 3
   commits: 6
-plan_head_before: 8180a3cd64260a8e415199a9b65b38643c246342
-plan_head_after: 845640f4f0366b2c9a22a68574509d318b2e2240
+plan_head_before: 05b5c47456f5b83cf340783afbeb33af738d5e20
+plan_head_after: df18b4b7cec9b3923c1923b674c0f3b905bae41f
 
 tech-stack:
   added: ["dotnet-ef 10.0.16 (D-39), local tool", "nuget-license 4.0.20 (D-56), local tool, Apache-2.0"]
@@ -99,7 +99,7 @@ duration: 8min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T04:07:04-06:00"
-updated: "2026-12-23T04:07:04-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 03: Age and license gates Summary
@@ -133,9 +133,9 @@ updated: "2026-12-23T04:07:04-06:00"
 
 ## Task Commits
 
-1. **Task 1: age gate:** `11bfbb0` (test), `969dc06` (feat)
-2. **Task 2: license gate:** `f6f67a4` (test), `7e86482` (feat)
-3. **Task 3: NuGet licenses:** `51e7fb2` (test), `845640f` (feat)
+1. **Task 1: age gate:** `6d31707` (test), `e1e98ad` (feat)
+2. **Task 2: license gate:** `be3fc6f` (test), `79727f7` (feat)
+3. **Task 3: NuGet licenses:** `b75fd74` (test), `df18b4b` (feat)
 
 ## TDD Gate Compliance
 
@@ -196,19 +196,19 @@ See `key-decisions` above. No new owner ruling was made. No package was added be
 **1. [Rule 2 - Missing Critical] The age gate could judge one package while npm installs another**
 - **Found during:** Task 1
 - **Fix:** A client entry whose download address is not the registry address for its name and version fails.
-- **Commit:** `969dc06`
+- **Commit:** `e1e98ad`
 
 **2. [Rule 2 - Missing Critical] The D-60 rule could be passed around**
 - **Found during:** Task 2
 - **Issue:** A `dotnet build` with no project file builds the solution file, which holds the client project.
 - **Fix:** Such workflow lines fail. The rule also reads `.props` and `.targets` files, and every `.csproj`, not only the two of today.
-- **Commit:** `7e86482`
+- **Commit:** `79727f7`
 
 **3. [Rule 2 - Missing Critical] The NuGet gate could pass without checking**
 - **Found during:** Task 3
 - **Issue:** The real tool leaves out its error list when it is empty, so a changed format could hide errors. It also reads the last restore, not the lock file.
 - **Fix:** The gate judges each license again, fails a tool run that errors with nothing failed, and fails when a locked package is not in the answer.
-- **Commit:** `845640f`
+- **Commit:** `df18b4b`
 
 ### Template
 

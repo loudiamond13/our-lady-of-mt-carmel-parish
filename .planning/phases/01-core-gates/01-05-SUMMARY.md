@@ -17,8 +17,8 @@ actuals:
   tokens: 6280
   tasks: 3
   commits: 5
-plan_head_before: 99355c95e8d2a7a3b1cd4dbaed80c343db5d3ce5
-plan_head_after: 9ff299b0e246a5b0a04fe06179104d88c7c23e93
+plan_head_before: 00204af3f2a6292af7fc4018d09351d2d373db7f
+plan_head_after: 0bcdf813e180fd6d627903e42963de75dce5a7f7
 
 tech-stack:
   added:
@@ -99,7 +99,7 @@ duration: 13min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T04:23:00-06:00"
-updated: "2026-12-23T18:49:42-06:00"
+updated: "2026-12-23T19:29:08-06:00"
 ---
 
 # Phase 1 Plan 05: Code rules Summary
@@ -131,9 +131,9 @@ updated: "2026-12-23T18:49:42-06:00"
 
 ## Task Commits
 
-1. **Task 1: banned calls:** `7a3decf` (build)
-2. **Task 2: parish clock:** `b0220ae` (test), `91f935b` (feat)
-3. **Task 3: slice rules:** `25e9dc6` (test), `9ff299b` (feat)
+1. **Task 1: banned calls:** `e995e0e` (build)
+2. **Task 2: parish clock:** `8cc4b0e` (test), `08f4505` (feat)
+3. **Task 3: slice rules:** `0d787d9` (test), `0bcdf81` (feat)
 
 ## Proof that banned calls fail
 
@@ -217,19 +217,19 @@ See `key-decisions` above. No new owner ruling was made.
 **1. [Rule 3 - Blocking] The tests could not see `ParishClock`**
 - **Found during:** Task 2
 - **Fix:** `InternalsVisibleTo` for the test project, in the server project file.
-- **Commit:** `b0220ae`
+- **Commit:** `8cc4b0e`
 
 **2. [Rule 3 - Blocking] The test namespace failed the build**
 - **Found during:** Task 2
 - **Issue:** A public test class in a namespace with `Shared` fails CA1716.
 - **Fix:** The folder is as the plan says, the namespace is `OLMCP.Server.Tests.Unit.Time`. No rule was switched off.
-- **Commit:** `b0220ae`
+- **Commit:** `8cc4b0e`
 
 **3. [Rule 1 - Bug] The slice library treats every namespace as a slice**
 - **Found during:** Task 3
 - **Issue:** `Matching("X.(*)")` does not group sub-folders into their top folder, although the pattern reads that way.
 - **Fix:** Kept, as it is the stricter rule. The planted code pins it: `Post`, `Post.Publish` and `Posts` are three slices.
-- **Commit:** `9ff299b`
+- **Commit:** `0bcdf81`
 
 ### Added beyond the plan
 
