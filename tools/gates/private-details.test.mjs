@@ -59,6 +59,7 @@ test('public and reserved email addresses are allowed', () => {
   for (const text of [
     '12345+someone@users.noreply.github.com',
     'Co-Authored-By: Someone <noreply@anthropic.com>',
+    'GitHub <noreply@github.com>',
     'git@github.com:owner/repo.git',
     'staff@example.com',
     'staff@mail.example.org',
@@ -66,6 +67,12 @@ test('public and reserved email addresses are allowed', () => {
     'uses: actions/checkout@v7.0.1 and vite@8.4.1',
   ]) {
     assert.deepEqual(kinds(text), [], text);
+  }
+});
+
+test('only the exact no-reply address of GitHub is allowed', () => {
+  for (const address of [email('xnoreply', 'github.com'), email('noreply', 'mail.github.com')]) {
+    assert.deepEqual(kinds(address), ['email address'], address);
   }
 });
 
