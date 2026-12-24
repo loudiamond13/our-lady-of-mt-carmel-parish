@@ -1,8 +1,8 @@
 // Decides for ZAP and CodeQL whether a run passes (D-121). Only a count is printed (D-122).
-// Usage: node tools/gates/findings.mjs zap <report> <exit code>
+// Usage: node tools/gates/findings.mjs zap <report> <exit code> [--sarif <file>]
 //        node tools/gates/findings.mjs codeql <folder>
 // Exit codes: 0 nothing blocks, 1 findings block, 2 it could not be decided.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseJson, rulingForm } from './package-age.mjs';
@@ -10,7 +10,7 @@ import { parseJson, rulingForm } from './package-age.mjs';
 const acceptedList = 'tools/accepted-findings.json';
 const scanners = { zap: 'ZAP', codeql: 'CodeQL' };
 const fields = ['tool', 'rule', 'where', 'reason', 'ruling'];
-const usage = 'use: zap <report> <exit code>, or codeql <folder>';
+const usage = 'use: zap <report> <exit code> [--sarif <file>], or codeql <folder>';
 
 // Our own messages hold no detail of a finding. Other errors can, so only their kind is shown.
 class Refusal extends Error {
@@ -84,7 +84,9 @@ export function zapFindings(report) {
       }
       for (const instance of alert.instances) {
         const where = pathOf(instance?.uri);
-        found.set(`${rule} ${where}`, { tool: 'zap', rule, where });
+        const key = `${rule} ${where}`;
+        if (!found.has(key)) found.set(key, { tool: 'zap', rule, where, names: new Set() });
+        found.get(key).names.add(alert.name);
       }
     }
   }
@@ -122,6 +124,51 @@ export function blocking(findings, accepted) {
   });
 }
 
+// GitHub shows public notes on changed lines, so each result points at a file on main that does not change.
+const place = { physicalLocation: { artifactLocation: { uri: 'LICENSE' }, region: { startLine: 1 } } };
+
+const distinct = (values) => [...new Set(values)].sort();
+
+// One result for each rule, for GitHub's Security tab. It takes only the number, the name and the paths.
+export function sarifOf(findings) {
+  const rules = distinct(findings.map(({ rule }) => rule))
+    .sort((a, b) => a - b)
+    .map((rule) => {
+      const own = findings.filter((finding) => finding.rule === rule);
+      return {
+        id: `zap-${rule}`,
+        name: distinct(own.flatMap(({ names }) => [...names])).join('; '),
+        paths: distinct(own.map(({ where }) => where)).join(', '),
+      };
+    });
+  const described = rules.map(({ id, name }) => {
+    const words = { text: name };
+    return { id, shortDescription: words, fullDescription: words, help: words };
+  });
+  return {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [
+      {
+        tool: { driver: { name: 'ZAP', rules: described } },
+        results: rules.map(({ id, name, paths }) => ({
+          ruleId: id,
+          message: { text: `${name}. Found on: ${paths}` },
+          locations: [place],
+        })),
+      },
+    ],
+  };
+}
+
+function writeSarif(path, findings) {
+  try {
+    writeFileSync(path, `${JSON.stringify(sarifOf(findings), null, 2)}\n`);
+  } catch {
+    refuse('the SARIF file cannot be written');
+  }
+}
+
 function readAccepted(root) {
   const path = join(root, acceptedList);
   if (!existsSync(path)) refuse(`${acceptedList} is missing`);
@@ -148,10 +195,14 @@ function readCodeql(folder) {
   return codeqlFindings(names.map((name) => json(readText(join(folder, name), kind), kind)));
 }
 
+// The findings of the run, and where to write them as SARIF.
 function findingsOf(args) {
-  const [form, path, code] = args;
-  if (form === 'zap' && args.length === 3) return readZap(path, code);
-  if (form === 'codeql' && args.length === 2) return readCodeql(path);
+  const [form, path, code, option, sarif] = args;
+  if (form === 'zap' && args.length === 3) return { findings: readZap(path, code) };
+  if (form === 'zap' && args.length === 5 && option === '--sarif' && sarif) {
+    return { findings: readZap(path, code), sarif };
+  }
+  if (form === 'codeql' && args.length === 2) return { findings: readCodeql(path) };
   return refuse(usage);
 }
 
@@ -166,9 +217,11 @@ const repo = () => fileURLToPath(new URL('../../', import.meta.url));
 export function run(args, { root = repo(), log = console.log, report = console.error } = {}) {
   try {
     const accepted = readAccepted(root);
-    const count = blocking(findingsOf(args), accepted).length;
-    log(countLine(scanners[args[0]], count));
-    return count > 0 ? 1 : 0;
+    const { findings, sarif } = findingsOf(args);
+    const blocked = blocking(findings, accepted);
+    if (sarif) writeSarif(sarif, blocked);
+    log(countLine(scanners[args[0]], blocked.length));
+    return blocked.length > 0 ? 1 : 0;
   } catch (error) {
     const why = error instanceof Refusal ? error.message : (error.code ?? error.name);
     report(`findings check could not run: ${why}`);
