@@ -89,7 +89,7 @@ test('exactly 150000 compressed bytes of public JavaScript passes', async (t) =>
   const result = await onePublicFile(t, 150_000);
 
   assert.equal(result.status, 0, result.output);
-  assert.match(result.output, /public \(index\.html\): 150\.0 KB of first-load JavaScript in 1 files?, limit 150 KB/);
+  assert.match(result.output, /public \(index\.html\): 150\.0 KB of first-load JavaScript, limit 150 KB, files: 1/);
 });
 
 test('one byte over the public limit fails, and the size does not print as the limit', async (t) => {
