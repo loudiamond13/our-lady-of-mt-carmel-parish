@@ -1,9 +1,11 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using OLMCP.Server.Shared.Time;
 using OLMCP.Server.Tests.Support;
+using Serilog.Core;
 using Xunit;
 
 // No "Shared" in the namespace: a public type under that word fails the build (CA1716).
@@ -81,10 +83,16 @@ public sealed class ParishClockTests
     [Fact]
     public async Task TheAppDoesNotStartWithoutTheParishTimeZone()
     {
-        await using var app = App(services => services.AddSingleton(new TimeZoneFinder(_ => null)));
+        var logs = new CapturedLogs();
+        await using var app = App(services => services
+            .AddSingleton(new TimeZoneFinder(_ => null))
+            .AddSingleton<ILogEventSink>(logs));
 
-        var failure = Assert.Throws<InvalidOperationException>(() => app.CreateClient());
+        // Which error the test host reports depends on timing. The log does not.
+        Assert.ThrowsAny<Exception>(() => app.CreateClient());
 
+        var failure = Assert.IsType<InvalidOperationException>(
+            Assert.Single(logs.Entries, entry => entry.Level == LogLevel.Critical).Error);
         Assert.Equal("The parish time zone 'Asia/Manila' was not found. The app does not start without it.", failure.Message);
         Assert.Null(failure.InnerException);
     }
