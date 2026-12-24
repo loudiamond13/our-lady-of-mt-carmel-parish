@@ -5,7 +5,7 @@ status: draft
 nyquist_compliant: false
 wave_0_complete: true
 created: "2026-12-22T23:36:44-06:00"
-updated: "2026-12-24T00:46:16-06:00"
+updated: "2026-12-24T08:21:03-06:00"
 ---
 
 # Phase 1: Validation Strategy
@@ -107,7 +107,7 @@ Not seen yet: the runs on a push to `main`, which start when the owner merges.
 | The development database is new and only for this project | D-50 | Only the owner knows the instance | Plan 10, Task 3: owner runs the one command | Done by the owner, 2026-12-23 (B-20). `/health` says the database is ok |
 | F5 starts the server and the client | D-44 | Needs Visual Studio | Owner opens the solution, presses F5 and sees both start | Done by the owner, 2026-12-23 (B-20) |
 | Host answers are recorded | HOST-01 | They come from host support | Owner sends `01-HOST-QUESTIONS.md` and records the replies | Done (D-85) |
-| Package and security records are complete | SUP-04, SEC-01 | Needs the owner's judgment | Owner reads the records and confirms | Open. No confirmation is recorded |
+| Package and security records are complete | SUP-04, SEC-01 | Needs the owner's judgment | Owner reads the records and confirms | Done. Confirmed by the owner on 2026-12-24 (D-112) |
 
 ## Validation Sign-Off
 
