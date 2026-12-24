@@ -3,7 +3,7 @@
 // --history checks every commit, branch and tag.
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 import { readFileSync } from 'node:fs';
-import { addedLines, diffOptions, git, logChanges, logSettings } from './git-changes.mjs';
+import { addedLines, diffOptions, git, logChanges, logSettings, withoutAttributes } from './git-changes.mjs';
 
 const howToSet = 'Set it with: git config --local olmcp.privateWords <word list outside the repo, one word per line, saved as UTF-8>';
 
@@ -133,7 +133,7 @@ function newNames(list) {
 const messageLines = (file, message) => message.split('\n').map((text, index) => ({ file, line: index + 1, text }));
 
 function stagedLines() {
-  const diff = (...options) => git('-c', 'core.quotePath=false', 'diff', '--cached', ...options);
+  const diff = (...options) => git(withoutAttributes(), '-c', 'core.quotePath=false', 'diff', '--cached', ...options);
   return [...newNames(diff(...nameOptions)), ...addedLines(diff(...diffOptions))];
 }
 
@@ -166,7 +166,7 @@ function refLines() {
 }
 
 function historyLines() {
-  const log = (...options) => git(...logSettings, ...logChanges, '--all', ...options);
+  const log = (...options) => git(withoutAttributes(), ...logSettings, ...logChanges, '--all', ...options);
   const changes = [...newNames(log(...nameOptions)), ...addedLines(log('-p', ...diffOptions))];
   const fields = git(...logSettings, 'log', '--all', '--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x00').split('\0');
   const details = [];

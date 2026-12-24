@@ -337,6 +337,19 @@ test('binary files are skipped', async (t) => {
   assert.equal(run.status, 0, run.output);
 });
 
+test('a git setting that marks a text file as binary does not hide a private word', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('.gitattributes', '*.png binary\n');
+  await repo.stage('notes.png', `ask ${word}\n`);
+  assert.equal(repo.check('--staged').status, 1);
+  repo.git('commit', '--quiet', '-m', 'add notes');
+
+  const run = repo.check('--history');
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /notes\.png:1: private word/);
+});
+
 test('a list saved with a byte order mark still finds its first word', async (t) => {
   const repo = await makeRepo(t, { list: `\uFEFF${word}\r\n` });
   await repo.stage('a.txt', `ask ${word}\n`);
