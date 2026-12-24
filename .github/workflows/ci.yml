@@ -1,4 +1,5 @@
 # Every build and test check. The branch rule asks for "gate result", which waits for all of them.
+# The job "mode" picks full, draft or docs, and each other job says in which of them it runs.
 name: ci
 on:
   pull_request:
@@ -11,7 +12,30 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # Any doubt about the change gives full.
+  mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its parents, to list the changed files.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - id: mode
+        run: node tools/gates/ci-mode.mjs
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
   server:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' || needs.mode.outputs.mode == 'draft' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -77,6 +101,8 @@ jobs:
           TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
       - run: node tools/gates/coverage.mjs TestResults/coverage
   web:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' || needs.mode.outputs.mode == 'draft' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -125,6 +151,8 @@ jobs:
       - run: npm run e2e
         working-directory: olmcp.client
   published-app:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
     permissions:
@@ -160,19 +188,23 @@ jobs:
           --filter-trait "Category=Published" --fail-skips on --minimum-expected-tests 1
         env:
           TestSql__Server: (localdb)\${{ env.LOCALDB_NAME }}
+  # It fails a draft, and a run where a job that had to succeed did not.
   gate-result:
     name: gate result
     if: ${{ always() }}
-    needs: [server, web, published-app]
+    needs: [mode, server, web, published-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     steps:
-      - name: Every job must succeed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/gate-result.mjs
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "$RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = "success" ] || exit 1
-          done
+          MODE: ${{ needs.mode.outputs.mode }}
+          RESULTS: ${{ toJSON(needs) }}
