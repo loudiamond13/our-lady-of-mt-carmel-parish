@@ -3,11 +3,11 @@ gsd_state_version: "1.0"
 current_phase: 2
 current_phase_name: Extra gates
 status: planning
-stopped_at: Phase 1 complete, ready to plan Phase 2
-last_updated: "2026-12-24T15:19:19.984Z"
+stopped_at: Phase 2 context gathered
+last_updated: "2026-12-24T16:31:04.072Z"
 last_activity: 2026-12-24
 last_activity_desc: Phase 1 complete, transitioned to Phase 2
-state_head: 58ce8d70abe9d8458965e978c16e96186f9e7bf0
+state_head: 3dd59aeec35604c954dfa8075e71de763b600298
 progress:
   total_phases: 12
   completed_phases: 1
@@ -15,7 +15,7 @@ progress:
   completed_plans: 15
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T09:23:58-06:00"
+updated: "2026-12-24T10:30:54-06:00"
 ---
 
 # Project State
@@ -78,7 +78,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-116. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-137. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -135,8 +135,9 @@ None yet.
 
 ### Blockers/Concerns
 
-**Phase 2, before planning:**
-- The owner answers questions 18, 19 and 20 in `ROADMAP.md`.
+**Phase 2:**
+- `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
+- Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and who can see scan alerts (D-122).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 
 **Ask now, because answers take time:**
@@ -157,6 +158,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T09:19:38-06:00
-Stopped at: Phase 1 complete, ready to plan Phase 2
-Resume file: None
+Last session: 2026-12-24T16:31:03.794Z
+Stopped at: Phase 2 context gathered
+Resume file: .planning/phases/02-extra-gates/02-CONTEXT.md
