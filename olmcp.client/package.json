@@ -42,9 +42,6 @@
     "vitest": "5.1.2",
     "vitest-browser-react": "2.3.0"
   },
-  "overrides": {
-    "graceful-fs": "4.2.11"
-  },
   "prettier": {
     "printWidth": 120,
     "singleQuote": true
