@@ -1,8 +1,8 @@
 # Phase 1: proof on GitHub
 
-*Created: 2026-12-23T23:47:22-06:00 · Updated: 2026-12-23T23:47:22-06:00*
+*Created: 2026-12-23T23:47:22-06:00 · Updated: 2026-12-23T23:57:06-06:00*
 
-The phase pull request is not green yet. `ci` passed. `hygiene` fails at one step and waits for the owner's answer.
+The first runs found one failure, in `hygiene`. The fix is pushed (D-94).
 
 ## Phase pull request
 
@@ -16,6 +16,8 @@ Opened as ready for review, not as a draft.
 |---|---|---|---|---|
 | 1 | `main`, once (Plan 13) | `24544da` | 153 | All exit 0 |
 | 2 | Phase branch | `289046f` | 156 | All exit 0 |
+| 3 | Phase branch | `05a88ac` | 157 | All exit 0 |
+| 4 | Phase branch, the fix | `098369a` | 159 | All exit 0 |
 
 `main` is at `8e0f113` on GitHub.
 
@@ -41,11 +43,15 @@ At 2026-12-23T23:43:52-06:00, while `ci` was still running, GitHub reported the 
 
 `zizmor` reported no findings and 4 suppressed ones.
 
-## Open: dependency review
+## Fixed: dependency review
 
-It refuses `Microsoft.Identity.Client.NativeInterop` with an unknown license. The owner approved this package's license by name (D-38), and our own NuGet license check allows that exact version. The list in `hygiene.yml` holds only the D-05 packages. Nothing was changed.
+It refused `Microsoft.Identity.Client.NativeInterop` with an unknown license. The owner had approved this package's license by name (D-38), and our own NuGet license check allows that exact version. The list in `hygiene.yml` held only the D-05 packages.
 
-The same run also warned that four npm packages have a low OpenSSF Scorecard: `totalist`, `mrmime`, `estree-walker` and `@jridgewell/resolve-uri`. These are warnings, not failures.
+The owner chose to add this one package to the list (D-94). A test in `tools/gates` was seen to fail first. It keeps GitHub's list in step with the license exceptions that the review can see. GitHub goes by name only, so our own check is still the one that holds the version.
+
+## Accepted: four low scores
+
+The same step warns that `totalist`, `mrmime`, `estree-walker` and `@jridgewell/resolve-uri` have a low OpenSSF Scorecard. The owner accepted these four on 2026-12-23 (D-95). The warnings stay on.
 
 ## Settings read back
 
