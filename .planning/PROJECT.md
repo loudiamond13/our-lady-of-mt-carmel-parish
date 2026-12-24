@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T06:34:20-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T08:09:39-06:00*
 
 ## What This Is
 
@@ -237,6 +237,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-107 | API-03, API-08, API-09, SEC-01 and SEC-03 are ticked with the rest of Phase 1, and later phases keep adding to them (owner, 2026-12-24) | B-31 | Their base is built and tested. `ROADMAP.md` lists the later phases |
 | D-108 | The small missing tests go into the plans of Phase 2 and of the first phase with real data (owner, 2026-12-24) | B-32 | Nothing uses them yet |
 | D-109 | Phase 1 is merged after B-24 is fixed and the owner has read both records (owner, 2026-12-24) | B-23, B-25 | The same pull request checks the fixes |
+| D-110 | The private details check allows GitHub's own no-reply address, that one exact address only (owner, 2026-12-24) | B-33 | A merge on GitHub is recorded with it, and it says nothing about anyone |
+| D-111 | The database check asks the database every time, gives up after three seconds and keeps the reason in the log. Fixed before the merge (owner, 2026-12-24) | B-35 | It could say ok for a database that had stopped answering |
 
 ### Follow-on effects to carry into requirements
 

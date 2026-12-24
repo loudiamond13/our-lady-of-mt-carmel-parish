@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T06:59:40-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T08:09:39-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -19,14 +19,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Decided (D-109):** before the merge. Still waiting for your word that both are right.
 - **Blocks now:** nothing else.
 
-### B-33: Allow GitHub's own no-reply address in the private details check?
-
-- **What:** a merge done on GitHub is recorded with GitHub's own no-reply address. No commit has it today. After the first merge, the check of the whole history would report it each time.
-- **A (recommended):** allow that one exact address. Why: it is the same for everyone and says nothing about you.
-- **B:** keep the check as it is, and look past that line by hand.
-- **Needed before:** the first push after the merge.
-- **Blocks now:** nothing.
-
 ### B-34: Look over the 18 rules that no test can prove
 
 - **What:** `01-VERIFICATION.md` lists 18 "must not" rules that a person has to judge. The final check thinks 14 are kept. The other 4 cannot be checked after the fact.
@@ -34,13 +26,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B:** accept them all without reading.
 - **Blocks now:** closing Phase 1.
 
-### B-35: Make the database check ask the database again
+### B-36: One server test can fail on a busy PC
 
-- **What:** the change for B-27 made the check weaker. It can now reuse an open connection without asking the server. `/health` could then say ok for a database that has stopped answering. A database that is down or closes its connections is still reported.
-- **A (recommended):** ask the database a question every time, stop after a few seconds, and keep the reason in the log. Do it before the merge. Why: a check that can say ok by mistake is not useful.
-- **B:** the same fix in Phase 3.
-- **C:** go back to the old check, with no reason in the log. It could wait more than two minutes in the same case.
-- **Blocks now:** nothing else.
+- **What:** `TheAppDoesNotStartWithoutTheParishTimeZone` failed once on 2026-12-24, while all script tests ran beside it. Alone it passed 3 of 3, and the full run after that passed 212 of 212. The app is fine: the test tool sometimes finds it already closed and reports another error than the test expects.
+- **A (recommended):** make the test steady in Phase 2. Why: it changes no app code, and a wrong failure only needs a second run.
+- **B:** fix it before the merge.
+- **Blocks now:** nothing.
 
 ## Answered
 
@@ -56,6 +47,8 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-29, name and icon:** Parish is added, the icon stays (D-105).
 - **B-30, three accepted risks:** accepted (D-106).
 - **B-31, five requirements that grow later:** ticked with Phase 1 (D-107).
+- **B-33, GitHub's own no-reply address:** allowed, that one exact address (D-110).
+- **B-35, the database check:** it asks the database every time and stops after three seconds (D-111).
 - **B-32, small missing tests:** planned for later phases (D-108).
 - **B-20, two checks by hand:** the owner did both on 2026-12-23. F5 works, and `/health` says the database is ok.
 

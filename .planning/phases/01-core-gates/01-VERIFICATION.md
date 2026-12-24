@@ -1,7 +1,7 @@
 ---
 phase: 01-core-gates
 created: "2026-12-24T00:53:22-06:00"
-updated: "2026-12-24T07:21:18-06:00"
+updated: "2026-12-24T08:09:39-06:00"
 verified: "2026-12-24T07:21:18-06:00"
 status: human_needed
 score: 7/7 must-haves verified
@@ -268,7 +268,9 @@ A private word in a text file named `.png`, `.ico` or `.woff2`, and marked as bi
 
 ### Findings
 
-**W-1 (warning, open, B-35): `/health` can say "ok" for a database that has stopped answering.**
+**W-1 (warning, open at this check, B-35): `/health` can say "ok" for a database that has stopped answering.**
+
+> **After this check (main session, 2026-12-24T08:09:39-06:00):** fixed in `7d155b0` (D-111), and B-33 is settled (D-110). A test with a fake server that goes silent failed first and passes now. Another test proves that a silent database does not collect open connections. Server tests 212 of 212, script tests 316 of 316. The verifier has not looked at this fix.
 
 - **Where:** `OLMCP.Server/Shared/Health/DatabaseHealthCheck.cs:20-22`, since `5118779`.
 - **What:** the check now only opens a connection. The database library keeps used connections and hands one back without asking the server. The old call also sent a small question.
