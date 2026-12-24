@@ -158,7 +158,12 @@ const expected = {
             'node-version: 24.24.0',
           ),
           'run: bash tools/get-tools.sh betterleaks gitleaks',
-          'run: node --test "tools/**/*.test.mjs"',
+          lines(
+            'run: >-',
+            'node --test --test-reporter=spec --test-reporter-destination=stdout',
+            '--test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr',
+            '"tools/**/*.test.mjs"',
+          ),
           'run: node tools/gates/licenses.mjs',
           'run: node tools/gates/package-age.mjs',
           'run: node tools/gates/client-layout.mjs',
@@ -188,9 +193,10 @@ const expected = {
             'working-directory: olmcp.client',
           ),
           lines(
-            'run: npm run test:coverage',
+            'run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=../TestResults/vitest.json',
             'working-directory: olmcp.client',
           ),
+          'run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json',
           lines(
             'run: npm run build',
             'working-directory: olmcp.client',
@@ -248,6 +254,7 @@ const expected = {
             'run: npm run e2e',
             'working-directory: olmcp.client',
           ),
+          'run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json',
         ],
       },
       'published-app': {
@@ -509,6 +516,9 @@ for (const [what, name, from, to] of [
   ['a change list that cannot be read', 'ci.yml', '          fetch-depth: 2\n', ''],
   ['no time zone', 'ci.yml', '      TZ: America/New_York\n', ''],
   ['tests that may skip', 'ci.yml', '--minimum-expected-tests 1 --fail-skips on', '--minimum-expected-tests 1'],
+  ['script tests that may skip', 'ci.yml', '          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr\n', ''],
+  ['client tests that may skip', 'ci.yml', '      - run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json\n', ''],
+  ['browser tests that may skip', 'ci.yml', '      - run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json\n', ''],
   ['a check that cannot fail', 'ci.yml', 'run: npm audit', 'run: npm audit || true'],
   ['a step in a comment', 'ci.yml', '      - run: npm run lint\n        working-directory: olmcp.client\n', '      # - run: npm run lint\n'],
   ['a step with a condition', 'ci.yml', '- run: npm run e2e\n', '- run: npm run e2e\n        if: false\n'],
