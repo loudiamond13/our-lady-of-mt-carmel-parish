@@ -301,7 +301,7 @@ test('a young pack with an age exception passes, a pack with no date does not', 
 });
 
 test('a pack that any page of the advisory list names for its version is a finding', async (t) => {
-  const listed = { [runtime.toLowerCase()]: [advisory('[9.0.0, 9.0.20]'), advisory('[10.0.0, 10.0.16]')] };
+  const listed = { [runtime.toLowerCase()]: [advisory('[9.0.0, 9.0.20]'), advisory('[10.0.0, 10.0.16]'), advisory('[10.0.0, 10.0.16]')] };
   for (const pages of [{ base: listed }, { update: listed }]) {
     const result = await gate(await project(t), pages);
 
@@ -327,9 +327,9 @@ test('an advisory list that cannot be read or has an unknown shape exits 2', asy
   const named = (entry) => ({ [runtime.toLowerCase()]: entry });
   for (const [pages, message] of [
     [{ index: 503 }, /did not answer for the index \(HTTP 503\)/],
-    [{ index: 404 }, /has no index/],
+    [{ index: 404 }, /the index of the nuget\.org advisory list was not found/],
     [{ base: 503 }, /did not answer for page 1 \(HTTP 503\)/],
-    [{ update: 404 }, /has no page 2/],
+    [{ update: 404 }, /page 2 of the nuget\.org advisory list was not found/],
     [{ index: {} }, /unknown shape/],
     [{ index: [] }, /unknown shape/],
     [{ index: [{ '@name': 'base' }] }, /unknown shape/],
