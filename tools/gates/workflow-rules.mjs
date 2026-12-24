@@ -1,5 +1,5 @@
-// Checks GitHub workflows: full commit pins, approved actions, image digests, empty top
-// permissions, no pull_request_target and a "gate result" job that waits for every job.
+// Checks GitHub workflows: approved actions at their approved commits, image digests, empty top
+// permissions, no pull_request_target, no continue-on-error and a "gate result" job that waits for every job.
 // Usage: node tools/gates/workflow-rules.mjs [workflow folder]
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 //
@@ -10,14 +10,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const approvedActions = [
-  'actions/checkout',
-  'actions/setup-dotnet',
-  'actions/setup-node',
-  'actions/dependency-review-action',
-];
+// D-53. A new version needs the owner's approval first.
+const approvedActions = new Map([
+  ['actions/checkout', { commit: '3d3c42e5aac5ba805825da76410c181273ba90b1', version: 'v7.0.1' }],
+  ['actions/setup-dotnet', { commit: '0f4a354dd5547a28c70b7853dbd95d5b67886e73', version: 'v6.1.0' }],
+  ['actions/setup-node', { commit: '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', version: 'v7.2.0' }],
+  ['actions/dependency-review-action', { commit: 'bbc44d14a204704ccc493733616cd1e93a0321ec', version: 'v5.0.1' }],
+]);
 
-const lowerCaseKeys = ['uses', 'container', 'services', 'permissions'];
+const lowerCaseKeys = ['uses', 'container', 'services', 'permissions', 'continue-on-error'];
 
 class Unreadable extends Error {
   constructor(line, reason) {
@@ -182,11 +183,15 @@ function actionProblem(node) {
   const uses = textOf(node);
   if (uses === undefined) return 'cannot read this "uses" value';
   const [action, ref] = uses.split('@');
-  if (!approvedActions.includes(action)) return `${JSON.stringify(uses)} is not one of the approved actions (D-53)`;
+  const approved = approvedActions.get(action);
+  if (!approved) return `${JSON.stringify(uses)} is not one of the approved actions (D-53)`;
   if (!/^[0-9a-f]{40}$/.test(ref ?? '') || uses !== `${action}@${ref}`) {
     return `${JSON.stringify(uses)} is not pinned to a full commit`;
   }
-  if (!/^# *v\d+\.\d+\.\d+$/.test(node.comment ?? '')) return `${action} has no version in a comment, such as # v1.2.3`;
+  if (ref !== approved.commit) return `${JSON.stringify(uses)} is not the approved commit (D-53)`;
+  if ((node.comment ?? '').replace(/^# */, '') !== approved.version) {
+    return `${action} needs its version in a comment: # ${approved.version}`;
+  }
   return undefined;
 }
 
@@ -257,6 +262,9 @@ export function checkWorkflow(name, text) {
     const problem = actionProblem(node);
     if (problem) report(node.line, problem);
   }
+
+  // It lets a failed step or job count as passed.
+  for (const node of under(top, 'continue-on-error')) report(node.line, 'continue-on-error is not allowed');
 
   const jobs = get(top, 'jobs');
   if (jobs?.type !== 'map' || jobs.entries.size === 0) {

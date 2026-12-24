@@ -9,7 +9,11 @@ import { checkWorkflow } from './workflow-rules.mjs';
 
 const script = fileURLToPath(new URL('./workflow-rules.mjs', import.meta.url));
 
-const commit = '0123456789'.repeat(4);
+const commit = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+const dotnetCommit = '0f4a354dd5547a28c70b7853dbd95d5b67886e73';
+const nodeCommit = '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
+const reviewCommit = 'bbc44d14a204704ccc493733616cd1e93a0321ec';
+const otherCommit = '0123456789'.repeat(4);
 const digest = 'f'.repeat(64);
 const checkout = `actions/checkout@${commit} # v7.0.1`;
 const image = `mcr.microsoft.com/mssql/server@sha256:${digest}`;
@@ -48,7 +52,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@${commit} # v6.1.0
+      - uses: actions/setup-dotnet@${dotnetCommit} # v6.1.0
       - run: dotnet restore --locked-mode
       - name: Text inside a script is not read as YAML
         run: |
@@ -62,8 +66,8 @@ jobs:
       contents: read
     steps:
       - uses: ${checkout}
-      - uses: actions/setup-node@${commit} # v7.2.0
-      - uses: actions/dependency-review-action@${commit} # v5.0.1
+      - uses: actions/setup-node@${nodeCommit} # v7.2.0
+      - uses: actions/dependency-review-action@${reviewCommit} # v5.0.1
   gate-result:
     name: gate result
     if: \${{ always() }}
@@ -106,9 +110,36 @@ test('an action that is not pinned to a full commit is refused', () => {
   refused(change(checkout, 'actions/checkout'), /full commit/);
 });
 
+test('D-53: a full commit that is not the approved one is refused', () => {
+  for (const [action, approved] of [
+    ['checkout', commit],
+    ['setup-dotnet', dotnetCommit],
+    ['setup-node', nodeCommit],
+    ['dependency-review-action', reviewCommit],
+  ]) {
+    for (const ref of [otherCommit, approved === commit ? nodeCommit : commit]) {
+      refused(good.replaceAll(`actions/${action}@${approved}`, `actions/${action}@${ref}`), /not the approved commit/);
+    }
+  }
+});
+
+test('continue-on-error is refused on a step and on a job, in every workflow', () => {
+  const step = '      - run: dotnet restore --locked-mode\n';
+  for (const value of ['true', '${{ always() }}', 'false']) {
+    for (const text of [
+      change(step, `${step}        continue-on-error: ${value}\n`),
+      change('    timeout-minutes: 15\n', `    timeout-minutes: 15\n    continue-on-error: ${value}\n`),
+    ]) {
+      refused(text, /continue-on-error is not allowed/);
+      refused(text, /continue-on-error is not allowed/, 'hygiene.yml');
+    }
+  }
+  refused(change(step, `${step}        Continue-On-Error: true\n`), /must be lower case/);
+});
+
 test('a pin without a version comment is refused', () => {
-  for (const comment of ['', ' # pinned', ' # v7', ' #v7.0']) {
-    refused(change(checkout, `actions/checkout@${commit}${comment}`), /version in a comment/);
+  for (const comment of ['', ' # pinned', ' # v7', ' #v7.0', ' # v7.0.2']) {
+    refused(change(checkout, `actions/checkout@${commit}${comment}`), /its version in a comment/);
   }
 });
 
