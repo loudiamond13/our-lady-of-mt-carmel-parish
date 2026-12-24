@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-10-PLAN.md. 02-03 still waits for the owner
-last_updated: "2026-12-24T21:57:28.059Z"
+stopped_at: Completed 02-11-PLAN.md. 02-03 still waits for the owner
+last_updated: "2026-12-24T22:06:25.377Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-10 done, 02-03 waits for the owner
-state_head: 42ef13088529c53b80960a806a478fe47ae5b8a5
+last_activity_desc: Plan 02-11 done, 02-03 waits for the owner
+state_head: 736693096dde118f257073e1f0aa2b484b027fa0
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 24
+  completed_plans: 25
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T15:57:35-06:00"
+updated: "2026-12-24T16:06:34-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 11 of 28
+Plan: 13 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-10 done, 02-03 waits for the owner
+Last activity: 2026-12-24: Plan 02-11 done, 02-03 waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -82,6 +82,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P08 | 6 min | 2 tasks | 4 files |
 | Phase 02 P09 | 24 min | 2 tasks | 8 files |
 | Phase 02 P10 | 8 min | 2 tasks | 2 files |
+| Phase 02 P11 | 7 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -151,6 +152,7 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-09: a failed notices run leaves no output file, so an older one cannot ship
 - [Phase 02]: 02-10: the database image is allowed only as a job or service image, and the ZAP image only with docker run. The owner has not ruled on this split
 - [Phase 02]: 02-10: the workflow gate allows docker run only with --rm, --network host and the scan folder, and refuses every other docker command. This is stricter than the plan, and the owner has not ruled on it
+- [Phase 02]: 02-11: the merge rules refuse what they cannot read, and an old-style status with the name of a required check. The owner has not ruled on this
 
 ### Pending Todos
 
@@ -182,6 +184,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T21:57:27.514Z
-Stopped at: Completed 02-10-PLAN.md. 02-03 still waits for the owner
+Last session: 2026-12-24T22:06:24.839Z
+Stopped at: Completed 02-11-PLAN.md. 02-03 still waits for the owner
 Resume file: None
