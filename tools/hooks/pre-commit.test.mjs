@@ -139,6 +139,7 @@ test('a setting in the environment cannot swap the scan rules', async (t) => {
   const run = repo.commit();
 
   assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /leaks found/);
   assert.equal(repo.commitCount(), 0);
 });
 
@@ -251,6 +252,7 @@ for (const [name, breakCheck] of [
     const run = repo.commit();
 
     assert.notEqual(run.status, 0, 'the commit must be refused');
+    assert.match(run.output, /commit stopped: the private details check/);
     assert.equal(repo.commitCount(), 0);
   });
 }
