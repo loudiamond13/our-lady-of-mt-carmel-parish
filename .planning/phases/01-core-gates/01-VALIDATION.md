@@ -5,7 +5,7 @@ status: draft
 nyquist_compliant: false
 wave_0_complete: false
 created: "2026-12-22T23:36:44-06:00"
-updated: "2026-12-23T00:41:27-06:00"
+updated: "2026-12-24T00:14:46-06:00"
 ---
 
 # Phase 1: Validation Strategy
@@ -37,7 +37,7 @@ Server tests need SQL Server: the shared LocalDB instance on the PC, a container
 
 Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 
-`S` means `dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --filter-class`. No test file exists yet.
+`S` means `dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --filter-class`.
 
 | Req | Plan and task | Behaviour | Type | Command or proof |
 |---|---|---|---|---|
@@ -75,21 +75,36 @@ Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 
 ## Wave 0 Requirements
 
-- [ ] `OLMCP.Server.Tests` project with `Support/` (settings, database guard, app factory): plans 02 and 06
-- [ ] `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `nuget.config`: plan 02
-- [ ] Vitest and Playwright settings, and the `package.json` scripts: plans 09 and 11
-- [ ] `tools/gates/` with its first failing tests: plans 01, 03 and 04
-- [ ] User secrets for the test project, from the owner: plan 06, Task 2
+- [x] `OLMCP.Server.Tests` project with `Support/` (settings, database guard, app factory): plans 02 and 06
+- [x] `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `nuget.config`: plan 02
+- [x] Vitest and Playwright settings, and the `package.json` scripts: plans 09 and 11
+- [x] `tools/gates/` with its first failing tests: plans 01, 03 and 04
+- [x] User secrets for the test project, from the owner: plan 06, Task 2
+
+## Results
+
+| Where | When | Checked | Result |
+|---|---|---|---|
+| Owner's PC, at `05a88ac` (main session) | 2026-12-23 | Full server suite | 198 of 198, 0 skipped |
+| Owner's PC, at `05a88ac` (main session) | 2026-12-23 | End to end, client tests | 12 of 12, 4 of 4 |
+| Owner's PC, at `05a88ac` (main session) | 2026-12-23 | Types, lint, format | Clean |
+| Owner's PC, at `05a88ac` (main session) | 2026-12-23 | Release build of the server and its tests | 0 warnings |
+| Owner's PC, at `098369a` | 2026-12-23 | Script tests, workflow rules | 224 of 224, exit 0 |
+| GitHub, at `c87bf40` | 2026-12-24 | `gate result` and `hygiene` | Both pass |
+| GitHub, six trials | 2026-12-24 | Each check fails when it should | All as expected (`01-GITHUB-PROOF.md`) |
+| GitHub | 2026-12-24 | `repo-settings --check` | All settings as planned |
+
+Not seen yet: the runs on a push to `main`, which start when the owner merges.
 
 ## Manual-Only Verifications
 
-| Behavior | Requirement | Why Manual | Test Instructions |
-|----------|-------------|------------|-------------------|
-| The tab icon is clear and fitting | D-61 | Owner's choice before the commit | Plan 10, Task 2: owner looks at 16, 32 and about 200 px |
-| The development database is new and only for this project | D-50 | Only the owner knows the instance | Plan 10, Task 3: owner runs the one command |
-| F5 starts the server and the client | D-44 | Needs Visual Studio | Owner opens the solution, presses F5 and sees both start |
-| Host answers are recorded | HOST-01 | They come from host support | Owner sends `01-HOST-QUESTIONS.md` and records the replies |
-| Package and security records are complete | SUP-04, SEC-01 | Needs the owner's judgment | Owner reads the records and confirms |
+| Behavior | Requirement | Why Manual | Test Instructions | State |
+|----------|-------------|------------|-------------------|-------|
+| The tab icon is clear and fitting | D-61 | Owner's choice before the commit | Plan 10, Task 2: owner looks at 16, 32 and about 200 px | Done. Approved (D-62) |
+| The development database is new and only for this project | D-50 | Only the owner knows the instance | Plan 10, Task 3: owner runs the one command | Done by the owner, 2026-12-23 (B-20). `/health` says the database is ok |
+| F5 starts the server and the client | D-44 | Needs Visual Studio | Owner opens the solution, presses F5 and sees both start | Done by the owner, 2026-12-23 (B-20) |
+| Host answers are recorded | HOST-01 | They come from host support | Owner sends `01-HOST-QUESTIONS.md` and records the replies | Done (D-85) |
+| Package and security records are complete | SUP-04, SEC-01 | Needs the owner's judgment | Owner reads the records and confirms | Open. No confirmation is recorded |
 
 ## Validation Sign-Off
 
@@ -97,7 +112,7 @@ Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 - [x] Sampling continuity: no 3 consecutive tasks without automated verify
 - [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
-- [ ] Feedback latency under 60 seconds: measure it once the commands exist
+- [ ] Feedback latency under 60 seconds: not measured for the server and client quick commands. The script tests took 38 seconds on the PC
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
