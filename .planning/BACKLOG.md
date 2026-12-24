@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T00:45:42-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T00:58:52-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -117,7 +117,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 ### B-30: Confirm three accepted risks
 
 - **What:** the plans accepted these, but you have not said so yourself.
-  - A commit can skip the local checks. GitHub scans it again for secrets, but not for private details such as server names, because that word list stays on your PC.
+  - A commit can skip the local checks. GitHub scans it again. Ask the session for the private note on this one before you answer.
   - If a package registry is down, the age check fails after three tries, and you must run it again.
   - Your own GitHub account can change the rule that protects `main`.
 - **A (recommended):** accept all three. Why: each is small, and the fix would cost more than it gives.
@@ -126,9 +126,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 ### B-31: Five requirements are ticked, but later phases finish them
 
-- **What:** API-03, API-08, API-09, SEC-01 and SEC-03 are marked complete. Their base is built and tested, but there are no real features, saved dates or admin pages to prove them on yet.
-- **A (recommended):** keep the ticks, and add each one to the "keep growing" table in `ROADMAP.md` with its later phases. Why: it is honest and needs no code now.
-- **B:** remove the ticks until a real feature proves them.
+- **What:** API-03, API-08, API-09, SEC-01 and SEC-03 were marked complete by their plans. All Phase 1 ticks are off again until the phase passes, so this is about what to do then. Their base is built and tested, but there are no real features, saved dates or admin pages to prove them on yet.
+- **A (recommended):** tick them with the rest of Phase 1, and add each one to the "keep growing" table in `ROADMAP.md` with its later phases. Why: it is honest and needs no code now.
+- **B:** leave them open until a real feature proves them.
 - **C:** leave everything as it is.
 - **Blocks now:** nothing.
 

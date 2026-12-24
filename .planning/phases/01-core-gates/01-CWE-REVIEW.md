@@ -1,6 +1,6 @@
 # Phase 1: security review against the 2026 CWE Top 25 (SEC-01)
 
-*Created: 2026-12-23T19:42:00-06:00 · Updated: 2026-12-24T00:46:16-06:00*
+*Created: 2026-12-23T19:42:00-06:00 · Updated: 2026-12-24T00:58:52-06:00*
 
 Reviewed: the code at commit `3ba9986`. The list and its order are from the MITRE 2026 CWE Top 25 page. The order is not a ranking of ours.
 
@@ -13,7 +13,8 @@ One page with a heading, `/health`, a 404 for unknown API paths, and the API des
 - **Script and hook tests** (`node --test "tools/**/*.test.mjs"`): run for this review, 211 of 211 passed.
 - **Server tests:** not run for this review. The code was read. Last full run 2026-12-23: 198 of 198 passed. Commit `8dcb886` came after that run. It added banned calls and marked three lines of test code as exceptions. It added no test.
 - **End-to-end tests:** not run for this review. Last recorded run 2026-12-23 (Plan 11): 12 passed.
-- **On GitHub:** nothing has run there yet. Plan 14 is the first time.
+- **On GitHub:** nothing had run there when this review was written. Since then (Plan 14), all checks pass on pull request 1, and six trial pull requests failed as they should. See `01-GITHUB-PROOF.md`.
+- **Later test runs (2026-12-24):** server 201 of 201, end to end 14 of 14, script tests 237 of 237. The 13 banned calls of `8dcb886` were each seen to fail a build.
 
 ## The 25 weaknesses
 
@@ -25,7 +26,7 @@ One page with a heading, `/health`, a 404 for unknown API paths, and the API des
 | CWE-78 | OS command injection | No in the app, yes in the tools | The app starts no program. The check scripts start `git` and `gh` with a list of arguments, not a command line. Pull request titles reach a script as an environment value | `commit-titles.test.mjs` "shell text in a title is compared and never run" (ran), `.github/workflows/hygiene.yml` |
 | CWE-89 | SQL injection | Yes | The app has no SQL text and no query of its own yet. Calls that take SQL text fail the build. The only schema code is the generated migration | `BannedSymbols.txt`, proof of the failing build in `01-05-SUMMARY.md`, `Data/AppDbContext.cs` |
 | CWE-306 | Missing authentication for a critical function | Yes | There is no critical function yet, and no sign-in. Proven today: anything that declares no access is refused with 401, and a test goes over every endpoint. Not proven: any sign-in, any admin page | `EndpointPolicyTests.EveryEndpointOfTheAppDeclaresItsAccess`, `EndpointPolicyTests.AnUndeclaredActionIsRefusedWith401`, `Program.cs` |
-| CWE-284 | Improper access control | Yes | The default and fallback rules refuse. Public on purpose: `/health`, the page, static files and the 404 for unknown API paths. A new public route or a new rule name needs a visible test change (D-71). On GitHub, only the owner merges, and the settings are not applied yet | `EndpointPolicyTests.ThePublicRoutesAreExactlyTheListedOnes`, `EndpointPolicyTests.ARouteBesideTheCatchAllKeepsItsOwnAnswer`, `tools/repo-settings/ruleset.json` |
+| CWE-284 | Improper access control | Yes | The default and fallback rules refuse. Public on purpose: `/health`, the page, static files and the 404 for unknown API paths. A new public route or a new rule name needs a visible test change (D-71). On GitHub, only the owner merges, and the settings are applied (Plan 14) | `EndpointPolicyTests.ThePublicRoutesAreExactlyTheListedOnes`, `EndpointPolicyTests.ARouteBesideTheCatchAllKeepsItsOwnAnswer`, `tools/repo-settings/ruleset.json` |
 | CWE-94 | Code injection | No | Nothing builds or runs code from input. No `eval` and no generated code in the app, the client or the scripts | Search of `OLMCP.Server`, `olmcp.client/src` and `tools` |
 | CWE-22 | Path traversal | No | No file name comes from a request. Static files come from the build's list. The log folder comes from settings | `Program.cs`, `Shared/Logging/LogSetup.cs` |
 | CWE-502 | Deserialization of untrusted data | No | The app has no controller yet and reads no request body. JSON goes into typed records in tests only | `Program.cs`, `ErrorResponseTests.BrokenJsonGives400WithNoParserDetail` |
@@ -86,10 +87,10 @@ One page with a heading, `/health`, a 404 for unknown API paths, and the API des
 | T-01-SC (Plan 09) | Unapproved npm packages | The same two gates, and `01-PACKAGE-RECORD.md` |
 | T-01-37 | The development database hits other data | The owner runs the one command by hand (backlog B-20). No automated proof |
 | T-01-SC (Plan 11) | A new package for the publish test | `PublishedAppTests.ThePublishedAppConnectsWithoutTheBannedLibrary`, both NuGet gates |
-| T-01-41 | An outside pull request uses CI rights | `workflow-rules.test.mjs` permission tests (ran). Approval for outsiders is a GitHub setting, not applied yet |
+| T-01-41 | An outside pull request uses CI rights | `workflow-rules.test.mjs` permission tests (ran). Approval for outsiders is a GitHub setting, applied in Plan 14 |
 | T-01-42 | A pull request title runs as a command | `commit-titles.test.mjs` "shell text in a title is compared and never run" (ran). `zizmor` runs first on GitHub |
 | T-01-43 | A changed action, image or tool | `workflow-rules.test.mjs` "a container image without a sha256 digest is refused" (ran), full commit pins, SHA-256 in `get-tools.sh` |
-| T-01-44 | A skipped job looks like a pass | `workflow-rules.test.mjs` "a job left out of needs is refused and named" (ran). Not yet seen on GitHub |
+| T-01-44 | A skipped job looks like a pass | `workflow-rules.test.mjs` "a job left out of needs is refused and named" (ran). Seen to fail on GitHub with a trial pull request |
 
 ## Deploy rules noted for later
 

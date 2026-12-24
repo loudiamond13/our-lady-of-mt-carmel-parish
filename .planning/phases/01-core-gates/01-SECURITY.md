@@ -6,7 +6,7 @@ status: draft
 threats_open: 1
 asvs_level: 1
 created: "2026-12-24T00:45:42-06:00"
-updated: "2026-12-24T00:45:42-06:00"
+updated: "2026-12-24T00:58:52-06:00"
 ---
 
 # Phase 1: Security
@@ -38,7 +38,7 @@ No secret is known to be exposed. All four history checks passed at `0cab1af`, o
 
 | Threat | Risk | Accepted by |
 |---|---|---|
-| T-01-04 | A commit can skip the hook. GitHub scans for secrets again, but not for private details | Plan 01. Waits for the owner (B-30) |
+| T-01-04 | A commit can skip the hook. GitHub scans it again | Plan 01. Waits for the owner (B-30) |
 | T-01-11 | A registry that is down fails the age check. It tries three times | Plan 03. Waits for the owner (B-30) |
 | T-01-49 | The owner's login is public in `CODEOWNERS` | Owner (D-91) |
 | T-01-52 | The owner's account can change the rule on `main`. `repo-settings --check` shows it | Plan 14. Waits for the owner (B-30) |
