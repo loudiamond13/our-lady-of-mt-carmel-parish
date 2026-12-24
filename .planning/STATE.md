@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-04-PLAN.md. 02-01 and 02-03 still wait for the owner
-last_updated: "2026-12-24T20:34:08.353Z"
+stopped_at: Completed 02-01-PLAN.md. 02-03 still waits for the owner
+last_updated: "2026-12-24T20:39:38.577Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-04 done, 02-01 and 02-03 wait for the owner
-state_head: 4839518eb16346e483b0f953067985dee60c803a
+last_activity_desc: Plan 02-01 done, 02-03 waits for the owner
+state_head: 8497a9703d49931e36611969e73162b39724037d
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 17
+  completed_plans: 18
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T14:34:16-06:00"
+updated: "2026-12-24T14:39:45-06:00"
 ---
 
 # Project State
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 Phase: 02 (Extra gates) — EXECUTING
 Plan: 5 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-04 done, 02-01 and 02-03 wait for the owner
+Last activity: 2026-12-24: Plan 02-01 done, 02-03 waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -75,12 +75,13 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 01 P14 | 35min | 3 tasks | 4 files |
 | Phase 02 P02 | 10 min | 2 tasks | 2 files |
 | Phase 02 P04 | 8 min | 3 tasks | 9 files |
+| Phase 02 P01 | 5 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-153. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -132,6 +133,7 @@ Decisions are logged in PROJECT.md, D-01 to D-153. The ones that matter most for
 - [Phase 01]: 01-14: all six trials failed as expected and the phase pull request is green. CI-01, CI-07 and CI-08 are marked after the first runs on main. One finding about the checks is kept private for the owner (D-45, B-24)
 - [Phase 02]: 02-02: a failed start is tested through the one critical log entry, because the error of the test host depends on timing (D-115)
 - [Phase 02]: 02-04: console.createTask and console.timeStamp are not watched, because they put nothing in the console. The owner has not ruled on this
+- [Phase 02]: 02-01: the readme says pull requests from others are not accepted, and the license and readme texts are approved (D-154)
 
 ### Pending Todos
 
@@ -162,6 +164,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T20:34:07.851Z
-Stopped at: Completed 02-04-PLAN.md. 02-01 and 02-03 still wait for the owner
+Last session: 2026-12-24T20:39:38.077Z
+Stopped at: Completed 02-01-PLAN.md. 02-03 still waits for the owner
 Resume file: None
