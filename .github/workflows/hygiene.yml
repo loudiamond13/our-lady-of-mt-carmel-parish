@@ -3,7 +3,7 @@ name: hygiene
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
 permissions: {}
@@ -30,7 +30,7 @@ jobs:
       - run: bash tools/get-tools.sh gitleaks betterleaks actionlint zizmor
       - name: No file may hide a finding
         run: |
-          found="$(find . -path ./.git -prune -o \( -name .gitleaksignore -o -name .betterleaksignore \) -print)"
+          found="$(find . -path ./.git -prune -o \( -name .gitleaksignore -o -name .betterleaksignore -o -name .gitleaks.toml -o -name .betterleaks.toml \) -print)"
           if [ -n "$found" ]; then
             printf 'Remove these, they can hide a secret:\n%s\n' "$found"
             exit 1
