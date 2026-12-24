@@ -101,4 +101,4 @@ One page with a heading, `/health`, a 404 for unknown API paths, and the API des
 
 - Found and fixed before this review: the findings of D-71, D-80 and D-82.
 - The owner accepted two limits of the safety checks (D-80).
-- **1 finding, fixed on 2026-12-23 (D-87)** (D-45). It moves to a private GitHub advisory in Plan 14.
+- **No open finding.** The one from this review was fixed on 2026-12-23 (D-87).
