@@ -37,7 +37,10 @@ const testsIn = ({ specs = [], suites = [] }) => [
   ...suites.flatMap(testsIn),
 ];
 
-// Playwright also calls a test flaky when it failed and was then skipped, so the last try is read.
+// Playwright also calls a test flaky when it failed and was then skipped. Such a skip is then the expected result.
+const passedAtLast = ({ expectedStatus, results }) =>
+  expectedStatus !== 'skipped' && results.at(-1)?.status === expectedStatus;
+
 export function flakyTests(report) {
   if (!Array.isArray(report?.suites)) throw new Error('the report has no list of tests');
   return report.suites
@@ -46,7 +49,7 @@ export function flakyTests(report) {
     .map((test) => ({
       project: test.projectName,
       title: test.title,
-      passed: test.results.at(-1)?.status === test.expectedStatus,
+      passed: passedAtLast(test),
     }));
 }
 
