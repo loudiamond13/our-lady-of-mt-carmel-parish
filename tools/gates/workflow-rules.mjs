@@ -248,12 +248,13 @@ function callProblem(node, files) {
 }
 
 // Splits shell text into commands, each a list of words as written, without comments. Undefined where
-// it could lose track: a here-document, backticks, $'...', "$(...)" or an open quote.
+// it could lose track: a here-document, backticks, $'...', "$(...)", a hash in ${...} or an open quote.
 function commandsOf(text) {
   const commands = [];
   let words = [];
   let word = '';
   let quote = '';
+  let braces = 0;
   const endWord = () => {
     if (word !== '') words.push(word);
     word = '';
@@ -279,12 +280,16 @@ function commandsOf(text) {
       if (!quote) quote = char;
       else if (char === quote) quote = '';
     } else if (char === '#' && word === '') {
+      // Inside ${...} it does not start a comment.
+      if (braces > 0) return undefined;
       while (at + 1 < text.length && text[at + 1] !== '\n') at += 1;
     } else if (char === ' ' || char === '\t') {
       endWord();
     } else if ('\n;&|()'.includes(char)) {
       endCommand();
     } else {
+      if (text.startsWith('${', at)) braces += 1;
+      else if (char === '}' && braces > 0) braces -= 1;
       word += char;
     }
   }
