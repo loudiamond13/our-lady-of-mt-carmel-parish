@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-11-PLAN.md. 02-03 still waits for the owner
-last_updated: "2026-12-24T22:06:25.377Z"
+stopped_at: Completed 02-13-PLAN.md. 02-03 and 02-12 still wait for the owner
+last_updated: "2026-12-24T22:22:08.606Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-11 done, 02-03 waits for the owner
-state_head: 736693096dde118f257073e1f0aa2b484b027fa0
+last_activity_desc: Plan 02-13 done, 02-03 and 02-12 wait for the owner
+state_head: 6b9136858e6a0f31a99b7298923204062d60ef62
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 25
+  completed_plans: 26
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T16:06:34-06:00"
+updated: "2026-12-24T16:22:17-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 13 of 28
+Plan: 14 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-11 done, 02-03 waits for the owner
+Last activity: 2026-12-24: Plan 02-13 done, 02-03 and 02-12 wait for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -83,6 +83,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P09 | 24 min | 2 tasks | 8 files |
 | Phase 02 P10 | 8 min | 2 tasks | 2 files |
 | Phase 02 P11 | 7 min | 2 tasks | 2 files |
+| Phase 02 P13 | 11 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -153,6 +154,8 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-10: the database image is allowed only as a job or service image, and the ZAP image only with docker run. The owner has not ruled on this split
 - [Phase 02]: 02-10: the workflow gate allows docker run only with --rm, --network host and the scan folder, and refuses every other docker command. This is stricter than the plan, and the owner has not ruled on it
 - [Phase 02]: 02-11: the merge rules refuse what they cannot read, and an old-style status with the name of a required check. The owner has not ruled on this
+- [Phase 02]: 02-13: no formatting commit was made, the committed C# files pass with the LF newline that CI has; the server format check still fails on the owner's PC at SafeSink.cs, and the owner has not ruled on a setting for it
+- [Phase 02]: 02-13: a docs run does not run the merge rules test, which also reads the pull request template; the owner has not ruled on adding it to hygiene
 
 ### Pending Todos
 
@@ -184,6 +187,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T22:06:24.839Z
-Stopped at: Completed 02-11-PLAN.md. 02-03 still waits for the owner
+Last session: 2026-12-24T22:22:08.044Z
+Stopped at: Completed 02-13-PLAN.md. 02-03 and 02-12 still wait for the owner
 Resume file: None
