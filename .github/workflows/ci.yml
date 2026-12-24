@@ -1,0 +1,178 @@
+# Every build and test check. The branch rule asks for "gate result", which waits for all of them.
+name: ci
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      sql:
+        # 2025-CU11-GDR1-ubuntu-24.04
+        image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_MEMORY_LIMIT_MB: "2048"
+          # New on each run, for a database that is empty and gone in minutes. No secret is stored.
+          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SQLCMDPASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - "1433"
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-start-period 10s
+          --health-retries 24
+    env:
+      TZ: America/New_York
+      TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/package-age.mjs
+      - run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode
+      - run: dotnet tool restore
+      - run: node tools/gates/nuget-licenses.mjs
+      - run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release
+      # The published app test needs Windows, so its own job runs it.
+      # One test reports a test database left in place by skipping. It runs in the next step.
+      - name: Tests with coverage, where a skipped test fails
+        run: >-
+          dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release
+          --minimum-expected-tests 1 --fail-skips on
+          --filter-not-trait "Category=Published"
+          --filter-not-method OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner
+          --coverlet --results-directory TestResults/coverage
+        env:
+          TestSql__Server: 127.0.0.1,${{ job.services.sql.ports['1433'] }}
+          TestSql__User: sa
+          TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+      # D-69: here a skip is a notice, not a failure.
+      - name: Report a test database left in place
+        run: >-
+          dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release
+          --filter-method OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner
+        env:
+          TestSql__Server: 127.0.0.1,${{ job.services.sql.ports['1433'] }}
+          TestSql__User: sa
+          TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: node tools/gates/coverage.mjs TestResults/coverage
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # The end-to-end run publishes the app, and that restore is locked too.
+      RestoreLockedMode: "true"
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # The commit hook tests run the scanner.
+      - run: bash tools/get-tools.sh betterleaks
+      - run: node --test "tools/**/*.test.mjs"
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: node tools/gates/client-layout.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm audit
+        working-directory: olmcp.client
+      - run: npm run typecheck
+        working-directory: olmcp.client
+      - run: npm run lint
+        working-directory: olmcp.client
+      - run: npm run format:check
+        working-directory: olmcp.client
+      - run: npm exec --no -- playwright install --with-deps chromium
+        working-directory: olmcp.client
+      - run: npm run test:coverage
+        working-directory: olmcp.client
+      - run: npm run build
+        working-directory: olmcp.client
+      - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
+      - run: dotnet build OLMCP.Server/OLMCP.Server.csproj --no-restore -c Release
+      # For this throwaway machine only, and not trusted.
+      - run: dotnet dev-certs https
+      - run: npm run e2e
+        working-directory: olmcp.client
+  published-app:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      LOCALDB_NAME: olmcp-ci
+      TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm run build
+        working-directory: olmcp.client
+      - run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode
+      - run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release
+      # A LocalDB instance of this job alone. The first start can be slow.
+      - run: sqllocaldb create $env:LOCALDB_NAME -s
+      - run: sqllocaldb info $env:LOCALDB_NAME
+      - name: Published app test, where a skip fails
+        run: >-
+          dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release
+          --filter-trait "Category=Published" --fail-skips on --minimum-expected-tests 1
+        env:
+          TestSql__Server: (localdb)\${{ env.LOCALDB_NAME }}
+  gate-result:
+    name: gate result
+    if: ${{ always() }}
+    needs: [server, web, published-app]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job must succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done
