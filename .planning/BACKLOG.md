@@ -1,148 +1,54 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T00:58:52-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T06:34:20-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-### B-3: Who may read the API description on a developer's PC?
-
-- **What:** Plan 01-02 asked for a declared rule but did not say which. The code lets anyone read it. It exists in Development only, never on the live site.
-- **A (recommended):** keep it. It works as the starter did.
-- **B:** refuse everyone until sign-in exists.
-- **C:** keep it now, and ask for an IT Admin sign-in once sign-in exists.
-- **Blocks now:** nothing.
-
-### B-4: How is a package's age counted?
-
-- **What:** the rule says at least 15 days. D-39 allowed the 10.0.16 packages from 2026-12-23, which is 15 calendar days but a few hours short of 15 full days. Plan 01-03 as written counts to the second.
-- **A (recommended):** keep 15 full days, as Plan 01-03 says. Why: it is the stricter reading, and the wait is never more than one extra day.
-- **B:** count calendar days, as D-39 did.
-- **Until answered:** Plan 01-03 is built as written.
-- **Blocks now:** the age check fails until 2026-12-23 17:57:48 UTC, for the 42 packages at 10.0.16 only. It is run again after that.
-
-### B-5: Test tools that can send usage data to Microsoft
-
-- **What:** the approved test package brings Microsoft's usage reporting with it. It is planned to be off in GitHub's runs. A test run started by hand or in Visual Studio may still send it.
-- **A (recommended):** the project's own scripts turn it off for their own run. No PC setting changes.
-- **B:** leave runs started by hand as they are.
-- **Blocks now:** nothing.
-
-### B-7: Keep the places where the repo gates are stricter than the plan?
-
-- **Workflow gate:** also refuses `read-all` and `write-all` on a job, a folder with no `ci.yml`, and keys such as `Uses:` in another letter case.
-- **Title check:** needs both commit ids, and a pull request title that is set but empty fails.
-- **Client folder gate:** treats `.mjs` and `.cjs` as JavaScript, `.sass` as SCSS and `.spec` as `.test`.
-- **A (recommended):** keep them. Why: each one closes a way around a rule you already approved.
-- **B:** drop the ones you name.
-- **Blocks now:** nothing.
-
-### B-8: Keep the places where the package gates are stricter than the plan?
-
-- **Age gate:** also fails a client package that would be downloaded from an address other than the normal one for its name and version.
-- **License gate:** also fails a workflow line such as `dotnet build` that names no `.csproj`, because it would build the client project too (D-60).
-- **NuGet gate:** checks each license again itself, and fails when a locked package was not looked at.
-- **A (recommended):** keep them. Why: each one closes a way around a rule you already approved.
-- **B:** drop the ones you name.
-- **Blocks now:** nothing.
-
-### B-9: May the parts of one feature area share code?
-
-- **What:** the test that keeps features apart treats every folder under `Features` as its own part. So `Features/News/PublishPost` may not use a type in `Features/News`. Also, a type placed directly in `Features` belongs to no part, so it could link two parts without being seen.
-- **A (recommended):** let a part use shared code in its own area folder, keep the parts beside each other apart, and report types placed directly in `Features`. Why: the researched layout puts shared code there.
-- **B:** keep the strict rule. Shared code goes to `Shared` or `Domain`.
-- **C:** treat each top folder under `Features` as one part.
-- **Needed before:** the first feature that has an area folder.
-- **Blocks now:** nothing.
-
 ### B-23: Merge the Phase 1 pull request
 
 - **What:** https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/1 is green. `gate result` and `hygiene` pass on its last commit. The merge is yours, and no session may do it. The merge script comes in Phase 2, so this one is done on GitHub. Only a squash merge is possible, and the pull request title becomes the commit title.
-- **A (recommended):** answer B-24 first, then merge. Why: a fix would still go on the same branch and be checked by the same pull request.
-- **B:** merge now, and handle B-24 in Phase 2.
-- **C:** keep it open until B-24 and B-25 are both done.
+- **Decided (D-109):** B-24 first, then the merge. B-24 is fixed. Left for you: B-25 and B-34, then the merge itself.
 - **After the merge:** a session checks that `ci` and `hygiene` pass on `main`, then marks CI-01, CI-07 and CI-08.
 - **Blocks now:** closing Phase 1.
 
-### B-24: Six private findings about the checks
-
-- **What:** the closing reviews of Phase 1 left six private findings open. The repo is public, so they are not described here (D-45). Ask the session to tell you. No secret is known to be exposed.
-- **A (recommended):** fix five of them on the phase branch before the merge, each with a failing test first and no new package. The sixth waits for the feature it belongs to.
-- **B:** merge now and fix them in Phase 2. They stay private until then.
-- **C:** accept them, and record them as accepted.
-- **Blocks now:** one requirement, and the security step of Phase 1.
-
 ### B-25: Read the package and security records
 
-- **What:** the validation plan of Phase 1 has one check left that only you can do. Read `phases/01-core-gates/01-PACKAGE-RECORD.md` and `01-CWE-REVIEW.md`, and say that they are right. The review was written before the finding of B-24.
-- **A (recommended):** read them before the merge.
-- **B:** read them after the merge. Phase 1 stays open until then.
+- **What:** the validation plan of Phase 1 has one check left that only you can do. Read `phases/01-core-gates/01-PACKAGE-RECORD.md` and `01-CWE-REVIEW.md`, and say that they are right. The review was written before the findings of B-24, which are now fixed.
+- **Decided (D-109):** before the merge. Still waiting for your word that both are right.
 - **Blocks now:** nothing else.
 
-### B-26: Which name may a unit test have?
+### B-33: Allow GitHub's own no-reply address in the private details check?
 
-- **What:** the folder check accepts `money.spec.ts` under `src`, but only `money.test.ts` files are run. A test with the wrong name would never run, and nobody would notice (code review WR-01).
-- **A (recommended):** refuse `.spec` files under `src`. Why: one name for unit tests, and `.spec` stays for the browser tests.
-- **B:** run both names.
-- **Blocks now:** nothing. No such file exists.
-
-### B-27: Should the log say why the database check failed?
-
-- **What:** when `/health` finds the database down, the log says that it failed but not why (code review IN-02).
-- **A (recommended):** log the kind of error and the SQL error number only, never the message. Why: it is the first thing you need when the host's database is down, and it reveals no name.
-- **B:** leave it as it is.
-- **Blocks now:** nothing. Good to have before the first deploy.
-
-### B-28: What do a missing file and a wrong method answer?
-
-- **Missing file:** `/robots.txt` or an old script answers 401, sign in needed (code review IN-03).
-  - **A (recommended):** answer 404, not found. Why: browsers and search engines understand it, and it opens nothing.
-  - **B:** keep 401.
-- **Wrong method:** once real API routes exist, a wrong method will probably answer 404 and not 405 (code review IN-04).
-  - **A (recommended):** decide in the first feature phase, when it can be tested.
-  - **B:** ask for 405 now.
+- **What:** a merge done on GitHub is recorded with GitHub's own no-reply address. No commit has it today. After the first merge, the check of the whole history would report it each time.
+- **A (recommended):** allow that one exact address. Why: it is the same for everyone and says nothing about you.
+- **B:** keep the check as it is, and look past that line by hand.
+- **Needed before:** the first push after the merge.
 - **Blocks now:** nothing.
 
-### B-29: The name and the icon on the first page
+### B-34: Look over the 18 rules that no test can prove
 
-- **Name:** the heading and the tab title say Our Lady of Mt. Carmel. The design adds Parish in both places on the home page (D-21, UI review UI-01).
-  - **A (recommended):** add Parish now, in both. Why: the design is the contract.
-  - **B:** leave it for Phase 3, which builds the real page.
-- **Icon:** the approved tab icon has one peak in a filled circle. The design's logo has two peaks in an outlined circle.
-  - **A (recommended):** keep the approved icon (D-62) until the parish has its own.
-  - **B:** redraw it like the design's logo.
-- **Blocks now:** nothing.
-
-### B-30: Confirm three accepted risks
-
-- **What:** the plans accepted these, but you have not said so yourself.
-  - A commit can skip the local checks. GitHub scans it again. Ask the session for the private note on this one before you answer.
-  - If a package registry is down, the age check fails after three tries, and you must run it again.
-  - Your own GitHub account can change the rule that protects `main`.
-- **A (recommended):** accept all three. Why: each is small, and the fix would cost more than it gives.
-- **B:** name the ones you want handled.
-- **Blocks now:** the security sign-off.
-
-### B-31: Five requirements are ticked, but later phases finish them
-
-- **What:** API-03, API-08, API-09, SEC-01 and SEC-03 were marked complete by their plans. All Phase 1 ticks are off again until the phase passes, so this is about what to do then. Their base is built and tested, but there are no real features, saved dates or admin pages to prove them on yet.
-- **A (recommended):** tick them with the rest of Phase 1, and add each one to the "keep growing" table in `ROADMAP.md` with its later phases. Why: it is honest and needs no code now.
-- **B:** leave them open until a real feature proves them.
-- **C:** leave everything as it is.
-- **Blocks now:** nothing.
-
-### B-32: Small tests that are still missing
-
-- **With the first real data:** every record type has a row version, and dates are never stored as text.
-- **Any time:** a CSS file outside `src` is refused, and a client test fails on any console message without setup in each file.
-- **To look at:** whether `TimeProvider.LocalTimeZone` must join the list of banned calls.
-- **A (recommended):** put them in the plans of Phase 2 and of the first phase with real data. Why: nothing uses them yet.
-- **B:** build them before the merge.
-- **Blocks now:** nothing.
+- **What:** `01-VERIFICATION.md` lists 18 "must not" rules that a person has to judge. The final check thinks 14 are kept. The other 4 cannot be checked after the fact.
+- **A (recommended):** read the list together with the two records of B-25, and say which ones look wrong, if any.
+- **B:** accept them all without reading.
+- **Blocks now:** closing Phase 1.
 
 ## Answered
 
+- **B-3, who may read the API description:** anyone, in Development only (D-96).
+- **B-4, how a package's age counts:** full days, to the second (D-97).
+- **B-5, usage reporting of the test tools:** off in the project's own scripts (D-98).
+- **B-7 and B-8, gates that are stricter than the plans:** kept (D-99).
+- **B-9, shared code in a feature area:** allowed in its own area folder (D-100).
+- **B-24, six private findings:** five are fixed before the merge. The sixth waits for its feature and stays private (D-101).
+- **B-26, unit test names:** `.test` only (D-102).
+- **B-27, why the database check failed:** the log gets the kind of error and its number (D-103).
+- **B-28, missing files and wrong methods:** 404 for a missing file. The other is decided in the first feature phase (D-104).
+- **B-29, name and icon:** Parish is added, the icon stays (D-105).
+- **B-30, three accepted risks:** accepted (D-106).
+- **B-31, five requirements that grow later:** ticked with Phase 1 (D-107).
+- **B-32, small missing tests:** planned for later phases (D-108).
 - **B-20, two checks by hand:** the owner did both on 2026-12-23. F5 works, and `/health` says the database is ok.
 
 - **B-1, open security findings:** seven are fixed, two are accepted (D-80).

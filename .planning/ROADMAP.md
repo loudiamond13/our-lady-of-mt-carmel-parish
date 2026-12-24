@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T00:16:59-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T06:34:20-06:00*
 
 ## Overview
 
@@ -148,6 +148,8 @@ Plans:
 - Do not use `@lhci/cli`. Its licenses do not fit SUP-05.
 - A skipped client or script test must fail CI (D-84). Today only skipped server tests do.
 - The .NET runtime packs need a license, age and advisory check (D-90).
+- Small tests to add (D-108): a CSS file outside `src` is refused, and a client test fails on any console message without setup in each file.
+- Look at whether `TimeProvider.LocalTimeZone` must join the banned calls (D-108).
 
 ### Phase 3: Design system, shells and early deploy
 **Goal**: Visitors and staff see the designed layouts on any screen, and the empty app runs on the real host.
@@ -208,6 +210,8 @@ Plans:
 
 **Notes**:
 - Nothing signs in yet, so this phase proves the audit writer with tests. Real entries for sign-ins, lockouts and role changes follow in phases 5 and 6.
+- First real data. Tests must show that every record type has a row version and that no date is stored as text (D-108).
+- The step that compares a person's row version with the saved one is only in test code. Share it or test it with the first item that staff can edit.
 
 ### Phase 5: Sign-in
 **Goal**: Staff can sign in safely with a password and a second step, stay signed in, and get back in when something goes wrong.
@@ -239,6 +243,8 @@ Plans:
 
 **Notes**:
 - Do not use Identity's ready-made emailed code. It does not meet AUTH-03 to AUTH-05.
+- With the first real API routes, ask the owner what a wrong method answers, 404 or 405 (D-104).
+- With the rate limits, decide the last private finding of Phase 1 (D-101).
 - Question 31's suggested answer sends "a normal invitation", but invitations arrive in phase 6 (ACCT-03). If the owner picks it, this phase must build the "set your password" link first.
 - This is the riskiest phase. The research suggests this plan order: password and emailed code, sessions, reset and first IT Admin, then authenticator and recovery codes.
 
@@ -439,6 +445,11 @@ Each requirement belongs to one phase. The ones below keep growing after that ph
 | Requirement | Belongs to | Also needs work in |
 |---|---|---|
 | CI-02 | 2 | 1: build, test, lint and license steps |
+| API-03 | 1 | 4 to 11: each new feature folder |
+| API-08 | 1 | 6 to 10: each item that staff can edit |
+| API-09 | 1 | 4 to 10: each saved date |
+| SEC-01 | 1 | Every phase: its own review and record |
+| SEC-03 | 1 | 3: the admin pages. 5 to 11: each new page |
 | PUB-14, PUB-19 | 3 | 7 to 11: each new public page. News posts in 9 |
 | A11Y-03 | 3 | Every phase with save, cancel or delete |
 | AUDIT-01 | 4 | 5: sign-ins and lockouts. 6: role changes. 7 to 10: content changes |

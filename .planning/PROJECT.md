@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:54:42-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T06:34:20-06:00*
 
 ## What This Is
 
@@ -223,6 +223,20 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-93 | The project keeps SHA-1 commit ids. The first GitHub repo used SHA-256, so the owner deleted it and an empty one was made in its place. `main` is pushed normally, and no forced push is allowed. Replaces D-92 (owner, 2026-12-23) | D-91, D-92 | Git cannot push between the two formats, and SHA-1 works with all our tools |
 | D-94 | GitHub's dependency review also allows `Microsoft.Identity.Client.NativeInterop`, already approved in D-38. A test keeps GitHub's list in step with `tools/gates/package-exceptions.json` (owner, 2026-12-23) | D-38, SUP-01, Plan 14 | GitHub cannot read its license. GitHub's list goes by name only, and our own check still allows only the exact version |
 | D-95 | The low OpenSSF scores of `totalist`, `mrmime`, `estree-walker` and `@jridgewell/resolve-uri` are accepted. The warnings stay on (owner, 2026-12-23) | SUP-01, Plan 14 | A score rates how a project is run. The review found no known security hole, and a new low score still shows |
+| D-96 | Anyone may read the API description, in Development only (owner, 2026-12-24) | B-3 | It works as the starter did, and the live site never has it |
+| D-97 | A package's age counts in full days, to the second (owner, 2026-12-24) | B-4, SUP-02, D-39 | The stricter reading, and the wait is never more than one extra day |
+| D-98 | The project's own scripts turn off Microsoft's usage reporting for their own run. No PC setting changes (owner, 2026-12-24) | B-5 | `tools/server-tests.mjs` does it by hand, and `ci.yml` on GitHub. A run from Visual Studio is not covered |
+| D-99 | The repo gates and package gates stay stricter than the plans (owner, 2026-12-24) | B-7, B-8 | Each one closes a way around an approved rule |
+| D-100 | A feature part may use shared code in its own area folder. Parts beside each other stay apart, and types placed directly in `Features` are reported (owner, 2026-12-24) | B-9, API-03 | The researched layout puts shared code there |
+| D-101 | Five of the six private findings are fixed before the merge, and the sixth waits for the feature it belongs to (owner, 2026-12-24) | B-24, SAFE-01, D-45 | A fix is cheapest before the first feature |
+| D-102 | Unit tests end in `.test`. A `.spec` file under `src` is refused (owner, 2026-12-24) | B-26 | Only `.test` files run there, and `.spec` stays for the browser tests |
+| D-103 | When the database check fails, the log gets the kind of error and the SQL error number only (owner, 2026-12-24) | B-27 | It is the first thing needed when the database is down, and it reveals no name |
+| D-104 | A missing file answers 404. What a wrong method answers is decided in the first feature phase (owner, 2026-12-24) | B-28 | Browsers and search engines understand 404 |
+| D-105 | The heading and the tab title say Our Lady of Mt. Carmel Parish. The approved icon stays (owner, 2026-12-24) | B-29, D-21, D-62 | The design is the contract |
+| D-106 | Three risks are accepted: a skipped local check, a package registry that is down, and the owner's account changing the rule on `main` (owner, 2026-12-24) | B-30, T-01-04, T-01-11, T-01-52 | Each is small, and the fix would cost more than it gives |
+| D-107 | API-03, API-08, API-09, SEC-01 and SEC-03 are ticked with the rest of Phase 1, and later phases keep adding to them (owner, 2026-12-24) | B-31 | Their base is built and tested. `ROADMAP.md` lists the later phases |
+| D-108 | The small missing tests go into the plans of Phase 2 and of the first phase with real data (owner, 2026-12-24) | B-32 | Nothing uses them yet |
+| D-109 | Phase 1 is merged after B-24 is fixed and the owner has read both records (owner, 2026-12-24) | B-23, B-25 | The same pull request checks the fixes |
 
 ### Follow-on effects to carry into requirements
 
