@@ -97,6 +97,26 @@ test('a second CSS file is refused wherever it is', () => {
   for (const { message } of findings) assert.match(message, /src\/index\.css/);
 });
 
+test('a style file outside src is refused, with each ending in any letter case', () => {
+  const outside = [
+    'public/other.css',
+    'public/theme.sass',
+    'extra.css',
+    'extra.LESS',
+    'e2e/x.scss',
+    'e2e/Y.Css',
+    'test/z.less',
+  ];
+
+  const findings = checkLayout(['src/index.css', ...outside]);
+
+  assert.deepEqual(
+    findings.map((finding) => finding.path),
+    [...outside].sort(),
+  );
+  for (const { message } of findings) assert.equal(message, 'src/index.css is the only stylesheet');
+});
+
 test('a test beside its file passes', () => {
   const paths = [
     'src/components/Card.tsx',
@@ -173,7 +193,7 @@ async function check(t, files) {
 }
 
 test('the command passes a folder that follows the rules', async (t) => {
-  const run = await check(t, ['src/main.tsx', 'src/modules/public/pages/Home.tsx', 'public/other.css']);
+  const run = await check(t, ['src/main.tsx', 'src/modules/public/pages/Home.tsx', 'public/icon.svg', 'index.html']);
 
   assert.equal(run.status, 0, run.output);
 });
@@ -195,4 +215,33 @@ test('the command fails when src is empty or missing', async (t) => {
     assert.equal(run.status, 1, run.output);
     assert.match(run.output, /empty or missing/);
   }
+});
+
+const firstWords = (output) => output.match(/^[^:\n]+/gm);
+
+test('the command refuses a style file outside src, also in public and in the top folder', async (t) => {
+  const run = await check(t, ['src/main.tsx', 'public/other.css', 'extra.sass', 'e2e/x.scss', 'public/deep/a.less']);
+
+  assert.equal(run.status, 1, run.output);
+  assert.deepEqual(firstWords(run.output), ['e2e/x.scss', 'extra.sass', 'public/deep/a.less', 'public/other.css']);
+});
+
+test('the command does not read what installs, builds and tests write', async (t) => {
+  const run = await check(t, [
+    'src/main.tsx',
+    'node_modules/package/a.css',
+    'coverage/base.css',
+    'test-results/a.css',
+    'playwright-report/a.css',
+    'obj/a.css',
+  ]);
+
+  assert.equal(run.status, 0, run.output);
+});
+
+test('the command reads a folder with one of those names when it is not in the top folder', async (t) => {
+  const run = await check(t, ['src/main.tsx', 'src/coverage/a.css', 'public/coverage/b.css', 'public/obj/c.css']);
+
+  assert.equal(run.status, 1, run.output);
+  assert.deepEqual(firstWords(run.output), ['public/coverage/b.css', 'public/obj/c.css', 'src/coverage/a.css']);
 });
