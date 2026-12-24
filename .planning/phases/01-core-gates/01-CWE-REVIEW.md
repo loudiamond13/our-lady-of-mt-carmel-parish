@@ -1,6 +1,6 @@
 # Phase 1: security review against the 2026 CWE Top 25 (SEC-01)
 
-*Created: 2026-12-23T19:42:00-06:00 · Updated: 2026-12-23T19:42:00-06:00*
+*Created: 2026-12-23T19:42:00-06:00 · Updated: 2026-12-23T23:41:55-06:00*
 
 Reviewed: the code at commit `3ba9986`. The list and its order are from the MITRE 2026 CWE Top 25 page. The order is not a ranking of ours.
 
@@ -101,4 +101,4 @@ One page with a heading, `/health`, a 404 for unknown API paths, and the API des
 
 - Found and fixed before this review: the findings of D-71, D-80 and D-82.
 - The owner accepted two limits of the safety checks (D-80).
-- **1 open finding, tracked privately** (D-45). It moves to a private GitHub advisory in Plan 14.
+- **1 finding, fixed on 2026-12-23 (D-87)** (D-45). It moves to a private GitHub advisory in Plan 14.
