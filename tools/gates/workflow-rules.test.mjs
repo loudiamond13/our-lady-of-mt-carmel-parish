@@ -460,6 +460,13 @@ test('D-135: a docker command that cannot be read for sure is refused', () => {
   refused(blockStep('|', `docker run --rm \\\n  # why \\\n  ${zapImage} ${scan}`), /D-135/);
 });
 
+test('D-135: a hash inside a parameter expansion does not hide a docker command', () => {
+  for (const script of ['echo ${x:- #}; docker pull node:24', 'echo "${x}" ${y:-a #b}; docker pull node:24']) {
+    refused(blockStep('|', script), /D-135/);
+  }
+  assert.deepEqual(checkWorkflow('ci.yml', blockStep('|', `echo \${range[*]} # docker pull\n${scanRun}`)), []);
+});
+
 test('D-135: a custom shell is read like a run, and both keys have one spelling', () => {
   refused(withStep('      - run: echo ok\n        shell: docker run node:24 {0}\n'), /D-135/);
   refused(withStep('      - Run: docker pull node:24\n'), /must be lower case/);
