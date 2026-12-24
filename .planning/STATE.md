@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-12-PLAN.md
-last_updated: "2026-12-24T01:06:53.103Z"
+stopped_at: Completed 01-13-PLAN.md
+last_updated: "2026-12-24T05:41:08.746Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: 1fd6bc7c7fecaea303790e6061a1867001f26230
+state_head: 24544da1e41736c054814bdf345dc64cc73d95e3
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 13
+  completed_plans: 14
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T23:21:42-06:00"
+updated: "2026-12-23T23:41:20-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 12 of 15
+Plan: 13 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -71,6 +71,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P15 | 25min | 2 tasks | 15 files |
 | Phase 01 P11 | 25min | 3 tasks | 10 files |
 | Phase 01 P12 | 30min | 3 tasks | 10 files |
+| Phase 01 P13 | 15min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -120,6 +121,9 @@ Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for 
 - [Phase 01]: 01-11: server coverage leaves out code marked as written by a tool (D-78). It passes with 99.08% of lines and 88.39% of branches. TEST-06 waits for the check in CI (01-14)
 - [Phase 01]: 01-12: the secret scans also read what a merge commit adds, and stop when git cannot read the commit range
 - [Phase 01]: 01-12: CI uses the npm that comes with Node 24.24.0 (11.21.3); two questions about the checks are open for the owner in 01-12-SUMMARY.md
+- [Phase 01]: 01-13: the commit hook and hygiene refuse files that the secret scans cannot read, except png, ico and woff2 (D-87)
+- [Phase 01]: 01-13: main is on GitHub with the planned settings and rule, done early from Plan 14 Task 1 with the owner's yes (D-91)
+- [Phase 01]: 01-13: the project keeps SHA-1 commit ids, and no forced push is allowed (D-93)
 
 ### Pending Todos
 
@@ -131,7 +135,6 @@ None yet.
 - None from host support. The answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
 
 **During Phase 1:**
-- No GitHub repo exists yet. The owner creates it (D-47).
 - The starter template is not committed. Phase 1 replaces or converts it.
 
 **Ask now, because answers take time:**
@@ -152,6 +155,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T01:06:52.959Z
-Stopped at: Completed 01-12-PLAN.md
+Last session: 2026-12-24T05:41:08.613Z
+Stopped at: Completed 01-13-PLAN.md
 Resume file: None
