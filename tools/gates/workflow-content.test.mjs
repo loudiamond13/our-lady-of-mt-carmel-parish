@@ -101,6 +101,7 @@ const expected = {
           ),
           'run: node tools/gates/package-age.mjs',
           'run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode',
+          'run: node tools/gates/runtime-packs.mjs',
           'run: dotnet tool restore',
           'run: node tools/gates/nuget-licenses.mjs',
           'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
@@ -201,6 +202,11 @@ const expected = {
             'run: npm run build',
             'working-directory: olmcp.client',
           ),
+          lines(
+            'run: npm run build:report',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot',
         ],
       },
       browser: {
@@ -519,6 +525,8 @@ for (const [what, name, from, to] of [
   ['script tests that may skip', 'ci.yml', '          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr\n', ''],
   ['client tests that may skip', 'ci.yml', '      - run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json\n', ''],
   ['browser tests that may skip', 'ci.yml', '      - run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json\n', ''],
+  ['no size check', 'ci.yml', '      - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot\n', ''],
+  ['no runtime check', 'ci.yml', '      - run: node tools/gates/runtime-packs.mjs\n', ''],
   ['a check that cannot fail', 'ci.yml', 'run: npm audit', 'run: npm audit || true'],
   ['a step in a comment', 'ci.yml', '      - run: npm run lint\n        working-directory: olmcp.client\n', '      # - run: npm run lint\n'],
   ['a step with a condition', 'ci.yml', '- run: npm run e2e\n', '- run: npm run e2e\n        if: false\n'],
