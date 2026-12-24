@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T00:20:21-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T00:45:42-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -56,18 +56,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **Needed before:** the first feature that has an area folder.
 - **Blocks now:** nothing.
 
-### B-20: Two checks by hand at the end of Phase 1
-
-- **What:** Plan 01-10 leaves two checks that only you can do. The owner did both on 2026-12-23. F5 works, and `/health` says the database is ok.
-- **1. F5 (done):** open `OLMCP.slnx` in Visual Studio, set `OLMCP.Server` as the startup project and press F5.
-  - Expect: the server and the client both start. The page shows the heading Our Lady of Mt. Carmel and the new tab icon, with no console error. Stopping the debugger stops both.
-  - Visual Studio no longer installs client packages. On a new copy, run `npm ci` in `olmcp.client` first.
-- **2. The development database (done):** first check that your connection string names a new database that does not exist yet. Then run `dotnet ef database update --project OLMCP.Server` once in the project folder.
-  - Expect: it ends with Done, `/health` in the running app says the database is ok, and your other databases are unchanged.
-  - If `dotnet ef` is not found, run `dotnet tool restore` first.
-- **If the database does not start:** a Claude session may have started it. Wait some minutes after its last test run and try again.
-- **State:** done. Nothing is left to do.
-
 ### B-23: Merge the Phase 1 pull request
 
 - **What:** https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/1 is green. `gate result` and `hygiene` pass on its last commit. The merge is yours, and no session may do it. The merge script comes in Phase 2, so this one is done on GitHub. Only a squash merge is possible, and the pull request title becomes the commit title.
@@ -77,13 +65,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **After the merge:** a session checks that `ci` and `hygiene` pass on `main`, then marks CI-01, CI-07 and CI-08.
 - **Blocks now:** closing Phase 1.
 
-### B-24: One private finding about the checks
+### B-24: Six private findings about the checks
 
-- **What:** one finding was found while Plan 01-14 was finished. The repo is public, so it is not described here (D-45). Ask the session to tell you. No secret is known to be exposed.
-- **A (recommended):** fix it on the phase branch before the merge, with a failing test first.
-- **B:** merge now and fix it in Phase 2. It stays private until then.
-- **C:** accept it, and record it as accepted.
-- **Blocks now:** one requirement is not marked yet.
+- **What:** the closing reviews of Phase 1 left six private findings open. The repo is public, so they are not described here (D-45). Ask the session to tell you. No secret is known to be exposed.
+- **A (recommended):** fix five of them on the phase branch before the merge, each with a failing test first and no new package. The sixth waits for the feature it belongs to.
+- **B:** merge now and fix them in Phase 2. They stay private until then.
+- **C:** accept them, and record them as accepted.
+- **Blocks now:** one requirement, and the security step of Phase 1.
 
 ### B-25: Read the package and security records
 
@@ -92,7 +80,70 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B:** read them after the merge. Phase 1 stays open until then.
 - **Blocks now:** nothing else.
 
+### B-26: Which name may a unit test have?
+
+- **What:** the folder check accepts `money.spec.ts` under `src`, but only `money.test.ts` files are run. A test with the wrong name would never run, and nobody would notice (code review WR-01).
+- **A (recommended):** refuse `.spec` files under `src`. Why: one name for unit tests, and `.spec` stays for the browser tests.
+- **B:** run both names.
+- **Blocks now:** nothing. No such file exists.
+
+### B-27: Should the log say why the database check failed?
+
+- **What:** when `/health` finds the database down, the log says that it failed but not why (code review IN-02).
+- **A (recommended):** log the kind of error and the SQL error number only, never the message. Why: it is the first thing you need when the host's database is down, and it reveals no name.
+- **B:** leave it as it is.
+- **Blocks now:** nothing. Good to have before the first deploy.
+
+### B-28: What do a missing file and a wrong method answer?
+
+- **Missing file:** `/robots.txt` or an old script answers 401, sign in needed (code review IN-03).
+  - **A (recommended):** answer 404, not found. Why: browsers and search engines understand it, and it opens nothing.
+  - **B:** keep 401.
+- **Wrong method:** once real API routes exist, a wrong method will probably answer 404 and not 405 (code review IN-04).
+  - **A (recommended):** decide in the first feature phase, when it can be tested.
+  - **B:** ask for 405 now.
+- **Blocks now:** nothing.
+
+### B-29: The name and the icon on the first page
+
+- **Name:** the heading and the tab title say Our Lady of Mt. Carmel. The design adds Parish in both places on the home page (D-21, UI review UI-01).
+  - **A (recommended):** add Parish now, in both. Why: the design is the contract.
+  - **B:** leave it for Phase 3, which builds the real page.
+- **Icon:** the approved tab icon has one peak in a filled circle. The design's logo has two peaks in an outlined circle.
+  - **A (recommended):** keep the approved icon (D-62) until the parish has its own.
+  - **B:** redraw it like the design's logo.
+- **Blocks now:** nothing.
+
+### B-30: Confirm three accepted risks
+
+- **What:** the plans accepted these, but you have not said so yourself.
+  - A commit can skip the local checks. GitHub scans it again for secrets, but not for private details such as server names, because that word list stays on your PC.
+  - If a package registry is down, the age check fails after three tries, and you must run it again.
+  - Your own GitHub account can change the rule that protects `main`.
+- **A (recommended):** accept all three. Why: each is small, and the fix would cost more than it gives.
+- **B:** name the ones you want handled.
+- **Blocks now:** the security sign-off.
+
+### B-31: Five requirements are ticked, but later phases finish them
+
+- **What:** API-03, API-08, API-09, SEC-01 and SEC-03 are marked complete. Their base is built and tested, but there are no real features, saved dates or admin pages to prove them on yet.
+- **A (recommended):** keep the ticks, and add each one to the "keep growing" table in `ROADMAP.md` with its later phases. Why: it is honest and needs no code now.
+- **B:** remove the ticks until a real feature proves them.
+- **C:** leave everything as it is.
+- **Blocks now:** nothing.
+
+### B-32: Small tests that are still missing
+
+- **With the first real data:** every record type has a row version, and dates are never stored as text.
+- **Any time:** a CSS file outside `src` is refused, and a client test fails on any console message without setup in each file.
+- **To look at:** whether `TimeProvider.LocalTimeZone` must join the list of banned calls.
+- **A (recommended):** put them in the plans of Phase 2 and of the first phase with real data. Why: nothing uses them yet.
+- **B:** build them before the merge.
+- **Blocks now:** nothing.
+
 ## Answered
+
+- **B-20, two checks by hand:** the owner did both on 2026-12-23. F5 works, and `/health` says the database is ok.
 
 - **B-1, open security findings:** seven are fixed, two are accepted (D-80).
 - **B-2, host support's answers:** recorded, and the app is built for the cautious case (D-85).

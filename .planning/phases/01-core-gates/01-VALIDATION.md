@@ -3,9 +3,9 @@ phase: "1"
 slug: "core-gates"
 status: draft
 nyquist_compliant: false
-wave_0_complete: false
+wave_0_complete: true
 created: "2026-12-22T23:36:44-06:00"
-updated: "2026-12-24T00:14:46-06:00"
+updated: "2026-12-24T00:46:16-06:00"
 ---
 
 # Phase 1: Validation Strategy
@@ -17,7 +17,7 @@ updated: "2026-12-24T00:14:46-06:00"
 | Property | Value |
 |----------|-------|
 | **Framework** | Server: xunit.v3.mtp-v2 4.0.4 and coverlet.MTP 10.1.1. Client: Vitest 5.1.2, Playwright 1.65.2, axe-core 4.14.1. Scripts: Node's built-in test runner |
-| **Config file** | None yet. Created in plans 02, 09 and 11 |
+| **Config file** | `OLMCP.Server.Tests/testconfig.json`, `olmcp.client/vite.config.ts`, `olmcp.client/playwright.config.ts` |
 | **Quick run, server** | `dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --filter-namespace "OLMCP.Server.Tests.Unit*"` |
 | **Quick run, client** | `npm --prefix olmcp.client run test` |
 | **Quick run, scripts** | `node --test "tools/**/*.test.mjs"` (Node 24 fails on a bare folder name) |
@@ -47,8 +47,8 @@ Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 | API-05 | 08 T1 | Only the reference ID and the D-51 text, ID found in the log | integration | `S "*ErrorResponseTests"` |
 | API-06 | 02 T2, 06 T3 | 200 and 503, nothing revealed | integration | `S "*HealthTests"` |
 | API-08 | 08 T2 | Second save gets 409 and the D-51 text | integration | `S "*SaveConflictTests"` |
-| API-09, TEST-08 | 05 T1, 05 T2 | Manila date at five times in other zones, banned clock calls fail the build | unit, build | `S "*ParishClockTests"` |
-| SEC-03, SEC-04 | 07 T2, 11 T1 | CSP on page, API and error. HSTS and redirect on a non-local host. No blocked content in the browser | integration, end to end | `S "*SecurityHeaderTests"`, `npm --prefix olmcp.client run e2e` |
+| API-09, TEST-08 | 05 T1, 05 T2 | Manila date at five times in other zones, banned clock calls fail the build | unit, build | `S "*ParishClockTests"`. The failing build was seen once (`01-05-SUMMARY.md`). Storing dates is not proven yet (B-31) |
+| SEC-03, SEC-04 | 07 T2, 11 T1 | CSP on page, API and error. HSTS and redirect on a non-local host. No blocked content in the browser. No admin page exists yet (B-31) | integration, end to end | `S "*SecurityHeaderTests"`, `npm --prefix olmcp.client run e2e` |
 | SEC-08 | 01 T2, 06 T1, 15 T1, 15 T2 | Planted fake value never logged. Guard and commit check hide names | integration, script | `S "*LogSafetyTests"`, `node --test "tools/**/*.test.mjs"` |
 | D-52 | 06 T1, 06 T3 | Guard refuses, cleans up, survives parallel runs | unit and integration | `S "*TestDatabaseRefusalTests"`, `S "*TestDatabaseTests"` |
 | D-38, D-55 | 11 T2, 12 T1 | Published app has no banned file and connects | integration, slow | `S "*PublishedAppTests"`, Windows only |
@@ -64,7 +64,7 @@ Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 | SUP-01, CI-06, CI-08 | 04 T3, 12 T1, 12 T2 | Pins, permissions, workflow lint | static | `node tools/gates/workflow-rules.mjs`. On GitHub also `actionlint` and `zizmor --offline .github/workflows` |
 | CI-01, CI-04, CI-07 | 04 T3, 12 T1, 14 T1, 14 T2 | Triggers, skipped job fails, cancel rule | trial PRs | `gh pr checks gsd/phase-01-core-gates --required`, links in `01-GITHUB-PROOF.md` |
 | GATE-01, GATE-06, REPO-01 to REPO-03 | 12 T3, 14 T1 | Settings are as planned | read back | `node tools/repo-settings/repo-settings.mjs --check` |
-| REPO-04, REPO-05 | 12 T2 | Files exist and are complete | static, review | The `grep` check in 12 T2, and a read by hand |
+| REPO-04, REPO-05 | 12 T2 | Files exist and are complete | script | `node --test tools/gates/project-settings.test.mjs` |
 | SAFE-01 | 01 T1, 13 T2 | Hook stops a staged fake secret, history is clean | script | `node --test "tools/hooks/**/*.test.mjs"` |
 | SAFE-02, TEST-01, CODE-02 | 01 T1, 05 T3, all plans | Working rules | review | Commit history shows the test first and only named files |
 | SAFE-03 | 13 T3, 14 T1 | No push or merge without a yes | review | Dated answers in `01-FIRST-PUSH.md` |
@@ -91,8 +91,11 @@ Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 | Owner's PC, at `05a88ac` (main session) | 2026-12-23 | Release build of the server and its tests | 0 warnings |
 | Owner's PC, at `098369a` | 2026-12-23 | Script tests, workflow rules | 224 of 224, exit 0 |
 | GitHub, at `c87bf40` | 2026-12-24 | `gate result` and `hygiene` | Both pass |
-| GitHub, six trials | 2026-12-24 | Each check fails when it should | All as expected (`01-GITHUB-PROOF.md`) |
+| GitHub, six trials | 2026-12-24 | Secret scan, license, age, compiler warning, server coverage and skipped job each fail when they should | All as expected (`01-GITHUB-PROOF.md`). The other checks had no trial on GitHub |
 | GitHub | 2026-12-24 | `repo-settings --check` | All settings as planned |
+| Owner's PC, at `cb012bd` (main session) | 2026-12-24 | Full server suite | 201 of 201, 0 skipped, 29 seconds |
+| Owner's PC, at `cb012bd` (main session) | 2026-12-24 | End to end, client tests, script tests | 14 of 14, 4 of 4, 237 of 237 |
+| Owner's PC, at `cb012bd` (main session) | 2026-12-24 | Types, lint, format, Release build | Clean, 0 warnings |
 
 Not seen yet: the runs on a push to `main`, which start when the owner merges.
 
