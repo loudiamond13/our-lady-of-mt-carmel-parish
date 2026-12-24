@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T09:23:58-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T10:30:54-06:00*
 
 ## Overview
 
@@ -119,7 +119,7 @@ Plans:
 **Notes**:
 - The starter template in `OLMCP.Server` and `olmcp.client` is not committed. This phase replaces or converts it. The known gaps are in the Context section of `PROJECT.md`. Do not commit its `package-lock.json` as it stands: it holds packages that are too new.
 - betterleaks is not installed on the owner's machine yet, and SAFE-01 needs it.
-- The build, test, lint and license steps of CI-02 run from this phase. The full ordered job is finished in the next one.
+- The build, test, lint and license steps of CI-02 run from this phase. The full CI run is finished in the next one (D-123).
 - The biggest risk here is endless gate work. Bring package approvals to the owner as one table.
 
 ### Phase 2: Extra gates
@@ -128,7 +128,7 @@ Plans:
 **Requirements**: CI-02, CI-03, CI-05, CI-09, CI-10, CI-11, CI-12, GATE-02, GATE-03, GATE-04, GATE-05, TEST-07
 **Success Criteria** (what must be TRUE):
   1. The merge script squash-merges a good pull request at the exact commit it checked. Tests show that it refuses each bad case: a check that failed, is missing or is still running, a branch that is out of date, or a box that is not ticked.
-  2. A full pull request runs all ten CI steps in order, with Playwright against a SQL Server 2025 container. It fails when a size budget or a Lighthouse score is missed.
+  2. A full pull request runs all ten CI steps, with Playwright against a SQL Server 2025 container. It fails when a size budget or a Lighthouse score is missed.
   3. A green `main` build produces one package named with its commit SHA. It holds the app, the web build and a safe-to-repeat migration script, and it has passed a secret scan.
   4. A draft pull request runs the fast mode, and a docs-only one runs the docs mode. Leaving draft starts the full mode.
   5. CodeQL and the ZAP baseline scan report on a pull request and every week. The weekly run covers every browser engine. Dependabot is set to group its updates and to wait 15 days, except for security fixes.
@@ -137,9 +137,9 @@ Plans:
 **Research**: Already covered. It needs exact version checks, not more research.
 
 **Owner questions before planning**:
-- 18: how the merge script handles Dependabot pull requests, which have no checklist
-- 19: how the Lighthouse speed score blocks a merge, given that it changes from run to run
-- 20: a weekly check that changes the code on purpose to see if tests notice (this one may also wait)
+- 18: answered, a short checklist for Dependabot pull requests (D-117)
+- 19: answered, the middle of five runs blocks (D-120)
+- 20: answered, decided in Phase 5 (D-128)
 
 **Waits for**: nothing from outside.
 
@@ -232,6 +232,7 @@ Plans:
 **Owner questions before planning**:
 - 21 (part): React Hook Form and the QR code package
 - 25: where the sign-in keys live, using the test from phase 3
+- 20: a weekly check that changes the code on purpose to see if tests notice, for permissions, dates, sessions and special dates only (D-128)
 - 26: how to stop the only IT Admin from being locked out for good
 - 27: whether strangers' wrong tries may block a person on a browser they already use
 - 28: recovery codes stored only as hashes, and authenticator keys encrypted
@@ -428,7 +429,7 @@ Plans:
 **Research**: **Deeper research needed.** A load test that matches how the host measures memory.
 
 **Owner questions before planning**:
-- 24: keeping older deploy packages longer than 90 days, if phase 3 left it open. A rollback needs a package that still exists.
+- 24: keeping older deploy packages longer than 90 days (D-126). A rollback needs a package that still exists.
 
 **Waits for**:
 - Parish: the real parish details, giving details and photos that replace the bracketed placeholders.

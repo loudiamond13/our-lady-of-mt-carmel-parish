@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T09:19:38-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T10:30:54-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -245,15 +245,15 @@
 
 - [x] **GATE-01**: A ruleset on `main` is applied as soon as the public repo exists on GitHub. [D-04]
 - [ ] **GATE-02**: As a second check beside the ruleset, merges happen only through a script in the repo, for example `tools/scripts/Merge-PullRequest.ps1`. [D-04]
-- [ ] **GATE-03**: The script refuses to merge unless the required check passed on the PR's newest commit, no check failed or is still running, the branch is up to date with `main`, and every Definition of Done item in the PR body is ticked.
-- [ ] **GATE-04**: The script then does a squash merge, and only of the exact commit it checked.
+- [ ] **GATE-03**: The script refuses to merge unless the required check passed on the PR's newest commit, no check failed or is still running, the branch is up to date with `main`, and every Definition of Done item in the PR body is ticked. The checks passed at most 7 days ago, and Dependabot PRs have a shorter list. [D-117, D-132]
+- [ ] **GATE-04**: The script then does a squash merge, and only of the exact commit it checked, after the owner types the PR number. [D-118]
 - [ ] **GATE-05**: The script has tests for every refusal.
 - [x] **GATE-06**: The ruleset requires the `hygiene` check as well as `gate result`. [D-26 (S-05)]
 
 ### CI workflows
 
 - [x] **CI-01**: `ci.yml` runs on every pull request to `main` (opened, synchronize, reopened, ready for review) and on every push to `main`. It has no path filters.
-- [ ] **CI-02**: One ordered job runs these steps:
+- [ ] **CI-02**: CI runs all of these steps, spread over jobs that run side by side: [D-123]
   1. restore with lock files, then package audits
   2. build and format check
   3. unit, integration and architecture tests
@@ -264,15 +264,15 @@
   8. Lighthouse
   9. coverage gates
   10. license checks and third-party notices
-- [ ] **CI-03**: On `main` it also builds the deploy package: the published app, the web build, a reviewed idempotent EF migration script and a secret scan of the package. The artifact is named with the commit SHA.
+- [ ] **CI-03**: On `main` it also builds the deploy package: the published app, the web build, a reviewed idempotent EF migration script and a secret scan of the package. The artifact is named with the commit SHA and kept for 90 days. The script is reviewed in the PR. [D-126, D-127]
 - [x] **CI-04**: A small final job, `gate result`, always runs and is a required check, so a skipped job never counts as a pass. [D-26 (S-05)]
-- [ ] **CI-05**: Drafts run a fast mode, and docs-only PRs run a docs mode. A PR leaving draft runs the full mode.
+- [ ] **CI-05**: Drafts run a fast mode, and docs-only PRs run a docs mode. A PR leaving draft runs the full mode. A draft run never counts as a pass for merging. [D-124, D-125]
 - [x] **CI-06**: Every workflow starts with `permissions: {}`, and each job asks only for what it needs.
 - [x] **CI-07**: A newer push cancels an older PR run. Runs on `main` are never cancelled, by using one concurrency group for each commit. [research]
 - [x] **CI-08**: `hygiene.yml` runs on every PR and push to `main`: gitleaks and betterleaks on new commits (pinned versions, checksums verified), a Conventional Commit check, `actionlint`, `zizmor`, and `dependency-review-action` on PRs with the allowed licenses in SUP-05. [D-26 (S-09)]
-- [ ] **CI-09**: `codeql.yml` scans C# and JavaScript/TypeScript on PRs, on pushes to `main` and weekly.
-- [ ] **CI-10**: `zap.yml` runs an OWASP ZAP baseline scan of the running app on PRs and weekly.
-- [ ] **CI-11**: `weekly.yml` runs the full suite weekly, with Playwright on every browser engine, plus ZAP.
+- [ ] **CI-09**: `codeql.yml` scans C# and JavaScript/TypeScript on PRs, on pushes to `main` and weekly. Every finding blocks, except those the owner accepted. [D-121, D-122]
+- [ ] **CI-10**: `zap.yml` runs an OWASP ZAP baseline scan of the running app on PRs and weekly. Every finding blocks, except those the owner accepted. [D-121, D-122]
+- [ ] **CI-11**: `weekly.yml` runs the full suite weekly, with Playwright on every browser engine, plus ZAP. [D-129]
 - [ ] **CI-12**: `.github/dependabot.yml` covers NuGet, npm and GitHub Actions: `cooldown: default-days: 15`, one grouped PR per ecosystem, monthly, major versions ignored, commit prefix `build` (`ci` for actions). Security updates still come at once.
 
 ### Deploy
@@ -336,7 +336,7 @@
 - [x] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
 - [x] **TEST-05**: axe checks run in component and Playwright tests.
 - [x] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
-- [ ] **TEST-07**: Performance budgets fail the build: first-load JavaScript of 150 KB public and 250 KB admin, compressed, and Lighthouse on mobile of at least performance 90, accessibility 100, best practices 95 and SEO 95. [D-14]
+- [ ] **TEST-07**: Performance budgets fail the build: first-load JavaScript of 150 KB public and 250 KB admin, compressed, and Lighthouse on mobile of at least performance 90, accessibility 100, best practices 95 and SEO 95. Performance is the middle of five runs. [D-14, D-120]
 - [x] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
 - [ ] **TEST-09**: Sample content loads only in development and tests, never in production. It holds the 11 public Mass times, with Saturday Confession shown. [D-22]
 

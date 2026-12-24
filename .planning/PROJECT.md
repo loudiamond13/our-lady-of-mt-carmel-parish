@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T09:23:58-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T10:30:54-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -244,6 +244,27 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-114 | The private finding of the check after the merge is fixed first on the Phase 2 branch, then checked again, and then Phase 1 is closed. The fix reaches `main` with Phase 2 (owner, 2026-12-24) | D-45, D-111 | It is small, and the app is not online yet |
 | D-115 | The server test that can fail on a busy PC is made steady early in Phase 2 (owner, 2026-12-24) | B-36 | A false alarm could block a merge |
 | D-116 | The private finding of the last Phase 1 check is fixed early in Phase 2, with a test (owner, 2026-12-24) | B-37, D-45 | It is one line and a test |
+| D-117 | A Dependabot pull request gets a short checklist from the owner, who ticks it. The merge script accepts that shorter list for these pull requests only (owner, 2026-12-24) | Phase 2 question 18, GATE-03 | The owner still approves each update |
+| D-118 | The merge script shows the title, commit and check results, and merges only after the owner types the pull request number. There is no way to skip this (owner, 2026-12-24) | GATE-02, GATE-04 | A merge is always the owner's act |
+| D-119 | The code gets the MIT license, with the owner's GitHub username in the copyright line. A readme note leaves out the parish's name, logo, photos and texts. The owner sees both texts first (owner, 2026-12-24) | CI-09 | CodeQL is free only for code under an open source license |
+| D-120 | Lighthouse runs five times, and the middle performance score must be at least 90 (owner, 2026-12-24) | Phase 2 question 19, TEST-07 | One slow run cannot block good work |
+| D-121 | Every ZAP and CodeQL finding blocks a merge. A harmless one goes on a list with a reason, after the owner says yes (owner, 2026-12-24) | CI-09, CI-10 | It matches the zero warnings rule |
+| D-122 | Details of ZAP and CodeQL findings go to GitHub's Security tab, and the public log shows only the count. If the public can see the alerts there, the owner is asked again (owner, 2026-12-24) | D-45, CI-09, CI-10 | The repo is public |
+| D-123 | The CI jobs stay side by side and together run all ten steps. Changes the wording of CI-02 (owner, 2026-12-24) | CI-02 | Less waiting, and every failure shows at once |
+| D-124 | A draft skips only Playwright, Lighthouse, ZAP, CodeQL and the Windows job. It never counts as a pass for merging (owner, 2026-12-24) | CI-05 | Real mistakes show early |
+| D-125 | A pull request is docs-only when every changed file ends in `.md`. Secret scans and the title check still run, and it may be merged (owner, 2026-12-24) | CI-05 | No settings file or script can slip through |
+| D-126 | Deploy packages are kept for 90 days. Keeping some longer is decided in the launch phase (owner, 2026-12-24) | CI-03 | Nothing is live yet |
+| D-127 | CI shows the new part of the database script on the run page of the pull request. The owner reads it there, and the merge is the approval (owner, 2026-12-24) | CI-03 | It is seen while it is easy to change |
+| D-128 | A check that changes the code on purpose is decided in Phase 5, only for permissions, dates, sessions and special dates (owner, 2026-12-24) | Phase 2 question 20 | Almost none of that code exists yet |
+| D-129 | The weekly run starts early on Monday, about 04:00 US Central time. GitHub's own email tells of a failure, and no public issue is opened (owner, 2026-12-24) | CI-11 | Nothing extra to build or to show |
+| D-130 | Only collaborators may open pull requests. The setting is turned on early in Phase 2, then Dependabot is tested. If it is blocked, the owner decides (owner, 2026-12-24) | CI-12, REPO-03 | The owner does not want pull requests from others |
+| D-131 | A browser test that fails is tried once more in CI. If it then passes, the merge is allowed, the run page names the test and it is recorded (owner, 2026-12-24) | TEST-07, CI-02 | Less waiting for chance failures |
+| D-132 | The merge script accepts checks that passed at most 7 days ago (owner, 2026-12-24) | GATE-03 | New package holes are published all the time |
+| D-133 | `lighthouse` 13.8.0 is approved, from 2026-12-24 22:02 UTC (owner, 2026-12-24) | SUP-04, TEST-07 | Apache-2.0. 13.7.0 has a known hole |
+| D-134 | `actions/upload-artifact` v7.0.2 is approved. Changes D-53 (owner, 2026-12-24) | SUP-04, CI-03 | MIT, by GitHub |
+| D-135 | The ZAP 2.17.1 image is approved, with a license exception by name: CI only, never handed out (owner, 2026-12-24) | SUP-04, CI-10, D-05 | ZAP is Apache-2.0. The image also holds GPL programs and Webswing, a commercial product that is not used |
+| D-136 | `github/codeql-action` v4.39.7 is approved from 2026-12-29 18:03 UTC, once the license file is on GitHub. License exception by name for the CodeQL program: CI only (owner, 2026-12-24) | SUP-04, CI-09, D-05 | Older versions have a known hole. The program has GitHub's own terms |
+| D-137 | License exception by name: the Firefox and WebKit browsers of Playwright, for weekly tests on GitHub's machines only, never handed out (owner, 2026-12-24) | CI-11, D-05, D-89 | Free. WebKit is the engine of Safari |
 
 ### Follow-on effects to carry into requirements
 
