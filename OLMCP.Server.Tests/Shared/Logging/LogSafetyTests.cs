@@ -548,7 +548,9 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     private static partial void LogShapes(
         ILogger logger, List<string> list, Dictionary<string, string> map, PlantedRow item, Exception exception);
 
+#pragma warning disable RS0030 // The log library names its files by the computer's own date.
     private static string Today() => TimeProvider.System.GetLocalNow().ToString("yyyyMMdd", null);
+#pragma warning restore RS0030
 
     private static void Write(AppFactory app, string value) => Write(app.Services, value);
 

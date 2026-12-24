@@ -22,3 +22,16 @@ M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw
 M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
 M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Collections.Generic.IEnumerable{System.Object},System.Threading.CancellationToken);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
 M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.FormattableString,System.Threading.CancellationToken);No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:System.DateTime.ToLocalTime;Use ParishClock or TimeProvider.
+M:System.DateTimeOffset.ToLocalTime;Use ParishClock or TimeProvider.
+P:System.DateTimeOffset.LocalDateTime;Use ParishClock or TimeProvider.
+M:System.TimeProvider.GetLocalNow;It uses the server's zone. Use ParishClock.
+T:Microsoft.EntityFrameworkCore.Storage.IDatabaseCreator;Only the test database guard may create or drop a database.
+T:Microsoft.EntityFrameworkCore.Storage.IRelationalDatabaseCreator;Only the test database guard may create or drop a database.
+T:Microsoft.EntityFrameworkCore.Storage.RelationalDatabaseCreator;Only the test database guard may create or drop a database.
+T:Microsoft.Data.SqlClient.SqlCommand;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+T:Microsoft.Data.SqlClient.SqlDataAdapter;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+T:Microsoft.Data.SqlClient.SqlBatchCommand;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+P:System.Data.IDbCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+P:System.Data.Common.DbCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+P:System.Data.Common.DbBatchCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.

@@ -98,8 +98,9 @@ public sealed partial class TestDatabase(
 
         var connection = settings.For(name);
         await using var context = open(new DbContextOptionsBuilder<TContext>().UseSqlServer(connection).Options);
-        // Tables only, from the model. The database is already there.
+#pragma warning disable RS0030 // Tables only, from the model, in a database that the record proves is ours.
         await context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(cancel);
+#pragma warning restore RS0030
         return connection;
     }
 
@@ -236,7 +237,9 @@ public sealed partial class TestDatabase(
             await using var context = ContextFor(name);
             try
             {
+#pragma warning disable RS0030 // The only allowed create: the name is new and its record is already saved.
                 await context.GetService<IRelationalDatabaseCreator>().CreateAsync(cancel);
+#pragma warning restore RS0030
                 return true;
             }
             // 1807: another create holds the model database.
