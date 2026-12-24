@@ -64,5 +64,11 @@
     "method": "PUT",
     "path": "/actions/permissions/fork-pr-contributor-approval",
     "body": { "approval_policy": "all_external_contributors" }
+  },
+  {
+    "name": "Only collaborators open pull requests (D-130)",
+    "method": "PATCH",
+    "path": "",
+    "body": { "pull_request_creation_policy": "collaborators_only" }
   }
 ]
