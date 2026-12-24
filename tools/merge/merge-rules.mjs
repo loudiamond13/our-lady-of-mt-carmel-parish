@@ -115,3 +115,65 @@ export function stateRefusals({ pull, contexts, behindBy, now }) {
   // Sorted, so the order in which GitHub lists the checks changes nothing.
   return [...state, ...[missing, foreign, notSuccess, red, running, old].flatMap((list) => list.sort()), ...behind];
 }
+
+// The seven lines of .github/pull_request_template.md. A test keeps the two the same.
+export const definitionOfDone = [
+  'Tests were written first, and all pass',
+  'Zero warnings',
+  'UI matches the design at 320, 768 and 1280 px',
+  'Every loading state has a skeleton',
+  'WCAG 2.2 AA is met, with zero axe violations',
+  'The security review is done, and every new endpoint declares its policy',
+  'No secrets or real data',
+];
+
+export const dependabotLines = ['- [x] Versions checked', '- [x] Licenses are fine', '- [x] I approve'];
+
+const dependabotId = 49699333;
+
+// Names, titles and branch names prove nothing, as anyone can choose them.
+export const isDependabot = (pull) =>
+  pull.author?.__typename === 'Bot' && pull.author.databaseId === dependabotId && pull.isCrossRepository === false;
+
+// A list item with a box, also when it is nested or quoted.
+const box = /^[\s>]*(?:(?:[-*+]|\d+[.)])[\s>]+)+\[[\sxX]\]/;
+const openBox = /^[\s>]*(?:(?:[-*+]|\d+[.)])[\s>]+)+\[\s\]/;
+const noBox = 'The text has no checklist box';
+
+const linesOf = (text) => text.split(/\r?\n/);
+
+// Release notes of other projects follow these lines, so only the start of the text counts.
+function shortListRefusals(text) {
+  const lines = linesOf(text);
+  const problems = lines.some((line) => box.test(line)) ? [] : [noBox];
+  const first = lines.filter((line) => line.trim() !== '');
+  if (!dependabotLines.every((line, index) => first[index] === line)) {
+    problems.push(
+      'A Dependabot pull request needs these as its first three lines that are not empty, in this order: ' +
+        dependabotLines.map((line) => quoted(line)).join(', '),
+    );
+  }
+  return problems;
+}
+
+function checklistRefusals(text) {
+  // A comment that is never closed hides the rest: no line there is ticked, and no box there is lost.
+  const ticked = linesOf(text.replace(/<!--[\s\S]*?(?:-->|$)/g, ''));
+  const open = linesOf(text.replace(/<!--[\s\S]*?-->/g, '')).filter((line) => openBox.test(line));
+  const missing = definitionOfDone.filter(
+    (item) => !ticked.some((line) => line.startsWith(`- [x] ${item}`) || line.startsWith(`- [X] ${item}`)),
+  );
+  return [
+    ...(ticked.some((line) => box.test(line)) ? [] : [noBox]),
+    ...open.map((line) => `A box is not ticked: ${quoted(line)}`),
+    ...missing.map((item) => `A checklist line is not there and ticked: ${quoted(item)}`),
+  ];
+}
+
+export function textRefusals(pull) {
+  const text = String(pull.body ?? '');
+  return isDependabot(pull) ? shortListRefusals(text) : checklistRefusals(text);
+}
+
+// Takes { pull, contexts, behindBy, now }. The state refusals come first, then those of the text.
+export const refusals = (input) => [...stateRefusals(input), ...textRefusals(input.pull)];
