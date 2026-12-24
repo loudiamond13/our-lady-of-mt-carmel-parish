@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T19:26:45-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T23:21:42-06:00*
 
 ## Overview
 
@@ -114,7 +114,7 @@ Plans:
 
 **Waits for**:
 - Owner: create the public GitHub repo (D-47). The ruleset, dependency review and push protection need it. The first push also needs the owner's instruction (SAFE-03).
-- Owner: send the message in `phases/01-core-gates/01-HOST-QUESTIONS.md` to host support. The answers are needed before this phase is done, not before planning (D-49).
+- Host support: answered on 2026-12-23. See `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
 
 **Notes**:
 - The starter template in `OLMCP.Server` and `olmcp.client` is not committed. This phase replaces or converts it. The known gaps are in the Context section of `PROJECT.md`. Do not commit its `package-lock.json` as it stands: it holds packages that are too new.
@@ -170,14 +170,15 @@ Plans:
 - 25 (test only): where the sign-in keys live. Test a private folder on the first deploy. The owner decides before phase 5.
 
 **Waits for**:
-- Host support: the SQL Server edition, a private folder outside the site, how the 256 MB is measured, and whether an account can move to the Asia data center.
-- Owner: which data center the account is in. Moving before launch is much easier.
+- Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
+- Owner: which data center the parish account is in.
 - Owner: put the Web Deploy secrets in the `production` environment (DEP-05), and apply the migration script by hand (DEP-07).
 - Owner: UI contracts for the skeletons and the "page not found" page, because none has a design (D-25).
 
 **Notes**:
 - Commit one design contract first, with every token, size, label and layout rule, including the changes in D-07, D-09 and D-21.
-- On the first deploy, measure memory, idle time, the proxy, folders that survive a deploy, and the time to first byte from the Philippines. Later phases depend on these results. Record them without server names, and keep those names out of the public deploy log.
+- Files that the app writes, such as logs, sit inside the site folder. Visitors must be blocked from them.
+- On the first deploy, measure memory, idle time, the proxy, self-contained hosting, the database version, folders that survive a deploy, and the time to first byte from the Philippines. Later phases depend on these results. Record them without server names, and keep those names out of the public deploy log.
 - The first deploy puts both shells on the real domain before sign-in exists, so the "Coming soon" page (D-36) must be on from that first deploy. It needs a UI contract. Phase 12 turns it off at launch.
 
 ### Phase 4: Roles data, audit writer and email
@@ -201,7 +202,7 @@ Plans:
 
 **Waits for**:
 - Owner: whether any parish mailbox on the domain lives with another provider, and which SPF, DKIM and DMARC records exist. Keep the answers out of git.
-- Host support: the email sending limits, already asked for in phase 1.
+- Host support: the daily email limit, not answered. The known limits are 50 an hour and 10 recipients a message (D-85).
 - Owner: a sending mailbox on the host's email service (MAIL-01).
 
 **Notes**:
@@ -232,7 +233,7 @@ Plans:
 - 31: how the first IT Admin is made
 
 **Waits for**:
-- Host support: the proxy's address range, already asked for in phase 1 (SEC-09). Check it against what phase 3 measured.
+- Phase 3: whether there is a proxy (SEC-09). Forwarded headers stay untrusted unless one is found (D-85).
 - Owner: UI contracts for the sign-in, code, reset password and authenticator screens, because none has a design (D-25).
 
 **Notes**:

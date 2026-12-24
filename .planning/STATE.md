@@ -15,7 +15,7 @@ progress:
   completed_plans: 13
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T19:29:08-06:00"
+updated: "2026-12-23T23:21:42-06:00"
 ---
 
 # Project State
@@ -128,15 +128,15 @@ None yet.
 ### Blockers/Concerns
 
 **Before Phase 1 is done:**
-- Host support must give the idle timeout, email limits, and the proxy with its address range (HOST-01, D-49). The message to send is `phases/01-core-gates/01-HOST-QUESTIONS.md`.
+- None from host support. The answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
 
 **During Phase 1:**
 - No GitHub repo exists yet. The owner creates it (D-47).
 - The starter template is not committed. Phase 1 replaces or converts it.
 
 **Ask now, because answers take time:**
-- Phase 3, host support: SQL Server edition, a private folder outside the site, how the 256 MB is measured, a move to the Asia data center
-- Phase 3, owner: which data center the account is in
+- Phase 3, host support: how the 256 MB is measured
+- Phase 3, owner: which data center the parish account is in
 - Phase 4, owner: mailboxes with other providers, and existing SPF, DKIM and DMARC records (kept out of git)
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types

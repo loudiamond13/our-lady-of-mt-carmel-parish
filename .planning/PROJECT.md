@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T19:30:06-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:21:42-06:00*
 
 ## What This Is
 
@@ -212,6 +212,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-82 | One more open finding on the safety checks is fixed now (owner, 2026-12-23) | D-45, D-80, CI-08 | Done 2026-12-23: `hygiene` also refuses scanner settings files. The check was seen to fail first |
 | D-83 | `hygiene` runs again when the title of a pull request is edited (owner, 2026-12-23) | CI-08 | The title becomes the commit title on `main`. Done 2026-12-23, first run on GitHub in Plan 14 |
 | D-84 | From Phase 2 on, a skipped client or script test fails CI, like a skipped server test (owner, 2026-12-23) | TEST-06, Phase 2 | A skipped test cannot stay unnoticed |
+| D-85 | Support's answers are recorded as given, and the app is built for the cautious case: it may stop when idle, forwarded headers are not trusted, and email stays within 50 an hour and 10 recipients a message. Phase 3 measures the rest on the first deploy. This meets D-49 (owner, 2026-12-23) | HOST-01, SEC-09, D-49 | Support was unclear on idle time and the proxy. The cautious case works either way |
+| D-86 | The parish site has its own hosting account, separate from the owner's other site. Both use the Basic plan (owner, 2026-12-23) | D-03, HOST-01 | Facts seen on the other site are signs, not proof |
 
 ### Follow-on effects to carry into requirements
 
@@ -223,7 +225,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 
 | Item | Needed by |
 |---|---|
-| Host support's answers: email sending limits, idle timeout, proxy addresses. The .NET version is no longer needed (D-48) | Before Phase 1 is done (HOST-01, D-49) |
+| Measured on the parish account: idle time, proxy, self-contained hosting, database version. Support's answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85) | First deploy, Phase 3 |
 | Existing SPF, DKIM and DMARC records, kept out of git | Sign-in phase |
 | Cloudinary account, with PDF delivery turned on | First phase with uploads |
 | Real parish details and photos to replace the bracketed placeholders | Launch |

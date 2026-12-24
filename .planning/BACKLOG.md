@@ -1,16 +1,10 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T18:49:42-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T23:21:42-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
-
-### B-2: Host support answers 1 to 3
-
-- **What:** send the questions in `phases/01-core-gates/01-HOST-QUESTIONS.md` to the host and record the answers (D-49).
-- **Needed before:** Phase 1 can be closed.
-- **Blocks now:** nothing.
 
 ### B-3: Who may read the API description on a developer's PC?
 
@@ -79,6 +73,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 ## Answered
 
 - **B-1, open security findings:** seven are fixed, two are accepted (D-80).
+- **B-2, host support's answers:** recorded, and the app is built for the cautious case (D-85).
 - **B-6, merge commits:** skipped by the title check (D-63).
 - **B-12, client lock file:** one exception, only to rewrite that file (D-64).
 - **B-13, extra checks in the GitHub settings tool:** kept (D-65).
