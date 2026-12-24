@@ -104,6 +104,8 @@ const expected = {
           'run: dotnet tool restore',
           'run: node tools/gates/nuget-licenses.mjs',
           'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
+          'run: dotnet format OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --verify-no-changes --no-restore',
+          'run: dotnet format OLMCP.Server/OLMCP.Server.csproj --verify-no-changes --no-restore',
           lines(
             'run: >-',
             'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
@@ -395,6 +397,7 @@ const expected = {
             '[ "$GITHUB_EVENT_NAME" = "pull_request" ] || unset PR_TITLE',
             'node tools/gates/commit-titles.mjs',
           ),
+          'run: node --test tools/gates/project-settings.test.mjs',
           'run: node tools/gates/workflow-rules.mjs',
           'run: tools/bin/actionlint',
           'run: tools/bin/zizmor --offline .github/workflows',
