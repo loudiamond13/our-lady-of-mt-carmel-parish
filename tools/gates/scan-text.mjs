@@ -16,6 +16,9 @@ const suffix = process.platform === 'win32' ? '.exe' : '';
 // The scanners know that C# code such as "x.Password = password" holds no secret, but only in a .cs file.
 const copyName = (name, index) => `${index}${/\.cs$/i.test(name) ? '.cs' : '.txt'}`;
 
+// The scanners skip a file by the signature at its start, and the deepest one they know is at 32 KB.
+const padding = '\n'.repeat(40_000);
+
 function perFile(diff) {
   const texts = new Map();
   for (const { file, text } of addedLines(diff)) {
@@ -80,7 +83,7 @@ function run(mode, ...rest) {
     base = mkdtempSync(join(tmpdir(), 'olmcp-text-'));
     const folder = join(base, 'texts');
     mkdirSync(folder);
-    texts.forEach(({ name, text }, index) => writeFileSync(join(folder, copyName(name, index)), text));
+    texts.forEach(({ name, text }, index) => writeFileSync(join(folder, copyName(name, index)), padding + text));
 
     let total = 0;
     for (const scanner of scanners) {

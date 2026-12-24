@@ -95,6 +95,29 @@ for (const name of [
   });
 }
 
+// The scanners skip a file that starts like a document, a program or an archive.
+for (const [what, start] of [
+  ['a PDF', '%PDF-1.4\n'],
+  ['an RTF document', '{\\rtf1\n'],
+  ['a program', 'MZ\n'],
+  ['a zip file', 'PK\x03\x04\n'],
+  ['a tar file', `${'a'.repeat(257)}ustar\n`],
+  ['a tar file, five characters early', `${'a'.repeat(252)}ustar\n`],
+  ['a disk image', `${'a\n'.repeat(16384)}aCD001\n`],
+]) {
+  test(`a text that starts like ${what} is still scanned`, async (t) => {
+    const repo = await makeRepo(t);
+    const secret = fakeSecret();
+    await repo.stage('notes.pdf', `${start}${secret.line}`);
+    await repo.write('message', `${start}${secret.line}`);
+
+    for (const scanner of ['betterleaks', 'gitleaks']) {
+      refused(repo.check(['--staged', scanner]), secret, 'notes.pdf');
+      refused(repo.check(['--message', 'message', scanner]), secret, 'commit message');
+    }
+  });
+}
+
 test('C# code that copies a setting passes, and a secret in C# code is refused', async (t) => {
   const repo = await makeRepo(t);
   const word = ['Pass', 'word'].join('');

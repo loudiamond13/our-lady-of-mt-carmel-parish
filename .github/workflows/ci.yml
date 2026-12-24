@@ -95,8 +95,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24.0
-      # The commit hook tests run the scanner.
-      - run: bash tools/get-tools.sh betterleaks
+      # The hook and scan tests run both scanners.
+      - run: bash tools/get-tools.sh betterleaks gitleaks
       - run: node --test "tools/**/*.test.mjs"
       - run: node tools/gates/licenses.mjs
       - run: node tools/gates/package-age.mjs
