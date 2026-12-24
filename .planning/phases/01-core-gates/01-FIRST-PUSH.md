@@ -1,6 +1,6 @@
 # Phase 1: first push report (D-47)
 
-*Created: 2026-12-23T19:46:00-06:00 · Updated: 2026-12-23T23:25:57-06:00*
+*Created: 2026-12-23T19:46:00-06:00 · Updated: 2026-12-23T23:33:43-06:00*
 
 Nothing has been pushed. No GitHub setting has changed. There is no remote.
 
@@ -84,7 +84,7 @@ Given on 2026-12-23 (D-87 to D-91). The scans run again right before each push.
 
 | # | Step | Answer |
 |---|---|---|
-| 1 | Create an empty public repo | Created, but it holds one readme commit. Open: how to make it empty |
+| 1 | Create an empty public repo | Created with one readme commit. The push of `main` replaces it with one forced push (D-92) |
 | 2 | Push `main` once | Yes |
 | 3 | Turn on the planned settings | Yes |
 | 4 | Turn on the rule for `main` | Yes |
