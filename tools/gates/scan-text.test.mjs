@@ -118,6 +118,33 @@ for (const [what, start] of [
   });
 }
 
+// The scanners read a long file in blocks, and can miss a secret that lies across a cut.
+for (const [what, filler] of [
+  ['one long line', 'ab '],
+  ['many lines', 'a b\n'],
+  ['wide characters', '\u4e00 '],
+]) {
+  test(`a secret is found at every place in a long text of ${what}`, async (t) => {
+    const repo = await makeRepo(t);
+    const size = Buffer.byteLength(filler);
+    const places = [30_000, 40_000, 60_000, 85_000, 100_000].flatMap((cut) =>
+      Array.from({ length: 21 }, (_, step) => cut - 200 + step * 20),
+    );
+    const names = places.map((place) => `at-${place}/package-lock.json`);
+    const text = (length) => filler.repeat(Math.ceil(length / size));
+    for (const [index, place] of places.entries()) {
+      await repo.write(names[index], `${text(place)}${fakeSecret().line}${text(60_000)}`);
+    }
+    repo.git('add', '--all');
+
+    for (const scanner of ['betterleaks', 'gitleaks']) {
+      const { status, output } = repo.check(['--staged', scanner]);
+      assert.equal(status, 1, output);
+      assert.deepEqual(names.filter((name) => !output.includes(name)), [], scanner);
+    }
+  });
+}
+
 test('C# code that copies a setting passes, and a secret in C# code is refused', async (t) => {
   const repo = await makeRepo(t);
   const word = ['Pass', 'word'].join('');

@@ -14,10 +14,26 @@ const known = ['betterleaks', 'gitleaks'];
 const suffix = process.platform === 'win32' ? '.exe' : '';
 
 // The scanners know that C# code such as "x.Password = password" holds no secret, but only in a .cs file.
-const copyName = (name, index) => `${index}${/\.cs$/i.test(name) ? '.cs' : '.txt'}`;
+const copyName = (name, index, part) => `${index}-${part}${/\.cs$/i.test(name) ? '.cs' : '.txt'}`;
 
 // The scanners skip a file by the signature at its start, and the deepest one they know is at 32 KB.
-const padding = '\n'.repeat(40_000);
+const padding = Buffer.alloc(40_000, '\n');
+
+// They read a file in blocks of 100,000 bytes and can miss a secret across a cut.
+// So each copy is shorter than that, and neighbours share more than the longest secret.
+const pieceSize = 40_000;
+const shared = 10_000;
+
+function piecesOf(text) {
+  const bytes = Buffer.from(text);
+  const pieces = [];
+  let start = 0;
+  do {
+    pieces.push(Buffer.concat([padding, bytes.subarray(start, start + pieceSize)]));
+    start += pieceSize - shared;
+  } while (start + shared < bytes.length);
+  return pieces;
+}
 
 function perFile(diff) {
   const texts = new Map();
@@ -83,14 +99,16 @@ function run(mode, ...rest) {
     base = mkdtempSync(join(tmpdir(), 'olmcp-text-'));
     const folder = join(base, 'texts');
     mkdirSync(folder);
-    texts.forEach(({ name, text }, index) => writeFileSync(join(folder, copyName(name, index)), padding + text));
+    texts.forEach(({ name, text }, index) =>
+      piecesOf(text).forEach((piece, part) => writeFileSync(join(folder, copyName(name, index, part)), piece)),
+    );
 
     let total = 0;
     for (const scanner of scanners) {
       const findings = scan(scanner, folder, join(base, `${scanner}.json`));
       total += findings.length;
       for (const { File: file, RuleID: rule } of findings) {
-        const name = texts[Number(/(\d+)\.(?:cs|txt)$/.exec(file)?.[1])]?.name ?? 'unknown file';
+        const name = texts[Number(/(\d+)-\d+\.(?:cs|txt)$/.exec(file)?.[1])]?.name ?? 'unknown file';
         // Quoted, so a name cannot start a line that the CI runner would obey.
         console.error(`${scanner}: ${rule} in ${JSON.stringify(name)}`);
       }
