@@ -1,6 +1,6 @@
 # Phase 2: Extra gates - Context
 
-*Created: 2026-12-24T10:30:54-06:00 · Updated: 2026-12-24T10:55:09-06:00*
+*Created: 2026-12-24T10:30:54-06:00 · Updated: 2026-12-24T12:20:12-06:00*
 
 **Gathered:** 2026-12-24
 **Status:** Ready for planning
@@ -17,7 +17,7 @@ No visitor feature, no designed screen, no sign-in and no deploy. The first depl
 <decisions>
 ## Implementation Decisions
 
-The IDs are the project's own rulings in `.planning/PROJECT.md`. D-117 to D-143 were made by the owner on 2026-12-24. D-138 to D-143 came after the research.
+The IDs are the project's own rulings in `.planning/PROJECT.md`. D-117 to D-153 were made by the owner on 2026-12-24. D-138 to D-143 came after the research, and D-144 to D-153 from the planning.
 
 ### Merge script
 - **D-117:** A Dependabot pull request has no checklist. The owner adds a short one to its text (for example: versions checked, licenses fine, I approve) and ticks it. The script accepts this shorter list for Dependabot pull requests only. It refuses any pull request with no boxes at all.
@@ -67,6 +67,19 @@ Only these exact versions. Anything else needs the owner's yes first (SUP-04).
 - **D-141:** For D-136, the license is on GitHub when it is on `main`.
 - **D-142:** GitHub turns off the weekly run after 60 days with no activity. Accepted, with a line on the launch checklist in the Phase 12 notes of `ROADMAP.md`.
 - **D-143:** The three boxes for a Dependabot pull request read exactly: `Versions checked`, `Licenses are fine`, `I approve`.
+
+### From the planning
+
+- **D-144:** Two short SQL statements are allowed in `tools/gates/apply-migrations.mjs`, and nowhere else: one makes the empty test database, one lists the applied migrations.
+- **D-145:** Phase 2 adds the site description "Mass times, parish news, the weekly bulletin and contact details of Our Lady of Mt. Carmel Parish." and a `robots.txt` that allows everything for now. Phase 3 hides the site from search engines until launch (D-36).
+- **D-146:** The early pull request of D-140 uses a small separate branch from `main` that holds only the early commits.
+- **D-147:** One trial pull request may run Firefox and WebKit once before the first weekly run. It is closed without merging. Adds to D-137.
+- **D-148:** An accepted CodeQL finding is also dismissed in GitHub's Security tab, with the ruling number, after the owner's yes. The merge script stays strict. A trial pull request first tests that GitHub's own check then turns green. If it stays red, the owner is asked again.
+- **D-149:** The ZAP job may write security findings, and nothing else, while it runs the pull request's code and the ZAP image. The key is not kept on disk and is not passed to ZAP. The rest risk is accepted: bad code might add or change findings.
+- **D-150:** Accessibility, best practices and search must reach their limits in every one of the five Lighthouse runs. Only performance uses the middle score.
+- **D-151:** In the size limits, 1 KB is 1000 bytes.
+- **D-152:** On a Dependabot pull request, the three ticked lines of D-143 must be the first three lines of the text that are not empty, in the fixed order.
+- **D-153:** The CodeQL job may write security findings, and nothing else, while it runs the pull request's code (the package restore and the counting script). The limits and the accepted rest risk are those of D-149.
 
 ### Carried forward from earlier rulings
 - **D-84:** A skipped client or script test must fail CI. Today only skipped server tests do.

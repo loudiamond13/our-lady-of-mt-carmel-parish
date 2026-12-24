@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T10:55:09-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T12:23:50-06:00*
 
 ## Overview
 
@@ -132,7 +132,64 @@ Plans:
   3. A green `main` build produces one package named with its commit SHA. It holds the app, the web build and a safe-to-repeat migration script, and it has passed a secret scan.
   4. A draft pull request runs the fast mode, and a docs-only one runs the docs mode. Leaving draft starts the full mode.
   5. CodeQL and the ZAP baseline scan report on a pull request and every week. The weekly run covers every browser engine. Dependabot is set to group its updates and to wait 15 days, except for security fixes.
-**Plans**: TBD
+**Plans:** 28 plans
+
+Plans:
+**Wave 1**
+- [ ] 02-01-PLAN.md: Dependabot settings, the license and the readme, with one new repo setting (wave 1)
+- [ ] 02-02-PLAN.md: A steady time zone test, and a ban on the server's own time zone (wave 1)
+- [ ] 02-03-PLAN.md: One private fix with a test (wave 1)
+- [ ] 02-04-PLAN.md: A console message fails any client test, and no style file outside `src` (wave 1)
+- [ ] 02-05-PLAN.md: The mode of a run and its result, as two tested scripts (wave 1)
+- [ ] 02-06-PLAN.md: Check of the .NET runtime packs, and rulings with three digits (wave 1)
+- [ ] 02-07-PLAN.md: Size limits and Lighthouse limits, as two tested scripts (wave 1)
+- [ ] 02-08-PLAN.md: The migration script, its new part and the run-twice check (wave 1)
+- [ ] 02-09-PLAN.md: The package content check and the notices file (wave 1)
+- [ ] 02-10-PLAN.md: Workflow rules for images, local calls and the final jobs (wave 1)
+- [ ] 02-11-PLAN.md: The merge script's refusals (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-12-PLAN.md: The small early pull request, merged by the owner (wave 2)
+- [ ] 02-13-PLAN.md: Draft, docs and full mode in CI, and a job of its own for the browser tests (wave 2)
+- [ ] 02-14-PLAN.md: One script that counts the findings of ZAP and CodeQL (wave 2)
+- [ ] 02-15-PLAN.md: The merge script itself (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-16-PLAN.md: A safe way to change the rule on `main`, after Plan 12 has used the settings tool (wave 3)
+- [ ] 02-17-PLAN.md: A skipped test fails, and one second try is shown (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02-18-PLAN.md: Size limits and runtime packs checked in CI (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 02-19-PLAN.md: Browser tests against SQL Server in CI (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 02-20-PLAN.md: The package that is ready to deploy (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 02-21-PLAN.md: The ZAP scan of the published app (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 02-22-PLAN.md: The weekly run in every browser (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 02-23-PLAN.md: Lighthouse, after the owner approves the package (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 02-24-PLAN.md: The first full run on GitHub, and trials that show each gate at work (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 02-25-PLAN.md: CodeQL, and ZAP details in the Security tab, not before 2026-12-29 18:03 UTC (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 02-28-PLAN.md: The CodeQL result becomes a required check, and made-up findings show the way of an accepted one (wave 12)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 02-26-PLAN.md: The real findings, and the owner's merge with the script (wave 13)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 02-27-PLAN.md: The package, the rule, the docs mode, Dependabot and the weekly run, checked from `main` (wave 14)
 
 **Research**: Already covered. It needs exact version checks, not more research.
 
@@ -476,7 +533,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
-| 2. Extra gates | 0/TBD | Not started | - |
+| 2. Extra gates | 0/28 | Not started | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |

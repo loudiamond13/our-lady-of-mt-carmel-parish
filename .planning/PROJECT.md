@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T10:55:09-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T12:20:12-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-143 from its research. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -271,6 +271,16 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-141 | For D-136, the license is on GitHub when it is on `main` (owner, 2026-12-24) | D-136, D-119 | GitHub shows a repo's license from there |
 | D-142 | GitHub turns off the weekly run after 60 days with no activity. This is accepted, and a line on the launch checklist covers it (owner, 2026-12-24) | CI-11, D-129 | There is activity every week during the build |
 | D-143 | The three boxes for a Dependabot pull request read: Versions checked, Licenses are fine, I approve (owner, 2026-12-24) | D-117, GATE-03 | Short to type, and the script looks for these exact words |
+| D-144 | Two short SQL statements are allowed in `tools/gates/apply-migrations.mjs`, and nowhere else: one makes the empty test database, one lists the applied migrations. The tool runs only on GitHub's test machines and is never deployed (owner, 2026-12-24) | CI-03, D-126 | It proves that the migration script can run twice safely |
+| D-145 | Phase 2 adds a site description, "Mass times, parish news, the weekly bulletin and contact details of Our Lady of Mt. Carmel Parish.", and a `robots.txt` that allows everything for now. Phase 3 hides the site from search engines until launch (owner, 2026-12-24) | TEST-07, D-36, D-120 | Without both, the search score limit of 95 cannot be met |
+| D-146 | The early pull request of D-140 uses a small separate branch from `main` that holds only the early commits (owner, 2026-12-24) | D-140 | The pull request stays small and no history is rewritten |
+| D-147 | One trial pull request may run Firefox and WebKit once before the first weekly run. It is closed without merging. Adds to D-137 (owner, 2026-12-24) | D-137, CI-11 | Problems show before the work is on `main` |
+| D-148 | An accepted CodeQL finding is also dismissed in GitHub's Security tab, with the ruling number, after the owner's yes. The merge script stays strict. A trial pull request first tests that GitHub's own check then turns green. If it stays red, the owner is asked again (owner, 2026-12-24) | D-121, GATE-03, CI-09 | The merge rules are not loosened |
+| D-149 | The ZAP job may write security findings, and nothing else, while it runs the pull request's code and the ZAP image. The key is not kept on disk and is not passed to ZAP. The rest risk is accepted: bad code might add or change findings (owner, 2026-12-24) | D-122, CI-10 | Without it the details do not reach the Security tab |
+| D-150 | Accessibility, best practices and search must reach their limits in every one of the five Lighthouse runs. Only performance uses the middle score (owner, 2026-12-24) | D-120, TEST-07 | These scores hardly change between runs |
+| D-151 | In the size limits, 1 KB is 1000 bytes (owner, 2026-12-24) | TEST-07 | The stricter reading |
+| D-152 | On a Dependabot pull request, the three ticked lines of D-143 must be the first three lines of the text that are not empty, in the fixed order (owner, 2026-12-24) | D-117, D-143, GATE-03 | Text from another project can never count as approval |
+| D-153 | The CodeQL job may write security findings, and nothing else, while it runs the pull request's code (the package restore and the counting script). The limits and the accepted rest risk are those of D-149 (owner, 2026-12-24) | D-149, CI-09 | Scanning twice would take about twice as long |
 
 ### Follow-on effects to carry into requirements
 
