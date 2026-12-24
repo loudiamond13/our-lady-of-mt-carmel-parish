@@ -1,4 +1,3 @@
-using ArchUnitNET.Fluent.Slices;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -23,12 +22,20 @@ public sealed class SliceRuleTests
     [Fact]
     public void APlantedSliceThatUsesAnotherIsCaught()
     {
-        Assert.Equal(["Post", "Post.Publish", "Posts"], SliceNames(Planted));
-        Assert.False(SlicesStayApart(Planted));
+        Assert.Equal(
+            ["Post uses Post.Publish", "Post.Review uses Post.Publish", "Posts uses Post"],
+            Crossings(Planted));
     }
 
     [Fact]
-    public void NoServerFeatureUsesAnother() => Assert.True(SlicesStayApart(Features));
+    public void NoServerFeatureUsesAnother() => Assert.Empty(Crossings(Features));
+
+    [Fact]
+    public void APlantedTypeInNoSliceIsReported() =>
+        Assert.Equal(["PlantedController"], InNoSlice(Planted, typeof(SliceRuleTests)));
+
+    [Fact]
+    public void EveryServerFeatureTypeSitsInAnAreaFolder() => Assert.Empty(InNoSlice(Features, typeof(Program)));
 
     [Fact]
     public void APlantedUseOfAFeatureFromOutsideIsCaught() =>
@@ -73,14 +80,28 @@ public sealed class SliceRuleTests
         inAssembly.Assembly.GetTypes().Select(type => type.Namespace);
 
     // Each folder below the given namespace is a slice of its own, at any depth.
-    private static GivenSlices Slices(string featuresNamespace) =>
-        SliceRuleDefinition.Slices().Matching($"{featuresNamespace}.(*)");
+    // A slice may use the folders it sits in. Every other use of a slice is listed.
+    private static string[] Crossings(string featuresNamespace)
+    {
+        var prefix = $"{featuresNamespace}.";
 
-    private static string[] SliceNames(string featuresNamespace) =>
-        [.. Slices(featuresNamespace).GetObjects(Code).Select(slice => slice.Description).Order(StringComparer.Ordinal)];
+        return [.. Code.Types.SelectMany(type => type.Dependencies)
+            .Select(use => (From: use.Origin.Namespace?.FullName ?? "", To: use.Target.Namespace?.FullName ?? ""))
+            .Where(use => use.From.StartsWith(prefix, StringComparison.Ordinal)
+                && use.To.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(use => (From: use.From[prefix.Length..], To: use.To[prefix.Length..]))
+            .Where(use => !IsAtOrBelow(use.From, use.To))
+            .Select(use => $"{use.From} uses {use.To}")
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+    }
 
-    private static bool SlicesStayApart(string featuresNamespace) =>
-        Slices(featuresNamespace).Should().NotDependOnEachOther().HasNoViolations(Code);
+    // Types directly in the features folder belong to no area, so no other rule here would see them.
+    private static string[] InNoSlice(string featuresNamespace, Type inAssembly) =>
+        [.. inAssembly.Assembly.GetTypes()
+            .Where(type => type.Namespace == featuresNamespace && !type.IsNested)
+            .Select(type => type.Name)
+            .Order(StringComparer.Ordinal)];
 
     private static bool StaysOutOf(string featuresNamespace, params string[] namespaces) =>
         namespaces.All(name => Types().That().ResideInNamespaceOrBelow(name)
