@@ -44,6 +44,7 @@ test('the page shows under the strict policy and fits the screen', async ({ page
   const answer = await page.goto('/');
 
   await expect(parishName(page)).toBeVisible();
+  await expect(page).toHaveTitle('Our Lady of Mt. Carmel');
   expect(answer?.headers()['content-security-policy']).toBe(policy);
   expect(await pageWidth(page)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 });
@@ -57,13 +58,15 @@ test('axe finds nothing', async ({ page }) => {
   expect(violations.map((violation) => violation.id)).toEqual([]);
 });
 
-test('the page fits a screen of 320 px', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/');
+for (const width of [320, 768]) {
+  test(`the page fits a screen of ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('/');
 
-  await expect(parishName(page)).toBeVisible();
-  expect(await pageWidth(page)).toBeLessThanOrEqual(320);
-});
+    await expect(parishName(page)).toBeVisible();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(width);
+  });
+}
 
 test('an unknown page address still shows the page', async ({ page }) => {
   const answer = await page.goto('/no-such-page');
