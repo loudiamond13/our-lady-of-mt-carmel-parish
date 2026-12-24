@@ -137,7 +137,6 @@ const expected = {
           'permissions:',
           'contents: read',
           'env:',
-          'RestoreLockedMode: "true"',
           'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
         ],
         steps: [
@@ -188,6 +187,52 @@ const expected = {
           ),
           lines(
             'run: npm run test:coverage',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+        ],
+      },
+      browser: {
+        settings: [
+          'needs: mode',
+          'if: ${{ needs.mode.outputs.mode == \'full\' }}',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 20',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'RestoreLockedMode: "true"',
+          'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
+          'TZ: America/New_York',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: node tools/gates/licenses.mjs',
+          'run: node tools/gates/package-age.mjs',
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/licenses.mjs --installed',
+          lines(
+            'run: npm exec --no -- playwright install --with-deps chromium',
             'working-directory: olmcp.client',
           ),
           lines(
@@ -259,7 +304,7 @@ const expected = {
         settings: [
           'name: gate result',
           'if: ${{ always() }}',
-          'needs: [mode, server, web, published-app]',
+          'needs: [mode, server, web, browser, published-app]',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 5',
           'permissions:',
@@ -456,7 +501,7 @@ for (const [what, name, from, to] of [
   ['one more permission', 'hygiene.yml', 'contents: read', 'contents: read\n      issues: write'],
   ['a gate result that always passes', 'ci.yml', 'run: node tools/gates/gate-result.mjs', 'run: "true"'],
   ['a gate result step with a condition', 'ci.yml', '      - run: node tools/gates/gate-result.mjs\n', '      - run: node tools/gates/gate-result.mjs\n        if: false\n'],
-  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, published-app]', 'needs: [mode, server, web]'],
+  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app]', 'needs: [mode, server, web, published-app]'],
   ['a job that runs in every mode', 'ci.yml', /    if: \$\{\{ needs\.mode\.outputs\.mode == .*/, '    if: ${{ always() }}'],
   ['a change list that cannot be read', 'ci.yml', '          fetch-depth: 2\n', ''],
   ['no time zone', 'ci.yml', '      TZ: America/New_York\n', ''],
