@@ -30,5 +30,9 @@ node "$tools"/gates/hidden-files.mjs --staged ||
 "$scanner" git --staged --ignore-gitleaks-allow --redact --verbose --no-banner --no-color ||
   stop 'the secret scan found something or failed'
 
+# The scan above skips some files by name. This one reads them all.
+node "$tools"/gates/scan-text.mjs --staged ||
+  stop 'the secret scan of every changed file found something or could not run'
+
 node "$tools"/gates/private-details.mjs --staged ||
   stop 'the private details check found something or could not run'

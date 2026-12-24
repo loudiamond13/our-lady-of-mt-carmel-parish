@@ -226,6 +226,29 @@ test('a private word in the title or the text of the message is refused and mask
   assert.equal(repo.commitCount(), 0);
 });
 
+test('a secret in a file that the scanner skips by name is refused', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('package-lock.json', fakeSecret().line);
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /"package-lock\.json"/);
+  assert.equal(repo.commitCount(), 0);
+});
+
+test('a secret in the text of the message is refused and masked', async (t) => {
+  const repo = await makeRepo(t);
+  const secret = fakeSecret();
+
+  const run = repo.commitSaying('a clean title', secret.line);
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /commit stopped: the secret scan of the message/);
+  assert.ok(!run.output.includes(secret.value.slice(0, 12)), 'the value must be masked');
+  assert.equal(repo.commitCount(), 0);
+});
+
 test('a hook without the word list setting refuses and says what to set', async (t) => {
   const repo = await makeRepo(t, { list: false });
   await repo.stage('notes.txt', 'Sunday notes\n');

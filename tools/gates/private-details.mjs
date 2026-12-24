@@ -2,8 +2,8 @@
 // --staged checks what is about to be committed, --message <file> checks a commit message,
 // --history checks every commit.
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { addedLines, diffOptions, git, logChanges, logSettings } from './git-changes.mjs';
 
 const howToSet = 'Set it with: git config --local olmcp.privateWords <word list outside the repo, one word per line, saved as UTF-8>';
 
@@ -90,9 +90,6 @@ export function findPrivateDetails(addedLines, words) {
     .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column);
 }
 
-const git = (...args) =>
-  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 512 * 1024 * 1024 });
-
 function loadWords() {
   let path;
   try {
@@ -116,42 +113,6 @@ function loadWords() {
     .filter((line) => line !== '' && !line.startsWith('#'));
   if (words.length === 0) throw new Error(`the private word list has no words. ${howToSet}`);
   return words;
-}
-
-const diffOptions = [
-  '--unified=0',
-  '--no-color',
-  '--no-ext-diff',
-  '--no-textconv',
-  '--submodule=short',
-  '--src-prefix=a/',
-  '--dst-prefix=b/',
-];
-
-// Binary files have no added lines in a diff, so only their names are checked.
-function addedLines(diff) {
-  const added = [];
-  let commit = '';
-  let file = '';
-  let line = 0;
-  let inHunk = false;
-  for (const row of diff.split('\n')) {
-    if (row.startsWith('commit:')) {
-      commit = `commit ${row.slice(7, 14)} `;
-      inHunk = false;
-    } else if (row.startsWith('diff --git ')) {
-      inHunk = false;
-    } else if (row.startsWith('@@')) {
-      line = Number(/\+(\d+)/.exec(row)[1]);
-      inHunk = true;
-    } else if (!inHunk && row.startsWith('+++ ')) {
-      file = row.slice(4).replace(/\t$/, '').replace(/^"?b\//, '').replace(/"$/, '');
-    } else if (inHunk && row.startsWith('+')) {
-      added.push({ file: `${commit}${file}`, line, text: row.slice(1).replace(/\r$/, '') });
-      line += 1;
-    }
-  }
-  return added;
 }
 
 // New files only. With renames off, a new name counts as a new file.
@@ -186,11 +147,9 @@ function messageFile(path) {
 }
 
 function historyLines() {
-  const settings = ['-c', 'core.quotePath=false', '-c', 'log.showSignature=false', '-c', 'log.showRoot=true'];
-  const log = (...options) =>
-    git(...settings, 'log', '--all', '--diff-merges=first-parent', '--format=commit:%H', ...options);
+  const log = (...options) => git(...logSettings, ...logChanges, '--all', ...options);
   const changes = [...newNames(log(...nameOptions)), ...addedLines(log('-p', ...diffOptions))];
-  const fields = git(...settings, 'log', '--all', '--format=%H%x00%ae%x00%ce%x00%B%x00').split('\0');
+  const fields = git(...logSettings, 'log', '--all', '--format=%H%x00%ae%x00%ce%x00%B%x00').split('\0');
   const details = [];
   for (let at = 0; at + 3 < fields.length; at += 4) {
     const [hash, author, committer, message] = fields.slice(at, at + 4);

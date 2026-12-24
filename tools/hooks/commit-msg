@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stops a commit whose message holds a private detail. Any error also stops it.
+# Stops a commit whose message holds a secret or a private detail. Any error also stops it.
 
 stop() {
   echo "commit stopped: $1" >&2
@@ -7,6 +7,9 @@ stop() {
 }
 
 tools="$(cd "$(dirname "$0")/.." && pwd)" || stop 'cannot find the tools folder'
+
+node "$tools"/gates/scan-text.mjs --message "$1" ||
+  stop 'the secret scan of the message found something or could not run'
 
 node "$tools"/gates/private-details.mjs --message "$1" ||
   stop 'the private details check found something in the message or could not run'

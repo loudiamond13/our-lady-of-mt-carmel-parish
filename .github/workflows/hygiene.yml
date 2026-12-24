@@ -48,6 +48,8 @@ jobs:
             "tools/bin/$scanner" git --redact --ignore-gitleaks-allow --verbose --no-banner --no-color \
               --log-opts="--diff-merges=first-parent ${range[*]}" .
           done
+      # The scanners skip some files by name and never read messages. This step reads both.
+      - run: node tools/gates/scan-text.mjs --range gitleaks betterleaks
       - name: Commit and pull request titles
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
