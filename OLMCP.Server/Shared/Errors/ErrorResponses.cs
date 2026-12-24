@@ -42,14 +42,8 @@ internal static partial class ErrorResponses
     private static void Describe(HttpContext context, ProblemDetails problem, Exception? error)
     {
         problem.Extensions.Remove("traceId");
-        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ErrorResponses));
         if (problem.Status is not >= StatusCodes.Status500InternalServerError)
         {
-            if (error is not null)
-            {
-                LogBadRequest(logger, error);
-            }
-
             return;
         }
 
@@ -61,14 +55,12 @@ internal static partial class ErrorResponses
         var reference = RandomNumberGenerator.GetString(ReferenceCharacters, ReferenceLength);
         problem.Extensions[ReferenceField] = reference;
         problem.Detail = ErrorMessages.ServerError(reference);
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ErrorResponses));
         LogServerError(logger, reference, error);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Server error. Reference {ReferenceId}.")]
     private static partial void LogServerError(ILogger logger, string referenceId, Exception? error);
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Bad request.")]
-    private static partial void LogBadRequest(ILogger logger, Exception error);
 
     // Answers an exception outside Development, whatever the request accepts.
     private sealed class ExceptionAnswer : IExceptionHandler
