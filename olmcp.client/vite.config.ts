@@ -51,6 +51,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.ts'],
+    setupFiles: ['./test/setup.ts'],
     api: { port: Number(env.OLMCP_VITEST_PORT ?? 7219), strictPort: true },
     browser: {
       enabled: true,

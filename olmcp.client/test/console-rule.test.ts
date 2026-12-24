@@ -3,7 +3,10 @@ import { expect, test } from 'vitest';
 import { watchConsole } from './console-rule';
 
 // Each test runs the check itself, so nothing is left for the shared check.
-const functions = () => Object.entries(console).filter(([, value]) => typeof value === 'function');
+const writesNothing = ['createTask', 'timeStamp'];
+const silent = () => writesNothing.map((name): unknown => Reflect.get(console, name));
+const functions = () =>
+  Object.entries(console).filter(([name, value]) => typeof value === 'function' && !writesNothing.includes(name));
 
 test.each(['log', 'info', 'debug', 'warn', 'error', 'trace', 'table', 'dir'] as const)(
   'console.%s fails the check, which names it and its text',
@@ -53,4 +56,14 @@ test('every console function is watched, and the real ones are back after a fail
   expect(check).toThrow('console.log: planted');
   expect(unchanged).toEqual([]);
   expect(functions()).toEqual(before);
+});
+
+test('console.timeStamp and console.createTask write no message, so they are left alone', () => {
+  const real = silent();
+  const check = watchConsole();
+
+  console.timeStamp('planted');
+
+  expect(silent()).toEqual(real);
+  expect(check).not.toThrow();
 });
