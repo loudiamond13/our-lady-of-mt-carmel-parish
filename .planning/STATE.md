@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-18-PLAN.md. 02-03 and 02-12 still wait for the owner
-last_updated: "2026-12-24T23:07:36.228Z"
+stopped_at: Completed 02-19-PLAN.md. 02-03 and 02-12 still wait for the owner
+last_updated: "2026-12-24T23:17:53.903Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-18 done, 02-03 and 02-12 wait for the owner
-state_head: acd913086dc0219390c24dd0129337efc357bb60
+last_activity_desc: Plan 02-19 done, 02-03 and 02-12 wait for the owner
+state_head: 0f630afd3319bcbd4a01f89e7bbb95b3cb6dbe2e
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 30
+  completed_plans: 31
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T17:07:42-06:00"
+updated: "2026-12-24T17:18:01-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 19 of 28
+Plan: 20 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-18 done, 02-03 and 02-12 wait for the owner
+Last activity: 2026-12-24: Plan 02-19 done, 02-03 and 02-12 wait for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -88,6 +88,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P15 | 7 min | 2 tasks | 2 files |
 | Phase 02 P17 | 15 min | 3 tasks | 7 files |
 | Phase 02 P18 | 5 min | 2 tasks | 4 files |
+| Phase 02 P19 | 8 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -167,6 +168,7 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-17: the owner has not ruled on naming a flaky test on the run page when the same run also failed, on an empty still-to-do group in client tests, or on a script test file with no test
 - [Phase 02]: 02-18: the manifest and the license list are on only in the Vite mode report, written to TestResults/client-report
 - [Phase 02]: 02-18: the server job checks the runtime packs after the restore of the test project, which also restores the server project
+- [Phase 02]: 02-19: the browser tests use a database only when TestSql__Server is set, and with CI set the run stops without one
 
 ### Pending Todos
 
@@ -198,6 +200,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T23:07:35.654Z
-Stopped at: Completed 02-18-PLAN.md. 02-03 and 02-12 still wait for the owner
+Last session: 2026-12-24T23:17:53.316Z
+Stopped at: Completed 02-19-PLAN.md. 02-03 and 02-12 still wait for the owner
 Resume file: None
