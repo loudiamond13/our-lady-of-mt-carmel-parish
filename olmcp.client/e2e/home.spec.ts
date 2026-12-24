@@ -11,7 +11,7 @@ const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; " +
   "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
 
-const parishName = (page: Page) => page.getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel' });
+const parishName = (page: Page) => page.getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel Parish' });
 
 const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
 
@@ -44,7 +44,7 @@ test('the page shows under the strict policy and fits the screen', async ({ page
   const answer = await page.goto('/');
 
   await expect(parishName(page)).toBeVisible();
-  await expect(page).toHaveTitle('Our Lady of Mt. Carmel');
+  await expect(page).toHaveTitle('Our Lady of Mt. Carmel Parish');
   expect(answer?.headers()['content-security-policy']).toBe(policy);
   expect(await pageWidth(page)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 });

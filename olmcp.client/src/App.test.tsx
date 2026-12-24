@@ -21,7 +21,7 @@ afterEach(() => {
 test('the parish name is the only level 1 heading, inside the main landmark', async () => {
   const screen = await render(<App />);
 
-  const heading = screen.getByRole('main').getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel' });
+  const heading = screen.getByRole('main').getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel Parish' });
 
   await expect.element(heading).toBeVisible();
   expect(screen.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);

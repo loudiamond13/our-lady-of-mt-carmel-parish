@@ -2,7 +2,7 @@
 export default function App() {
   return (
     <main>
-      <h1>Our Lady of Mt. Carmel</h1>
+      <h1>Our Lady of Mt. Carmel Parish</h1>
     </main>
   );
 }

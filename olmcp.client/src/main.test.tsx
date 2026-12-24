@@ -26,7 +26,7 @@ test('the page is rendered into the element with id root', async () => {
 
   await runMain('with-root');
 
-  await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Our Lady of Mt. Carmel');
+  await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Our Lady of Mt. Carmel Parish');
   expect(root.querySelector('h1')).not.toBeNull();
 });
 
