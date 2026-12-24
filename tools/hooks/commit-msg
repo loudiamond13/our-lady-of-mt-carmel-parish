@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stops a commit whose message holds a private detail. Any error also stops it.
+
+stop() {
+  echo "commit stopped: $1" >&2
+  exit 1
+}
+
+tools="$(cd "$(dirname "$0")/.." && pwd)" || stop 'cannot find the tools folder'
+
+node "$tools"/gates/private-details.mjs --message "$1" ||
+  stop 'the private details check found something in the message or could not run'

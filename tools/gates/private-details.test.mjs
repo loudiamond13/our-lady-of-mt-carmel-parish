@@ -210,6 +210,52 @@ test('a private word in a file name is not printed', async (t) => {
   assert.ok(!run.output.includes(word), run.output);
 });
 
+test('the name of a new, renamed or binary file is checked', async (t) => {
+  const added = await makeRepo(t);
+  await added.stage(`${word}.bin`, Buffer.from('\0\0'));
+  const renamed = await makeRepo(t);
+  await renamed.commit('a.txt', 'one\ntwo\nthree\n');
+  renamed.git('mv', 'a.txt', `note ${word}.txt`);
+
+  for (const repo of [added, renamed]) {
+    const run = repo.check('--staged');
+
+    assert.equal(run.status, 1, run.output);
+    assert.match(run.output, /name:1: private word: zo\*\*\*/);
+    assert.ok(!run.output.includes(word), run.output);
+  }
+});
+
+test('the old name of a removed or renamed file does not count', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.commit(`${word}.txt`, 'one\ntwo\nthree\n');
+  repo.git('mv', `${word}.txt`, 'clean.txt');
+
+  const run = repo.check('--staged');
+
+  assert.equal(run.status, 0, run.output);
+});
+
+test('a message file is checked and its findings are masked', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.write('message', `title\n\nask ${word}\n`);
+  const bad = repo.check('--message', 'message');
+  await repo.write('message', 'title\n\nall clean\n');
+  const good = repo.check('--message', 'message');
+
+  assert.equal(bad.status, 1, bad.output);
+  assert.match(bad.output, /commit message:3: private word: zo\*\*\*/);
+  assert.ok(!bad.output.includes(word), bad.output);
+  assert.equal(good.status, 0, good.output);
+});
+
+test('a message check with no file, or with one that is missing, exits 2', async (t) => {
+  const repo = await makeRepo(t);
+
+  assert.equal(repo.check('--message').status, 2);
+  assert.equal(repo.check('--message', 'no-such-file').status, 2);
+});
+
 test('only added lines count', async (t) => {
   const repo = await makeRepo(t);
   await repo.commit('a.txt', `keep\nask ${word}\n`);
@@ -315,6 +361,19 @@ test('history mode reads removed files, messages, addresses and every branch', a
   assert.match(run.output, /author address:1: email address: wr\*\*\*/);
   assert.match(run.output, /committer address:1: email address: se\*\*\*/);
   assert.ok(!run.output.includes(word));
+});
+
+test('history mode reads the name of every file ever added', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.commit(`${word}.bin`, Buffer.from('\0\0'));
+  repo.git('rm', '--quiet', `${word}.bin`);
+  repo.git('commit', '--quiet', '-m', 'remove it');
+
+  const run = repo.check('--history');
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /commit [0-9a-f]{7} .* name:1: private word/);
+  assert.ok(!run.output.includes(word), run.output);
 });
 
 test('history mode reads what a merge commit adds', async (t) => {

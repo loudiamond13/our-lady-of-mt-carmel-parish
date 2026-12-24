@@ -1,5 +1,6 @@
 // Finds names, paths and addresses that secret scanners miss.
-// --staged checks what is about to be committed, --history checks every commit.
+// --staged checks what is about to be committed, --message <file> checks a commit message,
+// --history checks every commit.
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -125,7 +126,7 @@ const diffOptions = [
   '--dst-prefix=b/',
 ];
 
-// Binary files have no added lines in a diff, so they are skipped.
+// Binary files have no added lines in a diff, so only their names are checked.
 function addedLines(diff) {
   const added = [];
   let commit = '';
@@ -151,13 +152,42 @@ function addedLines(diff) {
   return added;
 }
 
-const stagedLines = () => addedLines(git('-c', 'core.quotePath=false', 'diff', '--cached', ...diffOptions));
+// New files only. With renames off, a new name counts as a new file.
+const nameOptions = ['--name-only', '--no-renames', '--diff-filter=A', '--no-color', '--no-ext-diff'];
+
+function newNames(list) {
+  const names = [];
+  let commit = '';
+  for (const row of list.split('\n')) {
+    if (row.startsWith('commit:')) commit = `commit ${row.slice(7, 14)} `;
+    else if (row !== '') names.push({ file: `${commit}${row} name`, line: 1, text: row });
+  }
+  return names;
+}
+
+const messageLines = (file, message) => message.split('\n').map((text, index) => ({ file, line: index + 1, text }));
+
+function stagedLines() {
+  const diff = (...options) => git('-c', 'core.quotePath=false', 'diff', '--cached', ...options);
+  return [...newNames(diff(...nameOptions)), ...addedLines(diff(...diffOptions))];
+}
+
+function messageFile(path) {
+  if (!path) throw new Error('name the message file');
+  let message;
+  try {
+    message = readFileSync(path, 'utf8');
+  } catch {
+    throw new Error('the message file cannot be read');
+  }
+  return messageLines('commit message', message);
+}
 
 function historyLines() {
   const settings = ['-c', 'core.quotePath=false', '-c', 'log.showSignature=false', '-c', 'log.showRoot=true'];
-  const changes = addedLines(
-    git(...settings, 'log', '--all', '--diff-merges=first-parent', '--format=commit:%H', '-p', ...diffOptions),
-  );
+  const log = (...options) =>
+    git(...settings, 'log', '--all', '--diff-merges=first-parent', '--format=commit:%H', ...options);
+  const changes = [...newNames(log(...nameOptions)), ...addedLines(log('-p', ...diffOptions))];
   const fields = git(...settings, 'log', '--all', '--format=%H%x00%ae%x00%ce%x00%B%x00').split('\0');
   const details = [];
   for (let at = 0; at + 3 < fields.length; at += 4) {
@@ -165,18 +195,18 @@ function historyLines() {
     const commit = `commit ${hash.trim().slice(0, 7)}`;
     details.push({ file: `${commit} author address`, line: 1, text: author });
     details.push({ file: `${commit} committer address`, line: 1, text: committer });
-    message.split('\n').forEach((text, index) => details.push({ file: `${commit} message`, line: index + 1, text }));
+    details.push(...messageLines(`${commit} message`, message));
   }
   return [...changes, ...details];
 }
 
-function run(mode) {
-  const sources = { '--staged': stagedLines, '--history': historyLines };
+function run(mode, path) {
+  const sources = { '--staged': stagedLines, '--message': messageFile, '--history': historyLines };
   let words = [];
   try {
-    if (!Object.hasOwn(sources, mode)) throw new Error('use --staged or --history');
+    if (!Object.hasOwn(sources, mode)) throw new Error('use --staged, --message or --history');
     words = loadWords();
-    const findings = findPrivateDetails(sources[mode](), words);
+    const findings = findPrivateDetails(sources[mode](path), words);
     for (const { file, line, kind, masked } of findings) console.error(`${file}:${line}: ${kind}: ${masked}`);
     if (findings.length > 0) console.error(`private details found: ${findings.length}`);
     return findings.length > 0 ? 1 : 0;
@@ -187,4 +217,4 @@ function run(mode) {
 }
 
 // Anything but a plain import runs the check, so it cannot pass by doing nothing.
-if (import.meta.main !== false) process.exitCode = run(process.argv[2]);
+if (import.meta.main !== false) process.exitCode = run(process.argv[2], process.argv[3]);

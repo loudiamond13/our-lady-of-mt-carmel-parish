@@ -19,7 +19,12 @@ esac
 # These can swap the scan rules for others, so the scanner never sees them.
 unset BETTERLEAKS_CONFIG BETTERLEAKS_CONFIG_TOML GITLEAKS_CONFIG GITLEAKS_CONFIG_TOML
 
-"$scanner" git --staged --redact --verbose --no-banner --no-color ||
+# Git starts this in the top folder, where the scanner looks for these.
+for name in .betterleaksignore .gitleaksignore; do
+  if [ -e "$name" ] || [ -L "$name" ]; then stop "$name can hide a secret. Remove it"; fi
+done
+
+"$scanner" git --staged --ignore-gitleaks-allow --redact --verbose --no-banner --no-color ||
   stop 'the secret scan found something or failed'
 
 node "$tools"/gates/private-details.mjs --staged ||

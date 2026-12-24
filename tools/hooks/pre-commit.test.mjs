@@ -48,6 +48,7 @@ async function makeRepo(t, { hooks = hooksDir, env: extra = {}, list = true } = 
       assert.equal(git('add', '--', name).status, 0);
     },
     commit: (...args) => git('commit', '-m', 'test commit', ...args),
+    commitSaying: (...lines) => git('commit', '--allow-empty', ...lines.flatMap((line) => ['-m', line])),
     commitCount: () => Number(git('rev-list', '--all', '--count').output.trim()),
   };
 }
@@ -84,6 +85,33 @@ test('two fake secrets on touching lines are both reported', async (t) => {
   assert.match(run.output, /│\s*1\s*│/);
   assert.match(run.output, /│\s*2\s*│/);
 });
+
+for (const mark of ['betterleaks:allow', 'gitleaks:allow']) {
+  test(`a ${mark} comment does not hide a secret`, async (t) => {
+    const repo = await makeRepo(t);
+    await repo.stage('settings.txt', fakeSecret().line.replace('\n', ` # ${mark}\n`));
+
+    const run = repo.commit();
+
+    assert.notEqual(run.status, 0, 'the commit must be refused');
+    assert.match(run.output, /leaks found/);
+    assert.equal(repo.commitCount(), 0);
+  });
+}
+
+for (const name of ['.betterleaksignore', '.gitleaksignore']) {
+  test(`an untracked ${name} file stops the commit`, async (t) => {
+    const repo = await makeRepo(t);
+    await repo.write(name, '# nothing yet\n');
+    await repo.stage('notes.txt', 'Sunday notes\n');
+
+    const run = repo.commit();
+
+    assert.notEqual(run.status, 0, 'the commit must be refused');
+    assert.ok(run.output.includes(`${name} can hide a secret`), run.output);
+    assert.equal(repo.commitCount(), 0);
+  });
+}
 
 for (const [name, args] of [
   ['commit -a', ['-a']],
@@ -170,6 +198,31 @@ test('a private word that commit of a named path would add is refused', async (t
   assert.notEqual(run.status, 0, 'the commit must be refused');
   assert.match(run.output, /notes\.txt:1: private word/);
   assert.equal(repo.commitCount(), 1);
+});
+
+test('a private word in the name of a new file is refused and masked', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage(`${word}.txt`, 'Sunday notes\n');
+
+  const run = repo.commit();
+
+  assert.notEqual(run.status, 0, 'the commit must be refused');
+  assert.match(run.output, /name:1: private word/);
+  assert.ok(!run.output.includes(word), run.output);
+  assert.equal(repo.commitCount(), 0);
+});
+
+test('a private word in the title or the text of the message is refused and masked', async (t) => {
+  const repo = await makeRepo(t);
+
+  for (const lines of [[`ask ${word}`], ['a clean title', `ask ${word}`]]) {
+    const run = repo.commitSaying(...lines);
+
+    assert.notEqual(run.status, 0, 'the commit must be refused');
+    assert.match(run.output, /commit message:\d+: private word/);
+    assert.ok(!run.output.includes(word), run.output);
+  }
+  assert.equal(repo.commitCount(), 0);
 });
 
 test('a hook without the word list setting refuses and says what to set', async (t) => {
