@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:33:43-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:38:30-06:00*
 
 ## What This Is
 
@@ -220,6 +220,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-90 | Phase 2 adds a check for the .NET runtime packs that a self-contained publish brings in: license, age and advisories (owner, 2026-12-23) | SUP-04, D-48, Phase 2 | No lock file lists them, so today's checks miss them |
 | D-91 | Publishing, each push scanned first: push `main` once, turn on the planned settings and the rule for `main`, push the Phase 1 branch, open its pull request and push to it until Phase 1 closes, and open six trial pull requests that are closed without merging. The merge stays the owner's (owner, 2026-12-23) | SAFE-03, D-47, GATE-01 | The checks run only on GitHub |
 | D-92 | The new GitHub repo held one readme commit. The one push of `main` replaces it with a forced push. No other forced push is allowed (owner, 2026-12-23) | D-91, D-47 | Only a two-line readme is lost |
+| D-93 | The project keeps SHA-1 commit ids. The first GitHub repo used SHA-256, so the owner deleted it and an empty one was made in its place. `main` is pushed normally, and no forced push is allowed. Replaces D-92 (owner, 2026-12-23) | D-91, D-92 | Git cannot push between the two formats, and SHA-1 works with all our tools |
 
 ### Follow-on effects to carry into requirements
 
