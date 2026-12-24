@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T17:27:02-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T18:04:14-06:00*
 
 ## What This Is
 
@@ -205,6 +205,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-75 | The app writes its log to the console in Development only (owner, 2026-12-23) | D-46 | You see it while working, and the host collects nothing extra |
 | D-76 | Of the database commands, only the failed ones are logged (owner, 2026-12-23) | D-46 | The files stay small and easy to read |
 | D-77 | When the log files cannot be written, the app runs on and puts a note on its error output (owner, 2026-12-23) | D-46 | There is something to find |
+| D-78 | Server coverage leaves out code marked as written by a tool. Migrations still count (owner, 2026-12-23) | TEST-06, D-14 | The number shows how well our own code is tested |
+| D-79 | The published app test stays as it is, although each run leaves a small key file on the PC (owner, 2026-12-23) | D-38, D-48 | The files are harmless and can be removed later, on the owner's yes |
 
 ### Follow-on effects to carry into requirements
 
