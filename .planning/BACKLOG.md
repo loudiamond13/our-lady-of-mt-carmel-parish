@@ -1,16 +1,10 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T18:04:14-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T18:41:22-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
-
-### B-1: Eight open security findings from Plans 01-01 and 01-03 to 01-05
-
-- **What:** 8 findings: 2 about the commit checks, 2 about the repo gates, 3 about the package gates and 1 about the code rules. D-45 keeps the details out of public files. They are in `.gsd/owner-private-findings.md` on the owner's PC, which git ignores, with options and a recommendation for each.
-- **Needed before:** Plan 12 (the GitHub scan) and Plan 13 (the first push).
-- **Blocks now:** nothing. The checks work, and there is no remote.
 
 ### B-2: Host support answers 1 to 3
 
@@ -84,6 +78,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 ## Answered
 
+- **B-1, open security findings:** seven are fixed before Plan 12, two are accepted (D-80).
 - **B-6, merge commits:** skipped by the title check (D-63).
 - **B-12, client lock file:** one exception, only to rewrite that file (D-64).
 - **B-13, extra checks in the GitHub settings tool:** kept (D-65).
