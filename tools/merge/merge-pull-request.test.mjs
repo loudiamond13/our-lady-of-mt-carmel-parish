@@ -457,7 +457,7 @@ test('the merge is a squash of exactly the full commit id, from an empty folder 
 });
 
 test('a session that is not at a terminal is shown the pull request, is not asked and ends with 2', async () => {
-  for (const isTerminal of [false, undefined, 'yes']) {
+  for (const isTerminal of [false, null, 'yes']) {
     const result = await tool(['12'], { isTerminal });
 
     assert.equal(result.code, 2, result.out);
