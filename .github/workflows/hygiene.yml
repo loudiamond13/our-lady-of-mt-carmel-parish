@@ -1,0 +1,83 @@
+# Secrets, commit titles, workflow rules and new dependencies. The branch rule asks for "hygiene".
+name: hygiene
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: hygiene-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+      HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.after }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: bash tools/get-tools.sh gitleaks betterleaks actionlint zizmor
+      - name: No file may hide a finding
+        run: |
+          found="$(find . -path ./.git -prune -o \( -name .gitleaksignore -o -name .betterleaksignore \) -print)"
+          if [ -n "$found" ]; then
+            printf 'Remove these, they can hide a secret:\n%s\n' "$found"
+            exit 1
+          fi
+      # A merge commit's own changes are read only with --diff-merges. A first push has no base: scan it all.
+      # gitleaks passes when git cannot read the range, so git reads it first.
+      # Never turn on betterleaks validation: it sends findings to live services.
+      - name: Secret scans of the new commits
+        run: |
+          range=("$BASE_SHA..$HEAD_SHA")
+          if [[ "$BASE_SHA" =~ ^0+$ ]]; then range=(--full-history --all); fi
+          git rev-list --count "${range[@]}"
+          for scanner in gitleaks betterleaks; do
+            "tools/bin/$scanner" git --redact --ignore-gitleaks-allow --verbose --no-banner --no-color \
+              --log-opts="--diff-merges=first-parent ${range[*]}" .
+          done
+      - name: Commit and pull request titles
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # A push has no title, and an empty one would count as a bad title.
+          [ "$GITHUB_EVENT_NAME" = "pull_request" ] || unset PR_TITLE
+          node tools/gates/commit-titles.mjs
+      - run: node tools/gates/workflow-rules.mjs
+      - run: tools/bin/actionlint
+      - run: tools/bin/zizmor --offline .github/workflows
+      # It hardly sees NuGet packages, so our own license, age and audit gates stay the real check.
+      # The last list is the D-05 packages of tools/gates/package-exceptions.json.
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD
+          allow-dependencies-licenses: >-
+            pkg:npm/axe-core,
+            pkg:npm/%40axe-core/playwright,
+            pkg:npm/lightningcss,
+            pkg:npm/lightningcss-android-arm64,
+            pkg:npm/lightningcss-darwin-arm64,
+            pkg:npm/lightningcss-darwin-x64,
+            pkg:npm/lightningcss-freebsd-x64,
+            pkg:npm/lightningcss-linux-arm-gnueabihf,
+            pkg:npm/lightningcss-linux-arm64-gnu,
+            pkg:npm/lightningcss-linux-arm64-musl,
+            pkg:npm/lightningcss-linux-x64-gnu,
+            pkg:npm/lightningcss-linux-x64-musl,
+            pkg:npm/lightningcss-win32-arm64-msvc,
+            pkg:npm/lightningcss-win32-x64-msvc
