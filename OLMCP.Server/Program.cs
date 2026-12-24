@@ -58,6 +58,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(ApiDescriptionPolicy, policy => policy.RequireAssertion(_ => true));
 
 var app = builder.Build();
+int unused;
 
 // Created now, so a missing time zone stops the start and not a later request.
 try
