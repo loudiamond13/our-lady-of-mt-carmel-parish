@@ -1,0 +1,426 @@
+// Every report here is made up. The rules, paths and words name nothing real.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { blocking, codeqlFindings, parseAccepted, run, zapFindings } from './findings.mjs';
+
+const script = fileURLToPath(new URL('./findings.mjs', import.meta.url));
+const acceptedFile = fileURLToPath(new URL('../accepted-findings.json', import.meta.url));
+
+const site = 'https://site.invalid';
+const alert = (id = '90001', paths = ['/sample/page'], changes = {}) => ({
+  pluginid: id,
+  name: `Sample rule ${id}`,
+  riskcode: '2',
+  instances: paths.map((path) => ({ uri: `${site}${path}`, method: 'GET' })),
+  ...changes,
+});
+const zapReport = (...alerts) => ({ site: [{ '@name': site, alerts }] });
+
+const result = (rule = 'cs/sample-rule', file = 'src/Sample.cs', changes = {}) => ({
+  ruleId: rule,
+  message: { text: 'A made-up message.' },
+  locations: [{ physicalLocation: { artifactLocation: { uri: file }, region: { startLine: 3 } } }],
+  ...changes,
+});
+const codeqlReport = (...results) => ({ version: '2.1.0', runs: [{ results }] });
+
+const zapEntry = (changes = {}) => ({
+  tool: 'zap',
+  rule: '90001',
+  where: '/sample/page',
+  reason: 'A made-up reason.',
+  ruling: 'D-999',
+  ...changes,
+});
+const codeqlEntry = (changes = {}) =>
+  zapEntry({ tool: 'codeql', rule: 'cs/sample-rule', where: 'src/Sample.cs', count: 1, ...changes });
+
+// A text is written as it is, anything else as JSON.
+async function folderOf(t, files = {}) {
+  const folder = await mkdtemp(join(tmpdir(), 'olmcp-findings-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  for (const [name, content] of Object.entries(files)) {
+    await mkdir(dirname(join(folder, name)), { recursive: true });
+    await writeFile(join(folder, name), typeof content === 'string' ? content : JSON.stringify(content));
+  }
+  return folder;
+}
+
+const rootWith = (t, accepted = []) => folderOf(t, { 'tools/accepted-findings.json': accepted });
+
+function judge(args, root) {
+  const lines = [];
+  const errors = [];
+  const status = run(args, { root, log: (line) => lines.push(line), report: (line) => errors.push(line) });
+  return { status, output: lines.join('\n'), errors: errors.join('\n') };
+}
+
+async function judgeZap(t, report, code, { accepted, more = [] } = {}) {
+  const folder = await folderOf(t, report === undefined ? {} : { 'report.json': report });
+  return judge(['zap', join(folder, 'report.json'), code, ...more], await rootWith(t, accepted));
+}
+
+const judgeCodeql = async (t, files, { accepted } = {}) =>
+  judge(['codeql', await folderOf(t, files)], await rootWith(t, accepted));
+
+const line = (tool, count) =>
+  count === 0
+    ? `${tool}: 0 findings block.`
+    : `${tool}: ${count} ${count === 1 ? 'finding blocks' : 'findings block'}. Details are in the Security tab.`;
+
+function assertDecided(actual, tool, count) {
+  assert.deepEqual(actual, { status: count === 0 ? 0 : 1, output: line(tool, count), errors: '' });
+}
+
+function assertUndecided(actual, why = /^findings check could not run: /) {
+  assert.equal(actual.status, 2, actual.output);
+  assert.equal(actual.output, '');
+  assert.match(actual.errors, why);
+}
+
+test('the list in the repo is empty', async () => {
+  assert.deepEqual(parseAccepted(await readFile(acceptedFile, 'utf8')), []);
+});
+
+test('a filled entry for each scanner is read', () => {
+  const list = [zapEntry(), zapEntry({ where: '/sample/*' }), codeqlEntry({ count: 3, ruling: 'D-99' })];
+
+  assert.deepEqual(parseAccepted(JSON.stringify(list)), list);
+});
+
+test('a list with a wrong entry is refused', () => {
+  const without = (entry, field) => Object.fromEntries(Object.entries(entry).filter(([key]) => key !== field));
+  const cases = [
+    ...['tool', 'rule', 'where', 'reason', 'ruling'].flatMap((field) => [
+      [[without(zapEntry(), field)], new RegExp(`entry 1: no ${field}`)],
+      [[zapEntry({ [field]: ' ' })], new RegExp(`entry 1: no ${field}`)],
+      [[zapEntry({ [field]: 7 })], new RegExp(`entry 1: no ${field}`)],
+    ]),
+    [[zapEntry({ tool: 'other' })], /entry 1: unknown tool/],
+    [[zapEntry({ note: 'x' })], /entry 1: unknown key/],
+    [[zapEntry({ count: 1 })], /entry 1: unknown key/],
+    [[without(codeqlEntry(), 'count')], /entry 1: the count must be a whole number from 1/],
+    ...[0, -1, 1.5, '1', null].map((count) => [[codeqlEntry({ count })], /the count must be a whole number from 1/]),
+    [[zapEntry(), zapEntry({ reason: 'Another reason.', ruling: 'D-99' })], /entry 2: the same as an entry before/],
+    [[codeqlEntry(), codeqlEntry({ count: 2 })], /entry 2: the same as an entry before/],
+    ...['D-1', 'D-1234', 'd-99', 'D-99 ', 'owner'].map((ruling) => [[zapEntry({ ruling })], /the ruling must look like/]),
+    [[null], /entry 1: no tool/],
+    [{}, /must be a list/],
+  ];
+
+  for (const [list, why] of cases) assert.throws(() => parseAccepted(JSON.stringify(list)), why, JSON.stringify(list));
+});
+
+test('a wrong list ends with 2, and a broken one is not quoted', async (t) => {
+  const folder = await folderOf(t, { 'report.json': zapReport() });
+  const args = ['zap', join(folder, 'report.json'), '0'];
+
+  assertUndecided(judge(args, await rootWith(t, [zapEntry({ ruling: 'none' })])), /entry 1: the ruling/);
+  assertUndecided(judge(args, await rootWith(t, '[ planted-word')), /accepted-findings\.json is not JSON$/);
+  assert.doesNotMatch(judge(args, await rootWith(t, '[ planted-word')).errors, /planted/);
+  assertUndecided(judge(args, await folderOf(t)), /accepted-findings\.json is missing$/);
+});
+
+test('a ZAP finding is one rule on one path, without the site and the query', () => {
+  const report = {
+    site: [
+      { alerts: [alert('90001', ['/sample/page?a=1', '/sample/page?b=2#part', '/sample/other'])] },
+      { alerts: [alert('90001', ['/sample/page']), alert('90002', ['/sample/page'], { riskcode: '0' })] },
+    ],
+  };
+  report.site[1].alerts[0].instances[0].uri = 'http://other.invalid:8080/sample/page';
+
+  assert.deepEqual(
+    zapFindings(report).map(({ tool, rule, where }) => `${tool} ${rule} ${where}`),
+    ['zap 90001 /sample/page', 'zap 90001 /sample/other', 'zap 90002 /sample/page'],
+  );
+});
+
+test('a ZAP report of an unknown shape is refused', () => {
+  const broken = [
+    null,
+    [],
+    {},
+    { site: {} },
+    { site: [null] },
+    { site: [{}] },
+    { site: [{ alerts: {} }] },
+    zapReport(null),
+    zapReport(alert('90001', ['/a'], { pluginid: undefined })),
+    zapReport(alert('90001', ['/a'], { pluginid: 'planted' })),
+    zapReport(alert('90001', ['/a'], { name: ' ' })),
+    zapReport(alert('90001', [])),
+    zapReport(alert('90001', ['/a'], { instances: undefined })),
+    zapReport(alert('90001', ['/a'], { instances: [{}] })),
+    zapReport(alert('90001', ['/a'], { instances: [{ uri: '/no/site' }] })),
+    zapReport(alert('90001', ['/a'], { instances: [{ uri: 'mailto:someone' }] })),
+  ];
+
+  for (const report of broken) {
+    assert.throws(() => zapFindings(report), /^Refusal: the ZAP report /, JSON.stringify(report));
+  }
+});
+
+test('a CodeQL finding is one result, in its file', () => {
+  const reports = [
+    codeqlReport(result(), result(), result('cs/other', 'src/Other.cs')),
+    codeqlReport(result(undefined, undefined, { ruleId: undefined, rule: { id: 'js/nested' } })),
+  ];
+
+  assert.deepEqual(
+    codeqlFindings(reports).map(({ tool, rule, where }) => `${tool} ${rule} ${where}`),
+    [
+      'codeql cs/sample-rule src/Sample.cs',
+      'codeql cs/sample-rule src/Sample.cs',
+      'codeql cs/other src/Other.cs',
+      'codeql js/nested src/Sample.cs',
+    ],
+  );
+});
+
+test('a CodeQL report of an unknown shape is refused', () => {
+  const broken = [
+    null,
+    [],
+    {},
+    { runs: {} },
+    { runs: [] },
+    { runs: [null] },
+    { runs: [{}] },
+    { runs: [{ results: {} }] },
+    { runs: [{ results: [] }, {}] },
+    codeqlReport(null),
+  ];
+
+  for (const report of broken) {
+    assert.throws(() => codeqlFindings([report]), /^Refusal: a CodeQL report /, JSON.stringify(report));
+  }
+});
+
+test('an accepted ZAP entry covers its rule on one path or below one folder', () => {
+  const findings = zapFindings(
+    zapReport(
+      alert('90001', ['/sample/page', '/sample/page/more', '/sample/', '/sample', '/samples/page', '/other']),
+      alert('90002', ['/sample/page']),
+    ),
+  );
+  const left = (where) => blocking(findings, [zapEntry({ where })]).map(({ rule, where: path }) => `${rule} ${path}`);
+  const others = ['90001 /samples/page', '90001 /other', '90002 /sample/page'];
+
+  assert.deepEqual(left('/sample/page'), ['90001 /sample/page/more', '90001 /sample/', '90001 /sample', ...others]);
+  assert.deepEqual(left('/sample/*'), ['90001 /sample', ...others]);
+  assert.deepEqual(left('/*'), ['90002 /sample/page']);
+  assert.equal(blocking(findings, [codeqlEntry({ rule: '90001', where: '/sample/page' })]).length, findings.length);
+});
+
+test('an accepted CodeQL entry covers only the number it names', () => {
+  const two = codeqlFindings([codeqlReport(result(), result())]);
+
+  assert.equal(blocking(two, []).length, 2);
+  assert.equal(blocking(two, [codeqlEntry()]).length, 1);
+  assert.equal(blocking(two, [codeqlEntry({ count: 2 })]).length, 0);
+  assert.equal(blocking(two, [codeqlEntry({ count: 9 })]).length, 0);
+  assert.equal(blocking(two, [codeqlEntry({ rule: 'cs/other', count: 9 })]).length, 2);
+  assert.equal(blocking(two, [codeqlEntry({ where: 'src/*', count: 9 })]).length, 2);
+  assert.equal(blocking(two, [zapEntry({ rule: 'cs/sample-rule', where: 'src/Sample.cs' })]).length, 2);
+});
+
+test('a CodeQL result without a rule or a file always blocks', () => {
+  const odd = [
+    result(undefined, undefined, { ruleId: undefined }),
+    result(undefined, undefined, { ruleId: '' }),
+    result(undefined, undefined, { ruleId: 'undefined' }),
+    result(undefined, undefined, { locations: undefined }),
+    result(undefined, undefined, { locations: [] }),
+    result(undefined, undefined, { locations: [{}] }),
+    result('cs/sample-rule', ''),
+  ];
+  const findings = codeqlFindings([codeqlReport(...odd)]);
+  const accepted = [
+    codeqlEntry({ count: 9 }),
+    codeqlEntry({ rule: 'undefined', count: 9 }),
+    codeqlEntry({ where: 'undefined', count: 9 }),
+  ];
+
+  assert.equal(findings.length, odd.length);
+  // The third one has a rule that is only named like nothing.
+  assert.equal(blocking(findings, accepted).length, odd.length - 1);
+  assert.equal(blocking(findings, [codeqlEntry({ count: 9 })]).length, odd.length);
+});
+
+test('ZAP exit code 0 with no alert passes', async (t) => {
+  assertDecided(await judgeZap(t, zapReport(), '0'), 'ZAP', 0);
+  assertDecided(await judgeZap(t, { site: [] }, '0'), 'ZAP', 0);
+});
+
+test('ZAP exit codes 0, 1 and 2 with alerts give the count', async (t) => {
+  const report = zapReport(alert('90001', ['/a', '/b']), alert('90002', ['/a']));
+
+  for (const code of ['0', '1', '2']) assertDecided(await judgeZap(t, report, code), 'ZAP', 3);
+  for (const code of ['0', '1', '2']) assertDecided(await judgeZap(t, zapReport(alert()), code), 'ZAP', 1);
+});
+
+test('ZAP exit codes pass when every alert is accepted', async (t) => {
+  for (const code of ['0', '1', '2']) {
+    assertDecided(await judgeZap(t, zapReport(alert()), code, { accepted: [zapEntry()] }), 'ZAP', 0);
+  }
+});
+
+test('ZAP exit codes 1 and 2 without an alert end with 2', async (t) => {
+  for (const code of ['1', '2']) {
+    for (const report of [zapReport(), { site: [] }]) {
+      assertUndecided(await judgeZap(t, report, code), /the exit code of ZAP does not fit the report$/);
+    }
+  }
+});
+
+test('ZAP exit code 3 or more, or not a number, ends with 2', async (t) => {
+  for (const code of ['3', '4', '137', '', ' ', '-1', '1.5', '0x1', 'planted', undefined]) {
+    for (const report of [zapReport(), zapReport(alert())]) {
+      const actual = await judgeZap(t, report, code);
+
+      assertUndecided(actual, /the exit code of ZAP (is 3 or more|is not a number)$/);
+    }
+  }
+});
+
+test('a missing or broken ZAP report ends with 2', async (t) => {
+  for (const code of ['0', '1', '2']) {
+    assertUndecided(await judgeZap(t, undefined, code), /the ZAP report is missing or cannot be read$/);
+    assertUndecided(await judgeZap(t, '', code), /the ZAP report is not JSON$/);
+    assertUndecided(await judgeZap(t, '{"site":[', code), /the ZAP report is not JSON$/);
+    assertUndecided(await judgeZap(t, {}, code), /the ZAP report has no list of sites$/);
+  }
+});
+
+test('a CodeQL report with no results passes', async (t) => {
+  assertDecided(await judgeCodeql(t, { 'csharp.sarif': codeqlReport() }), 'CodeQL', 0);
+});
+
+test('the CodeQL count adds up every SARIF file', async (t) => {
+  const files = {
+    'csharp.sarif': codeqlReport(result(), result()),
+    'javascript.SARIF': codeqlReport(result('js/other', 'web/sample.ts')),
+    'notes.txt': 'not a report',
+  };
+
+  assertDecided(await judgeCodeql(t, files), 'CodeQL', 3);
+  assertDecided(await judgeCodeql(t, files, { accepted: [codeqlEntry()] }), 'CodeQL', 2);
+  assertDecided(await judgeCodeql(t, { 'csharp.sarif': codeqlReport(result()) }, { accepted: [codeqlEntry()] }), 'CodeQL', 0);
+});
+
+test('a CodeQL folder without a usable report ends with 2', async (t) => {
+  assertUndecided(await judgeCodeql(t, {}), /no CodeQL report in the folder$/);
+  assertUndecided(await judgeCodeql(t, { 'report.json': codeqlReport() }), /no CodeQL report in the folder$/);
+  assertUndecided(judge(['codeql', join(await folderOf(t), 'none')], await rootWith(t)), /folder is missing/);
+  assertUndecided(await judgeCodeql(t, { 'a.sarif': '{"runs":[' }), /a CodeQL report is not JSON$/);
+  assertUndecided(await judgeCodeql(t, { 'a.sarif': {} }), /a CodeQL report has no runs$/);
+  assertUndecided(await judgeCodeql(t, { 'a.sarif': { runs: [{}] } }), /a CodeQL report has a run without results$/);
+  assertUndecided(
+    await judgeCodeql(t, { 'a.sarif': codeqlReport(result()), 'b.sarif': {} }),
+    /a CodeQL report has no runs$/,
+  );
+});
+
+test('the count does not depend on the order of the results', async (t) => {
+  const results = [result(), result('cs/other'), result()];
+  const alerts = [alert('90001', ['/a', '/b']), alert('90002', ['/a']), alert('90001', ['/a'])];
+
+  for (const [sarif, list] of [
+    [results, alerts],
+    [results.toReversed(), alerts.toReversed()],
+  ]) {
+    const codeql = await judgeCodeql(t, { 'a.sarif': codeqlReport(...sarif) }, { accepted: [codeqlEntry()] });
+
+    assertDecided(codeql, 'CodeQL', 2);
+    assertDecided(await judgeZap(t, zapReport(...list), '2'), 'ZAP', 3);
+  }
+});
+
+const planted = ['planted-rule-name', 'planted-folder', 'planted-file-name', 'planted-message'];
+const [plantedRule, plantedFolder, plantedFile, plantedMessage] = planted;
+
+function assertNoDetail({ output, errors }) {
+  for (const word of planted) assert.equal(`${output}\n${errors}`.includes(word), false, word);
+}
+
+test('no detail of a ZAP finding is printed, for each exit code', async (t) => {
+  const report = zapReport(
+    alert('90001', [`/${plantedFolder}/${plantedFile}.txt?q=${plantedMessage}`], {
+      name: plantedRule,
+      desc: plantedMessage,
+    }),
+  );
+  const accepted = [zapEntry({ where: `/${plantedFolder}/*`, reason: plantedMessage })];
+  const cases = [
+    [await judgeZap(t, report, '0', { accepted }), 0],
+    [await judgeZap(t, report, '1'), 1],
+    [await judgeZap(t, report, '2'), 1],
+    [await judgeZap(t, report, '3'), 2],
+    [await judgeZap(t, report, plantedMessage), 2],
+    [await judgeZap(t, `${JSON.stringify(report)},`, '1'), 2],
+    [await judgeZap(t, zapReport(alert('90001', [], { name: plantedRule })), '1'), 2],
+  ];
+
+  for (const [actual, status] of cases) {
+    assert.equal(actual.status, status, actual.errors);
+    assertNoDetail(actual);
+  }
+});
+
+test('no detail of a CodeQL finding is printed, for each exit code', async (t) => {
+  const file = `${plantedFolder}/${plantedFile}.cs`;
+  const report = codeqlReport(result(plantedRule, file, { message: { text: plantedMessage } }));
+  const files = { [`${plantedFile}.sarif`]: report };
+  const accepted = [codeqlEntry({ rule: plantedRule, where: file })];
+  const cases = [
+    [await judgeCodeql(t, files, { accepted }), 0],
+    [await judgeCodeql(t, files), 1],
+    [await judgeCodeql(t, { [`${plantedFile}.sarif`]: `${JSON.stringify(report)},` }), 2],
+    [await judgeCodeql(t, { ...files, [`${plantedFile}-2.sarif`]: { runs: [{ note: plantedMessage }] } }), 2],
+    [judge(['codeql', join(await folderOf(t), plantedFolder)], await rootWith(t)), 2],
+  ];
+
+  for (const [actual, status] of cases) {
+    assert.equal(actual.status, status, actual.errors);
+    assertNoDetail(actual);
+  }
+});
+
+test('a wrong call ends with 2 and is not repeated back', async (t) => {
+  const root = await rootWith(t);
+  const folder = await folderOf(t, { 'report.json': zapReport(), 'a.sarif': codeqlReport() });
+  const report = join(folder, 'report.json');
+
+  for (const args of [
+    [],
+    [plantedRule],
+    ['zap'],
+    ['codeql'],
+    ['codeql', folder, plantedMessage],
+    ['zap', report, '0', plantedMessage],
+  ]) {
+    const actual = judge(args, root);
+
+    assertUndecided(actual, /use: zap <report> <exit code> \[--sarif <file>\], or codeql <folder>$/);
+    assertNoDetail(actual);
+  }
+});
+
+test('the command reads the list of the repo and ends with the decision', async (t) => {
+  const folder = await folderOf(t, { 'report.json': zapReport(alert()), 'a.sarif': codeqlReport() });
+  const command = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+
+  const zap = command('zap', join(folder, 'report.json'), '2');
+  assert.deepEqual([zap.status, zap.stdout.trim(), zap.stderr], [1, line('ZAP', 1), '']);
+
+  const codeql = command('codeql', folder);
+  assert.deepEqual([codeql.status, codeql.stdout.trim(), codeql.stderr], [0, line('CodeQL', 0), '']);
+
+  assert.equal(command().status, 2);
+});
