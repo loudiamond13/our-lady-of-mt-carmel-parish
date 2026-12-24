@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkAges, parseExceptions, registryDates, run } from './package-age.mjs';
+import { checkAges, parseExceptions, readRegistry, registryDates, rulingForm, run } from './package-age.mjs';
 
 const script = fileURLToPath(new URL('./package-age.mjs', import.meta.url));
 const exceptionFile = fileURLToPath(new URL('./package-exceptions.json', import.meta.url));
@@ -119,12 +119,24 @@ test('an exception without a ruling, or for more than one exact version, is refu
   assert.throws(() => parseExceptions('{}'), /must be a list/);
 });
 
+test('a ruling has two or three digits', () => {
+  for (const ruling of ['D-05', 'D-38', 'D-133']) {
+    assert.match(ruling, rulingForm);
+    assert.doesNotThrow(() => parseExceptions(JSON.stringify([exception({ ruling })])), ruling);
+  }
+  for (const ruling of ['D-5', 'D-1333', 'd-133', 'D-13a', '']) {
+    assert.doesNotMatch(ruling, rulingForm);
+    assert.throws(() => parseExceptions(JSON.stringify([exception({ ruling })])), /entry 1/, ruling);
+  }
+  assert.throws(() => parseExceptions(JSON.stringify([exception({ ruling: 'D-5' })])), /must look like D-12 or D-133/);
+});
+
 test('the real exception file is complete and names only approved exceptions', async () => {
   const entries = parseExceptions(await readFile(exceptionFile, 'utf8'));
 
   for (const entry of entries) {
     assert.deepEqual(Object.keys(entry).sort(), ['kind', 'name', 'reason', 'ruling', 'system', 'version']);
-    assert.match(entry.ruling, /^D-\d{2}$/);
+    assert.match(entry.ruling, rulingForm);
   }
   assert.deepEqual(
     entries.map((e) => `${e.system} ${e.name} ${e.version} ${e.kind} ${e.ruling}`).sort(),
@@ -205,6 +217,42 @@ test('requests carry only the package name and version and a generic client name
   for (const { headers } of requests) {
     assert.deepEqual(headers, { 'user-agent': 'package-age-check', accept: 'application/json' });
   }
+});
+
+const shared = (fetch, wait) => ({ fetch, wait, registry: 'sample list', what: 'the index' });
+const sharedAddress = 'https://api.example.test/index.json';
+
+test('the shared read tries three times, waits between the tries and then gives an error', async () => {
+  const steps = [];
+  const options = shared(
+    async () => {
+      steps.push('try');
+      return answer({}, 503);
+    },
+    async (ms) => steps.push(ms),
+  );
+
+  await assert.rejects(readRegistry(sharedAddress, options), /the sample list did not answer for the index \(HTTP 503\)/);
+  assert.deepEqual(steps, ['try', 1000, 'try', 2000, 'try']);
+});
+
+test('the shared read gives the body, or nothing for an address that is not known', async () => {
+  const requests = [];
+  const read = (status) =>
+    readRegistry(
+      sharedAddress,
+      shared(async (url, { headers }) => {
+        requests.push({ url, headers });
+        return answer({ a: 1 }, status);
+      }),
+    );
+
+  assert.deepEqual(await read(200), { a: 1 });
+  assert.equal(await read(404), undefined);
+  assert.deepEqual(requests, Array(2).fill({
+    url: sharedAddress,
+    headers: { 'user-agent': 'package-age-check', accept: 'application/json' },
+  }));
 });
 
 test('a version the registry does not know has no date', async () => {

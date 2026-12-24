@@ -29,6 +29,9 @@ const fields = ['system', 'name', 'version', 'kind', 'reason', 'ruling'];
 const exactVersion = /^\d+(\.\d+){2,3}(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
 const exactName = /^(@[\w.~-]+\/)?[\w.~-]+$/;
 
+export const rulingForm = /(?!)/;
+export async function readRegistry() {}
+
 export function parseExceptions(text) {
   const list = JSON.parse(text);
   if (!Array.isArray(list)) throw new Error(`${exceptionList} must be a list`);
