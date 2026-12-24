@@ -13,8 +13,9 @@ namespace OLMCP.Server.Tests.Security;
 
 public sealed class EndpointPolicyTests
 {
-    // Everything that anyone may call, besides the static files. A new public route needs a line here.
-    private static readonly string[] PublicRoutes = ["/api/{**path}", "/health", "{*path:nonfile}"];
+    // Everything that anyone may call, besides the static files. A new public route needs a line here, for each method.
+    private static readonly string[] PublicRoutes =
+        ["ANY /api/{**path}", "ANY /health", "GET {*path:nonfile}", "HEAD {*path:nonfile}"];
 
     // The access rules that an endpoint may name (D-71). A new rule needs a line here.
     private static readonly string[] AccessRules = ["ApiDescription"];
@@ -56,8 +57,22 @@ public sealed class EndpointPolicyTests
         using var app = AppFactory.WithoutDatabase(planted: true);
 
         Assert.Equal(
-            ["api/v1/planted/bare", "api/v1/planted/open", "api/v1/planted/roles", "api/v1/planted/undeclared"],
+            [
+                "GET api/v1/planted/bare", "GET api/v1/planted/open", "GET api/v1/planted/roles",
+                "GET api/v1/planted/undeclared", "POST api/v1/planted/open",
+            ],
             Undeclared(Endpoints(app), PlantedAccessController.Policy));
+    }
+
+    [Fact]
+    public void AnOpenMethodBesideAPublicOneIsReported()
+    {
+        using var app = AppFactory.WithoutDatabase(planted: true);
+
+        var undeclared = Undeclared(Endpoints(app), publicRoutes: [.. PublicRoutes, "GET api/v1/planted/open"]);
+
+        Assert.DoesNotContain("GET api/v1/planted/open", undeclared);
+        Assert.Contains("POST api/v1/planted/open", undeclared);
     }
 
     [Fact]
@@ -65,7 +80,7 @@ public sealed class EndpointPolicyTests
     {
         using var app = AppFactory.WithoutDatabase(planted: true);
 
-        Assert.Contains("api/v1/planted/named", Undeclared(Endpoints(app)));
+        Assert.Contains("GET api/v1/planted/named", Undeclared(Endpoints(app)));
     }
 
     [Theory]
@@ -125,13 +140,14 @@ public sealed class EndpointPolicyTests
     {
         using var app = AppFactory.WithoutDatabase(planted: true);
 
-        Assert.Equal(["api/v10/planted"], OutsideApiV1(Endpoints(app)));
+        Assert.Equal(["GET api/v10/planted"], OutsideApiV1(Endpoints(app)));
     }
 
-    // Endpoints that are neither public on purpose nor tied to a listed rule.
-    internal static string[] Undeclared(EndpointDataSource source, params string[] alsoAllowed) =>
-        Sorted(source.Endpoints.Where(endpoint => !IsStaticFile(endpoint)
-            && (IsOpen(endpoint) ? !PublicRoutes.Contains(Route(endpoint)) : !NamesListedRules(endpoint, alsoAllowed))));
+    // Calls that are neither public on purpose nor tied to a listed rule.
+    internal static string[] Undeclared(EndpointDataSource source, string? alsoAllowed = null, string[]? publicRoutes = null) =>
+        [.. Sorted(source.Endpoints.Where(endpoint => !IsStaticFile(endpoint)
+            && !IsOpen(endpoint) && !NamesListedRules(endpoint, alsoAllowed)))
+            .Union(Public(source).Except(publicRoutes ?? PublicRoutes)).Order(StringComparer.Ordinal)];
 
     // The routes that anyone may call, static files aside.
     internal static string[] Public(EndpointDataSource source) =>
@@ -145,19 +161,26 @@ public sealed class EndpointPolicyTests
     private static bool IsOpen(Endpoint endpoint) => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
 
     // A bare Authorize, or one with roles only, names no rule.
-    private static bool NamesListedRules(Endpoint endpoint, string[] alsoAllowed)
+    private static bool NamesListedRules(Endpoint endpoint, string? alsoAllowed)
     {
         var rules = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()
             .Select(data => data.Policy).Where(rule => !string.IsNullOrWhiteSpace(rule)).ToList();
-        return rules.Count > 0 && rules.TrueForAll(rule => AccessRules.Contains(rule) || alsoAllowed.Contains(rule));
+        return rules.Count > 0 && rules.TrueForAll(rule => AccessRules.Contains(rule) || rule == alsoAllowed);
     }
 
     private static bool IsStaticFile(Endpoint endpoint) => endpoint.Metadata.GetMetadata<StaticAssetDescriptor>() is not null;
 
     private static string[] Sorted(IEnumerable<Endpoint> endpoints) =>
-        [.. endpoints.Select(Route).Distinct().Order(StringComparer.Ordinal)];
+        [.. endpoints.SelectMany(Calls).Distinct().Order(StringComparer.Ordinal)];
 
     private static EndpointDataSource Endpoints(AppFactory app) => app.Services.GetRequiredService<EndpointDataSource>();
+
+    // One entry for each method, because access can differ between them. An endpoint without a method answers to any.
+    private static IEnumerable<string> Calls(Endpoint endpoint)
+    {
+        var methods = endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
+        return (methods.Count > 0 ? methods : ["ANY"]).Select(method => $"{method} {Route(endpoint)}");
+    }
 
     private static string Route(Endpoint endpoint) =>
         (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? endpoint.DisplayName ?? "";

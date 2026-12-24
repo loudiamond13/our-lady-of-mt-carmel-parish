@@ -27,6 +27,10 @@ public sealed class PlantedAccessController : ControllerBase
     [HttpGet("open"), AllowAnonymous]
     public IActionResult Open() => Ok();
 
+    // The same route with another method.
+    [HttpPost("open"), AllowAnonymous]
+    public IActionResult OpenPost() => Ok();
+
     [HttpGet("named"), Authorize(Policy)]
     public IActionResult Named() => Ok();
 }
