@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T17:52:18-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T19:07:02-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -310,7 +310,7 @@
 
 - [ ] **SUP-01**: Every action is pinned by commit SHA, with the version in a comment.
 - [ ] **SUP-02**: `packages.lock.json` and `package-lock.json` are required, and CI restores in locked mode.
-- [ ] **SUP-03**: NuGet versions are central in `Directory.Packages.props`, with no floating versions.
+- [x] **SUP-03**: NuGet versions are central in `Directory.Packages.props`, with no floating versions.
 - [ ] **SUP-04**: Before adding or bumping any package, that exact version is checked for security advisories, open regressions, deprecation, license and an age of at least 15 days. The findings go to the owner, and work waits for a yes. A younger version may be used only when it fixes a known vulnerability and the owner approves that case. [D-24]
 - [ ] **SUP-05**: A CI license gate allows only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus exceptions the owner approves by name (D-05 so far). Never GPL, AGPL, SSPL or commercial. [D-05]
 - [ ] **SUP-06**: NuGet audit warnings are errors, and `npm audit` runs in CI.
@@ -583,7 +583,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | REPO-05 | Phase 1 | Pending |
 | SUP-01 | Phase 1 | Pending |
 | SUP-02 | Phase 1 | Pending |
-| SUP-03 | Phase 1 | Pending |
+| SUP-03 | Phase 1 | Complete |
 | SUP-04 | Phase 1 | Pending |
 | SUP-05 | Phase 1 | Pending |
 | SUP-06 | Phase 1 | Pending |

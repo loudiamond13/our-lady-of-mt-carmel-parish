@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Core gates
 status: executing
-stopped_at: Completed 01-11-PLAN.md
-last_updated: "2026-12-23T23:52:02.506Z"
+stopped_at: Completed 01-12-PLAN.md
+last_updated: "2026-12-24T01:06:53.103Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 01 execution started
-state_head: 8f772c66059803c0a2a8dfc30b320a4431bdba2c
+state_head: 302eb5c9574ff4f178c732053a4d88dc60bfa160
 progress:
   total_phases: 12
   completed_phases: 0
   total_plans: 15
-  completed_plans: 12
+  completed_plans: 13
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-23T18:04:15-06:00"
+updated: "2026-12-23T19:07:02-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 ## Current Position
 
 Phase: 01 (Core gates) — EXECUTING
-Plan: 11 of 15
+Plan: 12 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 01 execution started
 
@@ -70,6 +70,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P10 | 10 min | 3 tasks | 6 files |
 | Phase 01 P15 | 25min | 2 tasks | 15 files |
 | Phase 01 P11 | 25min | 3 tasks | 10 files |
+| Phase 01 P12 | 30min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -117,6 +118,8 @@ Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for 
 - [Phase 01]: Logged addresses stop at 200 characters, the console is for Development only, only failed database commands are logged, and a log folder that cannot be written gives a note on the error output (D-74 to D-77)
 - [Phase 01]: 01-11: the end-to-end run publishes the app first, because plain build output serves no client files outside Development
 - [Phase 01]: 01-11: server coverage leaves out code marked as written by a tool (D-78). It passes with 99.08% of lines and 88.39% of branches. TEST-06 waits for the check in CI (01-14)
+- [Phase 01]: 01-12: the secret scans also read what a merge commit adds, and stop when git cannot read the commit range
+- [Phase 01]: 01-12: CI uses the npm that comes with Node 24.24.0 (11.21.3); two questions about the checks are open for the owner in 01-12-SUMMARY.md
 
 ### Pending Todos
 
@@ -149,6 +152,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T23:52:02.330Z
-Stopped at: Completed 01-11-PLAN.md
+Last session: 2026-12-24T01:06:52.959Z
+Stopped at: Completed 01-12-PLAN.md
 Resume file: None
