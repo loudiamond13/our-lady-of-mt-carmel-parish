@@ -1,6 +1,6 @@
 // Finds names, paths and addresses that secret scanners miss.
 // --staged checks what is about to be committed, --message <file> checks a commit message,
-// --history checks every commit.
+// --history checks every commit, branch and tag.
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 import { readFileSync } from 'node:fs';
 import { addedLines, diffOptions, git, logChanges, logSettings } from './git-changes.mjs';
@@ -26,10 +26,12 @@ const allowedServer = /^((tcp:)?127\.0\.0\.1([,:]\d+)?$|(tcp:)?[$<]|\(localdb\)\
 
 // A server setting counts when it looks like a connection string, not like code.
 const isServerSetting = (match, line) => {
-  const [, before, after, double, single, bare] = match;
+  const [, key, before, after, double, single, bare] = match;
   const value = (double ?? single ?? bare).trim();
   if (value === '' || /^[=>]/.test(value) || allowedServer.test(value)) return false;
-  return (before === '' && after === '') || connectionKey.test(line);
+  // "address" is an ordinary word, so it needs a second connection setting on the line.
+  const plain = /^addr/i.test(key) ? false : before === '' && after === '';
+  return plain || connectionKey.test(line);
 };
 
 const rules = [
@@ -37,8 +39,8 @@ const rules = [
     kind: 'local user path',
     pattern: /(?:\b[a-z]:|(?<![\w.])\/(?:mnt\/)?[a-z])[\\/]+Users[\\/]+(?!<)[^\\/\s"'`<>|*?]+/gi,
   },
-  // "runner" is the user on every GitHub machine.
-  { kind: 'home folder path', pattern: /(?<![\w.:])\/(?:home|Users)\/(?!runner\b)[^\/\s"'`<>|*?$]+/g },
+  // "runner" is the user on every GitHub machine. The rule above reports a path that starts with a drive letter.
+  { kind: 'home folder path', pattern: /(?<![\w.])\/(?:home|(?<!\b[A-Za-z]:\/)Users)\/(?!runner\b)[^\/\s"'`<>|*?$]+/g },
   { kind: 'LocalDB instance', pattern: /\(localdb\)[\\/]+(?![$<])[^\\/\s"'`;,)<>]+/gi },
   {
     kind: 'email address',
@@ -48,7 +50,7 @@ const rules = [
   },
   {
     kind: 'connection string',
-    pattern: /\b(?:Data Source|Server)(\s*)=(\s*)(?:"([^"]*)"|'([^']*)'|([^;"'`]*))/gi,
+    pattern: /\b(Data Source|Server|Address|Addr)(\s*)=(\s*)(?:"([^"]*)"|'([^']*)'|([^;"'`]*))/gi,
     counts: isServerSetting,
   },
 ];
@@ -146,19 +148,38 @@ function messageFile(path) {
   return messageLines('commit message', message);
 }
 
+// Branch and tag names, and who wrote an annotated tag and what it says.
+function refLines() {
+  const format = '--format=%(refname)%00%(objecttype)%00%(taggername)%00%(taggeremail)%00%(contents)%00';
+  const fields = git('for-each-ref', format, 'refs/heads', 'refs/remotes', 'refs/tags').split('\0');
+  const details = [];
+  for (let at = 0; at + 4 < fields.length; at += 5) {
+    const [ref, type, tagger, address, message] = fields.slice(at, at + 5);
+    const name = ref.trim();
+    details.push({ file: `${name} name`, line: 1, text: name });
+    if (type !== 'tag') continue;
+    details.push({ file: `${name} tagger name`, line: 1, text: tagger });
+    details.push({ file: `${name} tagger address`, line: 1, text: address });
+    details.push(...messageLines(`${name} message`, message));
+  }
+  return details;
+}
+
 function historyLines() {
   const log = (...options) => git(...logSettings, ...logChanges, '--all', ...options);
   const changes = [...newNames(log(...nameOptions)), ...addedLines(log('-p', ...diffOptions))];
-  const fields = git(...logSettings, 'log', '--all', '--format=%H%x00%ae%x00%ce%x00%B%x00').split('\0');
+  const fields = git(...logSettings, 'log', '--all', '--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x00').split('\0');
   const details = [];
-  for (let at = 0; at + 3 < fields.length; at += 4) {
-    const [hash, author, committer, message] = fields.slice(at, at + 4);
+  for (let at = 0; at + 5 < fields.length; at += 6) {
+    const [hash, authorName, author, committerName, committer, message] = fields.slice(at, at + 6);
     const commit = `commit ${hash.trim().slice(0, 7)}`;
+    details.push({ file: `${commit} author name`, line: 1, text: authorName });
     details.push({ file: `${commit} author address`, line: 1, text: author });
+    details.push({ file: `${commit} committer name`, line: 1, text: committerName });
     details.push({ file: `${commit} committer address`, line: 1, text: committer });
     details.push(...messageLines(`${commit} message`, message));
   }
-  return [...changes, ...details];
+  return [...changes, ...details, ...refLines()];
 }
 
 function run(mode, path) {

@@ -80,6 +80,24 @@ test('a connection string with a server is found', () => {
   }
 });
 
+test('the other names for a server in a connection string are found', () => {
+  for (const key of ['Address', 'Addr', 'Network Address']) {
+    for (const text of [
+      `${setting(key, 'db01')};Database=parish`,
+      `Initial Catalog=parish;${setting(`${key} `, ' db01')}`,
+    ]) {
+      assert.deepEqual(kinds(text), ['connection string'], text);
+    }
+  }
+  for (const text of [
+    'Address=127.0.0.1;Database=parish',
+    'Addr=$server;Database=parish',
+    '<Field address="Main Street" />',
+  ]) {
+    assert.deepEqual(kinds(text), [], text);
+  }
+});
+
 test('a connection string to 127.0.0.1 and ordinary server code are allowed', () => {
   for (const text of [
     'Server=127.0.0.1;Database=parish',
@@ -272,6 +290,15 @@ test('a Linux or Mac home folder path is refused', () => {
   }
 });
 
+test('a home folder path after a colon is refused, once', () => {
+  const [home, users] = ['home', 'Users'].map((folder) => `/${folder}/jdoe`);
+  for (const text of [`path:${home}`, `PATH=/usr/bin:${home}/bin`, `host:${users}/a`, `d:${home}`]) {
+    assert.deepEqual(kinds(text), ['home folder path'], text);
+  }
+  assert.deepEqual(kinds(`C:${users}`), ['local user path']);
+  assert.deepEqual(kinds('path:/home/runner/work'), []);
+});
+
 test('only added lines count', async (t) => {
   const repo = await makeRepo(t);
   await repo.commit('a.txt', `keep\nask ${word}\n`);
@@ -406,4 +433,50 @@ test('history mode reads what a merge commit adds', async (t) => {
 
   assert.equal(run.status, 1, run.output);
   assert.match(run.output, /merged\.txt:1: private word/);
+});
+
+test('history mode reads author, committer and tagger names', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.commit('a.txt', 'one\n', { env: { GIT_AUTHOR_NAME: `Ask ${word}` } });
+  await repo.commit('b.txt', 'two\n', { env: { GIT_COMMITTER_NAME: `Ask ${word}` } });
+  repo.git('-c', `user.name=Ask ${word}`, '-c', `user.email=${email('tagger', 'mail.invalid')}`, 'tag', '-a', 'v1', '-m', 'first');
+
+  const run = repo.check('--history');
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /author name:1: private word: zo\*\*\*/);
+  assert.match(run.output, /committer name:1: private word: zo\*\*\*/);
+  assert.match(run.output, /tagger name:1: private word: zo\*\*\*/);
+  assert.match(run.output, /tagger address:1: email address: ta\*\*\*/);
+  assert.match(run.output, /private details found: 4\b/);
+  assert.ok(!run.output.includes(word), run.output);
+});
+
+test('history mode reads tag messages and the names of branches and tags', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.commit('a.txt', 'one\n');
+  repo.git('tag', '-a', 'v1', '-m', 'first', '-m', `ask ${word}`);
+  repo.git('tag', `v2-${word}`);
+  repo.git('branch', `side/${word}`);
+
+  const run = repo.check('--history');
+
+  assert.equal(run.status, 1, run.output);
+  assert.match(run.output, /refs\/tags\/v1 message:3: private word: zo\*\*\*/);
+  assert.match(run.output, /refs\/tags\/v2-zo\*\*\* name:1: private word/);
+  assert.match(run.output, /refs\/heads\/side\/zo\*\*\* name:1: private word/);
+  assert.match(run.output, /private details found: 3\b/);
+  assert.ok(!run.output.includes(word), run.output);
+});
+
+test('history mode passes clean names, branches and tags', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.commit('a.txt', 'one\n');
+  repo.git('branch', 'side/work');
+  repo.git('tag', 'v1');
+  repo.git('tag', '-a', 'v2', '-m', 'second');
+
+  const run = repo.check('--history');
+
+  assert.equal(run.status, 0, run.output);
 });
