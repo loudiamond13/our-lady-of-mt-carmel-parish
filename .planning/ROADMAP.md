@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-22T22:46:42-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T06:34:20-06:00*
 
 ## Overview
 
@@ -66,24 +66,55 @@ The PRD and the research files use older phase numbers. This table converts them
   3. `/health` says whether the app and its database work, and reveals no versions or names. An endpoint with no declared policy fails a test and refuses access. A production error shows only a reference ID.
   4. With the server set to another time zone and a controlled clock, tests show that "today" still follows `Asia/Manila`. When two people save the same item, a test shows that the second save is refused with a clear message.
   5. The starter samples are gone. What remains is strict TypeScript in the agreed folders, on approved and locked packages, served only over HTTPS with a strict Content Security Policy. The host's limits and support's answers are recorded without server names.
-**Plans**: TBD
+**Plans:** 15/15 plans executed
+
+Plans:
+**Wave 1**
+- [x] 01-01-PLAN.md: Commit guard: a secret or a private detail cannot be committed (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 01-02-PLAN.md: Pinned server build, default deny and a safe `/health` through every layer (wave 2)
+- [x] 01-04-PLAN.md: Gate scripts for titles, coverage, client folders and workflows (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 01-03-PLAN.md: Age and license gates for npm and NuGet (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 01-05-PLAN.md: Banned calls, the parish clock and slice rules, each seen to fail (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 01-06-PLAN.md: Safe temporary test databases, first migration and real database health (wave 5)
+- [x] 01-09-PLAN.md: Client in strict TypeScript on approved, locked packages, with tests (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 01-07-PLAN.md: Endpoint policy test, strict headers and HTTPS only (wave 6)
+- [x] 01-10-PLAN.md: New tab icon and F5 in Visual Studio. Waits for the owner's yes to the icon (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 01-08-PLAN.md: Error answers with a reference ID, and save conflicts (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 01-15-PLAN.md: Log files that stay small and hold nothing private. Runs between plans 08 and 11 (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 01-11-PLAN.md: Built app in a browser, published app without the banned file, server coverage (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 01-12-PLAN.md: CI workflows, CODEOWNERS, PR template and planned GitHub settings (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 01-13-PLAN.md: Security and package records, full history scan. Waits for the owner to create the repo and answer (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 01-14-PLAN.md: First push, protected `main`, trial pull requests. Waits for the host's answers (wave 12)
 
 **Research**: Already covered. It needs exact version checks, not more research.
 
-**Owner questions before planning**:
-- 10: Oxlint or ESLint for checking the client code
-- 11: two free Microsoft files that come with the SQL Server client
-- 12: the Microsoft 10.0.16 packages, which pass the 15-day rule on 2026-12-23
-- 13: where server tests live
-- 14: the test and checking tools, as one table
-- 15: which betterleaks version
-- 16: removing the starter's devtools, and leaving the Visual Studio client project out of CI
-- 17: where unfixed security holes are written down, since the repo is public
-- 22 (part): Serilog
+**Owner questions before planning**: all answered on 2026-12-22, in D-37 to D-46.
 
 **Waits for**:
-- Owner: create the public GitHub repo, or approve creating it. The ruleset, dependency review and push protection need it. The first push to `main` also needs the owner's instruction (SAFE-03).
-- Host support: the .NET 10 patch, idle timeout, email limits, and the proxy with its address range. HOST-01 asks for these before planning, so ask now.
+- Owner: create the public GitHub repo (D-47). The ruleset, dependency review and push protection need it. The first push also needs the owner's instruction (SAFE-03).
+- Host support: answered on 2026-12-23. See `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
 
 **Notes**:
 - The starter template in `OLMCP.Server` and `olmcp.client` is not committed. This phase replaces or converts it. The known gaps are in the Context section of `PROJECT.md`. Do not commit its `package-lock.json` as it stands: it holds packages that are too new.
@@ -115,6 +146,10 @@ The PRD and the research files use older phase numbers. This table converts them
 **Notes**:
 - Lighthouse has only an almost empty site to measure here. Its limits start to matter when the public pages arrive.
 - Do not use `@lhci/cli`. Its licenses do not fit SUP-05.
+- A skipped client or script test must fail CI (D-84). Today only skipped server tests do.
+- The .NET runtime packs need a license, age and advisory check (D-90).
+- Small tests to add (D-108): a CSS file outside `src` is refused, and a client test fails on any console message without setup in each file.
+- Look at whether `TimeProvider.LocalTimeZone` must join the banned calls (D-108).
 
 ### Phase 3: Design system, shells and early deploy
 **Goal**: Visitors and staff see the designed layouts on any screen, and the empty app runs on the real host.
@@ -138,14 +173,15 @@ The PRD and the research files use older phase numbers. This table converts them
 - 25 (test only): where the sign-in keys live. Test a private folder on the first deploy. The owner decides before phase 5.
 
 **Waits for**:
-- Host support: the SQL Server edition, a private folder outside the site, how the 256 MB is measured, and whether an account can move to the Asia data center.
-- Owner: which data center the account is in. Moving before launch is much easier.
+- Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
+- Owner: which data center the parish account is in.
 - Owner: put the Web Deploy secrets in the `production` environment (DEP-05), and apply the migration script by hand (DEP-07).
 - Owner: UI contracts for the skeletons and the "page not found" page, because none has a design (D-25).
 
 **Notes**:
 - Commit one design contract first, with every token, size, label and layout rule, including the changes in D-07, D-09 and D-21.
-- On the first deploy, measure memory, idle time, the proxy, folders that survive a deploy, and the time to first byte from the Philippines. Later phases depend on these results. Record them without server names, and keep those names out of the public deploy log.
+- Files that the app writes, such as logs, sit inside the site folder. Visitors must be blocked from them.
+- On the first deploy, measure memory, idle time, the proxy, self-contained hosting, the database version, folders that survive a deploy, and the time to first byte from the Philippines. Later phases depend on these results. Record them without server names, and keep those names out of the public deploy log.
 - The first deploy puts both shells on the real domain before sign-in exists, so the "Coming soon" page (D-36) must be on from that first deploy. It needs a UI contract. Phase 12 turns it off at launch.
 
 ### Phase 4: Roles data, audit writer and email
@@ -169,11 +205,13 @@ The PRD and the research files use older phase numbers. This table converts them
 
 **Waits for**:
 - Owner: whether any parish mailbox on the domain lives with another provider, and which SPF, DKIM and DMARC records exist. Keep the answers out of git.
-- Host support: the email sending limits, already asked for in phase 1.
+- Host support: the daily email limit, not answered. The known limits are 50 an hour and 10 recipients a message (D-85).
 - Owner: a sending mailbox on the host's email service (MAIL-01).
 
 **Notes**:
 - Nothing signs in yet, so this phase proves the audit writer with tests. Real entries for sign-ins, lockouts and role changes follow in phases 5 and 6.
+- First real data. Tests must show that every record type has a row version and that no date is stored as text (D-108).
+- The step that compares a person's row version with the saved one is only in test code. Share it or test it with the first item that staff can edit.
 
 ### Phase 5: Sign-in
 **Goal**: Staff can sign in safely with a password and a second step, stay signed in, and get back in when something goes wrong.
@@ -200,11 +238,13 @@ The PRD and the research files use older phase numbers. This table converts them
 - 31: how the first IT Admin is made
 
 **Waits for**:
-- Host support: the proxy's address range, already asked for in phase 1 (SEC-09). Check it against what phase 3 measured.
+- Phase 3: whether there is a proxy (SEC-09). Forwarded headers stay untrusted unless one is found (D-85).
 - Owner: UI contracts for the sign-in, code, reset password and authenticator screens, because none has a design (D-25).
 
 **Notes**:
 - Do not use Identity's ready-made emailed code. It does not meet AUTH-03 to AUTH-05.
+- With the first real API routes, ask the owner what a wrong method answers, 404 or 405 (D-104).
+- With the rate limits, decide the last private finding of Phase 1 (D-101).
 - Question 31's suggested answer sends "a normal invitation", but invitations arrive in phase 6 (ACCT-03). If the owner picks it, this phase must build the "set your password" link first.
 - This is the riskiest phase. The research suggests this plan order: password and emailed code, sessions, reset and first IT Admin, then authenticator and recovery codes.
 
@@ -405,6 +445,11 @@ Each requirement belongs to one phase. The ones below keep growing after that ph
 | Requirement | Belongs to | Also needs work in |
 |---|---|---|
 | CI-02 | 2 | 1: build, test, lint and license steps |
+| API-03 | 1 | 4 to 11: each new feature folder |
+| API-08 | 1 | 6 to 10: each item that staff can edit |
+| API-09 | 1 | 4 to 10: each saved date |
+| SEC-01 | 1 | Every phase: its own review and record |
+| SEC-03 | 1 | 3: the admin pages. 5 to 11: each new page |
 | PUB-14, PUB-19 | 3 | 7 to 11: each new public page. News posts in 9 |
 | A11Y-03 | 3 | Every phase with save, cancel or delete |
 | AUDIT-01 | 4 | 5: sign-ins and lockouts. 6: role changes. 7 to 10: content changes |
@@ -427,7 +472,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core gates | 0/TBD | Not started | - |
+| 1. Core gates | 15/15 | In Progress | - |
 | 2. Extra gates | 0/TBD | Not started | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |

@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Squash merges only, and merged branches are deleted",
+    "method": "PATCH",
+    "path": "",
+    "body": {
+      "allow_squash_merge": true,
+      "allow_merge_commit": false,
+      "allow_rebase_merge": false,
+      "delete_branch_on_merge": true
+    }
+  },
+  {
+    "name": "Secret scanning with push protection",
+    "method": "PATCH",
+    "path": "",
+    "body": {
+      "security_and_analysis": {
+        "secret_scanning": { "status": "enabled" },
+        "secret_scanning_push_protection": { "status": "enabled" }
+      }
+    }
+  },
+  {
+    "name": "Private vulnerability reports",
+    "method": "PUT",
+    "path": "/private-vulnerability-reporting",
+    "expect": { "enabled": true }
+  },
+  {
+    "name": "Dependabot alerts",
+    "method": "PUT",
+    "path": "/vulnerability-alerts",
+    "readStatus": 204,
+    "offStatus": 404
+  },
+  {
+    "name": "Dependabot security updates",
+    "method": "PUT",
+    "path": "/automated-security-fixes",
+    "expect": { "enabled": true, "paused": false },
+    "offStatus": 404
+  },
+  {
+    "name": "Only chosen actions, pinned to full commits",
+    "method": "PUT",
+    "path": "/actions/permissions",
+    "body": { "enabled": true, "allowed_actions": "selected", "sha_pinning_required": true }
+  },
+  {
+    "name": "The chosen actions are GitHub's own",
+    "method": "PUT",
+    "path": "/actions/permissions/selected-actions",
+    "body": { "github_owned_allowed": true, "verified_allowed": false, "patterns_allowed": [] }
+  },
+  {
+    "name": "Read-only default token, and no approving of pull requests",
+    "method": "PUT",
+    "path": "/actions/permissions/workflow",
+    "body": { "default_workflow_permissions": "read", "can_approve_pull_request_reviews": false }
+  },
+  {
+    "name": "Approval for all outside contributors",
+    "method": "PUT",
+    "path": "/actions/permissions/fork-pr-contributor-approval",
+    "body": { "approval_policy": "all_external_contributors" }
+  }
+]

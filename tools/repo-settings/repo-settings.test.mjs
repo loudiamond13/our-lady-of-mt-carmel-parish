@@ -1,0 +1,690 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ghClient, originRepo, readOrigin, run } from './repo-settings.mjs';
+
+// Ends the process at any try to start gh, so no catch block can hide it.
+const guard = `data:text/javascript,${encodeURIComponent(`
+  import childProcess from 'node:child_process';
+  import { syncBuiltinESMExports } from 'node:module';
+  for (const name of ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync']) {
+    const real = childProcess[name];
+    childProcess[name] = (command, ...rest) => {
+      if (/(^|[\\\\/"])gh(\\.exe|\\.cmd)?("|\\s|$)/i.test(String(command))) {
+        process.stderr.write('A TEST TRIED TO START THE REAL GH\\n');
+        process.exit(97);
+      }
+      return real(command, ...rest);
+    };
+  }
+  syncBuiltinESMExports();
+`)}`;
+await import(guard);
+
+const script = fileURLToPath(new URL('./repo-settings.mjs', import.meta.url));
+const plannedFile = (name) => JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'));
+
+const address = 'https://github.com/example-owner/example-repo.git';
+const base = 'repos/example-owner/example-repo';
+const rulesList = `${base}/rulesets?per_page=100`;
+
+const ruleset = {
+  name: 'Protect main',
+  target: 'branch',
+  enforcement: 'active',
+  bypass_actors: [],
+  conditions: { ref_name: { include: ['refs/heads/main'], exclude: [] } },
+  rules: [
+    { type: 'deletion' },
+    { type: 'non_fast_forward' },
+    {
+      type: 'pull_request',
+      parameters: {
+        allowed_merge_methods: ['squash'],
+        required_approving_review_count: 0,
+        dismiss_stale_reviews_on_push: false,
+        require_code_owner_review: false,
+        require_last_push_approval: false,
+        required_review_thread_resolution: true,
+      },
+    },
+    {
+      type: 'required_status_checks',
+      parameters: {
+        strict_required_status_checks_policy: true,
+        required_status_checks: [
+          { context: 'gate result', integration_id: 15368 },
+          { context: 'hygiene', integration_id: 15368 },
+        ],
+      },
+    },
+  ],
+};
+
+const sent = [
+  {
+    method: 'PATCH',
+    path: base,
+    body: { allow_squash_merge: true, allow_merge_commit: false, allow_rebase_merge: false, delete_branch_on_merge: true },
+  },
+  {
+    method: 'PATCH',
+    path: base,
+    body: {
+      security_and_analysis: {
+        secret_scanning: { status: 'enabled' },
+        secret_scanning_push_protection: { status: 'enabled' },
+      },
+    },
+  },
+  { method: 'PUT', path: `${base}/private-vulnerability-reporting`, body: undefined },
+  { method: 'PUT', path: `${base}/vulnerability-alerts`, body: undefined },
+  { method: 'PUT', path: `${base}/automated-security-fixes`, body: undefined },
+  {
+    method: 'PUT',
+    path: `${base}/actions/permissions`,
+    body: { enabled: true, allowed_actions: 'selected', sha_pinning_required: true },
+  },
+  {
+    method: 'PUT',
+    path: `${base}/actions/permissions/selected-actions`,
+    body: { github_owned_allowed: true, verified_allowed: false, patterns_allowed: [] },
+  },
+  { method: 'PUT', path: `${base}/actions/permissions/workflow`, body: { default_workflow_permissions: 'read', can_approve_pull_request_reviews: false } },
+  {
+    method: 'PUT',
+    path: `${base}/actions/permissions/fork-pr-contributor-approval`,
+    body: { approval_policy: 'all_external_contributors' },
+  },
+  { method: 'POST', path: `${base}/rulesets`, body: ruleset },
+];
+
+const names = [
+  'Squash merges only, and merged branches are deleted',
+  'Secret scanning with push protection',
+  'Private vulnerability reports',
+  'Dependabot alerts',
+  'Dependabot security updates',
+  'Only chosen actions, pinned to full commits',
+  "The chosen actions are GitHub's own",
+  'Read-only default token, and no approving of pull requests',
+  'Approval for all outside contributors',
+  'Rule "Protect main"',
+];
+
+const ok = (body) => ({ status: 200, body });
+
+// What GitHub would answer when every planned setting is on. Extra fields stand for its own.
+function answers() {
+  return {
+    [base]: ok({
+      name: 'example-repo',
+      visibility: 'public',
+      permissions: { admin: true, push: true, pull: true },
+      allow_squash_merge: true,
+      allow_merge_commit: false,
+      allow_rebase_merge: false,
+      delete_branch_on_merge: true,
+      security_and_analysis: {
+        secret_scanning: { status: 'enabled' },
+        secret_scanning_push_protection: { status: 'enabled' },
+        dependabot_security_updates: { status: 'enabled' },
+      },
+    }),
+    [`${base}/private-vulnerability-reporting`]: ok({ enabled: true }),
+    [`${base}/vulnerability-alerts`]: { status: 204 },
+    [`${base}/automated-security-fixes`]: ok({ enabled: true, paused: false }),
+    [`${base}/actions/permissions`]: ok({
+      enabled: true,
+      allowed_actions: 'selected',
+      selected_actions_url: 'https://api.example.test/selected',
+      sha_pinning_required: true,
+    }),
+    [`${base}/actions/permissions/selected-actions`]: ok({
+      github_owned_allowed: true,
+      verified_allowed: false,
+      patterns_allowed: [],
+    }),
+    [`${base}/actions/permissions/workflow`]: ok({
+      default_workflow_permissions: 'read',
+      can_approve_pull_request_reviews: false,
+    }),
+    [`${base}/actions/permissions/fork-pr-contributor-approval`]: ok({ approval_policy: 'all_external_contributors' }),
+    [rulesList]: ok([{ id: 7, name: 'Protect main', target: 'branch', enforcement: 'active' }]),
+    [`${base}/rulesets/7`]: ok(remoteRuleset()),
+  };
+}
+
+// The planned rule with the fields GitHub adds, and in another order.
+function remoteRuleset() {
+  const copy = structuredClone(ruleset);
+  copy.rules.reverse();
+  const checks = copy.rules[0].parameters;
+  checks.required_status_checks.reverse();
+  checks.do_not_enforce_on_create = false;
+  copy.rules[1].parameters.required_reviewers = [];
+  return { id: 7, node_id: 'example', source_type: 'Repository', current_user_can_bypass: 'never', ...copy };
+}
+
+// Answers reads from a table. A write succeeds unless `refuse` names it.
+function fakeGitHub(table = answers(), refuse = {}) {
+  const calls = [];
+  const gh = (method, path, body) => {
+    calls.push({ method, path, body });
+    const answer = method === 'GET' ? table[path] : (refuse[`${method} ${path}`] ?? { status: 204 });
+    if (answer === undefined) throw new Error(`the fake has no answer for ${method} ${path}`);
+    if (answer instanceof Error) throw answer;
+    return answer;
+  };
+  return { gh, calls };
+}
+
+function tool(args, { github = fakeGitHub(), origin = () => address } = {}) {
+  const out = [];
+  const err = [];
+  const code = run(args, { gh: github.gh, origin, log: (line) => out.push(line), error: (line) => err.push(line) });
+  const text = { out: out.join('\n'), err: err.join('\n') };
+  return { code, ...text, all: `${text.out}\n${text.err}`, calls: github.calls };
+}
+
+const writes = (calls) => calls.filter((call) => call.method !== 'GET');
+
+// A repo with no settings yet: no rule exists.
+const fresh = (refuse) => fakeGitHub({ [rulesList]: ok([]) }, refuse);
+
+async function tempRepo(t) {
+  const folder = await mkdtemp(join(tmpdir(), 'olmcp-settings-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const git = (...args) => {
+    const result = spawnSync('git', ['-C', folder, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  git('init', '--quiet');
+  return { folder, git };
+}
+
+// Runs a copy of the tool inside a repo of its own, so the real origin plays no part.
+async function command(t, args, origin) {
+  const { folder, git } = await tempRepo(t);
+  if (origin) git('remote', 'add', 'origin', origin);
+  const copy = join(folder, 'tools', 'repo-settings');
+  await mkdir(copy, { recursive: true });
+  for (const name of ['repo-settings.mjs', 'ruleset.json', 'settings.json']) {
+    await copyFile(join(dirname(script), name), join(copy, name));
+  }
+  const result = spawnSync(process.execPath, ['--import', guard, join(copy, 'repo-settings.mjs'), ...args], {
+    cwd: tmpdir(),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+  return { code: result.status, out: result.stdout, err: result.stderr };
+}
+
+test('a try to start the real gh ends the test process', () => {
+  // A path with no program behind it, so nothing can start even without the guard.
+  const attempt = "require('node:child_process').spawnSync('./no-such-folder/gh.exe'); process.exit(0)";
+  const result = spawnSync(process.execPath, ['--import', guard, '-e', attempt], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+
+  assert.equal(result.status, 97, result.stderr);
+});
+
+test('the planned rule needs both checks from GitHub Actions, with no bypass, no approval and squash only', () => {
+  const planned = plannedFile('ruleset.json');
+  const parameters = (type) => planned.rules.find((rule) => rule.type === type).parameters;
+
+  assert.deepEqual(planned.bypass_actors, []);
+  assert.equal(planned.enforcement, 'active');
+  assert.deepEqual(planned.conditions.ref_name, { include: ['refs/heads/main'], exclude: [] });
+  assert.deepEqual(parameters('required_status_checks').required_status_checks, [
+    { context: 'gate result', integration_id: 15368 },
+    { context: 'hygiene', integration_id: 15368 },
+  ]);
+  assert.equal(parameters('pull_request').required_approving_review_count, 0);
+  assert.deepEqual(parameters('pull_request').allowed_merge_methods, ['squash']);
+  assert.deepEqual(planned, ruleset);
+});
+
+test('running with no option makes no change', () => {
+  const bare = tool([]);
+
+  assert.equal(bare.code, 0, bare.all);
+  assert.deepEqual(bare.calls, []);
+  assert.equal(bare.out, tool(['--plan']).out);
+  assert.match(bare.out, /nothing is changed/i);
+});
+
+test('the command with no option shows the plan and starts no gh', async (t) => {
+  const result = await command(t, [], address);
+
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /nothing is changed/i);
+  assert.match(result.out, /POST repos\/example-owner\/example-repo\/rulesets /);
+});
+
+test('--plan prints every call in order and calls nothing', () => {
+  const result = tool(['--plan']);
+  const printed = [...result.out.matchAll(/^ +(PATCH|PUT|POST) (\S+)(?: (\{.*\}))?$/gm)].map(([, method, path, body]) => ({
+    method,
+    path,
+    body: body === undefined ? undefined : JSON.parse(body),
+  }));
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(printed, sent);
+  assert.deepEqual([...result.out.matchAll(/^ *\d+\. (.+)$/gm)].map((match) => match[1]), names);
+  assert.deepEqual(result.calls, []);
+});
+
+test('an option that is not known does nothing', () => {
+  for (const args of [['--aply'], ['apply'], ['--apply', '--check'], ['--plan', '--apply'], ['--apply=true'], ['']]) {
+    const result = tool(args);
+
+    assert.equal(result.code, 2, args.join(' '));
+    assert.match(result.err, /--plan, --apply or --check/);
+    assert.deepEqual(result.calls, []);
+  }
+});
+
+test('--apply sends every call in the fixed order', () => {
+  const result = tool(['--apply'], { github: fresh() });
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(writes(result.calls), sent);
+  assert.deepEqual(result.calls.filter((call) => call.method === 'GET').map((call) => call.path), [rulesList]);
+  assert.equal(result.calls.at(-2).method, 'GET');
+});
+
+test('--apply stops at the first refusal and names the setting', () => {
+  for (const at of [0, 1, 4, 9]) {
+    const { method, path } = sent[at];
+    const refusal = { status: 422, body: { message: 'Validation Failed', errors: ['not allowed here'] } };
+    // Two settings share one address, so the refusal waits for the right turn.
+    const github = fresh();
+    let turn = 0;
+    const result = tool(['--apply'], {
+      github: {
+        calls: github.calls,
+        gh: (...call) => {
+          const answer = github.gh(...call);
+          if (call[0] === 'GET') return answer;
+          return turn++ === at ? refusal : answer;
+        },
+      },
+    });
+
+    assert.equal(result.code, 1, `${method} ${path}`);
+    assert.ok(result.err.includes(`refused: ${names[at]}: HTTP 422 "Validation Failed"`), result.err);
+    assert.match(result.err, /not allowed here/);
+    assert.deepEqual(writes(result.calls), sent.slice(0, at + 1));
+  }
+});
+
+test('text from GitHub is printed in quotes, so it cannot start a line of its own', () => {
+  const refuse = { [`PATCH ${base}`]: { status: 403, body: { message: 'no\n::warning::planted' } } };
+  const result = tool(['--apply'], { github: fresh(refuse) });
+
+  assert.equal(result.code, 1, result.all);
+  assert.doesNotMatch(result.all, /^::/m);
+});
+
+test('--apply without an answer from GitHub gives exit 2 and sends nothing more', () => {
+  for (const answer of [new Error('no answer from GitHub'), { status: 401, body: { message: 'Bad credentials' } }]) {
+    const result = tool(['--apply'], { github: fresh({ [`PATCH ${base}`]: answer }) });
+
+    assert.equal(result.code, 2, result.all);
+    assert.ok(result.err.includes(`stopped at: ${names[0]}: `), result.err);
+    assert.equal(result.calls.length, 1);
+  }
+});
+
+test('--apply does not send the rule again when it is already as planned', () => {
+  const result = tool(['--apply']);
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(writes(result.calls), sent.slice(0, -1));
+  assert.match(result.out, /already as planned: Rule "Protect main"/);
+});
+
+test('--apply does not change a rule of the same name that differs', () => {
+  const table = answers();
+  table[`${base}/rulesets/7`].body.enforcement = 'disabled';
+  const result = tool(['--apply'], { github: fakeGitHub(table) });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /enforcement: planned "active", GitHub has "disabled"/);
+  assert.match(result.err, /not changed/);
+  assert.deepEqual(writes(result.calls), sent.slice(0, -1));
+});
+
+test('--apply does not send the rule when the rules cannot be read', () => {
+  const hidden = answers();
+  delete hidden[`${base}/rulesets/7`].body.bypass_actors;
+  for (const table of [{ ...answers(), [rulesList]: { status: 403, body: { message: 'Forbidden' } } }, hidden]) {
+    const result = tool(['--apply'], { github: fakeGitHub(table) });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /stopped at: Rule "Protect main": /);
+    assert.ok(!writes(result.calls).some((call) => call.method === 'POST'));
+  }
+});
+
+test('--check passes when everything is as planned, reading only', () => {
+  const result = tool(['--check']);
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(writes(result.calls), []);
+  for (const name of names) assert.ok(result.out.includes(`as planned: ${name}`), name);
+});
+
+function checked(change) {
+  const table = answers();
+  change(table, table[`${base}/rulesets/7`].body);
+  return tool(['--check'], { github: fakeGitHub(table) });
+}
+
+const rule = (remote, type) => remote.rules.find((entry) => entry.type === type);
+
+test('--check lists each difference, not only the first', () => {
+  const result = checked((table, remote) => {
+    table[base].body.allow_merge_commit = true;
+    table[`${base}/actions/permissions/workflow`].body.default_workflow_permissions = 'write';
+    rule(remote, 'pull_request').parameters.required_approving_review_count = 1;
+  });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /Squash merges only.*allow_merge_commit: planned false, GitHub has true/);
+  assert.match(result.err, /Read-only default token.*planned "read", GitHub has "write"/);
+  assert.match(result.err, /required_approving_review_count: planned 0, GitHub has 1/);
+  assert.match(result.out, /as planned: Dependabot alerts/);
+});
+
+test('--check fails on each kind of difference', () => {
+  const cases = {
+    'a planned field GitHub does not show': [(table) => delete table[base].body.delete_branch_on_merge, /delete_branch_on_merge: missing/],
+    'a setting block that is gone': [(table) => delete table[base].body.security_and_analysis, /security_and_analysis: missing/],
+    'push protection off': [
+      (table) => (table[base].body.security_and_analysis.secret_scanning_push_protection.status = 'disabled'),
+      /secret_scanning_push_protection\.status: planned "enabled", GitHub has "disabled"/,
+    ],
+    'private reports off': [(table) => (table[`${base}/private-vulnerability-reporting`].body.enabled = false), /Private vulnerability reports/],
+    'alerts off': [(table) => (table[`${base}/vulnerability-alerts`] = { status: 404 }), /Dependabot alerts: off/],
+    'security updates off': [(table) => (table[`${base}/automated-security-fixes`] = { status: 404 }), /Dependabot security updates: off/],
+    'security updates paused': [(table) => (table[`${base}/automated-security-fixes`].body.paused = true), /paused: planned false/],
+    'another action pattern': [
+      (table) => table[`${base}/actions/permissions/selected-actions`].body.patterns_allowed.push('someone/*'),
+      /patterns_allowed: not planned "someone\/\*"/,
+    ],
+    'no pins needed': [(table) => (table[`${base}/actions/permissions`].body.sha_pinning_required = false), /sha_pinning_required/],
+    'actions may approve pull requests': [
+      (table) => (table[`${base}/actions/permissions/workflow`].body.can_approve_pull_request_reviews = true),
+      /can_approve_pull_request_reviews: planned false, GitHub has true/,
+    ],
+    'a bypass entry': [(table, remote) => remote.bypass_actors.push({ actor_type: 'RepositoryRole', actor_id: 5 }), /bypass_actors: not planned/],
+    'a second merge way': [(table, remote) => rule(remote, 'pull_request').parameters.allowed_merge_methods.push('merge'), /not planned "merge"/],
+    'a missing rule': [(table, remote) => (remote.rules = remote.rules.filter((entry) => entry.type !== 'deletion')), /rules: missing "deletion"/],
+    'a rule that was not planned': [(table, remote) => remote.rules.push({ type: 'update' }), /rules: not planned "update"/],
+    'a missing check': [
+      (table, remote) => rule(remote, 'required_status_checks').parameters.required_status_checks.pop(),
+      /required_status_checks: missing "(gate result|hygiene)"/,
+    ],
+    'a check from another app': [
+      (table, remote) => (rule(remote, 'required_status_checks').parameters.required_status_checks[0].integration_id = 1),
+      /integration_id: planned 15368, GitHub has 1/,
+    ],
+    'an excluded branch': [(table, remote) => remote.conditions.ref_name.exclude.push('refs/heads/main'), /exclude: not planned/],
+    'a second ruleset': [
+      (table) => table[rulesList].body.push({ id: 8, name: 'Another', target: 'branch', enforcement: 'disabled' }),
+      /one rule set, GitHub has 2.*"Another"/,
+    ],
+    'no ruleset': [(table) => (table[rulesList].body = []), /Rule "Protect main".*no rule of this name/],
+    'a ruleset of another name': [(table) => (table[rulesList].body[0].name = 'Other'), /no rule of this name/],
+  };
+
+  for (const [label, [change, expected]] of Object.entries(cases)) {
+    const result = checked(change);
+
+    assert.equal(result.code, 1, `${label}\n${result.all}`);
+    assert.match(result.err, expected, label);
+  }
+});
+
+test('--check gives exit 2 for a setting that cannot be read, and reads the others', () => {
+  const paths = Object.keys(answers()).filter((path) => path !== base);
+  for (const path of paths) {
+    for (const status of [403, 500]) {
+      const result = checked((table) => (table[path] = { status, body: { message: 'Forbidden' } }));
+
+      assert.equal(result.code, 2, `${path} ${status}\n${result.all}`);
+      assert.match(result.err, new RegExp(`cannot read: .*HTTP ${status}`));
+      assert.match(result.out, /as planned: Squash merges only/);
+    }
+  }
+});
+
+test('--check gives exit 2 when something differs and something else cannot be read', () => {
+  const result = checked((table) => {
+    table[base].body.allow_merge_commit = true;
+    table[`${base}/actions/permissions`] = { status: 403 };
+  });
+
+  assert.equal(result.code, 2, result.all);
+  assert.match(result.err, /allow_merge_commit/);
+  assert.match(result.err, /cannot read: Only chosen actions/);
+});
+
+test('--check gives exit 2 when GitHub cannot be reached', () => {
+  for (const change of [
+    (table) => (table[base] = new Error('no answer from GitHub')),
+    (table) => (table[`${base}/actions/permissions`] = new Error('no answer from GitHub')),
+    (table) => (table[base] = { status: 404, body: { message: 'Not Found' } }),
+    (table) => (table[`${base}/vulnerability-alerts`] = { status: 401 }),
+  ]) {
+    assert.equal(checked(change).code, 2);
+  }
+});
+
+test('--check gives exit 2 for an account without admin rights', () => {
+  for (const permissions of [{ admin: false, push: true }, undefined]) {
+    const result = checked((table) => (table[base].body.permissions = permissions));
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /admin/);
+    assert.equal(result.calls.length, 1);
+    assert.doesNotMatch(result.out, /as planned/);
+  }
+});
+
+test('--check gives exit 2 when the bypass list is not shown', () => {
+  const result = checked((table, remote) => delete remote.bypass_actors);
+
+  assert.equal(result.code, 2, result.all);
+  assert.match(result.err, /bypass_actors/);
+});
+
+test('--check gives exit 2 for an answer it does not recognise', () => {
+  const cases = {
+    'no body': (table) => (table[`${base}/private-vulnerability-reporting`] = ok(undefined)),
+    'a text body': (table) => (table[`${base}/actions/permissions`] = ok('fine')),
+    'a list for a setting': (table) => (table[`${base}/automated-security-fixes`] = ok([])),
+    'a text for a yes or no': (table) => (table[base].body.allow_squash_merge = 'true'),
+    'an empty value': (table) => (table[base].body.security_and_analysis = null),
+    'a body where none is expected': (table) => (table[`${base}/vulnerability-alerts`] = ok({ enabled: true })),
+    'rules that are not a list': (table) => (table[rulesList] = ok({ total: 1 })),
+    'a rule set with no name': (table) => (table[rulesList] = ok([{ id: 7 }])),
+    'a rule set with a strange id': (table) => (table[rulesList].body[0].id = '7/../8'),
+    'rules that are not a list inside': (table, remote) => (remote.rules = 'all'),
+    'a rule that is not an object': (table, remote) => (remote.rules = ['deletion']),
+  };
+
+  for (const [label, change] of Object.entries(cases)) {
+    const result = checked(change);
+
+    assert.equal(result.code, 2, `${label}\n${result.all}`);
+    assert.match(result.err, /cannot read/, label);
+  }
+});
+
+test('--check prints no owner or repo name, so its output can be recorded', () => {
+  for (const [code, change] of [
+    [0, () => {}],
+    [1, (table) => (table[base].body.allow_merge_commit = true)],
+    [2, (table) => (table[`${base}/actions/permissions`] = { status: 403 })],
+  ]) {
+    const result = checked(change);
+
+    assert.equal(result.code, code, result.all);
+    assert.doesNotMatch(result.all, /example-owner|example-repo/);
+  }
+});
+
+test('the repo name is read from each usual form of the origin address', () => {
+  for (const url of [
+    address,
+    'https://github.com/example-owner/example-repo',
+    'https://github.com/example-owner/example-repo/',
+    'https://git@github.com/example-owner/example-repo.git',
+    'git@github.com:example-owner/example-repo.git',
+    'ssh://git@github.com/example-owner/example-repo.git',
+  ]) {
+    assert.equal(originRepo(url), 'example-owner/example-repo', url);
+  }
+  assert.equal(originRepo('https://github.com/example-owner/.github.git\n'), 'example-owner/.github');
+});
+
+test('an address that is not a GitHub repo is refused and not printed', () => {
+  const marker = ['not', 'shown'].join('-');
+  for (const url of [
+    `https://git:${marker}@gitlab.example.test/a/b.git`,
+    `https://github.com.example.test/${marker}/b`,
+    `https://github.com/${marker}`,
+    `https://github.com/a/b/${marker}`,
+    `https://github.com/a/..`,
+    `https://github.com/a/b?${marker}`,
+    `C:/somewhere/${marker}.git`,
+    '',
+  ]) {
+    const result = tool(['--plan'], { origin: () => url });
+
+    assert.equal(result.code, 2, url);
+    assert.match(result.err, /origin/);
+    assert.doesNotMatch(result.all, new RegExp(marker));
+  }
+});
+
+test('the origin address of the given folder is read', async (t) => {
+  const { folder, git } = await tempRepo(t);
+
+  assert.throws(() => readOrigin(folder), /no origin address/);
+  git('remote', 'add', 'origin', address);
+  assert.equal(readOrigin(folder).trim(), address);
+});
+
+test('without an origin address every option gives exit 2 and calls nothing', () => {
+  const origin = () => {
+    throw new Error('this repo has no origin address');
+  };
+  for (const args of [[], ['--plan'], ['--apply'], ['--check']]) {
+    const result = tool(args, { origin });
+
+    assert.equal(result.code, 2);
+    assert.match(result.err, /no origin address/);
+    assert.deepEqual(result.calls, []);
+  }
+});
+
+test('the command without an origin address says so and gives exit 2', async (t) => {
+  const result = await command(t, ['--plan']);
+
+  assert.equal(result.code, 2, result.err);
+  assert.match(result.err, /no origin address/);
+  assert.equal(result.out, '');
+});
+
+const http = (status, body = '') => `HTTP/2.0 ${status} Reason\r\nContent-Type: application/json\r\n\r\n${body}`;
+
+// Stands in for spawnSync and keeps what the tool gave it.
+function fakeProgram(result) {
+  const seen = [];
+  const execute = (name, args, options) => {
+    const at = args.indexOf('--input');
+    const file = at === -1 ? undefined : args[at + 1];
+    const holds = options.cwd && readdirSync(options.cwd);
+    seen.push({ name, args, options, file, holds, body: file && readFileSync(file, 'utf8') });
+    if (result instanceof Error) throw result;
+    return result;
+  };
+  return { gh: ghClient(execute), seen };
+}
+
+test('gh gets an argument list and a temporary input file, which is removed', () => {
+  const path = `${base}/rulesets`;
+  const { gh, seen } = fakeProgram({ status: 0, stdout: http(201, '{"id":7}'), stderr: '' });
+
+  assert.deepEqual(gh('POST', path, ruleset), { status: 201, body: { id: 7 } });
+  const [{ name, args, options, file, body }] = seen;
+  assert.equal(name, 'gh');
+  assert.deepEqual(args, ['api', '--hostname', 'github.com', '--include', '--method', 'POST', path, '--input', file]);
+  assert.equal(options.stdio[0], 'ignore');
+  assert.ok(!options.shell);
+  assert.deepEqual(JSON.parse(body), ruleset);
+  assert.ok(!existsSync(file) && !existsSync(dirname(file)), 'the input file is still there');
+});
+
+test('a call with nothing to send has no input file', () => {
+  const { gh, seen } = fakeProgram({ status: 0, stdout: http(204), stderr: '' });
+
+  assert.deepEqual(gh('PUT', `${base}/vulnerability-alerts`), { status: 204, body: undefined });
+  assert.ok(!seen[0].args.includes('--input'));
+});
+
+// Windows looks for a program in the starting folder before the search path.
+test('gh starts in a new folder that holds nothing but the input file', () => {
+  for (const [body, holds] of [
+    [undefined, []],
+    [{ a: 1 }, ['body.json']],
+  ]) {
+    const { gh, seen } = fakeProgram({ status: 0, stdout: http(204), stderr: '' });
+
+    gh('PUT', base, body);
+    assert.deepEqual(seen[0].holds, holds);
+    assert.ok(!existsSync(seen[0].options.cwd), 'the folder is still there');
+  }
+});
+
+test('a refusal from gh is read as an answer, and the input file is removed', () => {
+  const { gh, seen } = fakeProgram({ status: 1, stdout: http(422, '{"message":"no"}'), stderr: 'gh: no (HTTP 422)' });
+
+  assert.deepEqual(gh('PATCH', base, { a: 1 }), { status: 422, body: { message: 'no' } });
+  assert.ok(!existsSync(dirname(seen[0].file)));
+});
+
+test('a body that is not JSON is read as no body', () => {
+  const { gh } = fakeProgram({ status: 0, stdout: http(200, '<html>'), stderr: '' });
+
+  assert.deepEqual(gh('GET', base), { status: 200, body: undefined });
+});
+
+test('without an answer from GitHub the call fails, and the input file is removed', () => {
+  for (const result of [
+    { error: Object.assign(new Error('spawn failed'), { code: 'ENOENT' }), status: null, stdout: null },
+    { status: 1, stdout: '', stderr: 'log in first' },
+    { status: 1, stdout: http(200, '{}'), stderr: 'cut off' },
+    { status: null, signal: 'SIGTERM', stdout: http(200, '{}'), stderr: '' },
+    new Error('the program threw'),
+  ]) {
+    const { gh, seen } = fakeProgram(result);
+
+    assert.throws(() => gh('PATCH', base, { a: 1 }), /gh|the program threw/);
+    assert.ok(!existsSync(dirname(seen[0].file)), 'the input file is still there');
+  }
+});

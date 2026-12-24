@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // "react" holds the React hooks rules too.
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "rules": {
+    // Outside the two groups above.
+    "react/rules-of-hooks": "error",
+    // The console checks run after each test.
+    "vitest/no-standalone-expect": ["error", { "additionalTestBlockFunctions": ["afterEach"] }],
+    // Off: the automatic JSX transform needs no React import.
+    "react/react-in-jsx-scope": "off",
+    // The stylesheet import has no name, by design.
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  }
+}

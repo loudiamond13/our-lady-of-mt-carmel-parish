@@ -1,14 +1,21 @@
 ---
-gsd_state_version: '1.0'
-status: planning
-created: 2026-12-22T22:01:40-06:00
-updated: 2026-12-22T22:46:42-06:00
+gsd_state_version: "1.0"
+current_phase: 01
+current_phase_name: Core gates
+status: executing
+stopped_at: Phase 1 waits for the owner to merge pull request 1 (B-23)
+last_updated: "2026-12-24T06:16:52.875Z"
+last_activity: 2026-12-24
+last_activity_desc: Phase 01 findings fixed and checked again
+state_head: 9d71312d10711cc557d0cbfa2af57b939e65e11a
 progress:
   total_phases: 12
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 15
+  completed_plans: 15
   percent: 0
+created: "2026-12-22T22:01:40-06:00"
+updated: "2026-12-24T08:21:03-06:00"
 ---
 
 # Project State
@@ -18,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-22)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 1: Core gates
+**Current focus:** Phase 01 — Core gates
 
 ## Current Position
 
-Phase: 1 of 12 (Core gates)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-12-22: roadmap approved by the owner
+Phase: 01 (Core gates) — EXECUTING
+Plan: 15 of 15
+Status: All 15 plans done. The owner accepted the records and the judged rules (D-112). Next: the owner merges (B-23)
+Last activity: 2026-12-24 — Phase 01 findings fixed and checked again
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -47,18 +54,80 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01 P01 | 21 min | 2 tasks | 7 files |
+| Phase 01 P02 | 16 min | 2 tasks | 14 files |
+| Phase 01 P04 | 7 min | 3 tasks | 8 files |
+| Phase 01 P03 | 9 min | 3 tasks | 8 files |
+| Phase 01 P05 | 13 min | 3 tasks | 11 files |
+| Phase 01 P09 | 14 min | 3 tasks | 15 files |
+| Phase 01 P06 | 35 min | 3 tasks | 14 files |
+| Phase 01 P07 | 10 min | 2 tasks | 6 files |
+| Phase 01 P08 | 10 min | 2 tasks | 12 files |
+| Phase 01 P10 | 10 min | 3 tasks | 6 files |
+| Phase 01 P15 | 25min | 2 tasks | 15 files |
+| Phase 01 P11 | 25min | 3 tasks | 10 files |
+| Phase 01 P12 | 30min | 3 tasks | 10 files |
+| Phase 01 P13 | 15min | 3 tasks | 15 files |
+| Phase 01 P14 | 35min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-36. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
 - D-13: `.planning/` and the PRD are committed. `design/` is not
 - D-24: a package younger than 15 days is allowed only for a known security fix, case by case
 - D-35: each phase works on its own branch and merges only through a pull request
+- D-37 to D-61: the Phase 1 answers, with exact package versions in `phases/01-core-gates/01-CONTEXT.md`
+- [Phase 01]: 01-01: each behavior gets its failing test commit before the code, so Task 1 is two commits
+- [Phase 01]: 01-01: the commit hook clears the environment variables that can swap the scanner rules; 2 open findings on the commit checks are tracked privately (D-45)
+- [Phase 01]: 01-02: types under Shared/ are internal, because a public one there fails the build (CA1716) and no warning may be switched off
+- [Phase 01]: 01-02: the API description is served in Development only, under a named rule that lets anyone read it; the owner has not ruled on this
+- [Phase 01]: 01-02: how to count package age is open (B-4). Plan 03 counts 15 full days to the second
+- [Phase 01]: 01-04: the repo gates fail closed. Where they are stricter than the plan (write-all on a job, a missing ci.yml, .mjs/.cjs/.sass/.spec files), the owner has not ruled
+- [Phase 01]: 01-04: the commit title check skips merge commits (D-63). 2 new open findings on the gates are tracked privately (D-45)
+- [Phase 01]: 01-03: the age gate counts 15 full days to the second (B-4 is still open). The real age run passes since 2026-12-23 (298 packages, 0 failed, 1 exception from D-56). SUP-07 still waits for the check in CI (01-14)
+- [Phase 01]: 01-03: the age and license gates fail closed. Where they are stricter than the plan (client download address, dotnet workflow lines with no .csproj, NuGet results judged again and compared with the lock file), the owner has not ruled; 3 new open findings are tracked privately (D-45)
+- [Phase 01]: 01-05: the parish zone is looked up as Asia/Manila only, and the app does not start without it
+- [Phase 01]: 01-05: each folder below Features is its own slice today. Whether slices in one area may share code is open, the owner has not ruled
+- [Phase 01]: 01-05: the banned list holds the calls the plan names. Whether to add more is open; 1 open finding on it is tracked privately (D-45)
+- [Phase 01]: 01-05: test namespaces leave out the word Shared (CA1716).
+- [Phase 01]: 01-06: Task 1 (the guard for the test databases) is done. Tasks 2 and 3 wait for the owner to set the two private settings (B-10). The plan stays open
+- [Phase 01]: 01-09: npm 11.19.0 cannot write the client lock file under allow-remote=none. This plan used --allow-remote=all for that one command, after the gates passed. .npmrc is unchanged. The owner allows this only for writing the lock file (D-64)
+- [Phase 01]: 01-09: the 42 .NET packages at 10.0.16 were too young then. They pass the age gate now
+- [Phase 01]: 01-12: Task 3 (the GitHub settings tool) is done early and tested with a stand-in for gh only, GitHub was not called. Tasks 1 and 2 still wait for 01-11. The plan stays open. The owner keeps its extra checks (D-65) and added D-66
+- [Phase 01]: 01-06: D-68 (owner, 2026-12-23): cleanup removes the record of a test database that was never made, and drops nothing on that path
+- [Phase 01]: 01-06: server tests take DatabaseFixture and AppFactory; the run's database is made on first use, so tests that need none run with no server
+- [Phase 01]: 01-06: what the database cleanup leaves in place is named by a skipped test, because dotnet test drops other output of a passing run (D-69)
+- [Phase 01]: 01-07: the static asset catch-all for unlisted files is turned off, because it declared no access
+- [Phase 01]: 01-07: Referrer-Policy is no-referrer (D-70), and an endpoint may name only a listed access rule (D-71)
+- [Phase 01]: 01-07: the security headers sit before the HTTPS redirect, and the redirect stays temporary (307)
+- [Phase 01]: 01-08: only a server error carries a referenceId, in the answer and in the log (D-73)
+- [Phase 01]: 01-08: HSTS is set when the answer starts, so error answers keep it; routing runs inside the error handler
+- [Phase 01]: 01-08: an editable item sets the client's row version as the original value and marks a property modified
+- [Phase 01]: 01-08: titles of error answers stay the framework's standard ones until the first real form (D-72)
+- [Phase 01]: The new browser tab icon is approved (D-62).
+- [Phase 01]: Log files are one JSON entry to a line, 10 MB a file and 14 files (01-15).
+- [Phase 01]: When a database error is anywhere in an error tree, no message of that tree is logged. Types, numbers and stacks stay (01-15).
+- [Phase 01]: Entries below Information and the framework's own Information lines are dropped in code, whatever the settings say (01-15).
+- [Phase 01]: Logged addresses stop at 200 characters, the console is for Development only, only failed database commands are logged, and a log folder that cannot be written gives a note on the error output (D-74 to D-77)
+- [Phase 01]: 01-11: the end-to-end run publishes the app first, because plain build output serves no client files outside Development
+- [Phase 01]: 01-11: server coverage leaves out code marked as written by a tool (D-78). It passes with 99.08% of lines and 88.39% of branches. TEST-06 waits for the check in CI (01-14)
+- [Phase 01]: 01-12: the secret scans also read what a merge commit adds, and stop when git cannot read the commit range
+- [Phase 01]: 01-12: CI uses the npm that comes with Node 24.24.0 (11.21.3); two questions about the checks are open for the owner in 01-12-SUMMARY.md
+- [Phase 01]: 01-13: the commit hook and hygiene refuse files that the secret scans cannot read, except png, ico and woff2 (D-87)
+- [Phase 01]: 01-13: main is on GitHub with the planned settings and rule, done early from Plan 14 Task 1 with the owner's yes (D-91)
+- [Phase 01]: 01-13: the project keeps SHA-1 commit ids, and no forced push is allowed (D-93)
+- [Phase 01]: 01-14: the dependency review also allows the Microsoft sign-in package of D-38, and a test keeps its list in step with the license exceptions (D-94)
+- [Phase 01]: 01-14: four low OpenSSF scores are accepted and the warnings stay on (D-95)
+- [Phase 01]: 01-14: all six trials failed as expected and the phase pull request is green. CI-01, CI-07 and CI-08 are marked after the first runs on main. One finding about the checks is kept private for the owner (D-45, B-24)
 
 ### Pending Todos
 
@@ -66,18 +135,15 @@ None yet.
 
 ### Blockers/Concerns
 
-**Before Phase 1 is planned:**
-- The owner must answer research questions 10 to 17, and the Serilog part of 22.
-- Host support must give the .NET 10 patch, idle timeout, email limits, and the proxy with its address range (HOST-01).
+**Before Phase 1 is done:**
+- None from host support. The answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
 
 **During Phase 1:**
-- No GitHub repo exists yet. The owner creates it or approves creating it.
-- betterleaks is not installed on the owner's machine (SAFE-01).
 - The starter template is not committed. Phase 1 replaces or converts it.
 
 **Ask now, because answers take time:**
-- Phase 3, host support: SQL Server edition, a private folder outside the site, how the 256 MB is measured, a move to the Asia data center
-- Phase 3, owner: which data center the account is in
+- Phase 3, host support: how the 256 MB is measured
+- Phase 3, owner: which data center the parish account is in
 - Phase 4, owner: mailboxes with other providers, and existing SPF, DKIM and DMARC records (kept out of git)
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
@@ -93,6 +159,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22
-Stopped at: Roadmap and state files written. Approved by the owner
+Last session: 2026-12-24T06:16:38.199Z
+Stopped at: Phase 1 waits for the owner to merge pull request 1 (B-23)
 Resume file: None

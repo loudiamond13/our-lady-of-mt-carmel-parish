@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.6165494">
+  <PropertyGroup>
+    <StartupCommand>npm run dev</StartupCommand>
+    <!-- Visual Studio neither installs nor builds: packages come from "npm ci" and the lock file. -->
+    <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    <!-- The same folder as outDir in vite.config.ts. -->
+    <BuildOutputFolder>$(MSBuildProjectDirectory)\..\OLMCP.Server\wwwroot</BuildOutputFolder>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="olmcp.client/olmcp.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="OLMCP.Server.Tests/OLMCP.Server.Tests.csproj" />
+  <Project Path="OLMCP.Server/OLMCP.Server.csproj" />
+</Solution>

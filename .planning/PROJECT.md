@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-22T22:46:42-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T08:21:03-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the research, and "Research N" is the question number in `research/SUMMARY.md`. Its questions 10 to 48 are still open and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. Its questions 18 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -164,6 +164,82 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 | D-34 | 12 phases: the PRD's order, with phases 1 and 3 each split in two, and the work moved as listed in `research/SUMMARY.md` | Research 3 and 4 | Smaller steps, and the early deploy becomes possible |
 | D-35 | Each phase works on its own branch and merges only through a pull request | Research 9 | Fits the merge gate |
 | D-36 | Until launch, visitors to the domain see only a "Coming soon" page, and search engines are told not to list the unfinished site. The owner can still open it to test. The 12-phase roadmap is approved | Roadmap review | The early deploy must not look like the real site |
+| D-37 | Oxlint checks the client code, with TypeScript 7.0.2 | Research 10 | Fewest packages, and no new license exceptions |
+| D-38 | License exceptions by name: `Microsoft.Data.SqlClient.SNI.runtime` and `Microsoft.Identity.Client.NativeInterop`. The second one stays out of the published app, and a Phase 1 test proves the app still connects without it | Research 11 | Free Microsoft terms. The second file may not be shared |
+| D-39 | Use 10.0.16 for the whole Microsoft .NET package family, from 2026-12-23 | Research 12 | 10.0.15 has a known hole. No age exception is needed from that date |
+| D-40 | Changes API-03. Server tests live in a separate test project whose folders mirror the features | Research 13 | Owner's choice |
+| D-41 | The Phase 1 test and checking tools are approved at the exact versions listed in `phases/01-core-gates/01-CONTEXT.md` | Research 14 | All free and checked on 2026-12-22 |
+| D-42 | The Phase 1 client packages are approved at the exact versions listed in the same file. `graceful-fs` is held at 4.2.11. The D-05 exception for `lightningcss` covers its platform packages | - | Three starter packages are too new |
+| D-43 | betterleaks 1.10.1 now, version 2 later. The owner says yes again before it is installed | Research 15 | 2.0.3 is too new |
+| D-44 | Remove the starter's devtools. Keep the client `.esproj` for Visual Studio only, outside CI. Pin `Microsoft.AspNetCore.SpaProxy` to 10.0.16 so F5 still starts both parts | Research 16 | Fewer packages, same way of working |
+| D-45 | Security holes that are not fixed yet go in a private GitHub advisory. Public files say only how many are open | Research 17 | The repo is public |
+| D-46 | `Serilog.AspNetCore` 10.0.0 is approved for log files | Research 22, Serilog part | .NET has no built-in file logger |
+| D-47 | The owner creates the public GitHub repo. The first push still needs the owner's yes, after a scan of the full history | - | Copies of a public repo cannot be recalled |
+| D-48 | Changes DEP-06. The app is always published standalone (self-contained) for `win-x64`. Each .NET security fix therefore needs a new build and a deploy by the owner | HOST-01 | The host's .NET version no longer matters |
+| D-49 | Changes the timing of HOST-01. Planning goes ahead now. Support's answers on idle timeout, email limits and proxy addresses must be recorded before Phase 1 is done | HOST-01 | Nothing in Phase 1 runs on the host |
+| D-50 | The development database is this project's own database on the owner's existing SQL Server 2025 LocalDB instance, which another project also uses. For automated tests, see D-52 | - | Owner's choice. No Docker needed for daily work, and no password |
+| D-51 | The wording of the server error and save conflict messages is approved, as written in `phases/01-core-gates/01-CONTEXT.md` | API-05, API-08 | Owner approves all wording |
+| D-52 | Changes D-41 and D-50. No Docker on the owner's PC. There, the server tests use temporary databases of their own on the same shared LocalDB instance as the development database. On GitHub's machines only, the tests may use a throwaway SQL Server 2025 container, with the image approved in D-41. `Testcontainers.MsSql` is off the approved list, because the same tests must also run without Docker | - | Owner's choice (2026-12-22). Nothing extra to run on the PC, and CI still tests on SQL Server 2025 |
+| D-53 | GitHub Actions approved: `actions/checkout` v7.0.1, `actions/setup-dotnet` v6.1.0, `actions/setup-node` v7.2.0 and `actions/dependency-review-action` v5.0.1, each pinned to the commit listed in `phases/01-core-gates/01-RESEARCH.md`. `upload-artifact` is not approved | CI-08 | All by GitHub, MIT, at least 15 days old |
+| D-54 | CI uses Node.js 24.24.0. The owner's PC stays on 24.21.0 until the owner updates it | - | Security release |
+| D-55 | The D-38 connection test runs on the owner's PC and in a small Windows job on GitHub that uses the LocalDB already on that image. Confirm its SQL Server version on the first run | D-38 | A later package update cannot break the connection unseen |
+| D-56 | `nuget-license` 4.0.20 replaces 4.0.19 now, as an urgent security fix under D-24 | D-24, D-41 | 4.0.19 bundles a library with a high-severity flaw. 4.0.20 was 11 days old on 2026-12-22 |
+| D-57 | The secret check is proven with a trial pull request that holds a clearly fake value and stays public. The agent may skip the commit check for that one trial commit only, and for nothing else | - | Shows the real GitHub check failing |
+| D-58 | HSTS starts at 1 day, with no subdomains and no preload. Raise it after launch, with the owner's yes | SEC-04 | Easy to undo |
+| D-59 | Installs on the owner's PC approved: betterleaks 1.10.1 (this is the second yes that D-43 asks for) and the Chromium that Playwright 1.65.2 downloads | D-43 | Scans and browser tests run before a push |
+| D-60 | License exception by name: `Microsoft.VisualStudio.JavaScript.Sdk` 1.0.6165494, used only by `olmcp.client.esproj`. It is free, but its Microsoft license is not open source and allows use only with Visual Studio or VS Code. Visual Studio on the PC only: never in CI, the server build or the published app | D-44, D-05 | The client stays visible as a project in Visual Studio |
+| D-61 | Phase 1 creates a browser tab icon to replace the template's. The owner sees it and says yes before it is committed | - | Owner's choice |
+| D-62 | The new browser tab icon is approved: a gold cross above a white mountain, in a navy circle (owner, 2026-12-23). It stays until the parish has its own | D-61 | Owner's choice |
+| D-63 | The commit title check skips merge commits (owner, 2026-12-23). The pull request title and all other commits are still checked | B-6 | GitHub writes those titles, and a squash merge drops them |
+| D-64 | `.npmrc` keeps `allow-remote=none`. Only the one command that rewrites the client lock file may turn it off, after the license, age and advisory checks pass (owner, 2026-12-23). The one use in Plan 01-09 is accepted | B-12 | Every install stays strict |
+| D-65 | The GitHub settings tool keeps its extra checks: it never repeats or overwrites a rule, `--check` also fails on extras, and `gh` starts in a new empty folder (owner, 2026-12-23) | B-13 | No silent pass and no unasked change |
+| D-66 | GitHub Actions may not create or approve pull requests. The settings tool sets this and checks it (owner, 2026-12-23) | B-14 | A later change shows up |
+| D-67 | Development and the automated tests use another LocalDB instance of the owner than the one chosen for D-50 (owner, 2026-12-23). Its name stays out of git. All other limits of D-50 and D-52 stay | D-50, D-52 | Owner's choice |
+| D-68 | The clean-up of test databases removes the record of a database that was never made, without asking (owner, 2026-12-23). Only when the record is clearly ours, its test run has finished, and the server confirms that there is no such database. In every other case the record stays. Nothing is dropped on this path | D-50, D-52 | Nothing is lost, and the owner is not asked about a database that is not there |
+| D-69 | A test database that the clean-up may not remove is named by one skipped test, and the run still passes (owner, 2026-12-23). Any other skipped test still counts as a failure where a plan says so | D-50, D-52, D-68 | The owner sees it, and one leftover does not stop all work |
+| D-70 | When a visitor follows a link from the parish site, the other site learns nothing about where they came from (`Referrer-Policy: no-referrer`) (owner, 2026-12-23) | SEC-03 | The most private choice, and nothing on the site needs more |
+| D-71 | The endpoint test keeps a short, hand-written list of the access rules that an endpoint may name (owner, 2026-12-23). A new rule needs a line in that test | ROLE-08 | A new rule is a visible change, the same way as a new public route |
+| D-72 | The short titles of error answers stay in the framework's standard words for now. The owner approves the wording of messages when the first real form is built (owner, 2026-12-23) | API-05, D-51 | No screen shows them yet |
+| D-73 | Only a server error carries a reference. A missing page, a refused save and bad input carry none (owner, 2026-12-23) | API-05 | Every reference that staff receive can be found in the log |
+| D-74 | The log keeps at most 200 characters of a request's address and method (owner, 2026-12-23) | SEC-08, D-46 | A visitor cannot fill the files with long requests |
+| D-75 | The app writes its log to the console in Development only (owner, 2026-12-23) | D-46 | You see it while working, and the host collects nothing extra |
+| D-76 | Of the database commands, only the failed ones are logged (owner, 2026-12-23) | D-46 | The files stay small and easy to read |
+| D-77 | When the log files cannot be written, the app runs on and puts a note on its error output (owner, 2026-12-23) | D-46 | There is something to find |
+| D-78 | Server coverage leaves out code marked as written by a tool. Migrations still count (owner, 2026-12-23) | TEST-06, D-14 | The number shows how well our own code is tested |
+| D-79 | The published app test stays as it is, although each run leaves a small key file on the PC (owner, 2026-12-23) | D-38, D-48 | The files are harmless and can be removed later, on the owner's yes |
+| D-80 | The nine open security findings on the safety checks: seven are fixed before Plan 12, two are accepted (owner, 2026-12-23) | D-45, SEC-01 | Done 2026-12-23: all seven are fixed, each with a check that was seen to fail first |
+| D-81 | One line of sample code in the old research notes is reworded in the local history before the first push. A backup is kept outside the repo (owner, 2026-12-23) | SAFE-01, Plan 13 | A scanner takes the line for a password. It holds no secret. The scan keeps its full strength, and nothing is public yet. Done 2026-12-23: only that line differs, and both scanners pass |
+| D-82 | One more open finding on the safety checks is fixed now (owner, 2026-12-23) | D-45, D-80, CI-08 | Done 2026-12-23: `hygiene` also refuses scanner settings files. The check was seen to fail first |
+| D-83 | `hygiene` runs again when the title of a pull request is edited (owner, 2026-12-23) | CI-08 | The title becomes the commit title on `main`. Done 2026-12-23, first run on GitHub in Plan 14 |
+| D-84 | From Phase 2 on, a skipped client or script test fails CI, like a skipped server test (owner, 2026-12-23) | TEST-06, Phase 2 | A skipped test cannot stay unnoticed |
+| D-85 | Support's answers are recorded as given, and the app is built for the cautious case: it may stop when idle, forwarded headers are not trusted, and email stays within 50 an hour and 10 recipients a message. Phase 3 measures the rest on the first deploy. This meets D-49 (owner, 2026-12-23) | HOST-01, SEC-09, D-49 | Support was unclear on idle time and the proxy. The cautious case works either way |
+| D-86 | The parish site has its own hosting account, separate from the owner's other site. Both use the Basic plan (owner, 2026-12-23) | D-03, HOST-01 | Facts seen on the other site are signs, not proof |
+| D-87 | The commit hook and `hygiene` refuse every file that the secret scans cannot read, except `.png`, `.ico` and `.woff2` files (owner, 2026-12-23) | SAFE-01 | A secret in such a file would go unseen. Done 2026-12-23 |
+| D-88 | Two trials of Plan 14 name `@types/react` 19.3.4 (too new, run by 2026-12-28) and `graceful-fs` 4.2.12 (license not allowed) in the lock file. npm's age and remote settings may be off only for the two commands that write those lock files, with nothing installed. This does not approve the packages (owner, 2026-12-23) | SUP-04, D-57 | The checks must be seen to refuse them |
+| D-89 | License exceptions by name, for tests only and never handed out: the SQL Server container image (Microsoft terms) and FFmpeg from the Playwright download (LGPL-2.1) (owner, 2026-12-23) | D-05, D-41 | Both are free. Playwright's Windows helper is MIT and needs no exception |
+| D-90 | Phase 2 adds a check for the .NET runtime packs that a self-contained publish brings in: license, age and advisories (owner, 2026-12-23) | SUP-04, D-48, Phase 2 | No lock file lists them, so today's checks miss them |
+| D-91 | Publishing, each push scanned first: push `main` once, turn on the planned settings and the rule for `main`, push the Phase 1 branch, open its pull request and push to it until Phase 1 closes, and open six trial pull requests that are closed without merging. The merge stays the owner's (owner, 2026-12-23) | SAFE-03, D-47, GATE-01 | The checks run only on GitHub |
+| D-92 | The new GitHub repo held one readme commit. The one push of `main` replaces it with a forced push. No other forced push is allowed (owner, 2026-12-23) | D-91, D-47 | Only a two-line readme is lost |
+| D-93 | The project keeps SHA-1 commit ids. The first GitHub repo used SHA-256, so the owner deleted it and an empty one was made in its place. `main` is pushed normally, and no forced push is allowed. Replaces D-92 (owner, 2026-12-23) | D-91, D-92 | Git cannot push between the two formats, and SHA-1 works with all our tools |
+| D-94 | GitHub's dependency review also allows `Microsoft.Identity.Client.NativeInterop`, already approved in D-38. A test keeps GitHub's list in step with `tools/gates/package-exceptions.json` (owner, 2026-12-23) | D-38, SUP-01, Plan 14 | GitHub cannot read its license. GitHub's list goes by name only, and our own check still allows only the exact version |
+| D-95 | The low OpenSSF scores of `totalist`, `mrmime`, `estree-walker` and `@jridgewell/resolve-uri` are accepted. The warnings stay on (owner, 2026-12-23) | SUP-01, Plan 14 | A score rates how a project is run. The review found no known security hole, and a new low score still shows |
+| D-96 | Anyone may read the API description, in Development only (owner, 2026-12-24) | B-3 | It works as the starter did, and the live site never has it |
+| D-97 | A package's age counts in full days, to the second (owner, 2026-12-24) | B-4, SUP-02, D-39 | The stricter reading, and the wait is never more than one extra day |
+| D-98 | The project's own scripts turn off Microsoft's usage reporting for their own run. No PC setting changes (owner, 2026-12-24) | B-5 | `tools/server-tests.mjs` does it by hand, and `ci.yml` on GitHub. A run from Visual Studio is not covered |
+| D-99 | The repo gates and package gates stay stricter than the plans (owner, 2026-12-24) | B-7, B-8 | Each one closes a way around an approved rule |
+| D-100 | A feature part may use shared code in its own area folder. Parts beside each other stay apart, and types placed directly in `Features` are reported (owner, 2026-12-24) | B-9, API-03 | The researched layout puts shared code there |
+| D-101 | Five of the six private findings are fixed before the merge, and the sixth waits for the feature it belongs to (owner, 2026-12-24) | B-24, SAFE-01, D-45 | A fix is cheapest before the first feature |
+| D-102 | Unit tests end in `.test`. A `.spec` file under `src` is refused (owner, 2026-12-24) | B-26 | Only `.test` files run there, and `.spec` stays for the browser tests |
+| D-103 | When the database check fails, the log gets the kind of error and the SQL error number only (owner, 2026-12-24) | B-27 | It is the first thing needed when the database is down, and it reveals no name |
+| D-104 | A missing file answers 404. What a wrong method answers is decided in the first feature phase (owner, 2026-12-24) | B-28 | Browsers and search engines understand 404 |
+| D-105 | The heading and the tab title say Our Lady of Mt. Carmel Parish. The approved icon stays (owner, 2026-12-24) | B-29, D-21, D-62 | The design is the contract |
+| D-106 | Three risks are accepted: a skipped local check, a package registry that is down, and the owner's account changing the rule on `main` (owner, 2026-12-24) | B-30, T-01-04, T-01-11, T-01-52 | Each is small, and the fix would cost more than it gives |
+| D-107 | API-03, API-08, API-09, SEC-01 and SEC-03 are ticked with the rest of Phase 1, and later phases keep adding to them (owner, 2026-12-24) | B-31 | Their base is built and tested. `ROADMAP.md` lists the later phases |
+| D-108 | The small missing tests go into the plans of Phase 2 and of the first phase with real data (owner, 2026-12-24) | B-32 | Nothing uses them yet |
+| D-109 | Phase 1 is merged after B-24 is fixed and the owner has read both records (owner, 2026-12-24) | B-23, B-25 | The same pull request checks the fixes |
+| D-110 | The private details check allows GitHub's own no-reply address, that one exact address only (owner, 2026-12-24) | B-33 | A merge on GitHub is recorded with it, and it says nothing about anyone |
+| D-111 | The database check asks the database every time, gives up after three seconds and keeps the reason in the log. Fixed before the merge (owner, 2026-12-24) | B-35 | It could say ok for a database that had stopped answering |
+| D-112 | The package record, the security review and the 18 judged rules of Phase 1 are read and accepted (owner, 2026-12-24) | B-25, B-34 | The last check that only the owner could do before the merge |
 
 ### Follow-on effects to carry into requirements
 
@@ -175,7 +251,7 @@ All rulings were made by the owner on 2026-12-22. D-28 to D-36 came after the re
 
 | Item | Needed by |
 |---|---|
-| Host support's answers: exact .NET 10 version, email sending limits, idle timeout | Phase 1 (HOST-01) |
+| Measured on the parish account: idle time, proxy, self-contained hosting, database version. Support's answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85) | First deploy, Phase 3 |
 | Existing SPF, DKIM and DMARC records, kept out of git | Sign-in phase |
 | Cloudinary account, with PDF delivery turned on | First phase with uploads |
 | Real parish details and photos to replace the bracketed placeholders | Launch |

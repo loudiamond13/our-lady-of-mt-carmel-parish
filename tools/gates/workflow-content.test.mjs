@@ -1,0 +1,447 @@
+// What the two workflows must hold, in order. Any other copy of either one must fail here.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const folder = new URL('../../.github/workflows/', import.meta.url);
+const read = (name) => readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n');
+const ci = read('ci.yml');
+const hygiene = read('hygiene.yml');
+
+const lines = (...all) => all.join('\n');
+
+const expected = {
+  'ci.yml': {
+    head: [
+      'on:',
+      '  pull_request:',
+      '    branches: [main]',
+      '    types: [opened, synchronize, reopened, ready_for_review]',
+      '  push:',
+      '    branches: [main]',
+      'permissions: {}',
+      'concurrency:',
+      '  group: ci-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
+      '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
+    ].join('\n'),
+    jobs: {
+      server: {
+        settings: [
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 15',
+          'permissions:',
+          'contents: read',
+          'services:',
+          'sql:',
+          'image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901',
+          'env:',
+          'ACCEPT_EULA: "Y"',
+          'MSSQL_PID: Developer',
+          'MSSQL_MEMORY_LIMIT_MB: "2048"',
+          'MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          'SQLCMDPASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          'ports:',
+          '- "1433"',
+          'options: >-',
+          '--health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q \'SELECT 1\'"',
+          '--health-interval 5s',
+          '--health-timeout 5s',
+          '--health-start-period 10s',
+          '--health-retries 24',
+          'env:',
+          'TZ: America/New_York',
+          'TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: node tools/gates/package-age.mjs',
+          'run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode',
+          'run: dotnet tool restore',
+          'run: node tools/gates/nuget-licenses.mjs',
+          'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
+          lines(
+            'run: >-',
+            'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
+            '--minimum-expected-tests 1 --fail-skips on',
+            '--filter-not-trait "Category=Published"',
+            '--filter-not-method OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner',
+            '--coverlet --results-directory TestResults/coverage',
+            'env:',
+            'TestSql__Server: 127.0.0.1,${{ job.services.sql.ports[\'1433\'] }}',
+            'TestSql__User: sa',
+            'TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          ),
+          lines(
+            'run: >-',
+            'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
+            '--filter-method OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner',
+            'env:',
+            'TestSql__Server: 127.0.0.1,${{ job.services.sql.ports[\'1433\'] }}',
+            'TestSql__User: sa',
+            'TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          ),
+          'run: node tools/gates/coverage.mjs TestResults/coverage',
+        ],
+      },
+      web: {
+        settings: [
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 20',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'RestoreLockedMode: "true"',
+          'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: bash tools/get-tools.sh betterleaks gitleaks',
+          'run: node --test "tools/**/*.test.mjs"',
+          'run: node tools/gates/licenses.mjs',
+          'run: node tools/gates/package-age.mjs',
+          'run: node tools/gates/client-layout.mjs',
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/licenses.mjs --installed',
+          lines(
+            'run: npm audit',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run typecheck',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run lint',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run format:check',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm exec --no -- playwright install --with-deps chromium',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run test:coverage',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+          'run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode',
+          'run: dotnet build OLMCP.Server/OLMCP.Server.csproj --no-restore -c Release',
+          'run: dotnet dev-certs https',
+          lines(
+            'run: npm run e2e',
+            'working-directory: olmcp.client',
+          ),
+        ],
+      },
+      'published-app': {
+        settings: [
+          'runs-on: windows-2025-vs2026',
+          'timeout-minutes: 20',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'LOCALDB_NAME: olmcp-ci',
+          'TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: node tools/gates/licenses.mjs',
+          'run: node tools/gates/package-age.mjs',
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/licenses.mjs --installed',
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+          'run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode',
+          'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
+          'run: sqllocaldb create $env:LOCALDB_NAME -s',
+          'run: sqllocaldb info $env:LOCALDB_NAME',
+          lines(
+            'run: >-',
+            'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
+            '--filter-trait "Category=Published" --fail-skips on --minimum-expected-tests 1',
+            'env:',
+            'TestSql__Server: (localdb)\\${{ env.LOCALDB_NAME }}',
+          ),
+        ],
+      },
+      'gate-result': {
+        settings: [
+          'name: gate result',
+          'if: ${{ always() }}',
+          'needs: [server, web, published-app]',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 5',
+          'permissions: {}',
+        ],
+        steps: [
+          lines(
+            'env:',
+            'RESULTS: ${{ join(needs.*.result, \' \') }}',
+            'run: |',
+            'echo "$RESULTS"',
+            'for result in $RESULTS; do',
+            '[ "$result" = "success" ] || exit 1',
+            'done',
+          ),
+        ],
+      },
+    },
+  },
+  'hygiene.yml': {
+    head: [
+      'on:',
+      '  pull_request:',
+      '    branches: [main]',
+      '    types: [opened, synchronize, reopened, ready_for_review, edited]',
+      '  push:',
+      '    branches: [main]',
+      'permissions: {}',
+      'concurrency:',
+      '  group: hygiene-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
+      '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
+    ].join('\n'),
+    jobs: {
+      hygiene: {
+        settings: [
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 10',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'BASE_SHA: ${{ github.event_name == \'pull_request\' && github.event.pull_request.base.sha || github.event.before }}',
+          'HEAD_SHA: ${{ github.event_name == \'pull_request\' && github.event.pull_request.head.sha || github.event.after }}',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'fetch-depth: 0',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: bash tools/get-tools.sh gitleaks betterleaks actionlint zizmor',
+          lines(
+            'run: |',
+            'found="$(find . -path ./.git -prune -o \\( -name .gitleaksignore -o -name .betterleaksignore -o -name .gitleaks.toml -o -name .betterleaks.toml \\) -print)"',
+            'if [ -n "$found" ]; then',
+            'printf \'Remove these, they can hide a secret:\\n%s\\n\' "$found"',
+            'exit 1',
+            'fi',
+          ),
+          'run: node tools/gates/hidden-files.mjs --range',
+          lines(
+            'run: |',
+            'range=("$BASE_SHA..$HEAD_SHA")',
+            'if [[ "$BASE_SHA" =~ ^0+$ ]]; then range=(--full-history --all); fi',
+            'git rev-list --count "${range[@]}"',
+            'for scanner in gitleaks betterleaks; do',
+            '"tools/bin/$scanner" git --redact --ignore-gitleaks-allow --verbose --no-banner --no-color \\',
+            '--log-opts="--diff-merges=first-parent ${range[*]}" .',
+            'done',
+          ),
+          'run: node tools/gates/scan-text.mjs --range gitleaks betterleaks',
+          lines(
+            'env:',
+            'PR_TITLE: ${{ github.event.pull_request.title }}',
+            'run: |',
+            '[ "$GITHUB_EVENT_NAME" = "pull_request" ] || unset PR_TITLE',
+            'node tools/gates/commit-titles.mjs',
+          ),
+          'run: node tools/gates/workflow-rules.mjs',
+          'run: tools/bin/actionlint',
+          'run: tools/bin/zizmor --offline .github/workflows',
+          lines(
+            'if: github.event_name == \'pull_request\'',
+            'uses: actions/dependency-review-action',
+            'with:',
+            'fail-on-severity: low',
+            'fail-on-scopes: runtime, development, unknown',
+            'allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD',
+            'allow-dependencies-licenses: >-',
+            'pkg:npm/axe-core,',
+            'pkg:npm/%40axe-core/playwright,',
+            'pkg:npm/lightningcss,',
+            'pkg:npm/lightningcss-android-arm64,',
+            'pkg:npm/lightningcss-darwin-arm64,',
+            'pkg:npm/lightningcss-darwin-x64,',
+            'pkg:npm/lightningcss-freebsd-x64,',
+            'pkg:npm/lightningcss-linux-arm-gnueabihf,',
+            'pkg:npm/lightningcss-linux-arm64-gnu,',
+            'pkg:npm/lightningcss-linux-arm64-musl,',
+            'pkg:npm/lightningcss-linux-x64-gnu,',
+            'pkg:npm/lightningcss-linux-x64-musl,',
+            'pkg:npm/lightningcss-win32-arm64-msvc,',
+            'pkg:npm/lightningcss-win32-x64-msvc,',
+            'pkg:nuget/Microsoft.Identity.Client.NativeInterop',
+          ),
+        ],
+      },
+    },
+  },
+};
+
+// In a folded text (">-") a line that starts with "#" is no comment: it cuts the command short.
+function withoutComments(text) {
+  let folded = Infinity;
+  return text.split('\n').filter((line) => {
+    if (line.trim() === '') return false;
+    const indent = line.search(/\S/);
+    if (indent <= folded) folded = Infinity;
+    if (/: >[-+]?$/.test(line)) folded = indent;
+    return indent > folded || !/^\s*#/.test(line);
+  });
+}
+
+// Versions are left out: every action must be fixed to a commit, and another check reads that.
+const withoutVersion = (line) => line.replace(/(uses: [\w./-]+)@[0-9a-f]{40}( #.*)?$/, '$1');
+
+// The lines below each key at this column.
+function blocks(lines, column) {
+  const found = new Map();
+  let current;
+  for (const line of lines) {
+    const key = new RegExp(`^ {${column}}([\\w-]+):`).exec(line)?.[1];
+    if (key) found.set(key, (current = []));
+    current?.push(line);
+  }
+  return found;
+}
+
+// The lines of each step, without its name.
+function stepsOf(lines) {
+  const steps = [];
+  for (const line of lines) {
+    if (line.startsWith('      - ')) steps.push([]);
+    steps.at(-1)?.push(withoutVersion(line.replace(/^ {6}- /, '        ')));
+  }
+  return steps.map((step) =>
+    step.filter((line) => !/^ {8}name:/.test(line)).map((line) => line.trim()).join('\n'),
+  );
+}
+
+function contentOf(text) {
+  const top = blocks(withoutComments(text), 0);
+  const head = [...top].filter(([key]) => key !== 'name' && key !== 'jobs').flatMap(([, block]) => block);
+  const jobs = {};
+  for (const [id, block] of blocks((top.get('jobs') ?? []).slice(1), 2)) {
+    const parts = blocks(block.slice(1), 4);
+    jobs[id] = {
+      settings: [...parts].filter(([key]) => key !== 'steps').flatMap(([, lines]) => lines.map((line) => line.trim())),
+      steps: stepsOf(parts.get('steps')?.slice(1) ?? []),
+    };
+  }
+  return { head: head.join('\n'), jobs };
+}
+
+test('both workflows hold exactly the settings and steps on the list', () => {
+  assert.deepEqual(contentOf(ci), expected['ci.yml']);
+  assert.deepEqual(contentOf(hygiene), expected['hygiene.yml']);
+});
+
+test('no workflow uses a stored secret', () => {
+  const names = readdirSync(folder);
+  assert.ok(names.length >= 2);
+  for (const name of names) assert.doesNotMatch(withoutComments(read(name)).join('\n'), /\bsecrets\b/i, name);
+});
+
+for (const [what, name, from, to] of [
+  ['a path filter', 'ci.yml', '    branches: [main]\n    types', '    branches: [main]\n    paths: [src]\n    types'],
+  ['no push trigger', 'ci.yml', '  push:\n    branches: [main]\n', ''],
+  ['no push trigger', 'hygiene.yml', '  push:\n    branches: [main]\n', ''],
+  ['runs on main that stop each other', 'ci.yml', /cancel-in-progress: .*/, 'cancel-in-progress: true'],
+  ['a job that may write', 'ci.yml', 'contents: read', 'contents: write'],
+  ['one more permission', 'hygiene.yml', 'contents: read', 'contents: read\n      issues: write'],
+  ['a gate result that always passes', 'ci.yml', /run: \|\n +echo "\$RESULTS"[\s\S]*done/, 'run: "true"'],
+  ['a gate result step with a condition', 'ci.yml', '      - name: Every job must succeed\n', '      - name: Every job must succeed\n        if: false\n'],
+  ['a gate result that skips a job', 'ci.yml', 'needs: [server, web, published-app]', 'needs: [server, web]'],
+  ['no time zone', 'ci.yml', '      TZ: America/New_York\n', ''],
+  ['tests that may skip', 'ci.yml', '--minimum-expected-tests 1 --fail-skips on', '--minimum-expected-tests 1'],
+  ['a check that cannot fail', 'ci.yml', 'run: npm audit', 'run: npm audit || true'],
+  ['a step in a comment', 'ci.yml', '      - run: npm run lint\n        working-directory: olmcp.client\n', '      # - run: npm run lint\n'],
+  ['a step with a condition', 'ci.yml', '- run: npm run e2e\n', '- run: npm run e2e\n        if: false\n'],
+  ['a job with a condition', 'hygiene.yml', '  hygiene:\n', '  hygiene:\n    if: false\n'],
+  ['another shell', 'hygiene.yml', '  hygiene:\n', '  hygiene:\n    defaults:\n      run:\n        shell: "true {0}"\n'],
+  ['no zizmor step', 'hygiene.yml', /      - run: tools\/bin\/zizmor.*\n/, ''],
+  ['only one scanner', 'hygiene.yml', 'for scanner in gitleaks betterleaks', 'for scanner in betterleaks'],
+  ['no scan of every file', 'hygiene.yml', /      - run: node tools\/gates\/scan-text.*\n/, ''],
+  ['one more license', 'hygiene.yml', 'ISC, 0BSD', 'ISC, 0BSD, GPL-3.0'],
+  ['no dependency review', 'hygiene.yml', /        uses: actions\/dependency-review.*\n/, ''],
+  ['old code checked out', 'ci.yml', 'persist-credentials: false\n', 'persist-credentials: false\n          ref: main\n'],
+  ['old code checked out', 'hygiene.yml', 'fetch-depth: 0\n', 'fetch-depth: 0\n          ref: main\n'],
+  ['a dependency review that only warns', 'hygiene.yml', 'fail-on-severity: low\n', 'fail-on-severity: low\n          warn-only: true\n'],
+  ['one more step', 'ci.yml', '      - run: node tools/gates/licenses.mjs\n', '      - run: echo > tools/gates/licenses.mjs\n      - run: node tools/gates/licenses.mjs\n'],
+  ['one more job setting', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      BASH_ENV: other.sh\n'],
+  ['a job that can be stopped', 'ci.yml', '  web:\n', '  web:\n    concurrency: one\n'],
+  ['packages installed before their check', 'ci.yml', /( {6}- run: node tools\/gates\/client-layout\.mjs\n)( {6}- run: npm ci\n.*\n)/, (all, layout, install) => install + layout],
+  ['a command cut short by a hash', 'ci.yml', '          --minimum-expected-tests 1 --fail-skips on\n', '          #\n          --minimum-expected-tests 1 --fail-skips on\n'],
+  ['a line split in two', 'ci.yml', '          for result in $RESULTS; do\n', '          for result in\n          $RESULTS; do\n'],
+  ['one more license exception by name', 'hygiene.yml', '            pkg:npm/axe-core,\n', '            other: pkg:npm/axe-core,\n'],
+  ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
+]) {
+  test(`${name} with ${what} is refused`, () => {
+    const original = name === 'ci.yml' ? ci : hygiene;
+    const changed = original.replace(from, typeof to === 'function' ? to : () => to);
+    assert.notEqual(changed, original, 'the sample no longer matches the workflow');
+    assert.notDeepEqual(contentOf(changed), expected[name]);
+  });
+}

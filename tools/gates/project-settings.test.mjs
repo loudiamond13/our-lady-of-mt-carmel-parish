@@ -1,0 +1,85 @@
+// Approved settings that no other check reads. A loosened one must fail here.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const linesOf = (path) => read(path).split('\n').filter(Boolean);
+
+const iconProblem = (svg) => /script|foreignobject|href|url\(|style|data:|<!|<\?|\son\w+\s*=/i.exec(svg)?.[0];
+
+test('the tab icon holds no code, link or embedded data', () => {
+  assert.equal(iconProblem(read('olmcp.client/public/favicon.svg')), undefined);
+});
+
+for (const [name, bad] of [
+  ['a script', '<svg><script>1</script></svg>'],
+  ['an event', '<svg onload="1"/>'],
+  ['a link', '<svg><a href="https://example.com"/></svg>'],
+  ['embedded data', '<svg><image src="data:image/png;base64,AA"/></svg>'],
+  ['an entity', '<!DOCTYPE svg><svg/>'],
+]) {
+  test(`an icon with ${name} is refused`, () => {
+    assert.ok(iconProblem(bad));
+  });
+}
+
+test('npm installs are locked down', () => {
+  assert.deepEqual(linesOf('olmcp.client/.npmrc').sort(), [
+    'allow-git=none',
+    'allow-remote=none',
+    'engine-strict=true',
+    'ignore-scripts=true',
+    'min-release-age=15',
+    'save-exact=true',
+  ]);
+});
+
+test('TypeScript is strict', () => {
+  const { compilerOptions } = JSON.parse(read('olmcp.client/tsconfig.json'));
+  assert.equal(compilerOptions.strict, true);
+  assert.equal(compilerOptions.noUncheckedIndexedAccess, true);
+});
+
+test('every NuGet version is exact', () => {
+  const versions = [...read('Directory.Packages.props').matchAll(/<PackageVersion\b[^>]*>/g)].map(([line]) => line);
+  assert.ok(versions.length > 0, 'no package version found');
+  for (const line of versions) {
+    assert.match(line, /^<PackageVersion Include="[^"]+" Version="\d+(\.\d+)+" \/>$/);
+  }
+});
+
+test('the .NET build settings stay strict', () => {
+  const props = read('Directory.Build.props');
+  for (const [name, value] of [
+    ['Nullable', 'enable'],
+    ['TreatWarningsAsErrors', 'true'],
+    ['RestorePackagesWithLockFile', 'true'],
+    ['NuGetAudit', 'true'],
+    ['NuGetAuditMode', 'all'],
+    ['NuGetAuditLevel', 'low'],
+  ]) {
+    const found = [...props.matchAll(new RegExp(`<${name}>([^<]*)</${name}>`, 'g'))].map((match) => match[1]);
+    assert.deepEqual(found, [value], name);
+  }
+});
+
+test('packages come from nuget.org only', () => {
+  const sources = [...read('nuget.config').matchAll(/<(clear|add)\b[^>]*>/g)].map(([line]) => line);
+  assert.deepEqual(sources, [
+    '<clear />',
+    '<add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />',
+  ]);
+});
+
+test('the owner is named for every file', () => {
+  assert.deepEqual(linesOf('.github/CODEOWNERS'), ['* @loudiamond13', '/.github/ @loudiamond13']);
+});
+
+test('the pull request template keeps its seven boxes', () => {
+  const boxes = linesOf('.github/pull_request_template.md').filter((line) => line.startsWith('- [ ] '));
+  assert.equal(boxes.length, 7);
+  for (const word of ['Tests', 'warnings', 'design', 'skeleton', 'WCAG', 'security', 'secrets']) {
+    assert.ok(boxes.some((line) => line.includes(word)), word);
+  }
+});

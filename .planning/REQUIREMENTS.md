@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-22T22:46:42-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T00:59:07-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -219,7 +219,7 @@
 
 - [ ] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
 - [ ] **API-02**: EF Core code-first with SQL Server 2025.
-- [ ] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator, handler and tests.
+- [ ] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
 - [ ] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
 - [ ] **API-05**: Production errors are generic and show only a reference ID. Details go to the logs.
 - [ ] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
@@ -282,7 +282,7 @@
 - [ ] **DEP-03**: It runs on a Windows runner with Web Deploy: take the site offline with `app_offline.htm`, deploy, bring it back, check `/health`.
 - [ ] **DEP-04**: It has offline, online and dry-run options. The dry run checks only the login, port and certificate.
 - [ ] **DEP-05**: The GitHub environment `production` holds the Web Deploy secrets and is limited to `main`. [D-04]
-- [ ] **DEP-06**: The app is published self-contained for `win-x64` if the host's .NET runtime is older than needed.
+- [ ] **DEP-06**: The app is always published self-contained for `win-x64`. [D-48]
 - [ ] **DEP-07**: The owner applies the reviewed idempotent migration script by hand before a deploy.
 - [ ] **DEP-08**: Two deploys never run at once, and a running deploy is never cancelled.
 - [ ] **DEP-09** (derived): A deploy never deletes files the app needs to keep, such as keys and logs.
@@ -324,7 +324,7 @@
 
 ### Hosting
 
-- [ ] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before phase planning, without server names or account details. [D-03]
+- [ ] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before Phase 1 is done, without server names or account details. [D-03, D-49]
 - [ ] **HOST-02**: The app runs within the Basic plan's 256 MB, and stays under 200 MB in a load test. [D-03, D-14]
 - [ ] **HOST-03** (derived): Backup and restore are written down, and a restore is tested once before launch.
 
@@ -381,7 +381,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | ROLE-05 | Phase 4 | Pending |
 | ROLE-06 | Phase 6 | Pending |
 | ROLE-07 | Phase 6 | Pending |
-| ROLE-08 | Phase 1 | Pending |
+| ROLE-08 | Phase 1 | Gaps Found |
 | ROLE-09 | Phase 6 | Pending |
 | ROLE-10 | Phase 6 | Pending |
 | ROLE-11 | Phase 6 | Pending |
@@ -489,9 +489,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | AUDIT-02 | Phase 6 | Pending |
 | AUDIT-03 | Phase 4 | Pending |
 | AUDIT-04 | Phase 4 | Pending |
-| WEB-01 | Phase 1 | Pending |
-| WEB-02 | Phase 1 | Pending |
-| WEB-03 | Phase 1 | Pending |
+| WEB-01 | Phase 1 | Gaps Found |
+| WEB-02 | Phase 1 | Gaps Found |
+| WEB-03 | Phase 1 | Gaps Found |
 | WEB-04 | Phase 3 | Pending |
 | WEB-05 | Phase 3 | Pending |
 | WEB-06 | Phase 3 | Pending |
@@ -521,38 +521,38 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | IMG-02 | Phase 7 | Pending |
 | IMG-03 | Phase 7 | Pending |
 | IMG-04 | Phase 7 | Pending |
-| API-01 | Phase 1 | Pending |
-| API-02 | Phase 1 | Pending |
-| API-03 | Phase 1 | Pending |
-| API-04 | Phase 1 | Pending |
-| API-05 | Phase 1 | Pending |
-| API-06 | Phase 1 | Pending |
+| API-01 | Phase 1 | Gaps Found |
+| API-02 | Phase 1 | Gaps Found |
+| API-03 | Phase 1 | Gaps Found |
+| API-04 | Phase 1 | Gaps Found |
+| API-05 | Phase 1 | Gaps Found |
+| API-06 | Phase 1 | Gaps Found |
 | API-07 | Phase 6 | Pending |
-| API-08 | Phase 1 | Pending |
-| API-09 | Phase 1 | Pending |
-| SEC-01 | Phase 1 | Pending |
+| API-08 | Phase 1 | Gaps Found |
+| API-09 | Phase 1 | Gaps Found |
+| SEC-01 | Phase 1 | Gaps Found |
 | SEC-02 | Phase 4 | Pending |
-| SEC-03 | Phase 1 | Pending |
-| SEC-04 | Phase 1 | Pending |
+| SEC-03 | Phase 1 | Gaps Found |
+| SEC-04 | Phase 1 | Gaps Found |
 | SEC-05 | Phase 5 | Pending |
 | SEC-06 | Phase 5 | Pending |
 | SEC-07 | Phase 5 | Pending |
-| SEC-08 | Phase 1 | Pending |
+| SEC-08 | Phase 1 | Gaps Found |
 | SEC-09 | Phase 5 | Pending |
 | SEC-10 | Phase 4 | Pending |
 | SEC-11 | Phase 12 | Pending |
-| GATE-01 | Phase 1 | Pending |
+| GATE-01 | Phase 1 | Gaps Found |
 | GATE-02 | Phase 2 | Pending |
 | GATE-03 | Phase 2 | Pending |
 | GATE-04 | Phase 2 | Pending |
 | GATE-05 | Phase 2 | Pending |
-| GATE-06 | Phase 1 | Pending |
+| GATE-06 | Phase 1 | Gaps Found |
 | CI-01 | Phase 1 | Pending |
 | CI-02 | Phase 2 | Pending |
 | CI-03 | Phase 2 | Pending |
-| CI-04 | Phase 1 | Pending |
+| CI-04 | Phase 1 | Gaps Found |
 | CI-05 | Phase 2 | Pending |
-| CI-06 | Phase 1 | Pending |
+| CI-06 | Phase 1 | Gaps Found |
 | CI-07 | Phase 1 | Pending |
 | CI-08 | Phase 1 | Pending |
 | CI-09 | Phase 2 | Pending |
@@ -576,35 +576,35 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | OPS-03 | Phase 12 | Pending |
 | OPS-04 | Phase 12 | Pending |
 | OPS-05 | Phase 12 | Pending |
-| REPO-01 | Phase 1 | Pending |
-| REPO-02 | Phase 1 | Pending |
-| REPO-03 | Phase 1 | Pending |
-| REPO-04 | Phase 1 | Pending |
-| REPO-05 | Phase 1 | Pending |
-| SUP-01 | Phase 1 | Pending |
-| SUP-02 | Phase 1 | Pending |
-| SUP-03 | Phase 1 | Pending |
-| SUP-04 | Phase 1 | Pending |
-| SUP-05 | Phase 1 | Pending |
-| SUP-06 | Phase 1 | Pending |
-| SUP-07 | Phase 1 | Pending |
+| REPO-01 | Phase 1 | Gaps Found |
+| REPO-02 | Phase 1 | Gaps Found |
+| REPO-03 | Phase 1 | Gaps Found |
+| REPO-04 | Phase 1 | Gaps Found |
+| REPO-05 | Phase 1 | Gaps Found |
+| SUP-01 | Phase 1 | Gaps Found |
+| SUP-02 | Phase 1 | Gaps Found |
+| SUP-03 | Phase 1 | Gaps Found |
+| SUP-04 | Phase 1 | Gaps Found |
+| SUP-05 | Phase 1 | Gaps Found |
+| SUP-06 | Phase 1 | Gaps Found |
+| SUP-07 | Phase 1 | Gaps Found |
 | SAFE-01 | Phase 1 | Pending |
-| SAFE-02 | Phase 1 | Pending |
-| SAFE-03 | Phase 1 | Pending |
-| HOST-01 | Phase 1 | Pending |
+| SAFE-02 | Phase 1 | Gaps Found |
+| SAFE-03 | Phase 1 | Gaps Found |
+| HOST-01 | Phase 1 | Gaps Found |
 | HOST-02 | Phase 12 | Pending |
 | HOST-03 | Phase 12 | Pending |
-| TEST-01 | Phase 1 | Pending |
-| TEST-02 | Phase 1 | Pending |
-| TEST-03 | Phase 1 | Pending |
-| TEST-04 | Phase 1 | Pending |
-| TEST-05 | Phase 1 | Pending |
-| TEST-06 | Phase 1 | Pending |
+| TEST-01 | Phase 1 | Gaps Found |
+| TEST-02 | Phase 1 | Gaps Found |
+| TEST-03 | Phase 1 | Gaps Found |
+| TEST-04 | Phase 1 | Gaps Found |
+| TEST-05 | Phase 1 | Gaps Found |
+| TEST-06 | Phase 1 | Gaps Found |
 | TEST-07 | Phase 2 | Pending |
-| TEST-08 | Phase 1 | Pending |
+| TEST-08 | Phase 1 | Gaps Found |
 | TEST-09 | Phase 8 | Pending |
-| CODE-01 | Phase 1 | Pending |
-| CODE-02 | Phase 1 | Pending |
+| CODE-01 | Phase 1 | Gaps Found |
+| CODE-02 | Phase 1 | Gaps Found |
 
 **Coverage:**
 - v1 requirements: 231 total
