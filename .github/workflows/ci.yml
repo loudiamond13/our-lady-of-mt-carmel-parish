@@ -123,7 +123,11 @@ jobs:
           node-version: 24.24.0
       # The hook and scan tests run both scanners.
       - run: bash tools/get-tools.sh betterleaks gitleaks
-      - run: node --test "tools/**/*.test.mjs"
+      # The second reporter fails the run on a skipped script test (D-84).
+      - run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr
+          "tools/**/*.test.mjs"
       - run: node tools/gates/licenses.mjs
       - run: node tools/gates/package-age.mjs
       - run: node tools/gates/client-layout.mjs
@@ -140,8 +144,9 @@ jobs:
         working-directory: olmcp.client
       - run: npm exec --no -- playwright install --with-deps chromium
         working-directory: olmcp.client
-      - run: npm run test:coverage
+      - run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=../TestResults/vitest.json
         working-directory: olmcp.client
+      - run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json
       - run: npm run build
         working-directory: olmcp.client
   # A job of its own, so a draft can skip the browser tests.
@@ -182,6 +187,8 @@ jobs:
       - run: dotnet dev-certs https
       - run: npm run e2e
         working-directory: olmcp.client
+      # It also names each test that passed only on its second try (D-131).
+      - run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json
   published-app:
     needs: mode
     if: ${{ needs.mode.outputs.mode == 'full' }}

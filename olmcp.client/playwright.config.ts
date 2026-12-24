@@ -20,9 +20,11 @@ const start = `dotnet "${join(folder, 'OLMCP.Server.dll')}" --contentRoot "${fol
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
-  retries: 0,
+  // In CI a failed test is tried once more (D-131). On the PC a flaky test fails at once.
+  retries: env.CI ? 1 : 0,
   forbidOnly: true,
-  reporter: 'list',
+  // tools/gates/client-reports.mjs reads the JSON report.
+  reporter: [['list'], ['json', { outputFile: '../TestResults/playwright.json' }]],
   use: { baseURL: origin, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
