@@ -1,10 +1,16 @@
-// Reads a pull request from GitHub and judges it with the merge rules.
-// Usage: node tools/merge/merge-pull-request.mjs <number>
-// Exit codes: 1 refused, 2 could not run or could not read.
+// Merges one pull request into main. Only the owner runs it, never a session (D-118).
+// It shows the pull request, asks for its number, reads everything again and squashes
+// exactly the commit that was checked.
+// Usage, at a terminal: node tools/merge/merge-pull-request.mjs <number>
+// Exit codes: 0 merged, 1 refused, 2 could not run or could not read.
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { ghClient, originRepo, readOrigin } from '../repo-settings/repo-settings.mjs';
-import { refusals } from './merge-rules.mjs';
+import { isDependabot, newestChecks, refusals } from './merge-rules.mjs';
 
 const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -171,16 +177,109 @@ function numberFrom(args) {
   return Number(text);
 }
 
-export async function run(args, { gh, origin, now, error }) {
+// Text from GitHub is quoted, so it cannot fake a line of this script.
+const quoted = (value) => JSON.stringify(value);
+
+// JSON quoting leaves some control characters and line separators as they are.
+const oneLine = (line) =>
+  line.replace(/[\p{Cc}\u2028\u2029]/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+function checkLine(context) {
+  if (context.__typename === 'StatusContext') {
+    return `  ${quoted(context.context)}: ${quoted(context.state)}, set ${quoted(context.createdAt)}`;
+  }
+  const finished = context.completedAt === null ? 'not finished' : `finished ${quoted(context.completedAt)}`;
+  return `  ${quoted(context.name)}: ${quoted(context.conclusion ?? context.status)}, ${finished}`;
+}
+
+function show({ pull, contexts, commits }, say) {
+  say(`Pull request #${pull.number}`);
+  say(`Title: ${quoted(pull.title)}`);
+  say(`Commit: ${pull.headRefOid}`);
+  say('Checks:');
+  for (const context of newestChecks(contexts)) say(checkLine(context));
+  const others = isDependabot(pull) ? commits.filter((entry) => entry.author?.id !== pull.author.databaseId) : [];
+  if (others.length > 0) say('Commits by someone else than Dependabot:');
+  for (const { sha, commit } of others) say(`  ${sha} ${quoted(commit.message.split(/\r?\n/)[0])}`);
+}
+
+// `gh api` cannot do this one, so it has its own function, as careful as ghClient.
+export function ghMerge(execute) {
+  return ({ repo, number, commit }) => {
+    // Windows looks for gh in the starting folder first, so that folder is a new one.
+    const folder = mkdtempSync(join(tmpdir(), 'olmcp-gh-'));
+    try {
+      const args = ['pr', 'merge', String(number), '--squash', '--match-head-commit', commit, '--repo', repo];
+      return execute('gh', args, {
+        cwd: folder,
+        // The same host that was read.
+        env: { ...process.env, GH_HOST: 'github.com' },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 120_000,
+      });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  };
+}
+
+function mergeCommit(merge, what, say, warn) {
+  let result;
+  try {
+    result = merge(what);
+  } catch (problem) {
+    result = { error: problem };
+  }
+  if (result.error || result.status !== 0) {
+    const why = quoted(result.error?.message ?? result.stderr ?? '');
+    warn(`gh pr merge failed, so nothing may have been merged. Look at the pull request on GitHub: ${why}`);
+    return 2;
+  }
+  say(`Merged pull request #${what.number} at commit ${what.commit}`);
+  return 0;
+}
+
+// Everything from outside is passed in, so that a test never waits for anyone.
+export async function run(args, { gh, merge, origin, ask, isTerminal, now, log, error }) {
+  const say = (line) => log(oneLine(line));
+  const warn = (line) => error(oneLine(line));
+  const refused = (problems) => {
+    for (const problem of problems) warn(`refused: ${problem}`);
+    return problems.length > 0;
+  };
   try {
     const number = numberFrom(args);
     const repo = originRepo(origin());
-    const problems = refusals({ ...readPull(gh, repo, number), now: now() });
-    for (const problem of problems) error(`refused: ${problem}`);
-    if (problems.length > 0) return 1;
-    throw new Error('the question and the merge are not built yet');
+    const seen = readPull(gh, repo, number);
+    show(seen, say);
+    const blocked = refused(refusals({ ...seen, now: now() }));
+    // Without a terminal nothing is asked, so nothing can merge unattended.
+    if (isTerminal !== true) {
+      warn('not merged: the number is typed at a terminal, and the input or the output is not one');
+      return 2;
+    }
+    if (blocked) return 1;
+
+    // A closed input is not the number either.
+    const typed = await ask('Type the pull request number to merge: ').catch(() => null);
+    if (typed !== String(number)) {
+      warn(`not merged: the number ${number} was not typed`);
+      return 1;
+    }
+
+    // Time has passed, so everything is read and judged again.
+    const again = readPull(gh, repo, number);
+    const commit = seen.pull.headRefOid;
+    if (again.pull.headRefOid !== commit) {
+      warn(`not merged: the pull request has another commit now: ${again.pull.headRefOid}`);
+      return 1;
+    }
+    if (refused(refusals({ ...again, now: now() }))) return 1;
+
+    return mergeCommit(merge, { repo, number, commit }, say, warn);
   } catch (problem) {
-    error(`the merge script could not run, and nothing was merged: ${problem.message}`);
+    warn(`the merge script could not run, and nothing was merged: ${problem.message}`);
     return 2;
   }
 }
@@ -190,7 +289,22 @@ if (import.meta.main !== false) {
   const folder = fileURLToPath(new URL('.', import.meta.url));
   process.exitCode = await run(process.argv.slice(2), {
     gh: ghClient(spawnSync),
+    merge: ghMerge(spawnSync),
     origin: () => readOrigin(folder),
+    // A closed input never answers the question, so the close itself ends the wait.
+    ask: (question) =>
+      new Promise((resolve) => {
+        const lines = createInterface({ input: process.stdin, output: process.stdout });
+        lines.once('close', () => resolve(null));
+        lines.question(question).then(
+          (answer) => {
+            resolve(answer);
+            lines.close();
+          },
+          () => resolve(null),
+        );
+      }),
+    isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     now: Date.now,
     log: console.log,
     error: console.error,
