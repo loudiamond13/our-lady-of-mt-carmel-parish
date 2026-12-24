@@ -256,6 +256,22 @@ test('a message check with no file, or with one that is missing, exits 2', async
   assert.equal(repo.check('--message', 'no-such-file').status, 2);
 });
 
+test('a Linux or Mac home folder path is refused', () => {
+  const lines = (...texts) => texts.map((text, index) => ({ file: 'a.txt', line: index + 1, text }));
+  const homes = ['home', 'Users'].map((folder) => `/${folder}/${word}`);
+
+  for (const home of homes) {
+    for (const text of [home, `cd "${home}/project"`, `file://${home}/a.txt`]) {
+      const found = findPrivateDetails(lines(text), []);
+      assert.equal(found.length, 1, text);
+      assert.match(JSON.stringify(found), /home folder path/);
+    }
+  }
+  for (const text of ['/home/runner/work', '/home/<name>/a', '/Users/$USER/a', '/api/v1/users/12', 'src/Users/List.cs', '/home']) {
+    assert.deepEqual(findPrivateDetails(lines(text), []), [], text);
+  }
+});
+
 test('only added lines count', async (t) => {
   const repo = await makeRepo(t);
   await repo.commit('a.txt', `keep\nask ${word}\n`);

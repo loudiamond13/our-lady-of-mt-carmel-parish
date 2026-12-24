@@ -37,6 +37,8 @@ const rules = [
     kind: 'local user path',
     pattern: /(?:\b[a-z]:|(?<![\w.])\/(?:mnt\/)?[a-z])[\\/]+Users[\\/]+(?!<)[^\\/\s"'`<>|*?]+/gi,
   },
+  // "runner" is the user on every GitHub machine.
+  { kind: 'home folder path', pattern: /(?<![\w.:])\/(?:home|Users)\/(?!runner\b)[^\/\s"'`<>|*?$]+/g },
   { kind: 'LocalDB instance', pattern: /\(localdb\)[\\/]+(?![$<])[^\\/\s"'`;,)<>]+/gi },
   {
     kind: 'email address',
