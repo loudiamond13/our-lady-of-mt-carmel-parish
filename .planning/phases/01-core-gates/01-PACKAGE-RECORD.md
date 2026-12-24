@@ -1,6 +1,6 @@
 # Phase 1: package record (SUP-04)
 
-*Created: 2026-12-23T19:44:00-06:00 · Updated: 2026-12-23T19:44:00-06:00*
+*Created: 2026-12-23T19:44:00-06:00 · Updated: 2026-12-23T23:25:57-06:00*
 
 Facts read again on 2026-12-23 from nuget.org, the npm registry, GitHub, nodejs.org, the .NET release list, the Microsoft container registry and the OSV advisory database. "Added" is the day the version entered this repo. "Age" is in calendar days, from publish day to added day. "None" under advisories means none that touches this exact version.
 
@@ -82,7 +82,7 @@ Today the gates checked 298 locked entries for age, 182 npm entries for license,
 
 ## Notes
 
-1. **Runtime packs.** A self-contained publish copies the .NET runtime into the app. These packs are not in any lock file, so our license, age and advisory gates do not check them. Their version follows the SDK in `global.json`. NuGet restore does not list them as locked packages with a content hash.
-2. **SQL Server image.** Its license is Microsoft's, free for development and testing, and not open source. It is used on GitHub's machines only and is never handed out. No ruling names its license as an exception.
-3. **Test browser.** The Playwright download also brings a video tool, FFmpeg, under LGPL-2.1, and a small Windows helper. They are used for tests only and are never handed out. LGPL is not on the allowed list, and no ruling names it.
+1. **Runtime packs.** A self-contained publish copies the .NET runtime into the app. These packs are not in any lock file, so our license, age and advisory gates do not check them. Their version follows the SDK in `global.json`. NuGet restore does not list them as locked packages with a content hash. Phase 2 adds a check (D-90).
+2. **SQL Server image.** Its license is Microsoft's, free for development and testing, and not open source. It is used on GitHub's machines only and is never handed out. D-89 names its license as an exception.
+3. **Test browser.** The Playwright download also brings a video tool, FFmpeg, under LGPL-2.1, and a small Windows helper under MIT. They are used for tests only and are never handed out. D-89 names FFmpeg as an exception.
 4. **The owner's PC** stays on Node.js 24.21.0 (D-54). Security releases came out after it.

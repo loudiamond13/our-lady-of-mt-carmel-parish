@@ -1,6 +1,6 @@
 # Phase 1: first push report (D-47)
 
-*Created: 2026-12-23T19:46:00-06:00 · Updated: 2026-12-23T19:46:00-06:00*
+*Created: 2026-12-23T19:46:00-06:00 · Updated: 2026-12-23T23:25:57-06:00*
 
 Nothing has been pushed. No GitHub setting has changed. There is no remote.
 
@@ -20,7 +20,7 @@ The full history of both local branches, including the commit that adds this rep
 - As an extra check, every version of the lock files and the icon, and every commit message, were also scanned as plain files with both scanners. No leaks.
 - No scanner settings or ignore file exists.
 - One sample line in the old research notes was reworded in the local history before this first push (D-81). It held no secret.
-- The scans have limits. **1 open finding, tracked privately** (D-45).
+- The scans have limits. The open finding of this report was fixed on 2026-12-23 (D-87).
 
 ## Files
 
@@ -80,4 +80,14 @@ Read from `tools/repo-settings/settings.json` and `ruleset.json`. The `--plan` o
 
 ## The owner's answers
 
-Not asked yet.
+Given on 2026-12-23 (D-87 to D-91). The scans run again right before each push.
+
+| # | Step | Answer |
+|---|---|---|
+| 1 | Create an empty public repo | Created, but it holds one readme commit. Open: how to make it empty |
+| 2 | Push `main` once | Yes |
+| 3 | Turn on the planned settings | Yes |
+| 4 | Turn on the rule for `main` | Yes |
+| 5 | Push the phase branch, open its pull request, and push to it until Phase 1 closes | Yes |
+| 6 | Six trial pull requests, closed without merging | Yes |
+| 7 | Name `@types/react` 19.3.4 and `graceful-fs` 4.2.12 in two trials | Yes, with npm's age and remote settings off for those two commands only |

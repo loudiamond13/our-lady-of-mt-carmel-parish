@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:21:42-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:25:57-06:00*
 
 ## What This Is
 
@@ -214,6 +214,11 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-84 | From Phase 2 on, a skipped client or script test fails CI, like a skipped server test (owner, 2026-12-23) | TEST-06, Phase 2 | A skipped test cannot stay unnoticed |
 | D-85 | Support's answers are recorded as given, and the app is built for the cautious case: it may stop when idle, forwarded headers are not trusted, and email stays within 50 an hour and 10 recipients a message. Phase 3 measures the rest on the first deploy. This meets D-49 (owner, 2026-12-23) | HOST-01, SEC-09, D-49 | Support was unclear on idle time and the proxy. The cautious case works either way |
 | D-86 | The parish site has its own hosting account, separate from the owner's other site. Both use the Basic plan (owner, 2026-12-23) | D-03, HOST-01 | Facts seen on the other site are signs, not proof |
+| D-87 | The commit hook and `hygiene` refuse every file that the secret scans cannot read, except `.png`, `.ico` and `.woff2` files (owner, 2026-12-23) | SAFE-01 | A secret in such a file would go unseen. Done 2026-12-23 |
+| D-88 | Two trials of Plan 14 name `@types/react` 19.3.4 (too new, run by 2026-12-28) and `graceful-fs` 4.2.12 (license not allowed) in the lock file. npm's age and remote settings may be off only for the two commands that write those lock files, with nothing installed. This does not approve the packages (owner, 2026-12-23) | SUP-04, D-57 | The checks must be seen to refuse them |
+| D-89 | License exceptions by name, for tests only and never handed out: the SQL Server container image (Microsoft terms) and FFmpeg from the Playwright download (LGPL-2.1) (owner, 2026-12-23) | D-05, D-41 | Both are free. Playwright's Windows helper is MIT and needs no exception |
+| D-90 | Phase 2 adds a check for the .NET runtime packs that a self-contained publish brings in: license, age and advisories (owner, 2026-12-23) | SUP-04, D-48, Phase 2 | No lock file lists them, so today's checks miss them |
+| D-91 | Publishing, each push scanned first: push `main` once, turn on the planned settings and the rule for `main`, push the Phase 1 branch, open its pull request and push to it until Phase 1 closes, and open six trial pull requests that are closed without merging. The merge stays the owner's (owner, 2026-12-23) | SAFE-03, D-47, GATE-01 | The checks run only on GitHub |
 
 ### Follow-on effects to carry into requirements
 

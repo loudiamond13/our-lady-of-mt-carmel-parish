@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T23:21:42-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T23:25:57-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -58,10 +58,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 ### B-20: Two checks by hand at the end of Phase 1
 
-- **What:** Plan 01-10 leaves two checks that only you can do. Neither has been tried.
-- **1. F5:** open `OLMCP.slnx` in Visual Studio, set `OLMCP.Server` as the startup project and press F5.
+- **What:** Plan 01-10 leaves two checks that only you can do. The owner did the first on 2026-12-23, and it works. The second is open.
+- **1. F5 (done):** open `OLMCP.slnx` in Visual Studio, set `OLMCP.Server` as the startup project and press F5.
   - Expect: the server and the client both start. The page shows the heading Our Lady of Mt. Carmel and the new tab icon, with no console error. Stopping the debugger stops both.
-  - F5 has never been tried with the security headers (Plan 01-07) or the explicit routing step (Plan 01-08).
   - Visual Studio no longer installs client packages. On a new copy, run `npm ci` in `olmcp.client` first.
 - **2. The development database:** first check that your connection string names a new database that does not exist yet. Then run `dotnet ef database update --project OLMCP.Server` once in the project folder.
   - Expect: it ends with Done, `/health` in the running app says the database is ok, and your other databases are unchanged.
@@ -90,5 +89,5 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 ## Good to know
 
-- The client builds and passes its tests. Nobody has run F5 or the client's own dev server yet, and no test covers them. See B-20.
+- The client builds and passes its tests. The owner ran F5 on 2026-12-23 and it works. No test covers it.
 - `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
