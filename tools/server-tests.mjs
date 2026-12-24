@@ -12,7 +12,8 @@ export function testRun(options, env) {
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Anything but a plain import runs the tests, so it cannot pass by doing nothing.
+if (import.meta.main !== false) {
   const { args, env } = testRun(process.argv.slice(2), process.env);
   const { status, error } = spawnSync('dotnet', args, { env, stdio: ['ignore', 'inherit', 'inherit'] });
   if (error) console.error(`dotnet did not start: ${error.code}`);
