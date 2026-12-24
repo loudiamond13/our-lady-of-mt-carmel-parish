@@ -101,6 +101,7 @@ const sent = [
     path: `${base}/actions/permissions/fork-pr-contributor-approval`,
     body: { approval_policy: 'all_external_contributors' },
   },
+  { method: 'PATCH', path: base, body: { pull_request_creation_policy: 'collaborators_only' } },
   { method: 'POST', path: `${base}/rulesets`, body: ruleset },
 ];
 
@@ -114,6 +115,7 @@ const names = [
   "The chosen actions are GitHub's own",
   'Read-only default token, and no approving of pull requests',
   'Approval for all outside contributors',
+  'Only collaborators open pull requests (D-130)',
   'Rule "Protect main"',
 ];
 
@@ -130,6 +132,7 @@ function answers() {
       allow_merge_commit: false,
       allow_rebase_merge: false,
       delete_branch_on_merge: true,
+      pull_request_creation_policy: 'collaborators_only',
       security_and_analysis: {
         secret_scanning: { status: 'enabled' },
         secret_scanning_push_protection: { status: 'enabled' },
@@ -305,7 +308,7 @@ test('--apply sends every call in the fixed order', () => {
 });
 
 test('--apply stops at the first refusal and names the setting', () => {
-  for (const at of [0, 1, 4, 9]) {
+  for (const at of [0, 1, 4, 10]) {
     const { method, path } = sent[at];
     const refusal = { status: 422, body: { message: 'Validation Failed', errors: ['not allowed here'] } };
     // Two settings share one address, so the refusal waits for the right turn.
@@ -428,6 +431,14 @@ test('--check fails on each kind of difference', () => {
     'actions may approve pull requests': [
       (table) => (table[`${base}/actions/permissions/workflow`].body.can_approve_pull_request_reviews = true),
       /can_approve_pull_request_reviews: planned false, GitHub has true/,
+    ],
+    'anyone may open pull requests': [
+      (table) => (table[base].body.pull_request_creation_policy = 'all'),
+      /pull_request_creation_policy: planned "collaborators_only", GitHub has "all"/,
+    ],
+    'who may open pull requests is not shown': [
+      (table) => delete table[base].body.pull_request_creation_policy,
+      /pull_request_creation_policy: missing/,
     ],
     'a bypass entry': [(table, remote) => remote.bypass_actors.push({ actor_type: 'RepositoryRole', actor_id: 5 }), /bypass_actors: not planned/],
     'a second merge way': [(table, remote) => rule(remote, 'pull_request').parameters.allowed_merge_methods.push('merge'), /not planned "merge"/],
