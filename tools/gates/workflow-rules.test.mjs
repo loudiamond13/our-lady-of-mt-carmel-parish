@@ -13,6 +13,15 @@ const commit = '3d3c42e5aac5ba805825da76410c181273ba90b1';
 const dotnetCommit = '0f4a354dd5547a28c70b7853dbd95d5b67886e73';
 const nodeCommit = '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
 const reviewCommit = 'bbc44d14a204704ccc493733616cd1e93a0321ec';
+const uploadCommit = 'cf430e030ddbb5b0abf93d22962f4752f3646cd9';
+// D-53 and D-134.
+const approvedActions = [
+  ['actions/checkout', commit, 'v7.0.1'],
+  ['actions/setup-dotnet', dotnetCommit, 'v6.1.0'],
+  ['actions/setup-node', nodeCommit, 'v7.2.0'],
+  ['actions/dependency-review-action', reviewCommit, 'v5.0.1'],
+  ['actions/upload-artifact', uploadCommit, 'v7.0.2'],
+];
 const otherCommit = '0123456789'.repeat(4);
 const digest = 'f'.repeat(64);
 const checkout = `actions/checkout@${commit} # v7.0.1`;
@@ -146,9 +155,11 @@ test('a pin without a version comment is refused', () => {
   }
 });
 
-test('an action outside the approved four is refused', () => {
+test('an action outside the approved five is refused', () => {
   for (const uses of [
-    `actions/upload-artifact@${commit} # v4.0.0`,
+    `actions/cache@${otherCommit} # v4.0.0`,
+    // D-136: not approved yet.
+    'github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7',
     `someone/checkout@${commit} # v7.0.1`,
     `actions/checkout/sub@${commit} # v7.0.1`,
     './.github/actions/local',
@@ -164,6 +175,106 @@ test('a job that calls another workflow is refused', () => {
 `;
 
   refused(text, /approved actions/);
+});
+
+test('D-134: each approved action passes at its commit, with its version in a comment', () => {
+  for (const [action, approved, version] of approvedActions) {
+    const step = (ref, comment) => withStep(`      - uses: ${action}@${ref}${comment}\n`);
+
+    assert.deepEqual(checkWorkflow('ci.yml', step(approved, ` # ${version}`)), [], action);
+    refused(step(otherCommit, ` # ${version}`), /not the approved commit/);
+    refused(step(version, ''), /full commit/);
+    refused(step(version.split('.')[0], ''), /full commit/);
+    refused(step(approved, ''), /its version in a comment/);
+  }
+  refused(withStep(`      - uses: actions/upload-artifact@${otherCommit} # v7.0.2\n`), /D-134/);
+  refused(withStep(`      - uses: actions/upload-artifact/merge@${uploadCommit} # v7.0.2\n`), /approved actions/);
+});
+
+const callFiles = ['ci.yml', 'zap.yml'];
+const localCall = './.github/workflows/zap.yml';
+const readOnly = '    permissions:\n      contents: read\n';
+const caller = (uses, permissions = readOnly, extra = '') =>
+  `${change('needs: [server, web]', 'needs: [server, web, zap]')}  zap:\n    uses: ${uses}\n${permissions}${extra}`;
+
+test('a job may call a workflow file of the checked folder', () => {
+  for (const text of [
+    caller(localCall),
+    caller(localCall, '    permissions: {}\n'),
+    caller(localCall, readOnly, '    needs: server\n    with:\n      browsers: all\n'),
+  ]) {
+    assert.deepEqual(checkWorkflow('ci.yml', text, callFiles), []);
+  }
+});
+
+test('a call to a file that is not in the workflow folder is refused', () => {
+  refused(caller(localCall), /not a workflow file/);
+  assert.match(checkWorkflow('ci.yml', caller(localCall), ['ci.yml']).join('\n'), /not a workflow file/);
+  for (const uses of [
+    './.github/workflows/../zap.yml',
+    './.github/workflows/../workflows/zap.yml',
+    './.github/workflows/sub/zap.yml',
+    './.github/actions/zap.yml',
+    './zap.yml',
+    `${localCall}@main`,
+    `${localCall}@${commit}`,
+  ]) {
+    assert.match(checkWorkflow('ci.yml', caller(uses), callFiles).join('\n'), /not a workflow file/, uses);
+  }
+});
+
+test('a call to another repo, or a step that uses a workflow, is refused', () => {
+  for (const uses of [
+    `someone/repo/.github/workflows/zap.yml@${commit} # v1.0.0`,
+    '.github/workflows/zap.yml',
+  ]) {
+    assert.match(checkWorkflow('ci.yml', caller(uses), callFiles).join('\n'), /approved actions/, uses);
+  }
+  const step = withStep(`      - uses: ${localCall}\n`);
+  assert.match(checkWorkflow('ci.yml', step, callFiles).join('\n'), /approved actions/);
+});
+
+test('a calling job states its permissions and hands on no stored values', () => {
+  const findings = (text) => checkWorkflow('ci.yml', text, callFiles).join('\n');
+
+  assert.match(findings(caller(localCall, '')), /job "zap".*state its permissions/);
+  assert.match(findings(caller(localCall, '    permissions: read-all\n')), /job "zap".*permission/);
+  for (const secrets of [
+    '    secrets: inherit\n',
+    '    secrets: {}\n',
+    '    secrets:\n      token: ${{ secrets.TOKEN }}\n',
+    '    secrets:\n',
+  ]) {
+    assert.match(findings(caller(localCall, readOnly, secrets)), /job "zap".*secrets/, secrets);
+  }
+  assert.match(findings(caller(localCall, readOnly, '    Secrets: inherit\n')), /must be lower case/);
+});
+
+test('codeql.yml needs a codeql result job that always runs and waits for every job', () => {
+  const codeql = change('name: gate result', 'name: codeql result');
+  assert.deepEqual(checkWorkflow('codeql.yml', codeql), []);
+  assert.deepEqual(checkWorkflow('zap.yml', change('name: gate result', 'name: summary')), []);
+  refused(good, /no job named "codeql result"/, 'codeql.yml');
+  refused(codeql, /no job named "gate result"/);
+  refused(change('  web:\n', '  web:\n    name: codeql result\n', codeql), /2 jobs named "codeql result"/, 'codeql.yml');
+  refused(change('    if: ${{ always() }}\n', '', codeql), /"codeql result" needs if: always\(\)/, 'codeql.yml');
+  refused(change('needs: [server, web]', 'needs: [server]', codeql), /job "web" is not in the needs list of "codeql result"/, 'codeql.yml');
+});
+
+test('workflow_call is allowed and workflow_run is refused', () => {
+  const block = good.slice(good.indexOf('on:\n'), good.indexOf('permissions: {}'));
+  const called = 'on:\n  workflow_call:\n    inputs:\n      browsers:\n        type: string\n        default: chromium\n';
+
+  assert.deepEqual(checkWorkflow('zap.yml', change(block, called)), []);
+  for (const trigger of [
+    'on: workflow_run\n',
+    'on: [push, workflow_run]\n',
+    'on:\n  - workflow_run\n',
+    'on:\n  workflow_run:\n    workflows: [ci]\n',
+    'on:\n  Workflow_Run:\n',
+  ]) {
+    refused(change(block, trigger), /workflow_run is not allowed/i);
+  }
 });
 
 test('a container image without a sha256 digest is refused', () => {
@@ -522,6 +633,15 @@ test('the command passes a folder of good workflows', async (t) => {
   const run = await check(t, { 'ci.yml': good, 'hygiene.yml': good });
 
   assert.equal(run.status, 0, run.output);
+});
+
+test('the command finds a called workflow in its folder', async (t) => {
+  const passed = await check(t, { 'ci.yml': caller(localCall), 'zap.yml': good });
+  assert.equal(passed.status, 0, passed.output);
+
+  const failed = await check(t, { 'ci.yml': caller(localCall) });
+  assert.equal(failed.status, 1, failed.output);
+  assert.match(failed.output, /^ci\.yml:\d+: .*not a workflow file/m);
 });
 
 test('the command reads every file and names the one that fails', async (t) => {
