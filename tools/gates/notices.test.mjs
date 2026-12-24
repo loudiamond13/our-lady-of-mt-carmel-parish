@@ -1,0 +1,391 @@
+// Runs the notices script on a small fake package cache in a temporary folder.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { noticeOf, run, serverPackages } from './notices.mjs';
+
+const script = fileURLToPath(new URL('./notices.mjs', import.meta.url));
+const mitStart = 'Permission is hereby granted, free of charge';
+const apacheStart = 'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION';
+const count = (text, part) => text.split(part).length - 1;
+
+async function write(path, content) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, content);
+}
+
+const nuspec = ({ license = 'MIT', type = 'expression', copyright, authors = 'Sample Authors' }) =>
+  [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    '<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata>',
+    authors === null ? '' : `<authors>${authors}</authors>`,
+    license === null ? '<licenseUrl>https://example.test/terms</licenseUrl>' : `<license type="${type}">${license}</license>`,
+    copyright === undefined ? '' : `<copyright>${copyright}</copyright>`,
+    '</metadata></package>',
+  ].join('\n');
+
+const client = (name, extra = {}) => ({
+  name,
+  version: '1.0.0',
+  identifier: 'MIT',
+  text: `The license of ${name}.`,
+  ...extra,
+});
+
+// Server packages: { name, version, type, files, and the nuspec fields }.
+async function sample(t, { server = [{ name: 'Alpha.One' }], web = [client('web-one')], exceptions = [] } = {}) {
+  const base = await mkdtemp(join(tmpdir(), 'olmcp-notices-'));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const root = join(base, 'root');
+  const cache = join(base, 'private-cache');
+  const published = join(base, 'app');
+  const list = join(base, 'licenses.json');
+  const output = join(base, 'out', 'THIRD-PARTY-NOTICES.txt');
+
+  const libraries = { 'OLMCP.Server/1.0.0': { type: 'project' } };
+  for (const { name, version = '1.0.0', type = 'package', files = {}, ...spec } of server) {
+    const prefix = type === 'runtimepack' ? 'runtimepack.' : '';
+    libraries[`${prefix}${name}/${version}`] = { type };
+    const folder = join(cache, name.toLowerCase(), version);
+    await write(join(folder, `${name.toLowerCase()}.nuspec`), nuspec(spec));
+    for (const [file, content] of Object.entries(files)) await write(join(folder, file), content);
+  }
+  await write(join(published, 'OLMCP.Server.deps.json'), JSON.stringify({ libraries }));
+  await write(list, JSON.stringify(web));
+  await write(join(root, 'OLMCP.Server/obj/project.assets.json'), JSON.stringify({ packageFolders: { [cache]: {} } }));
+  await write(join(root, 'tools/gates/package-exceptions.json'), JSON.stringify(exceptions));
+  return { base, root, cache, published, list, output };
+}
+
+function build({ root, cache, published, list, output }) {
+  const lines = [];
+  const say = (line) => lines.push(line);
+  const status = run([published, list, output], { root, log: say, report: say });
+  const said = lines.join('\n');
+  const notices = existsSync(output) ? readFileSync(output, 'utf8') : undefined;
+  for (const text of [said, notices ?? '']) {
+    assert.ok(!text.includes('private-cache') && !text.includes(cache), 'the cache path must not show');
+  }
+  return { status, said, notices };
+}
+
+async function passes(t, options) {
+  const result = build(await sample(t, options));
+  assert.equal(result.status, 0, result.said);
+  return result.notices;
+}
+
+const exception = (system, name, version = '1.0.0') => ({
+  system,
+  name,
+  version,
+  kind: 'license',
+  reason: 'Words.',
+  ruling: 'D-12',
+});
+
+test('the server list holds every package and runtime pack, and no project', () => {
+  const libraries = {
+    'OLMCP.Server/1.0.0': { type: 'project' },
+    'Alpha.One/2.0.0': { type: 'package' },
+    'runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.1': { type: 'runtimepack' },
+  };
+
+  assert.deepEqual(serverPackages({ libraries }), [
+    { name: 'Alpha.One', version: '2.0.0' },
+    { name: 'Microsoft.NETCore.App.Runtime.win-x64', version: '10.0.1' },
+  ]);
+});
+
+test('a missing, empty or unsafe server list is refused', () => {
+  for (const deps of [
+    {},
+    { libraries: {} },
+    { libraries: { 'OLMCP.Server/1.0.0': { type: 'project' } } },
+    { libraries: { '../other/1.0.0': { type: 'package' } } },
+    { libraries: { 'Alpha.One/../..': { type: 'package' } } },
+    { libraries: { 'Alpha.One': { type: 'package' } } },
+  ]) {
+    assert.throws(() => serverPackages(deps), JSON.stringify(deps));
+  }
+});
+
+test('a package is named with its own license file', async (t) => {
+  const notices = await passes(t, {
+    server: [{ name: 'Alpha.One', files: { 'LICENSE.md': 'Own words of Alpha.\r\nSecond line.\r\n' } }],
+  });
+
+  assert.match(notices, /Alpha\.One 1\.0\.0/);
+  assert.match(notices, /Own words of Alpha\.\nSecond line\./);
+  assert.ok(!notices.includes(mitStart), 'its own file replaces the standard text');
+  assert.ok(!notices.includes('\r'));
+});
+
+test('a folder that is named like a license file is read', async (t) => {
+  const notices = await passes(t, { server: [{ name: 'Alpha.One', files: { 'LICENSE.txt/LICENSE': 'Words inside.' } }] });
+
+  assert.match(notices, /Words inside\./);
+  assert.ok(!notices.includes(mitStart));
+});
+
+test('a package with no license file gets the standard MIT text and its copyright line', async (t) => {
+  const notices = await passes(t, {
+    server: [{ name: 'Alpha.One', copyright: '&#169; Sample &amp; Sons' }],
+  });
+
+  assert.ok(notices.includes(mitStart), notices);
+  assert.ok(notices.includes('© Sample & Sons'), notices);
+  assert.ok(!notices.includes('Sample Authors'), 'the authors stand in only without a copyright line');
+});
+
+test('a package with no license file and no copyright line gets the Apache text and its authors', async (t) => {
+  const notices = await passes(t, { server: [{ name: 'Alpha.One', license: 'Apache-2.0' }] });
+
+  assert.ok(notices.includes(apacheStart), notices);
+  assert.match(notices, /Authors: Sample Authors/);
+});
+
+test('a client package is named with the text of the client list', async (t) => {
+  const notices = await passes(t, { web: [client('web-one'), client('@scope/two', { identifier: 'ISC' })] });
+
+  assert.match(notices, /web-one 1\.0\.0/);
+  assert.match(notices, /The license of web-one\./);
+  assert.match(notices, /@scope\/two 1\.0\.0/);
+});
+
+test('a runtime pack is named', async (t) => {
+  const name = 'Microsoft.NETCore.App.Runtime.win-x64';
+  const notices = await passes(t, {
+    server: [{ name, version: '10.0.1', type: 'runtimepack', files: { 'LICENSE.TXT': 'Runtime words.' } }],
+  });
+
+  assert.match(notices, /Microsoft\.NETCore\.App\.Runtime\.win-x64 10\.0\.1/);
+  assert.match(notices, /Runtime words\./);
+});
+
+for (const file of [
+  'THIRD-PARTY-NOTICES.TXT',
+  'ThirdPartyNotices.md',
+  'third_party_notice.txt',
+  'NOTICE',
+  'Notice.txt',
+  'notices/THIRDPARTYNOTICES.txt',
+  'Notices/more/words.md',
+]) {
+  test(`the file ${file} of a package is added`, async (t) => {
+    const notices = await passes(t, {
+      server: [{ name: 'Alpha.One', files: { [file]: 'Work of others in Alpha.', 'README.md': 'Only a readme.' } }],
+    });
+
+    assert.match(notices, /Work of others in Alpha\./);
+    assert.ok(!notices.includes('Only a readme.'));
+    assert.ok(notices.includes(mitStart), 'a notice file is not the license text');
+  });
+}
+
+test('an rtf file is added as plain text', async (t) => {
+  const rtf = [
+    '{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Tahoma;}}',
+    '{\\colortbl ;\\red0\\green0\\blue255;}',
+    '{\\*\\generator Riched20;}\\viewkind4\\uc1\\pard\\f0\\fs19 First line\\par',
+    'Caf\\\'e9 \\{braces\\} and \\u8364?uro\\par',
+    '{\\field{\\*\\fldinst{HYPERLINK https://example.test/hidden }}{\\fldrslt{shown link}}}\\par',
+    '}',
+  ].join('\r\n');
+
+  const notices = await passes(t, { server: [{ name: 'Alpha.One', files: { 'ThirdPartyNotices.rtf': rtf } }] });
+
+  assert.ok(notices.includes('First line\nCafé {braces} and €uro\nshown link'), notices);
+  for (const word of ['Tahoma', 'Riched20', 'colortbl', 'hidden', '\\par', 'red0']) {
+    assert.ok(!notices.includes(word), `${word} is not text`);
+  }
+});
+
+test('a license that is a file passes only with an exception, and shows that file', async (t) => {
+  const server = [{ name: 'Alpha.One', license: 'terms.txt', type: 'file', files: { 'terms.txt': 'Own terms.' } }];
+
+  const refused = build(await sample(t, { server }));
+  assert.equal(refused.status, 1, refused.said);
+  assert.match(refused.said, /Alpha\.One 1\.0\.0.*not allowed/);
+
+  const notices = await passes(t, { server, exceptions: [exception('nuget', 'Alpha.One')] });
+  assert.match(notices, /Own terms\./);
+});
+
+test('an exception lets a named license pass, for a server and a client package', async (t) => {
+  const notices = await passes(t, {
+    server: [{ name: 'Alpha.One', license: 'MPL-2.0', files: { LICENSE: 'Server terms.' } }],
+    web: [client('web-one', { identifier: 'MPL-2.0' })],
+    exceptions: [exception('nuget', 'Alpha.One'), exception('npm', 'web-one')],
+  });
+
+  assert.match(notices, /Server terms\./);
+  assert.match(notices, /The license of web-one\./);
+});
+
+for (const [what, options, why] of [
+  ['with no license', { server: [{ name: 'Bad.One', license: null }] }, /no license/],
+  [
+    'with a license that is not allowed',
+    { server: [{ name: 'Bad.One', license: 'GPL-3.0-only', files: { LICENSE: 'Words.' } }] },
+    /not allowed/,
+  ],
+  ['with no copyright line and no authors', { server: [{ name: 'Bad.One', authors: null }] }, /no authors/],
+  ['with no text', { server: [{ name: 'Bad.One', license: 'BSD-3-Clause' }] }, /no license text/],
+  [
+    'with only an empty license file and no standard text',
+    { server: [{ name: 'Bad.One', license: 'ISC', files: { LICENSE: '  \n' } }] },
+    /no license text/,
+  ],
+  [
+    'with only a notice file',
+    { server: [{ name: 'Bad.One', license: '0BSD', files: { NOTICE: 'Words.' } }] },
+    /no license text/,
+  ],
+  ['of the client with no text', { web: [client('Bad.One', { text: undefined })] }, /no license text/],
+  ['of the client with an empty text', { web: [client('Bad.One', { text: ' \n' })] }, /no license text/],
+  ['of the client with no license', { web: [client('Bad.One', { identifier: undefined })] }, /no license/],
+  ['of the client with a license that is not allowed', { web: [client('Bad.One', { identifier: 'GPL-3.0-only' })] }, /not allowed/],
+]) {
+  test(`a package ${what} ends with 1 and is named, and no file is left`, async (t) => {
+    const made = await sample(t, options);
+    await write(made.output, 'An older file.');
+
+    const result = build(made);
+
+    assert.equal(result.status, 1, result.said);
+    assert.match(result.said, /Bad\.One 1\.0\.0/);
+    assert.match(result.said, why);
+    assert.equal(result.notices, undefined);
+  });
+}
+
+test('every finding is reported at once, with the number of packages', async (t) => {
+  const result = build(
+    await sample(t, {
+      server: [{ name: 'Bad.One', license: null }, { name: 'Bad.Two', license: 'ISC' }],
+      web: [client('web-one')],
+    }),
+  );
+
+  assert.equal(result.status, 1, result.said);
+  assert.match(result.said, /Bad\.One/);
+  assert.match(result.said, /Bad\.Two/);
+  assert.match(result.said, /3 packages, 2 findings/);
+});
+
+test('a text shows once for packages that share it and the copyright line', async (t) => {
+  const same = { copyright: 'Copyright Same Holder', files: { 'THIRD-PARTY-NOTICES.TXT': 'Shared notices.' } };
+  const notices = await passes(t, {
+    server: [
+      { name: 'Alpha.One', ...same },
+      { name: 'Alpha.Two', ...same },
+      { name: 'Beta.One', copyright: 'Copyright Other Holder' },
+    ],
+  });
+
+  assert.equal(count(notices, mitStart), 2);
+  assert.equal(count(notices, 'Copyright Same Holder'), 1);
+  assert.equal(count(notices, 'Shared notices.'), 1);
+  assert.match(notices, /Alpha\.One 1\.0\.0\nAlpha\.Two 1\.0\.0\n/);
+});
+
+test('the entries are sorted by name and then version, whatever the order of the lists', async (t) => {
+  const server = [
+    { name: 'beta.Lib', version: '1.0.0' },
+    { name: 'Alpha.One', version: '10.0.0' },
+    { name: 'Alpha.One', version: '9.0.0' },
+  ].map((item) => ({ ...item, files: { LICENSE: `Words of ${item.name} ${item.version}.` } }));
+  const web = [client('web-one'), client('able')];
+
+  const first = await passes(t, { server, web });
+  const second = await passes(t, { server: [...server].reverse(), web: [...web].reverse() });
+
+  assert.equal(first, second);
+  const places = ['able', 'Alpha.One 9.0.0', 'Alpha.One 10.0.0', 'beta.Lib', 'web-one'].map((name) =>
+    first.indexOf(`Words of ${name}`) >= 0 ? first.indexOf(`Words of ${name}`) : first.indexOf(`The license of ${name}.`),
+  );
+  assert.deepEqual(places, [...places].sort((a, b) => a - b), first);
+  assert.ok(!places.includes(-1), first);
+});
+
+test('only the number of packages and findings is printed', async (t) => {
+  const result = build(await sample(t));
+
+  assert.equal(result.said, 'notices: 2 packages, 0 findings');
+});
+
+test('noticeOf gives the texts of one package, or what is wrong', async (t) => {
+  const made = await sample(t, { server: [{ name: 'Alpha.One', copyright: 'Holder' }] });
+  const folder = join(made.cache, 'alpha.one', '1.0.0');
+
+  const good = noticeOf({ name: 'Alpha.One', version: '1.0.0', folder }, []);
+  assert.deepEqual(good.problems, []);
+  assert.equal(good.blocks.length, 1);
+  assert.equal(good.blocks[0].line, 'Holder');
+  assert.ok(good.blocks[0].text.includes(mitStart));
+
+  await write(join(folder, 'alpha.one.nuspec'), nuspec({ license: null }));
+  assert.deepEqual(noticeOf({ name: 'Alpha.One', version: '1.0.0', folder }, []).problems, ['no license']);
+});
+
+// The two standard texts stay word for word.
+test('the standard texts are the published ones, with no copyright line of their own', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r', '');
+  const apache = createHash('sha256').update(read('./license-texts/Apache-2.0.txt')).digest('hex');
+  const project = read('../../LICENSE').replace(/^Copyright \(c\).*\n\n/m, '');
+
+  assert.equal(apache, 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30');
+  assert.equal(read('./license-texts/MIT.txt'), project);
+});
+
+for (const [what, change] of [
+  ['a missing client list', (made) => rm(made.list)],
+  ['an empty client list', (made) => write(made.list, '[]')],
+  ['a client list that is not a list', (made) => write(made.list, '{}')],
+  ['a broken client list', (made) => write(made.list, '[{')],
+  ['a client entry with no name', (made) => write(made.list, '[{ "version": "1.0.0" }]')],
+  ['a missing deps file', (made) => rm(join(made.published, 'OLMCP.Server.deps.json'))],
+  ['a broken deps file', (made) => write(join(made.published, 'OLMCP.Server.deps.json'), '{')],
+  ['an empty deps file', (made) => write(join(made.published, 'OLMCP.Server.deps.json'), '{ "libraries": {} }')],
+  ['a package that is not in the cache', (made) => rm(join(made.cache, 'alpha.one'), { recursive: true })],
+  ['a missing assets file', (made) => rm(join(made.root, 'OLMCP.Server/obj/project.assets.json'))],
+  ['a broken assets file', (made) => write(join(made.root, 'OLMCP.Server/obj/project.assets.json'), '{')],
+  ['a missing exception list', (made) => rm(join(made.root, 'tools/gates/package-exceptions.json'))],
+]) {
+  test(`${what} ends with 2`, async (t) => {
+    const made = await sample(t);
+    await change(made);
+
+    const result = build(made);
+
+    assert.equal(result.status, 2, result.said);
+    assert.match(result.said, /could not run/);
+    assert.equal(result.notices, undefined);
+  });
+}
+
+test('a license file outside the package is not read', async (t) => {
+  const made = await sample(t, {
+    server: [{ name: 'Alpha.One', license: '../../outside.txt', type: 'file' }],
+    exceptions: [exception('nuget', 'Alpha.One')],
+  });
+  await write(join(made.cache, 'outside.txt'), 'Words from outside.');
+
+  const result = build(made);
+
+  assert.equal(result.status, 1, result.said);
+  assert.match(result.said, /Alpha\.One 1\.0\.0: no license text/);
+});
+
+test('a missing argument ends with 2', () => {
+  const result = spawnSync(process.execPath, [script, 'one', 'two'], { encoding: 'utf8', timeout: 60_000 });
+
+  assert.equal(result.status, 2, result.stderr);
+});
