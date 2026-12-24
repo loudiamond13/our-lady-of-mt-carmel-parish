@@ -1,12 +1,14 @@
 // Every report here is made up. The rules, paths and words name nothing real.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { blocking, codeqlFindings, parseAccepted, run, zapFindings } from './findings.mjs';
+import * as findingsGate from './findings.mjs';
+
+const { blocking, codeqlFindings, parseAccepted, run, zapFindings } = findingsGate;
 
 const script = fileURLToPath(new URL('./findings.mjs', import.meta.url));
 const acceptedFile = fileURLToPath(new URL('../accepted-findings.json', import.meta.url));
@@ -404,10 +406,15 @@ test('a wrong call ends with 2 and is not repeated back', async (t) => {
     ['codeql'],
     ['codeql', folder, plantedMessage],
     ['zap', report, '0', plantedMessage],
+    ['zap', report, '0', '--sarif'],
+    ['zap', report, '0', '--sarif', ''],
+    ['zap', report, '0', `--${plantedRule}`, join(folder, 'out.sarif')],
+    ['zap', report, '0', '--sarif', join(folder, 'out.sarif'), plantedMessage],
+    ['codeql', folder, '--sarif', join(folder, 'out.sarif')],
   ]) {
     const actual = judge(args, root);
 
-    assertUndecided(actual, /use: zap <report> <exit code>, or codeql <folder>$/);
+    assertUndecided(actual, /use: zap <report> <exit code> \[--sarif <file>\], or codeql <folder>$/);
     assertNoDetail(actual);
   }
 });
@@ -423,4 +430,181 @@ test('the command reads the list of the repo and ends with the decision', async 
   assert.deepEqual([codeql.status, codeql.stdout.trim(), codeql.stderr], [0, line('CodeQL', 0), '']);
 
   assert.equal(command().status, 2);
+});
+
+const place = [{ physicalLocation: { artifactLocation: { uri: 'LICENSE' }, region: { startLine: 1 } } }];
+
+// Runs the ZAP form with --sarif. The text of the file is undefined when no file was written.
+async function judgeSarif(t, report, code, { accepted } = {}) {
+  const out = await folderOf(t);
+  const actual = await judgeZap(t, report, code, { accepted, more: ['--sarif', join(out, 'zap.sarif')] });
+  const written = (await readdir(out)).length > 0 ? await readFile(join(out, 'zap.sarif'), 'utf8') : undefined;
+  return { ...actual, written, sarif: written && JSON.parse(written) };
+}
+
+test('the SARIF file holds one result for each rule, at one fixed place', async (t) => {
+  const report = zapReport(
+    alert('90002', ['/b', '/a?x=1', '/a?x=2']),
+    alert('90001', ['/a']),
+    alert('90002', ['/c'], { name: 'Another sample' }),
+  );
+
+  const actual = await judgeSarif(t, report, '2');
+
+  assert.deepEqual([actual.status, actual.output], [1, line('ZAP', 4)], actual.errors);
+  assert.equal(actual.sarif.version, '2.1.0');
+  assert.equal(actual.sarif.runs.length, 1);
+  const [{ tool, results }] = actual.sarif.runs;
+  assert.equal(tool.driver.name, 'ZAP');
+  assert.deepEqual(
+    tool.driver.rules.map(({ id, shortDescription }) => [id, shortDescription.text]),
+    [
+      ['zap-90001', 'Sample rule 90001'],
+      ['zap-90002', 'Another sample; Sample rule 90002'],
+    ],
+  );
+  assert.deepEqual(results, [
+    { ruleId: 'zap-90001', message: { text: 'Sample rule 90001. Found on: /a' }, locations: place },
+    {
+      ruleId: 'zap-90002',
+      message: { text: 'Another sample; Sample rule 90002. Found on: /a, /b, /c' },
+      locations: place,
+    },
+  ]);
+});
+
+test('the fixed place is a file of the repo', async () => {
+  const license = await readFile(new URL('../../LICENSE', import.meta.url), 'utf8');
+
+  assert.notEqual(license.split('\n')[0].trim(), '');
+});
+
+test('the SARIF file holds no request, answer, site, cookie or evidence', async (t) => {
+  const words = [
+    'planted-header',
+    'planted-cookie',
+    'planted-answer',
+    'planted-evidence',
+    'planted-attack',
+    'planted-param',
+    'planted-info',
+    'planted-text',
+    'planted-query',
+    'planted-fragment',
+  ];
+  const [header, cookie, answer, evidence, attack, param, info, description, query, fragment] = words;
+  const instance = {
+    uri: `${site}/sample/page?q=${query}#${fragment}`,
+    method: 'GET',
+    param,
+    attack,
+    evidence,
+    otherinfo: info,
+    'request-header': `GET / HTTP/1.1\r\nX-Sample: ${header}\r\nCookie: sample=${cookie}`,
+    'response-header': `HTTP/1.1 200 OK\r\nSet-Cookie: sample=${cookie}`,
+    'response-body': answer,
+  };
+  const report = zapReport(
+    alert('90001', [], { instances: [instance], desc: description, solution: description, otherinfo: info }),
+  );
+
+  const actual = await judgeSarif(t, report, '2');
+
+  assert.equal(actual.status, 1, actual.errors);
+  assert.match(actual.written, /\/sample\/page/);
+  for (const word of [...words, 'site.invalid']) assert.equal(actual.written.includes(word), false, word);
+});
+
+test('an accepted finding is not in the SARIF file', async (t) => {
+  const report = zapReport(alert('90001', ['/open/a', '/kept/b']), alert('90002', ['/kept/c']));
+  const accepted = [zapEntry({ where: '/kept/*' }), zapEntry({ rule: '90002', where: '/kept/*' })];
+
+  const actual = await judgeSarif(t, report, '2', { accepted });
+
+  assert.deepEqual([actual.status, actual.output], [1, line('ZAP', 1)], actual.errors);
+  assert.deepEqual(
+    actual.sarif.runs[0].tool.driver.rules.map(({ id }) => id),
+    ['zap-90001'],
+  );
+  assert.deepEqual(actual.sarif.runs[0].results, [
+    { ruleId: 'zap-90001', message: { text: 'Sample rule 90001. Found on: /open/a' }, locations: place },
+  ]);
+  assert.doesNotMatch(actual.written, /kept|90002/);
+});
+
+test('with nothing that blocks, the SARIF file has an empty list', async (t) => {
+  for (const [report, code, accepted] of [
+    [zapReport(), '0', []],
+    [zapReport(alert()), '2', [zapEntry()]],
+  ]) {
+    const actual = await judgeSarif(t, report, code, { accepted });
+
+    assert.equal(actual.status, 0, actual.errors);
+    assert.equal(actual.sarif.version, '2.1.0');
+    assert.equal(actual.sarif.runs[0].tool.driver.name, 'ZAP');
+    assert.deepEqual(actual.sarif.runs[0].tool.driver.rules, []);
+    assert.deepEqual(actual.sarif.runs[0].results, []);
+  }
+});
+
+test('a run that ends with 2 writes no SARIF file', async (t) => {
+  for (const [report, code, accepted] of [
+    [zapReport(), '1', []],
+    [zapReport(alert()), '3', []],
+    [zapReport(alert()), 'x', []],
+    [undefined, '0', []],
+    ['{"site":[', '2', []],
+    [zapReport(alert()), '2', [zapEntry({ ruling: 'none' })]],
+  ]) {
+    const actual = await judgeSarif(t, report, code, { accepted });
+
+    assert.deepEqual([actual.status, actual.written], [2, undefined], actual.errors);
+    assert.doesNotMatch(actual.errors, /use: zap/);
+  }
+});
+
+test('a SARIF file that cannot be written ends with 2, without its path', async (t) => {
+  const report = zapReport(alert('90001', ['/a'], { name: plantedRule }));
+  const out = join(await folderOf(t), plantedFolder, `${plantedFile}.sarif`);
+
+  const actual = await judgeZap(t, report, '2', { more: ['--sarif', out] });
+
+  assertUndecided(actual, /the SARIF file cannot be written$/);
+  assertNoDetail(actual);
+});
+
+test('writing the SARIF file prints only the count', async (t) => {
+  const report = zapReport(
+    alert('90001', [`/${plantedFolder}/${plantedFile}.txt`], { name: plantedRule, desc: plantedMessage }),
+  );
+
+  const actual = await judgeSarif(t, report, '2');
+
+  assert.deepEqual([actual.status, actual.output, actual.errors], [1, line('ZAP', 1), '']);
+  assert.match(actual.written, new RegExp(plantedRule));
+});
+
+test('sarifOf gives the same file for any order of the findings', () => {
+  const findings = zapFindings(zapReport(alert('100', ['/b', '/a']), alert('20', ['/c']), alert('100', ['/c'])));
+
+  assert.equal(typeof findingsGate.sarifOf, 'function');
+  const first = findingsGate.sarifOf(findings);
+
+  assert.deepEqual(findingsGate.sarifOf(findings.toReversed()), first);
+  assert.deepEqual(
+    first.runs[0].results.map(({ ruleId }) => ruleId),
+    ['zap-20', 'zap-100'],
+  );
+});
+
+test('the command writes the SARIF file before it ends with 1', async (t) => {
+  const folder = await folderOf(t, { 'report.json': zapReport(alert()) });
+  const out = join(folder, 'zap.sarif');
+
+  const zap = spawnSync(process.execPath, [script, 'zap', join(folder, 'report.json'), '2', '--sarif', out], {
+    encoding: 'utf8',
+  });
+
+  assert.deepEqual([zap.status, zap.stdout.trim(), zap.stderr], [1, line('ZAP', 1), '']);
+  assert.equal(JSON.parse(await readFile(out, 'utf8')).runs[0].results.length, 1);
 });
