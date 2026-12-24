@@ -74,6 +74,8 @@ jobs:
           node-version: 24.24.0
       - run: node tools/gates/package-age.mjs
       - run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode
+      # D-90: no lock file lists the runtime packs that ship.
+      - run: node tools/gates/runtime-packs.mjs
       - run: dotnet tool restore
       - run: node tools/gates/nuget-licenses.mjs
       - run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release
@@ -149,6 +151,10 @@ jobs:
       - run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json
       - run: npm run build
         working-directory: olmcp.client
+      # A second build lists the files of the first load. Their sizes are those of the shipped folder.
+      - run: npm run build:report
+        working-directory: olmcp.client
+      - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot
   # A job of its own, so a draft can skip the browser tests.
   browser:
     needs: mode
