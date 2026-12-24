@@ -215,6 +215,8 @@ public sealed partial class HealthTests(DatabaseFixture database)
         }
 
         Assert.Equal(0, server.OpenConnections);
+        // The given-up calls end late, maybe after the app closed its log, so they log nothing.
+        Assert.DoesNotContain(app.Logs.Entries, entry => entry.Message.Contains("DbCommand", StringComparison.Ordinal));
     }
 
     [Theory]

@@ -1,11 +1,12 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging.Abstractions;
 using OLMCP.Server.Data;
 
 namespace OLMCP.Server.Shared.Health;
 
-internal sealed class DatabaseHealthCheck(IServiceScopeFactory scopes) : IHealthCheck
+internal sealed class DatabaseHealthCheck(DbContextOptions<AppDbContext> options) : IHealthCheck
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(3);
 
@@ -23,14 +24,15 @@ internal sealed class DatabaseHealthCheck(IServiceScopeFactory scopes) : IHealth
         }
     }
 
-    // It can outlive the request, so it has its own scope.
+    // It can outlive the request and the app's log, so it has its own context, which logs nothing.
     private async Task<HealthCheckResult> AskAsync()
     {
         using var timeout = new CancellationTokenSource(Limit);
         try
         {
-            await using var scope = scopes.CreateAsyncScope();
-            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
+            var silent = new DbContextOptionsBuilder<AppDbContext>(options).UseLoggerFactory(NullLoggerFactory.Instance);
+            await using var context = new AppDbContext(silent.Options);
+            var database = context.Database;
             database.SetCommandTimeout(Limit);
 
             // Opened first, because CanConnectAsync hides why it failed.
