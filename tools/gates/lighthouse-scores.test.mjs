@@ -131,6 +131,16 @@ test('the table is added to the run page', async (t) => {
   assert.ok(!written.includes(hidden), written);
 });
 
+test('a run page that cannot be written ends with 2, and no path is printed', async (t) => {
+  const folder = await folderOf(t, five());
+
+  const result = judge([folder, address], { GITHUB_STEP_SUMMARY: join(folder, 'gone', 'summary.md') });
+
+  assert.equal(result.status, 2, result.output);
+  assert.match(result.output, /score check could not run: ENOENT/);
+  assert.ok(!result.output.includes(folder), result.output);
+});
+
 test('no other part of a report is printed', async (t) => {
   const cases = [
     five(),
