@@ -108,8 +108,6 @@ jobs:
     permissions:
       contents: read
     env:
-      # The end-to-end run publishes the app, and that restore is locked too.
-      RestoreLockedMode: "true"
       PLAYWRIGHT_SKIP_BROWSER_GC: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,6 +139,38 @@ jobs:
       - run: npm exec --no -- playwright install --with-deps chromium
         working-directory: olmcp.client
       - run: npm run test:coverage
+        working-directory: olmcp.client
+      - run: npm run build
+        working-directory: olmcp.client
+  # A job of its own, so a draft can skip the browser tests.
+  browser:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # The end-to-end run publishes the app, and that restore is locked too.
+      RestoreLockedMode: "true"
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+      TZ: America/New_York
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm exec --no -- playwright install --with-deps chromium
         working-directory: olmcp.client
       - run: npm run build
         working-directory: olmcp.client
@@ -192,7 +222,7 @@ jobs:
   gate-result:
     name: gate result
     if: ${{ always() }}
-    needs: [mode, server, web, published-app]
+    needs: [mode, server, web, browser, published-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
