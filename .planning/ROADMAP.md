@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T19:07:02-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T19:26:45-06:00*
 
 ## Overview
 
@@ -146,6 +146,7 @@ Plans:
 **Notes**:
 - Lighthouse has only an almost empty site to measure here. Its limits start to matter when the public pages arrive.
 - Do not use `@lhci/cli`. Its licenses do not fit SUP-05.
+- A skipped client or script test must fail CI (D-84). Today only skipped server tests do.
 
 ### Phase 3: Design system, shells and early deploy
 **Goal**: Visitors and staff see the designed layouts on any screen, and the empty app runs on the real host.

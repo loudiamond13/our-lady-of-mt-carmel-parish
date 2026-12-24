@@ -4,7 +4,7 @@ plan: "12"
 subsystem: infra
 tags: [github-actions, ci, hygiene, gitleaks, betterleaks, codeowners, ruleset, localdb]
 created: "2026-12-23T19:09:00-06:00"
-updated: "2026-12-23T19:09:00-06:00"
+updated: "2026-12-23T19:26:45-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -238,6 +238,8 @@ Node 24.24.0 comes with npm 11.21.3 (Node's release list). The source of npm 11.
 Only SUP-03 is marked, because the files alone prove it. CI-01, CI-04, CI-06, CI-07, CI-08, SUP-01, SUP-02, SAFE-01, REPO-04, REPO-05 and GATE-06 stay pending until the checks run on GitHub. TEST-06, SUP-05 and SUP-07 stay pending too. Plan 14 does not list CI-06, SUP-01, SUP-02, REPO-04 or REPO-05, so they need marking after its first run.
 
 ## Open for the owner
+
+Answered on 2026-12-23: A for both (D-83 and D-84). The finding named at the end is D-82.
 
 **1. A changed pull request title is not checked again.** The workflows start on four events, and editing a title is not one of them. A title changed after the check would reach `main` with a squash merge, and the run on `main` would fail only then.
 - A (recommended): add `edited` to `hygiene.yml` only. It is cheap and closes the gap.

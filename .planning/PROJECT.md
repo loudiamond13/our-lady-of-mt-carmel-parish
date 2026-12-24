@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T18:49:42-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T19:26:45-06:00*
 
 ## What This Is
 
@@ -208,6 +208,10 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-78 | Server coverage leaves out code marked as written by a tool. Migrations still count (owner, 2026-12-23) | TEST-06, D-14 | The number shows how well our own code is tested |
 | D-79 | The published app test stays as it is, although each run leaves a small key file on the PC (owner, 2026-12-23) | D-38, D-48 | The files are harmless and can be removed later, on the owner's yes |
 | D-80 | The nine open security findings on the safety checks: seven are fixed before Plan 12, two are accepted (owner, 2026-12-23) | D-45, SEC-01 | Done 2026-12-23: all seven are fixed, each with a check that was seen to fail first |
+| D-81 | One line of sample code in the old research notes is reworded in the local history before the first push. A backup is kept outside the repo (owner, 2026-12-23) | SAFE-01, Plan 13 | A scanner takes the line for a password. It holds no secret. The scan keeps its full strength, and nothing is public yet |
+| D-82 | One more open finding on the safety checks is fixed now (owner, 2026-12-23) | D-45, D-80, CI-08 | It is a small change to `hygiene.yml` |
+| D-83 | `hygiene` runs again when the title of a pull request is edited (owner, 2026-12-23) | CI-08 | The title becomes the commit title on `main` |
+| D-84 | From Phase 2 on, a skipped client or script test fails CI, like a skipped server test (owner, 2026-12-23) | TEST-06, Phase 2 | A skipped test cannot stay unnoticed |
 
 ### Follow-on effects to carry into requirements
 
