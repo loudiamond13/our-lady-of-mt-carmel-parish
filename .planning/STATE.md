@@ -1,45 +1,45 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 01
-current_phase_name: Core gates
-status: executing
-stopped_at: Phase 1 waits for the owner to merge pull request 1 (B-23)
-last_updated: "2026-12-24T06:16:52.875Z"
+current_phase: 2
+current_phase_name: Extra gates
+status: planning
+stopped_at: Phase 1 complete, ready to plan Phase 2
+last_updated: "2026-12-24T15:19:19.984Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 01 findings fixed and checked again
-state_head: 9d71312d10711cc557d0cbfa2af57b939e65e11a
+last_activity_desc: Phase 1 complete, transitioned to Phase 2
+state_head: 58ce8d70abe9d8458965e978c16e96186f9e7bf0
 progress:
   total_phases: 12
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 15
   completed_plans: 15
-  percent: 0
+  percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T08:21:03-06:00"
+updated: "2026-12-24T09:19:38-06:00"
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-22)
+See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 01 — Core gates
+**Current focus:** Phase 02: Extra gates
 
 ## Current Position
 
-Phase: 01 (Core gates) — EXECUTING
-Plan: 15 of 15
-Status: All 15 plans done. The owner accepted the records and the judged rules (D-112). Next: the owner merges (B-23)
-Last activity: 2026-12-24 — Phase 01 findings fixed and checked again
+Phase: 2 — Extra gates
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-24 — Phase 1 complete, transitioned to Phase 2
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 8%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 15
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -47,7 +47,7 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 1 | 15 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -78,7 +78,7 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-114. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -135,11 +135,9 @@ None yet.
 
 ### Blockers/Concerns
 
-**Before Phase 1 is done:**
-- None from host support. The answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
-
-**During Phase 1:**
-- The starter template is not committed. Phase 1 replaces or converts it.
+**Phase 2, before planning:**
+- The owner answers questions 18, 19 and 20 in `ROADMAP.md`, and B-36 and B-37 in `BACKLOG.md`.
+- One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -159,6 +157,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T06:16:38.199Z
-Stopped at: Phase 1 waits for the owner to merge pull request 1 (B-23)
+Last session: 2026-12-24T09:19:38-06:00
+Stopped at: Phase 1 complete, ready to plan Phase 2
 Resume file: None

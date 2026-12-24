@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T08:28:38-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T09:19:38-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -10,7 +10,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 - **What:** `TheAppDoesNotStartWithoutTheParishTimeZone` failed once on 2026-12-24, while all script tests ran beside it. Alone it passed 3 of 3, and the full run after that passed 212 of 212. The app is fine: the test tool sometimes finds it already closed and reports another error than the test expects.
 - **A (recommended):** make the test steady in Phase 2. Why: it changes no app code, and a wrong failure only needs a second run.
-- **B:** fix it before the merge.
+- **B:** leave it, and run the check again when it fails.
+- **Blocks now:** nothing.
+
+### B-37: One private finding of the last Phase 1 check
+
+- **What:** 1 private finding, low, reported to the owner (D-45). The details are not in the repo.
+- **Waits for:** the owner's choice of when it is fixed.
 - **Blocks now:** nothing.
 
 ## Answered

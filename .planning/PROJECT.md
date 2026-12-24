@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T09:05:57-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T09:19:38-06:00*
 
 ## What This Is
 
@@ -42,7 +42,7 @@ The full wording is in `OLMCP-PRD.md`. The groups below are hypotheses until shi
 
 ### Validated
 
-(None yet: ship to validate)
+- ✓ The core checks, the empty app they run on, and a protected `main`: Phase 1. The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active until all their IDs are done.
 
 ### Active
 
@@ -276,4 +276,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-22 after initialization*
+*Last updated: 2026-12-24 after Phase 1*

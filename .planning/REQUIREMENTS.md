@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T00:59:07-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T09:19:38-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -20,7 +20,7 @@
 - [ ] **ROLE-05**: The IT Admin role always has every permission.
 - [ ] **ROLE-06**: The Parish Admin role can manage users and edit all public content.
 - [ ] **ROLE-07**: A Parish Admin can never create, edit, deactivate, delete or reset an IT Admin account, and can never give anyone the IT Admin role. The API enforces this, not only the UI.
-- [ ] **ROLE-08**: Authorization is default-deny. Every endpoint declares its policy, and an endpoint with no declared policy fails a test and denies access at run time.
+- [x] **ROLE-08**: Authorization is default-deny. Every endpoint declares its policy, and an endpoint with no declared policy fails a test and denies access at run time.
 - [ ] **ROLE-09**: One test lists every endpoint against every seeded role, an anonymous caller, and a custom role holding one permission at a time. A new endpoint without an entry fails the build.
 - [ ] **ROLE-10** (derived): The last active IT Admin cannot be deactivated, deleted or moved to another role.
 - [ ] **ROLE-11** (derived): A role that still has users cannot be deleted until they are moved.
@@ -167,9 +167,9 @@
 
 ### Frontend structure and design
 
-- [ ] **WEB-01**: React, TypeScript in strict mode, Vite and Tailwind CSS.
-- [ ] **WEB-02**: The folders follow `design/React.ts File Structure.txt` exactly. Its sample items are examples only, and each test sits beside the file it tests. [D-12]
-- [ ] **WEB-03**: No CSS files beyond Tailwind's entry, unless one is truly needed and explained.
+- [x] **WEB-01**: React, TypeScript in strict mode, Vite and Tailwind CSS.
+- [x] **WEB-02**: The folders follow `design/React.ts File Structure.txt` exactly. Its sample items are examples only, and each test sits beside the file it tests. [D-12]
+- [x] **WEB-03**: No CSS files beyond Tailwind's entry, unless one is truly needed and explained.
 - [ ] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
 - [ ] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
 - [ ] **WEB-06**: Icons come from `lucide-react` only.
@@ -217,42 +217,42 @@
 
 ### Backend
 
-- [ ] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
-- [ ] **API-02**: EF Core code-first with SQL Server 2025.
-- [ ] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
-- [ ] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
-- [ ] **API-05**: Production errors are generic and show only a reference ID. Details go to the logs.
-- [ ] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
+- [x] **API-01**: .NET 10, C#, ASP.NET Core Web API with controllers under `/api/v1`.
+- [x] **API-02**: EF Core code-first with SQL Server 2025.
+- [x] **API-03**: Vertical Slice Architecture. Each feature folder holds its endpoint, request, response, validator and handler. Its tests live in a separate test project whose folders mirror the features. [D-40]
+- [x] **API-04**: Shared code stays small. Architecture tests fail the build when one slice reaches into another.
+- [x] **API-05**: Production errors are generic and show only a reference ID. Details go to the logs.
+- [x] **API-06**: `/health` reports whether the app and its database work, without revealing versions, names or server details.
 - [ ] **API-07** (derived): Lists that can grow, such as news, bulletins, users and the audit log, are paged.
-- [ ] **API-08** (derived): When two people edit the same item, the second save is refused with a clear message instead of silently overwriting the first.
-- [ ] **API-09** (derived): Dates and times are stored as structured values. "Today" always uses the parish's time zone (`Asia/Manila`), and tests run with the server set to a different time zone. [D-06]
+- [x] **API-08** (derived): When two people edit the same item, the second save is refused with a clear message instead of silently overwriting the first.
+- [x] **API-09** (derived): Dates and times are stored as structured values. "Today" always uses the parish's time zone (`Asia/Manila`), and tests run with the server set to a different time zone. [D-06]
 
 ### Security
 
-- [ ] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
+- [x] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
 - [ ] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps.
-- [ ] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
-- [ ] **SEC-04**: HTTPS only, with HSTS.
+- [x] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
+- [x] **SEC-04**: HTTPS only, with HSTS.
 - [ ] **SEC-05**: Cookies are `Secure`, `HttpOnly` where scripts do not need them, and `SameSite`.
 - [ ] **SEC-06**: Requests authorized by a cookie have anti-forgery protection.
 - [ ] **SEC-07**: Sign-in and every endpoint that sends email are rate-limited. Emailed codes and links are limited to 1 a minute and 5 an hour for each account. [D-14]
-- [ ] **SEC-08**: No secrets in git, ever. The repo is treated as public from day one: no real passwords, connection strings, server or database names, emails or customer data in code, tests or docs. Test values are clearly fake.
+- [x] **SEC-08**: No secrets in git, ever. The repo is treated as public from day one: no real passwords, connection strings, server or database names, emails or customer data in code, tests or docs. Test values are clearly fake.
 - [ ] **SEC-09** (derived): Rate limits use the visitor's real address behind the host's proxy, and trust forwarded headers only from that proxy.
 - [ ] **SEC-10** (derived): Logs never hold passwords, codes, tokens or full email addresses.
 - [ ] **SEC-11**: Before launch, an OWASP ZAP scan runs signed in as staff. [D-26 (S-12)]
 
 ### Merge gate
 
-- [ ] **GATE-01**: A ruleset on `main` is applied as soon as the public repo exists on GitHub. [D-04]
+- [x] **GATE-01**: A ruleset on `main` is applied as soon as the public repo exists on GitHub. [D-04]
 - [ ] **GATE-02**: As a second check beside the ruleset, merges happen only through a script in the repo, for example `tools/scripts/Merge-PullRequest.ps1`. [D-04]
 - [ ] **GATE-03**: The script refuses to merge unless the required check passed on the PR's newest commit, no check failed or is still running, the branch is up to date with `main`, and every Definition of Done item in the PR body is ticked.
 - [ ] **GATE-04**: The script then does a squash merge, and only of the exact commit it checked.
 - [ ] **GATE-05**: The script has tests for every refusal.
-- [ ] **GATE-06**: The ruleset requires the `hygiene` check as well as `gate result`. [D-26 (S-05)]
+- [x] **GATE-06**: The ruleset requires the `hygiene` check as well as `gate result`. [D-26 (S-05)]
 
 ### CI workflows
 
-- [ ] **CI-01**: `ci.yml` runs on every pull request to `main` (opened, synchronize, reopened, ready for review) and on every push to `main`. It has no path filters.
+- [x] **CI-01**: `ci.yml` runs on every pull request to `main` (opened, synchronize, reopened, ready for review) and on every push to `main`. It has no path filters.
 - [ ] **CI-02**: One ordered job runs these steps:
   1. restore with lock files, then package audits
   2. build and format check
@@ -265,11 +265,11 @@
   9. coverage gates
   10. license checks and third-party notices
 - [ ] **CI-03**: On `main` it also builds the deploy package: the published app, the web build, a reviewed idempotent EF migration script and a secret scan of the package. The artifact is named with the commit SHA.
-- [ ] **CI-04**: A small final job, `gate result`, always runs and is a required check, so a skipped job never counts as a pass. [D-26 (S-05)]
+- [x] **CI-04**: A small final job, `gate result`, always runs and is a required check, so a skipped job never counts as a pass. [D-26 (S-05)]
 - [ ] **CI-05**: Drafts run a fast mode, and docs-only PRs run a docs mode. A PR leaving draft runs the full mode.
-- [ ] **CI-06**: Every workflow starts with `permissions: {}`, and each job asks only for what it needs.
-- [ ] **CI-07**: A newer push cancels an older PR run. Runs on `main` are never cancelled, by using one concurrency group for each commit. [research]
-- [ ] **CI-08**: `hygiene.yml` runs on every PR and push to `main`: gitleaks and betterleaks on new commits (pinned versions, checksums verified), a Conventional Commit check, `actionlint`, `zizmor`, and `dependency-review-action` on PRs with the allowed licenses in SUP-05. [D-26 (S-09)]
+- [x] **CI-06**: Every workflow starts with `permissions: {}`, and each job asks only for what it needs.
+- [x] **CI-07**: A newer push cancels an older PR run. Runs on `main` are never cancelled, by using one concurrency group for each commit. [research]
+- [x] **CI-08**: `hygiene.yml` runs on every PR and push to `main`: gitleaks and betterleaks on new commits (pinned versions, checksums verified), a Conventional Commit check, `actionlint`, `zizmor`, and `dependency-review-action` on PRs with the allowed licenses in SUP-05. [D-26 (S-09)]
 - [ ] **CI-09**: `codeql.yml` scans C# and JavaScript/TypeScript on PRs, on pushes to `main` and weekly.
 - [ ] **CI-10**: `zap.yml` runs an OWASP ZAP baseline scan of the running app on PRs and weekly.
 - [ ] **CI-11**: `weekly.yml` runs the full suite weekly, with Playwright on every browser engine, plus ZAP.
@@ -300,50 +300,50 @@
 
 ### Repo settings
 
-- [ ] **REPO-01**: Squash merges only.
-- [ ] **REPO-02**: Dependabot alerts and security updates on. Secret scanning with push protection and private vulnerability reporting on from the start. [D-04]
-- [ ] **REPO-03**: Actions require full-SHA pins, use a read-only default token, and need approval before CI runs on fork PRs from outside contributors.
-- [ ] **REPO-04**: `CODEOWNERS` names the owner for every path, including `.github/`. Required approvals stay at 0.
-- [ ] **REPO-05**: The PR template holds the Definition of Done in section 12.3.
+- [x] **REPO-01**: Squash merges only.
+- [x] **REPO-02**: Dependabot alerts and security updates on. Secret scanning with push protection and private vulnerability reporting on from the start. [D-04]
+- [x] **REPO-03**: Actions require full-SHA pins, use a read-only default token, and need approval before CI runs on fork PRs from outside contributors.
+- [x] **REPO-04**: `CODEOWNERS` names the owner for every path, including `.github/`. Required approvals stay at 0.
+- [x] **REPO-05**: The PR template holds the Definition of Done in section 12.3.
 
 ### Supply chain
 
-- [ ] **SUP-01**: Every action is pinned by commit SHA, with the version in a comment.
-- [ ] **SUP-02**: `packages.lock.json` and `package-lock.json` are required, and CI restores in locked mode.
-- [ ] **SUP-03**: NuGet versions are central in `Directory.Packages.props`, with no floating versions.
-- [ ] **SUP-04**: Before adding or bumping any package, that exact version is checked for security advisories, open regressions, deprecation, license and an age of at least 15 days. The findings go to the owner, and work waits for a yes. A younger version may be used only when it fixes a known vulnerability and the owner approves that case. [D-24]
-- [ ] **SUP-05**: A CI license gate allows only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus exceptions the owner approves by name (D-05 so far). Never GPL, AGPL, SSPL or commercial. [D-05]
-- [ ] **SUP-06**: NuGet audit warnings are errors, and `npm audit` runs in CI.
-- [ ] **SUP-07**: npm refuses packages newer than 15 days, and CI checks the age of every locked package, because npm does not check it on a locked install. [D-26 (S-10), research]
+- [x] **SUP-01**: Every action is pinned by commit SHA, with the version in a comment.
+- [x] **SUP-02**: `packages.lock.json` and `package-lock.json` are required, and CI restores in locked mode.
+- [x] **SUP-03**: NuGet versions are central in `Directory.Packages.props`, with no floating versions.
+- [x] **SUP-04**: Before adding or bumping any package, that exact version is checked for security advisories, open regressions, deprecation, license and an age of at least 15 days. The findings go to the owner, and work waits for a yes. A younger version may be used only when it fixes a known vulnerability and the owner approves that case. [D-24]
+- [x] **SUP-05**: A CI license gate allows only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus exceptions the owner approves by name (D-05 so far). Never GPL, AGPL, SSPL or commercial. [D-05]
+- [x] **SUP-06**: NuGet audit warnings are errors, and `npm audit` runs in CI.
+- [x] **SUP-07**: npm refuses packages newer than 15 days, and CI checks the age of every locked package, because npm does not check it on a locked install. [D-26 (S-10), research]
 
 ### Local safety
 
-- [ ] **SAFE-01**: betterleaks scans every staged change before each commit, through a pre-commit hook plus a manual check. gitleaks scans again in CI.
-- [ ] **SAFE-02**: Files are staged by path. Never `git add -A`.
-- [ ] **SAFE-03**: No pushes or merges to `main` without the owner's instruction.
+- [x] **SAFE-01**: betterleaks scans every staged change before each commit, through a pre-commit hook plus a manual check. gitleaks scans again in CI.
+- [x] **SAFE-02**: Files are staged by path. Never `git add -A`.
+- [x] **SAFE-03**: No pushes or merges to `main` without the owner's instruction.
 
 ### Hosting
 
-- [ ] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before Phase 1 is done, without server names or account details. [D-03, D-49]
+- [x] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before Phase 1 is done, without server names or account details. [D-03, D-49]
 - [ ] **HOST-02**: The app runs within the Basic plan's 256 MB, and stays under 200 MB in a load test. [D-03, D-14]
 - [ ] **HOST-03** (derived): Backup and restore are written down, and a restore is tested once before launch.
 
 ### Tests
 
-- [ ] **TEST-01**: Work is test-driven: a failing test first, then the code.
-- [ ] **TEST-02**: The backend has unit tests, plus integration tests against a real SQL Server.
-- [ ] **TEST-03**: The frontend has component tests.
-- [ ] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
-- [ ] **TEST-05**: axe checks run in component and Playwright tests.
-- [ ] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
+- [x] **TEST-01**: Work is test-driven: a failing test first, then the code.
+- [x] **TEST-02**: The backend has unit tests, plus integration tests against a real SQL Server.
+- [x] **TEST-03**: The frontend has component tests.
+- [x] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
+- [x] **TEST-05**: axe checks run in component and Playwright tests.
+- [x] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
 - [ ] **TEST-07**: Performance budgets fail the build: first-load JavaScript of 150 KB public and 250 KB admin, compressed, and Lighthouse on mobile of at least performance 90, accessibility 100, best practices 95 and SEO 95. [D-14]
-- [ ] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
+- [x] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
 - [ ] **TEST-09**: Sample content loads only in development and tests, never in production. It holds the 11 public Mass times, with Saturday Confession shown. [D-22]
 
 ### Code quality
 
-- [ ] **CODE-01**: Zero warnings from the compiler, analyzers, lint, types, tests and browser console. Warnings are errors.
-- [ ] **CODE-02**: Comments are short and concise. No dead code. No unexplained suppressions.
+- [x] **CODE-01**: Zero warnings from the compiler, analyzers, lint, types, tests and browser console. Warnings are errors.
+- [x] **CODE-02**: Comments are short and concise. No dead code. No unexplained suppressions.
 
 ## v2 Requirements
 
@@ -381,7 +381,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | ROLE-05 | Phase 4 | Pending |
 | ROLE-06 | Phase 6 | Pending |
 | ROLE-07 | Phase 6 | Pending |
-| ROLE-08 | Phase 1 | Gaps Found |
+| ROLE-08 | Phase 1 | Complete |
 | ROLE-09 | Phase 6 | Pending |
 | ROLE-10 | Phase 6 | Pending |
 | ROLE-11 | Phase 6 | Pending |
@@ -489,9 +489,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | AUDIT-02 | Phase 6 | Pending |
 | AUDIT-03 | Phase 4 | Pending |
 | AUDIT-04 | Phase 4 | Pending |
-| WEB-01 | Phase 1 | Gaps Found |
-| WEB-02 | Phase 1 | Gaps Found |
-| WEB-03 | Phase 1 | Gaps Found |
+| WEB-01 | Phase 1 | Complete |
+| WEB-02 | Phase 1 | Complete |
+| WEB-03 | Phase 1 | Complete |
 | WEB-04 | Phase 3 | Pending |
 | WEB-05 | Phase 3 | Pending |
 | WEB-06 | Phase 3 | Pending |
@@ -521,40 +521,40 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | IMG-02 | Phase 7 | Pending |
 | IMG-03 | Phase 7 | Pending |
 | IMG-04 | Phase 7 | Pending |
-| API-01 | Phase 1 | Gaps Found |
-| API-02 | Phase 1 | Gaps Found |
-| API-03 | Phase 1 | Gaps Found |
-| API-04 | Phase 1 | Gaps Found |
-| API-05 | Phase 1 | Gaps Found |
-| API-06 | Phase 1 | Gaps Found |
+| API-01 | Phase 1 | Complete |
+| API-02 | Phase 1 | Complete |
+| API-03 | Phase 1 | Complete |
+| API-04 | Phase 1 | Complete |
+| API-05 | Phase 1 | Complete |
+| API-06 | Phase 1 | Complete |
 | API-07 | Phase 6 | Pending |
-| API-08 | Phase 1 | Gaps Found |
-| API-09 | Phase 1 | Gaps Found |
-| SEC-01 | Phase 1 | Gaps Found |
+| API-08 | Phase 1 | Complete |
+| API-09 | Phase 1 | Complete |
+| SEC-01 | Phase 1 | Complete |
 | SEC-02 | Phase 4 | Pending |
-| SEC-03 | Phase 1 | Gaps Found |
-| SEC-04 | Phase 1 | Gaps Found |
+| SEC-03 | Phase 1 | Complete |
+| SEC-04 | Phase 1 | Complete |
 | SEC-05 | Phase 5 | Pending |
 | SEC-06 | Phase 5 | Pending |
 | SEC-07 | Phase 5 | Pending |
-| SEC-08 | Phase 1 | Gaps Found |
+| SEC-08 | Phase 1 | Complete |
 | SEC-09 | Phase 5 | Pending |
 | SEC-10 | Phase 4 | Pending |
 | SEC-11 | Phase 12 | Pending |
-| GATE-01 | Phase 1 | Gaps Found |
+| GATE-01 | Phase 1 | Complete |
 | GATE-02 | Phase 2 | Pending |
 | GATE-03 | Phase 2 | Pending |
 | GATE-04 | Phase 2 | Pending |
 | GATE-05 | Phase 2 | Pending |
-| GATE-06 | Phase 1 | Gaps Found |
-| CI-01 | Phase 1 | Pending |
+| GATE-06 | Phase 1 | Complete |
+| CI-01 | Phase 1 | Complete |
 | CI-02 | Phase 2 | Pending |
 | CI-03 | Phase 2 | Pending |
-| CI-04 | Phase 1 | Gaps Found |
+| CI-04 | Phase 1 | Complete |
 | CI-05 | Phase 2 | Pending |
-| CI-06 | Phase 1 | Gaps Found |
-| CI-07 | Phase 1 | Pending |
-| CI-08 | Phase 1 | Pending |
+| CI-06 | Phase 1 | Complete |
+| CI-07 | Phase 1 | Complete |
+| CI-08 | Phase 1 | Complete |
 | CI-09 | Phase 2 | Pending |
 | CI-10 | Phase 2 | Pending |
 | CI-11 | Phase 2 | Pending |
@@ -576,35 +576,35 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | OPS-03 | Phase 12 | Pending |
 | OPS-04 | Phase 12 | Pending |
 | OPS-05 | Phase 12 | Pending |
-| REPO-01 | Phase 1 | Gaps Found |
-| REPO-02 | Phase 1 | Gaps Found |
-| REPO-03 | Phase 1 | Gaps Found |
-| REPO-04 | Phase 1 | Gaps Found |
-| REPO-05 | Phase 1 | Gaps Found |
-| SUP-01 | Phase 1 | Gaps Found |
-| SUP-02 | Phase 1 | Gaps Found |
-| SUP-03 | Phase 1 | Gaps Found |
-| SUP-04 | Phase 1 | Gaps Found |
-| SUP-05 | Phase 1 | Gaps Found |
-| SUP-06 | Phase 1 | Gaps Found |
-| SUP-07 | Phase 1 | Gaps Found |
-| SAFE-01 | Phase 1 | Pending |
-| SAFE-02 | Phase 1 | Gaps Found |
-| SAFE-03 | Phase 1 | Gaps Found |
-| HOST-01 | Phase 1 | Gaps Found |
+| REPO-01 | Phase 1 | Complete |
+| REPO-02 | Phase 1 | Complete |
+| REPO-03 | Phase 1 | Complete |
+| REPO-04 | Phase 1 | Complete |
+| REPO-05 | Phase 1 | Complete |
+| SUP-01 | Phase 1 | Complete |
+| SUP-02 | Phase 1 | Complete |
+| SUP-03 | Phase 1 | Complete |
+| SUP-04 | Phase 1 | Complete |
+| SUP-05 | Phase 1 | Complete |
+| SUP-06 | Phase 1 | Complete |
+| SUP-07 | Phase 1 | Complete |
+| SAFE-01 | Phase 1 | Complete |
+| SAFE-02 | Phase 1 | Complete |
+| SAFE-03 | Phase 1 | Complete |
+| HOST-01 | Phase 1 | Complete |
 | HOST-02 | Phase 12 | Pending |
 | HOST-03 | Phase 12 | Pending |
-| TEST-01 | Phase 1 | Gaps Found |
-| TEST-02 | Phase 1 | Gaps Found |
-| TEST-03 | Phase 1 | Gaps Found |
-| TEST-04 | Phase 1 | Gaps Found |
-| TEST-05 | Phase 1 | Gaps Found |
-| TEST-06 | Phase 1 | Gaps Found |
+| TEST-01 | Phase 1 | Complete |
+| TEST-02 | Phase 1 | Complete |
+| TEST-03 | Phase 1 | Complete |
+| TEST-04 | Phase 1 | Complete |
+| TEST-05 | Phase 1 | Complete |
+| TEST-06 | Phase 1 | Complete |
 | TEST-07 | Phase 2 | Pending |
-| TEST-08 | Phase 1 | Gaps Found |
+| TEST-08 | Phase 1 | Complete |
 | TEST-09 | Phase 8 | Pending |
-| CODE-01 | Phase 1 | Gaps Found |
-| CODE-02 | Phase 1 | Gaps Found |
+| CODE-01 | Phase 1 | Complete |
+| CODE-02 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 231 total
