@@ -1,4 +1,4 @@
-// What the two workflows must keep. A weaker copy of either one must fail here.
+// What the two workflows must hold, in order. Any other copy of either one must fail here.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -8,103 +8,352 @@ const read = (name) => readFileSync(new URL(name, folder), 'utf8').replaceAll('\
 const ci = read('ci.yml');
 const hygiene = read('hygiene.yml');
 
-const inClient = (command) => `run: ${command} working-directory: olmcp.client`;
-const serverTests = 'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release';
-const leftInPlace = 'OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner';
+const lines = (...all) => all.join('\n');
 
-const readOnly = ['contents: read'];
 const expected = {
   'ci.yml': {
-    types: '[opened, synchronize, reopened, ready_for_review]',
+    head: [
+      'on:',
+      '  pull_request:',
+      '    branches: [main]',
+      '    types: [opened, synchronize, reopened, ready_for_review]',
+      '  push:',
+      '    branches: [main]',
+      'permissions: {}',
+      'concurrency:',
+      '  group: ci-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
+      '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
+    ].join('\n'),
     jobs: {
       server: {
-        permissions: readOnly,
-        settings: ['TZ: America/New_York'],
+        settings: [
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 15',
+          'permissions:',
+          'contents: read',
+          'services:',
+          'sql:',
+          'image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901',
+          'env:',
+          'ACCEPT_EULA: "Y"',
+          'MSSQL_PID: Developer',
+          'MSSQL_MEMORY_LIMIT_MB: "2048"',
+          'MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          'SQLCMDPASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          'ports:',
+          '- "1433"',
+          'options: >-',
+          '--health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q \'SELECT 1\'"',
+          '--health-interval 5s',
+          '--health-timeout 5s',
+          '--health-start-period 10s',
+          '--health-retries 24',
+          'env:',
+          'TZ: America/New_York',
+          'TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"',
+        ],
         steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
           'run: node tools/gates/package-age.mjs',
           'run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode',
+          'run: dotnet tool restore',
           'run: node tools/gates/nuget-licenses.mjs',
           'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
-          `run: >- ${serverTests} --minimum-expected-tests 1 --fail-skips on --filter-not-trait "Category=Published" --filter-not-method ${leftInPlace} --coverlet --results-directory TestResults/coverage`,
-          `run: >- ${serverTests} --filter-method ${leftInPlace}`,
+          lines(
+            'run: >-',
+            'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
+            '--minimum-expected-tests 1 --fail-skips on',
+            '--filter-not-trait "Category=Published"',
+            '--filter-not-method OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner',
+            '--coverlet --results-directory TestResults/coverage',
+            'env:',
+            'TestSql__Server: 127.0.0.1,${{ job.services.sql.ports[\'1433\'] }}',
+            'TestSql__User: sa',
+            'TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          ),
+          lines(
+            'run: >-',
+            'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
+            '--filter-method OLMCP.Server.Tests.Data.TestDatabaseTests.WhatTheCleanUpLeftInPlaceIsNamedForTheOwner',
+            'env:',
+            'TestSql__Server: 127.0.0.1,${{ job.services.sql.ports[\'1433\'] }}',
+            'TestSql__User: sa',
+            'TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
+          ),
           'run: node tools/gates/coverage.mjs TestResults/coverage',
         ],
       },
       web: {
-        permissions: readOnly,
-        settings: ['RestoreLockedMode: "true"'],
+        settings: [
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 20',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'RestoreLockedMode: "true"',
+          'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
+        ],
         steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: bash tools/get-tools.sh betterleaks gitleaks',
           'run: node --test "tools/**/*.test.mjs"',
           'run: node tools/gates/licenses.mjs',
           'run: node tools/gates/package-age.mjs',
           'run: node tools/gates/client-layout.mjs',
-          inClient('npm ci'),
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
           'run: node tools/gates/licenses.mjs --installed',
-          inClient('npm audit'),
-          inClient('npm run typecheck'),
-          inClient('npm run lint'),
-          inClient('npm run format:check'),
-          inClient('npm run test:coverage'),
-          inClient('npm run build'),
+          lines(
+            'run: npm audit',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run typecheck',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run lint',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run format:check',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm exec --no -- playwright install --with-deps chromium',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run test:coverage',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+          'run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode',
           'run: dotnet build OLMCP.Server/OLMCP.Server.csproj --no-restore -c Release',
-          inClient('npm run e2e'),
+          'run: dotnet dev-certs https',
+          lines(
+            'run: npm run e2e',
+            'working-directory: olmcp.client',
+          ),
         ],
       },
       'published-app': {
-        permissions: readOnly,
-        settings: [],
+        settings: [
+          'runs-on: windows-2025-vs2026',
+          'timeout-minutes: 20',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'LOCALDB_NAME: olmcp-ci',
+          'TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"',
+        ],
         steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
           'run: node tools/gates/licenses.mjs',
           'run: node tools/gates/package-age.mjs',
-          `run: >- ${serverTests} --filter-trait "Category=Published" --fail-skips on --minimum-expected-tests 1`,
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/licenses.mjs --installed',
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+          'run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode',
+          'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
+          'run: sqllocaldb create $env:LOCALDB_NAME -s',
+          'run: sqllocaldb info $env:LOCALDB_NAME',
+          lines(
+            'run: >-',
+            'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
+            '--filter-trait "Category=Published" --fail-skips on --minimum-expected-tests 1',
+            'env:',
+            'TestSql__Server: (localdb)\\${{ env.LOCALDB_NAME }}',
+          ),
         ],
       },
       'gate-result': {
-        permissions: '{}',
-        settings: ['if: ${{ always() }}', 'needs: [server, web, published-app]'],
+        settings: [
+          'name: gate result',
+          'if: ${{ always() }}',
+          'needs: [server, web, published-app]',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 5',
+          'permissions: {}',
+        ],
         steps: [
-          `env: RESULTS: \${{ join(needs.*.result, ' ') }} run: | echo "$RESULTS" for result in $RESULTS; do [ "$result" = "success" ] || exit 1 done`,
+          lines(
+            'env:',
+            'RESULTS: ${{ join(needs.*.result, \' \') }}',
+            'run: |',
+            'echo "$RESULTS"',
+            'for result in $RESULTS; do',
+            '[ "$result" = "success" ] || exit 1',
+            'done',
+          ),
         ],
       },
     },
   },
   'hygiene.yml': {
-    types: '[opened, synchronize, reopened, ready_for_review, edited]',
+    head: [
+      'on:',
+      '  pull_request:',
+      '    branches: [main]',
+      '    types: [opened, synchronize, reopened, ready_for_review, edited]',
+      '  push:',
+      '    branches: [main]',
+      'permissions: {}',
+      'concurrency:',
+      '  group: hygiene-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
+      '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
+    ].join('\n'),
     jobs: {
       hygiene: {
-        permissions: readOnly,
         settings: [
-          "BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}",
-          "HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.after }}",
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 10',
+          'permissions:',
+          'contents: read',
+          'env:',
+          'BASE_SHA: ${{ github.event_name == \'pull_request\' && github.event.pull_request.base.sha || github.event.before }}',
+          'HEAD_SHA: ${{ github.event_name == \'pull_request\' && github.event.pull_request.head.sha || github.event.after }}',
         ],
         steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'fetch-depth: 0',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
           'run: bash tools/get-tools.sh gitleaks betterleaks actionlint zizmor',
-          String.raw`run: | found="$(find . -path ./.git -prune -o \( -name .gitleaksignore -o -name .betterleaksignore -o -name .gitleaks.toml -o -name .betterleaks.toml \) -print)" if [ -n "$found" ]; then printf 'Remove these, they can hide a secret:\n%s\n' "$found" exit 1 fi`,
+          lines(
+            'run: |',
+            'found="$(find . -path ./.git -prune -o \\( -name .gitleaksignore -o -name .betterleaksignore -o -name .gitleaks.toml -o -name .betterleaks.toml \\) -print)"',
+            'if [ -n "$found" ]; then',
+            'printf \'Remove these, they can hide a secret:\\n%s\\n\' "$found"',
+            'exit 1',
+            'fi',
+          ),
           'run: node tools/gates/hidden-files.mjs --range',
-          String.raw`run: | range=("$BASE_SHA..$HEAD_SHA") if [[ "$BASE_SHA" =~ ^0+$ ]]; then range=(--full-history --all); fi git rev-list --count "${'$'}{range[@]}" for scanner in gitleaks betterleaks; do "tools/bin/$scanner" git --redact --ignore-gitleaks-allow --verbose --no-banner --no-color \ --log-opts="--diff-merges=first-parent ${'$'}{range[*]}" . done`,
+          lines(
+            'run: |',
+            'range=("$BASE_SHA..$HEAD_SHA")',
+            'if [[ "$BASE_SHA" =~ ^0+$ ]]; then range=(--full-history --all); fi',
+            'git rev-list --count "${range[@]}"',
+            'for scanner in gitleaks betterleaks; do',
+            '"tools/bin/$scanner" git --redact --ignore-gitleaks-allow --verbose --no-banner --no-color \\',
+            '--log-opts="--diff-merges=first-parent ${range[*]}" .',
+            'done',
+          ),
           'run: node tools/gates/scan-text.mjs --range gitleaks betterleaks',
-          'env: PR_TITLE: ${{ github.event.pull_request.title }} run: | [ "$GITHUB_EVENT_NAME" = "pull_request" ] || unset PR_TITLE node tools/gates/commit-titles.mjs',
+          lines(
+            'env:',
+            'PR_TITLE: ${{ github.event.pull_request.title }}',
+            'run: |',
+            '[ "$GITHUB_EVENT_NAME" = "pull_request" ] || unset PR_TITLE',
+            'node tools/gates/commit-titles.mjs',
+          ),
           'run: node tools/gates/workflow-rules.mjs',
           'run: tools/bin/actionlint',
           'run: tools/bin/zizmor --offline .github/workflows',
+          lines(
+            'if: github.event_name == \'pull_request\'',
+            'uses: actions/dependency-review-action',
+            'with:',
+            'fail-on-severity: low',
+            'fail-on-scopes: runtime, development, unknown',
+            'allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD',
+            'allow-dependencies-licenses: >-',
+            'pkg:npm/axe-core,',
+            'pkg:npm/%40axe-core/playwright,',
+            'pkg:npm/lightningcss,',
+            'pkg:npm/lightningcss-android-arm64,',
+            'pkg:npm/lightningcss-darwin-arm64,',
+            'pkg:npm/lightningcss-darwin-x64,',
+            'pkg:npm/lightningcss-freebsd-x64,',
+            'pkg:npm/lightningcss-linux-arm-gnueabihf,',
+            'pkg:npm/lightningcss-linux-arm64-gnu,',
+            'pkg:npm/lightningcss-linux-arm64-musl,',
+            'pkg:npm/lightningcss-linux-x64-gnu,',
+            'pkg:npm/lightningcss-linux-x64-musl,',
+            'pkg:npm/lightningcss-win32-arm64-msvc,',
+            'pkg:npm/lightningcss-win32-x64-msvc,',
+            'pkg:nuget/Microsoft.Identity.Client.NativeInterop',
+          ),
         ],
       },
     },
   },
 };
 
-const head = (name, types) => `on:
-  pull_request:
-    branches: [main]
-    types: ${types}
-  push:
-    branches: [main]
-permissions: {}
-concurrency:
-  group: ${name}-\${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
-  cancel-in-progress: \${{ github.event_name == 'pull_request' }}`;
+// In a folded text (">-") a line that starts with "#" is no comment: it cuts the command short.
+function withoutComments(text) {
+  let folded = Infinity;
+  return text.split('\n').filter((line) => {
+    if (line.trim() === '') return false;
+    const indent = line.search(/\S/);
+    if (indent <= folded) folded = Infinity;
+    if (/: >[-+]?$/.test(line)) folded = indent;
+    return indent > folded || !/^\s*#/.test(line);
+  });
+}
 
-const withoutComments = (text) => text.split('\n').filter((line) => !/^\s*(#.*)?$/.test(line));
+// Versions are left out: every action must be fixed to a commit, and another check reads that.
+const withoutVersion = (line) => line.replace(/(uses: [\w./-]+)@[0-9a-f]{40}( #.*)?$/, '$1');
 
 // The lines below each key at this column.
 function blocks(lines, column) {
@@ -118,71 +367,35 @@ function blocks(lines, column) {
   return found;
 }
 
-const joined = (lines) => lines.map((line) => line.trim()).join(' ');
-
-// One text for each step, without its name.
+// The lines of each step, without its name.
 function stepsOf(lines) {
   const steps = [];
-  for (const line of lines.slice(1)) {
+  for (const line of lines) {
     if (line.startsWith('      - ')) steps.push([]);
-    steps.at(-1).push(line.replace(/^ {6}- /, '        '));
+    steps.at(-1)?.push(withoutVersion(line.replace(/^ {6}- /, '        ')));
   }
-  return steps.map((step) => step.filter((line) => !/^ {8}name:/.test(line)));
+  return steps.map((step) =>
+    step.filter((line) => !/^ {8}name:/.test(line)).map((line) => line.trim()).join('\n'),
+  );
 }
 
-function problems(name, text) {
-  const { types, jobs } = expected[name];
-  const lines = withoutComments(text);
-  const found = [];
-  const top = blocks(lines, 0);
-  const actualHead = [...top].filter(([key]) => key !== 'name' && key !== 'jobs').flatMap(([, block]) => block);
-  if (actualHead.join('\n') !== head(name.replace('.yml', ''), types)) found.push('triggers, permissions or concurrency');
-  if (/\bsecrets\b/i.test(lines.join('\n'))) found.push('a stored secret');
-  if (lines.some((line) => /^\s*(- )?(shell|defaults):/.test(line))) found.push('another shell');
-
-  const actualJobs = blocks((top.get('jobs') ?? []).slice(1), 2);
-  if ([...actualJobs.keys()].join() !== Object.keys(jobs).join()) found.push('the list of jobs');
-  for (const [id, job] of Object.entries(jobs)) {
-    const parts = blocks((actualJobs.get(id) ?? []).slice(1), 4);
-    const permissions = parts.get('permissions') ?? [];
-    const wanted = Array.isArray(job.permissions)
-      ? ['permissions:', ...job.permissions]
-      : [`permissions: ${job.permissions}`];
-    if (permissions.map((line) => line.trim()).join('\n') !== wanted.join('\n')) found.push(`${id}: permissions`);
-    if (parts.has('if') && !job.settings.includes(parts.get('if')[0].trim())) found.push(`${id}: a condition`);
-
-    const settings = [...parts].filter(([key]) => key !== 'steps').flatMap(([, block]) => block.map((line) => line.trim()));
-    for (const setting of job.settings) if (!settings.includes(setting)) found.push(`${id}: ${setting}`);
-
-    const steps = stepsOf(parts.get('steps') ?? ['']);
-    // Test steps also name their database, which no rule here depends on.
-    const texts = steps.map((step) => joined(step).replace(/ env: TestSql__.*$/, ''));
-    for (const step of job.steps) if (!texts.includes(step)) found.push(`${id}: ${step}`);
-    for (const step of steps) {
-      const condition = step.find((line) => /^ {8}if:/.test(line))?.trim();
-      const isReview = step.some((line) => line.includes('uses: actions/dependency-review-action@'));
-      if (condition && !(isReview && condition === "if: github.event_name == 'pull_request'")) {
-        found.push(`${id}: a step with a condition`);
-      }
-    }
+function contentOf(text) {
+  const top = blocks(withoutComments(text), 0);
+  const head = [...top].filter(([key]) => key !== 'name' && key !== 'jobs').flatMap(([, block]) => block);
+  const jobs = {};
+  for (const [id, block] of blocks((top.get('jobs') ?? []).slice(1), 2)) {
+    const parts = blocks(block.slice(1), 4);
+    jobs[id] = {
+      settings: [...parts].filter(([key]) => key !== 'steps').flatMap(([, lines]) => lines.map((line) => line.trim())),
+      steps: stepsOf(parts.get('steps')?.slice(1) ?? []),
+    };
   }
-
-  if (name === 'hygiene.yml') {
-    for (const setting of [
-      'fail-on-severity: low',
-      'fail-on-scopes: runtime, development, unknown',
-      'allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD',
-    ]) {
-      if (!lines.some((line) => line.trim() === setting)) found.push(`dependency review: ${setting}`);
-    }
-    if (!/uses: actions\/dependency-review-action@/.test(lines.join('\n'))) found.push('dependency review');
-  }
-  return found;
+  return { head: head.join('\n'), jobs };
 }
 
-test('both workflows keep every setting and step on the list', () => {
-  assert.deepEqual(problems('ci.yml', ci), []);
-  assert.deepEqual(problems('hygiene.yml', hygiene), []);
+test('both workflows hold exactly the settings and steps on the list', () => {
+  assert.deepEqual(contentOf(ci), expected['ci.yml']);
+  assert.deepEqual(contentOf(hygiene), expected['hygiene.yml']);
 });
 
 test('no workflow uses a stored secret', () => {
@@ -213,12 +426,22 @@ for (const [what, name, from, to] of [
   ['no scan of every file', 'hygiene.yml', /      - run: node tools\/gates\/scan-text.*\n/, ''],
   ['one more license', 'hygiene.yml', 'ISC, 0BSD', 'ISC, 0BSD, GPL-3.0'],
   ['no dependency review', 'hygiene.yml', /        uses: actions\/dependency-review.*\n/, ''],
+  ['old code checked out', 'ci.yml', 'persist-credentials: false\n', 'persist-credentials: false\n          ref: main\n'],
+  ['old code checked out', 'hygiene.yml', 'fetch-depth: 0\n', 'fetch-depth: 0\n          ref: main\n'],
+  ['a dependency review that only warns', 'hygiene.yml', 'fail-on-severity: low\n', 'fail-on-severity: low\n          warn-only: true\n'],
+  ['one more step', 'ci.yml', '      - run: node tools/gates/licenses.mjs\n', '      - run: echo > tools/gates/licenses.mjs\n      - run: node tools/gates/licenses.mjs\n'],
+  ['one more job setting', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      BASH_ENV: other.sh\n'],
+  ['a job that can be stopped', 'ci.yml', '  web:\n', '  web:\n    concurrency: one\n'],
+  ['packages installed before their check', 'ci.yml', /( {6}- run: node tools\/gates\/client-layout\.mjs\n)( {6}- run: npm ci\n.*\n)/, (all, layout, install) => install + layout],
+  ['a command cut short by a hash', 'ci.yml', '          --minimum-expected-tests 1 --fail-skips on\n', '          #\n          --minimum-expected-tests 1 --fail-skips on\n'],
+  ['a line split in two', 'ci.yml', '          for result in $RESULTS; do\n', '          for result in\n          $RESULTS; do\n'],
+  ['one more license exception by name', 'hygiene.yml', '            pkg:npm/axe-core,\n', '            other: pkg:npm/axe-core,\n'],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = name === 'ci.yml' ? ci : hygiene;
-    const changed = original.replace(from, () => to);
+    const changed = original.replace(from, typeof to === 'function' ? to : () => to);
     assert.notEqual(changed, original, 'the sample no longer matches the workflow');
-    assert.notDeepEqual(problems(name, changed), []);
+    assert.notDeepEqual(contentOf(changed), expected[name]);
   });
 }
