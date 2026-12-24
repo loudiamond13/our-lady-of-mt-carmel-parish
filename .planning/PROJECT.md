@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T08:21:03-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T08:28:38-06:00*
 
 ## What This Is
 
@@ -240,6 +240,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-110 | The private details check allows GitHub's own no-reply address, that one exact address only (owner, 2026-12-24) | B-33 | A merge on GitHub is recorded with it, and it says nothing about anyone |
 | D-111 | The database check asks the database every time, gives up after three seconds and keeps the reason in the log. Fixed before the merge (owner, 2026-12-24) | B-35 | It could say ok for a database that had stopped answering |
 | D-112 | The package record, the security review and the 18 judged rules of Phase 1 are read and accepted (owner, 2026-12-24) | B-25, B-34 | The last check that only the owner could do before the merge |
+| D-113 | A session may merge pull request 1 for the owner, once its checks are green. This one merge only (owner, 2026-12-24) | B-23, D-91, D-109 | The owner had read the records and asked for it |
 
 ### Follow-on effects to carry into requirements
 

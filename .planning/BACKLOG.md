@@ -1,17 +1,10 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T08:21:03-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T08:28:38-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
-
-### B-23: Merge the Phase 1 pull request
-
-- **What:** https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/1 is green. `gate result` and `hygiene` pass on its last commit. The merge is yours, and no session may do it. The merge script comes in Phase 2, so this one is done on GitHub. Only a squash merge is possible, and the pull request title becomes the commit title.
-- **Decided (D-109):** B-24 first, then the merge. B-24 is fixed. B-25 and B-34 are answered (D-112). Left for you: the merge itself.
-- **After the merge:** a session checks that `ci` and `hygiene` pass on `main`, then marks CI-01, CI-07 and CI-08.
-- **Blocks now:** closing Phase 1.
 
 ### B-36: One server test can fail on a busy PC
 
@@ -34,6 +27,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-29, name and icon:** Parish is added, the icon stays (D-105).
 - **B-30, three accepted risks:** accepted (D-106).
 - **B-31, five requirements that grow later:** ticked with Phase 1 (D-107).
+- **B-23, the merge of Phase 1:** the owner told the session to merge it once the checks were green. Merged on 2026-12-24, and `ci` and `hygiene` pass on `main` (D-113).
 - **B-25 and B-34, the two records and the 18 judged rules:** the owner read them all, and all are fine (D-112).
 - **B-33, GitHub's own no-reply address:** allowed, that one exact address (D-110).
 - **B-35, the database check:** it asks the database every time and stops after three seconds (D-111).

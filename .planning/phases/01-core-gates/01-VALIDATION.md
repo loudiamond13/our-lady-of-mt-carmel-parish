@@ -5,7 +5,7 @@ status: draft
 nyquist_compliant: false
 wave_0_complete: true
 created: "2026-12-22T23:36:44-06:00"
-updated: "2026-12-24T08:21:03-06:00"
+updated: "2026-12-24T08:28:38-06:00"
 ---
 
 # Phase 1: Validation Strategy
@@ -97,7 +97,7 @@ Plan and task: `07 T1` means Task 1 of `01-07-PLAN.md`.
 | Owner's PC, at `cb012bd` (main session) | 2026-12-24 | End to end, client tests, script tests | 14 of 14, 4 of 4, 237 of 237 |
 | Owner's PC, at `cb012bd` (main session) | 2026-12-24 | Types, lint, format, Release build | Clean, 0 warnings |
 
-Not seen yet: the runs on a push to `main`, which start when the owner merges.
+The first runs on a push to `main` were on 2026-12-24, at `7cb1cd6`: `ci` (run 51604299783) and `hygiene` (run 51604299780) passed and were not cancelled.
 
 ## Manual-Only Verifications
 
