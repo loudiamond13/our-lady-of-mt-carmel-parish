@@ -99,7 +99,7 @@ duration: 13min
 completed: 2026-12-23
 status: complete
 created: "2026-12-23T04:23:00-06:00"
-updated: "2026-12-23T04:23:28-06:00"
+updated: "2026-12-23T18:49:42-06:00"
 ---
 
 # Phase 1 Plan 05: Code rules Summary
@@ -255,7 +255,7 @@ Task 1 is a `build` commit. The `feat` commit of Task 3 holds test code only, si
 Nothing here is decided, and none of it blocks the plan.
 
 - May slices in one area share code that sits in the area folder? Today they may not. A type placed directly in `Features` belongs to no slice.
-- Should the banned list cover more than the calls the plan names? `ToLocalTime()` and `TimeProvider.GetLocalNow()` also use the server's zone and are not on it. 1 more open finding on the list is tracked privately (D-45).
+- Should the banned list cover more than the calls the plan names? `ToLocalTime()` and `TimeProvider.GetLocalNow()` also use the server's zone and are not on it. 1 more open finding on the list is tracked privately (D-45). Answered 2026-12-23 by D-80: yes, and they are added.
 
 ## Known Stubs
 

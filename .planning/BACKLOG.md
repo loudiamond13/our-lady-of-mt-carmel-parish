@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T18:41:22-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T18:49:42-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -78,7 +78,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 ## Answered
 
-- **B-1, open security findings:** seven are fixed before Plan 12, two are accepted (D-80).
+- **B-1, open security findings:** seven are fixed, two are accepted (D-80).
 - **B-6, merge commits:** skipped by the title check (D-63).
 - **B-12, client lock file:** one exception, only to rewrite that file (D-64).
 - **B-13, extra checks in the GitHub settings tool:** kept (D-65).

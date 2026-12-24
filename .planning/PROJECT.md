@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T18:41:22-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T18:49:42-06:00*
 
 ## What This Is
 
@@ -207,7 +207,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-77 | When the log files cannot be written, the app runs on and puts a note on its error output (owner, 2026-12-23) | D-46 | There is something to find |
 | D-78 | Server coverage leaves out code marked as written by a tool. Migrations still count (owner, 2026-12-23) | TEST-06, D-14 | The number shows how well our own code is tested |
 | D-79 | The published app test stays as it is, although each run leaves a small key file on the PC (owner, 2026-12-23) | D-38, D-48 | The files are harmless and can be removed later, on the owner's yes |
-| D-80 | The nine open security findings on the safety checks: seven are fixed before Plan 12, two are accepted (owner, 2026-12-23) | D-45, SEC-01 | Details stay private until each one is fixed |
+| D-80 | The nine open security findings on the safety checks: seven are fixed before Plan 12, two are accepted (owner, 2026-12-23) | D-45, SEC-01 | Done 2026-12-23: all seven are fixed, each with a check that was seen to fail first |
 
 ### Follow-on effects to carry into requirements
 
