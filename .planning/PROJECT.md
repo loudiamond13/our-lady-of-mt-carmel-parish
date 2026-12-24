@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T14:35:35-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T17:34:16-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-156 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -282,6 +282,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-152 | On a Dependabot pull request, the three ticked lines of D-143 must be the first three lines of the text that are not empty, in the fixed order (owner, 2026-12-24) | D-117, D-143, GATE-03 | Text from another project can never count as approval |
 | D-153 | The CodeQL job may write security findings, and nothing else, while it runs the pull request's code (the package restore and the counting script). The limits and the accepted rest risk are those of D-149 (owner, 2026-12-24) | D-149, CI-09 | Scanning twice would take about twice as long |
 | D-154 | In the readme, "Only the owner opens pull requests." becomes "Pull requests from others are not accepted." With that change the texts of the license and the readme are approved, and both may be committed to the phase branch (owner, 2026-12-24) | D-119, D-130 | Dependabot opens pull requests too, so the old sentence was not true |
+| D-155 | Plan 02-12 may send the planned repo settings to GitHub with `repo-settings.mjs --apply`. The only change is that only collaborators open pull requests. The rule on `main` stays as it is (owner, 2026-12-24) | D-130 | The setting must be on before Dependabot starts |
+| D-156 | Plan 02-12 may push the branch `chore/license-and-dependabot`, open its pull request to `main`, and push fixes to it until its checks pass. Nothing else is pushed, and the owner merges it (owner, 2026-12-24) | D-140, D-146 | The early merge of D-140 needs it |
 
 ### Follow-on effects to carry into requirements
 

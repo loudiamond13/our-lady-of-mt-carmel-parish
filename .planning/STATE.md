@@ -94,7 +94,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-156. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
