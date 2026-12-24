@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T10:30:54-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T10:55:09-06:00*
 
 ## Overview
 
@@ -438,6 +438,7 @@ Plans:
 
 **Notes**:
 - GitHub turns off scheduled runs after 60 days with no repo activity. OPS-05 is there to notice this.
+- Launch checklist: check that the weekly run of Phase 2 is still on, and decide how to notice when GitHub turns it off (D-142).
 - The notice in OPS-05 is a small addition to a designed screen, so it needs the owner's approval first (WEB-05).
 
 ## Requirements That Reach Across Phases

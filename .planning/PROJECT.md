@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T10:30:54-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T10:55:09-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-143 from its research. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -265,6 +265,12 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-135 | The ZAP 2.17.1 image is approved, with a license exception by name: CI only, never handed out (owner, 2026-12-24) | SUP-04, CI-10, D-05 | ZAP is Apache-2.0. The image also holds GPL programs and Webswing, a commercial product that is not used |
 | D-136 | `github/codeql-action` v4.39.7 is approved from 2026-12-29 18:03 UTC, once the license file is on GitHub. License exception by name for the CodeQL program: CI only (owner, 2026-12-24) | SUP-04, CI-09, D-05 | Older versions have a known hole. The program has GitHub's own terms |
 | D-137 | License exception by name: the Firefox and WebKit browsers of Playwright, for weekly tests on GitHub's machines only, never handed out (owner, 2026-12-24) | CI-11, D-05, D-89 | Free. WebKit is the engine of Safari |
+| D-138 | The public may see the notes that CodeQL puts on a pull request. Findings in `main` and the full alert list stay private. Adds to D-122 (owner, 2026-12-24) | D-122, CI-09 | They cover only new, unmerged code that is public anyway |
+| D-139 | The rule on `main` also requires the CodeQL result. The settings tool gets one tested step that shows the old and the new rule and asks the owner before it changes it. Adds to D-65 (owner, 2026-12-24) | D-65, CI-09 | A merge on GitHub's own page cannot skip CodeQL |
+| D-140 | Phase 2 has a small early merge: the license, the readme, the Dependabot settings and the setting of D-130. The rest follows in a second pull request. The owner still approves the texts and each merge (owner, 2026-12-24) | D-35, D-119, D-130 | The weekly run, Dependabot and the package work only from `main` |
+| D-141 | For D-136, the license is on GitHub when it is on `main` (owner, 2026-12-24) | D-136, D-119 | GitHub shows a repo's license from there |
+| D-142 | GitHub turns off the weekly run after 60 days with no activity. This is accepted, and a line on the launch checklist covers it (owner, 2026-12-24) | CI-11, D-129 | There is activity every week during the build |
+| D-143 | The three boxes for a Dependabot pull request read: Versions checked, Licenses are fine, I approve (owner, 2026-12-24) | D-117, GATE-03 | Short to type, and the script looks for these exact words |
 
 ### Follow-on effects to carry into requirements
 

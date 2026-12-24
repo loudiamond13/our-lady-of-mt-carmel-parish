@@ -15,7 +15,7 @@ progress:
   completed_plans: 15
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T10:30:54-06:00"
+updated: "2026-12-24T10:55:09-06:00"
 ---
 
 # Project State
@@ -78,7 +78,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-137. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-143. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -137,7 +137,7 @@ None yet.
 
 **Phase 2:**
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
-- Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and who can see scan alerts (D-122).
+- Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 
 **Ask now, because answers take time:**

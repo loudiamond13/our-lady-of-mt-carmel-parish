@@ -1,6 +1,6 @@
 # Phase 2: Extra gates - Context
 
-*Created: 2026-12-24T10:30:54-06:00 · Updated: 2026-12-24T10:30:54-06:00*
+*Created: 2026-12-24T10:30:54-06:00 · Updated: 2026-12-24T10:55:09-06:00*
 
 **Gathered:** 2026-12-24
 **Status:** Ready for planning
@@ -17,7 +17,7 @@ No visitor feature, no designed screen, no sign-in and no deploy. The first depl
 <decisions>
 ## Implementation Decisions
 
-The IDs are the project's own rulings in `.planning/PROJECT.md`. D-117 to D-137 were made by the owner on 2026-12-24.
+The IDs are the project's own rulings in `.planning/PROJECT.md`. D-117 to D-143 were made by the owner on 2026-12-24. D-138 to D-143 came after the research.
 
 ### Merge script
 - **D-117:** A Dependabot pull request has no checklist. The owner adds a short one to its text (for example: versions checked, licenses fine, I approve) and ticks it. The script accepts this shorter list for Dependabot pull requests only. It refuses any pull request with no boxes at all.
@@ -59,6 +59,14 @@ Only these exact versions. Anything else needs the owner's yes first (SUP-04).
 | D-135 | ZAP 2.17.1 image, `ghcr.io/zaproxy/zaproxy` | `sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c` | Named exception: CI only, never handed out. The image also holds GPL programs and Webswing, a commercial product. Never start Webswing |
 | D-136 | `github/codeql-action` v4.39.7 | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` | Not before 2026-12-29 18:03 UTC, and only once the license file is on GitHub. Named exception for the CodeQL program: CI only |
 | D-137 | Firefox and WebKit from Playwright | the approved Playwright version | Named exception (MPL-2.0, and LGPL in parts of WebKit): weekly tests on GitHub's machines only, never handed out |
+
+### After the research
+- **D-138:** The public may see the notes that CodeQL puts on a pull request. Findings in `main` and the full alert list stay private. This answers D-122 for CodeQL only. For ZAP, still test with a planted finding, viewed signed out, and ask the owner if anything shows.
+- **D-139:** The rule on `main` also requires the CodeQL result. The settings tool gets one tested step that shows the old and the new rule and asks the owner before it changes it. This adds to D-65.
+- **D-140:** A small early merge holds the license, the readme, the Dependabot settings and the setting of D-130. The rest follows in a second pull request. The owner approves the texts and each merge.
+- **D-141:** For D-136, the license is on GitHub when it is on `main`.
+- **D-142:** GitHub turns off the weekly run after 60 days with no activity. Accepted, with a line on the launch checklist in the Phase 12 notes of `ROADMAP.md`.
+- **D-143:** The three boxes for a Dependabot pull request read exactly: `Versions checked`, `Licenses are fine`, `I approve`.
 
 ### Carried forward from earlier rulings
 - **D-84:** A skipped client or script test must fail CI. Today only skipped server tests do.
