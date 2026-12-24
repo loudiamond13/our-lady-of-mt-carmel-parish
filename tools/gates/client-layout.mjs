@@ -46,7 +46,8 @@ function problems(path, present) {
   }
   if (/\.(js|jsx|mjs|cjs)$/i.test(name)) found.push('the client is TypeScript only');
 
-  const tested = /^(.+)\.(test|spec)\.tsx?$/.exec(name)?.[1];
+  if (/\.spec\.tsx?$/i.test(name)) found.push('unit tests end in .test, .spec is for the browser tests');
+  const tested = /^(.+)\.test\.tsx?$/.exec(name)?.[1];
   const beside = path.slice(0, -name.length);
   if (tested && !present.has(`${beside}${tested}.ts`) && !present.has(`${beside}${tested}.tsx`)) {
     found.push(`no ${tested}.ts or ${tested}.tsx beside this test`);

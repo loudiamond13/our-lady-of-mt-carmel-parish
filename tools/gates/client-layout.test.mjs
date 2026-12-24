@@ -116,8 +116,12 @@ test('a test that is not beside its file is refused', () => {
   assert.deepEqual(refused('src/components/Card.test.tsx'), ['src/components/Card.test.tsx']);
   assert.deepEqual(refused('src/components/Card.test.tsx', 'src/ui/Card.tsx'), ['src/components/Card.test.tsx']);
   assert.deepEqual(refused('src/components/Card.test.tsx', 'src/components/card.tsx'), ['src/components/Card.test.tsx']);
-  assert.deepEqual(refused('src/utils/money.spec.ts'), ['src/utils/money.spec.ts']);
   assert.deepEqual(refused('src/App.test.tsx', 'src/main.tsx'), ['src/App.test.tsx']);
+});
+
+test('a test with the browser test name is refused, also beside its file', () => {
+  assert.deepEqual(refused('src/utils/money.ts', 'src/utils/money.spec.ts'), ['src/utils/money.spec.ts']);
+  assert.deepEqual(refused('src/ui/Card.tsx', 'src/ui/Card.spec.tsx'), ['src/ui/Card.spec.tsx']);
 });
 
 test('a JavaScript file is refused', () => {
