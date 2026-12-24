@@ -142,9 +142,9 @@ async function project(t, files = {}, { tracked = [] } = {}) {
   return root;
 }
 
-function gate(root) {
+function gate(root, installed) {
   const output = [];
-  const status = run({ root, log: (text) => output.push(text), report: (text) => output.push(text) });
+  const status = run({ root, installed, log: (text) => output.push(text), report: (text) => output.push(text) });
   return { status, output: output.join('\n') };
 }
 
@@ -171,6 +171,65 @@ test('an untracked client lock file with a license that is not allowed fails', a
   assert.match(result.output, /npm bad 2\.0\.0: license GPL-3\.0-only is not allowed/);
   assert.match(result.output, /exception: npm axe-core 4\.14\.1: MPL-2\.0 \(D-99\)/);
   assert.match(result.output, /checked 3 npm packages: 1 failed, 1 excepted/);
+});
+
+const lockedPackages = {
+  'node_modules/fine': { version: '1.0.0', license: 'MIT' },
+  'node_modules/fine/node_modules/@sample/inner': { version: '2.0.0', license: 'ISC' },
+  'node_modules/alias': { name: 'sample-real', version: '3.0.0', license: 'MIT' },
+  'node_modules/other-system': { version: '1.0.0', license: 'MIT', optional: true },
+};
+const installedPackages = {
+  'node_modules/fine': { name: 'fine', version: '1.0.0', license: 'MIT' },
+  'node_modules/fine/node_modules/@sample/inner': { name: '@sample/inner', version: '2.0.0', license: 'ISC' },
+  'node_modules/alias': { name: 'sample-real', version: '3.0.0', license: 'MIT' },
+};
+const installed = (changes = {}) =>
+  Object.fromEntries(
+    Object.entries({ ...installedPackages, ...changes }).map(([path, content]) => [
+      `olmcp.client/${path}/package.json`,
+      content && JSON.stringify(content),
+    ]),
+  );
+
+test('installed packages that match the lock file pass', async (t) => {
+  const root = await project(t, { [lockName]: lock(lockedPackages), ...installed() });
+
+  const result = gate(root, true);
+
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /compared 3 installed packages, 1 optional package not installed/);
+});
+
+test('an installed package that differs from the lock file fails', async (t) => {
+  const fine = installedPackages['node_modules/fine'];
+  for (const [content, why] of [
+    [{ ...fine, license: 'GPL-3.0-only' }, /npm fine 1\.0\.0: .*license GPL-3\.0-only/],
+    [{ ...fine, license: undefined }, /npm fine 1\.0\.0: .*no license/],
+    [{ ...fine, license: { type: 'MIT' } }, /npm fine 1\.0\.0: /],
+    [{ ...fine, version: '1.0.1' }, /npm fine 1\.0\.0: .*fine 1\.0\.1/],
+    [{ ...fine, name: 'other' }, /npm fine 1\.0\.0: .*other 1\.0\.0/],
+    [null, /npm fine 1\.0\.0: not installed/],
+  ]) {
+    const root = await project(t, { [lockName]: lock(lockedPackages), ...installed({ 'node_modules/fine': content }) });
+
+    const result = gate(root, true);
+
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, why);
+  }
+});
+
+test('without an install it says so, and fails when the install is asked for', async (t) => {
+  const root = await project(t, { [lockName]: lock(lockedPackages) });
+
+  const plain = gate(root);
+  const asked = gate(root, true);
+
+  assert.equal(plain.status, 0, plain.output);
+  assert.match(plain.output, /installed packages were not compared/);
+  assert.equal(asked.status, 2, asked.output);
+  assert.match(asked.output, /run npm ci first/);
 });
 
 test('a lock file with no packages exits 2', async (t) => {

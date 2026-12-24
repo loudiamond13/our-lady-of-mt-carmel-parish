@@ -1,13 +1,15 @@
 // Fails on a client package license that is not allowed, and keeps the
 // client project SDK inside Visual Studio (D-60).
+// Usage: node tools/gates/licenses.mjs [--installed]
+// Installed packages are compared with the lock file. --installed fails when there are none.
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   byPackage,
   clientLock,
+  clientProject,
   exceptionList,
   findException,
   label,
@@ -15,6 +17,7 @@ import {
   parseExceptions,
   parseJson,
   printable,
+  projectFiles,
   readProjectFile,
   trackedFiles,
 } from './package-age.mjs';
@@ -22,7 +25,6 @@ import {
 export const allowedLicenses = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD'];
 const allowed = new Set(allowedLicenses.map((id) => id.toLowerCase()));
 
-const clientProject = 'olmcp.client/olmcp.client.esproj';
 const clientSdk = /Microsoft\.VisualStudio\.JavaScript\.Sdk|\.esproj/i;
 
 // An SPDX expression: AND binds tighter than OR. Anything else is refused.
@@ -76,15 +78,26 @@ export function checkLicenses({ packages, exceptions }) {
   return { failures, excepted };
 }
 
-// Tracked files and new ones that git does not ignore.
-const projectFiles = (root) =>
-  execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    maxBuffer: 64 * 1024 * 1024,
-  })
-    .split('\0')
-    .filter((path) => path !== '' && existsSync(join(root, path)));
+// The lock file holds a copy of each license. The installed package holds the real one.
+function compareInstalled(root, packages) {
+  const problems = [];
+  let compared = 0;
+  let absent = 0;
+  for (const pkg of packages) {
+    const path = `${dirname(clientLock)}/${pkg.path}/package.json`;
+    if (!existsSync(join(root, path))) {
+      if (pkg.optional) absent += 1;
+      else problems.push({ ...pkg, why: 'not installed, run npm ci again' });
+      continue;
+    }
+    compared += 1;
+    const { name, version, license } = parseJson(readFileSync(join(root, path), 'utf8'), path) ?? {};
+    if (name === pkg.name && version === pkg.version && license === pkg.license) continue;
+    const said = license === undefined ? 'no license' : `license ${typeof license === 'string' ? license : JSON.stringify(license)}`;
+    problems.push({ ...pkg, why: printable(`the installed package says ${name} ${version}, ${said}`) });
+  }
+  return { problems, compared, absent };
+}
 
 function checkClientProject(text, exceptions) {
   const xml = text.replace(/<!--[\s\S]*?-->/g, '');
@@ -123,7 +136,7 @@ function checkWorkflow(text) {
   return problems;
 }
 
-export function run({ root, log = console.log, report = console.error }) {
+export function run({ root, installed = false, log = console.log, report = console.error }) {
   try {
     const exceptions = parseExceptions(readProjectFile(root, exceptionList, new Set(), true));
     const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -143,6 +156,17 @@ export function run({ root, log = console.log, report = console.error }) {
       for (const pkg of excepted) log(`exception: ${label(pkg)}: ${pkg.why} (${pkg.ruling})`);
       for (const pkg of failures) fail(`${label(pkg)}: ${pkg.why}`);
       log(`checked ${packages.length} npm packages: ${failures.length} failed, ${excepted.length} excepted`);
+
+      if (existsSync(join(root, dirname(clientLock), 'node_modules'))) {
+        const { problems, compared, absent } = compareInstalled(root, packages);
+        for (const pkg of problems) fail(`${label(pkg)}: ${pkg.why}`);
+        const missing = `${absent} optional ${absent === 1 ? 'package' : 'packages'} not installed`;
+        log(`compared ${compared} installed packages, ${missing}`);
+      } else if (installed) {
+        throw new Error('no installed packages, run npm ci first');
+      } else {
+        log('no install found, so installed packages were not compared');
+      }
     }
 
     const files = projectFiles(root);
@@ -167,4 +191,7 @@ export function run({ root, log = console.log, report = console.error }) {
 }
 
 // Anything but a plain import runs the check, so it cannot pass by doing nothing.
-if (import.meta.main !== false) process.exitCode = run({ root: fileURLToPath(new URL('../../', import.meta.url)) });
+if (import.meta.main !== false) {
+  const installed = process.argv.includes('--installed');
+  process.exitCode = run({ root: fileURLToPath(new URL('../../', import.meta.url)), installed });
+}

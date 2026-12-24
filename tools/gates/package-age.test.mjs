@@ -442,3 +442,31 @@ test('the command runs the check on the project it sits in', async (t) => {
   assert.equal(result.status, 2, `${result.stdout}${result.stderr}`);
   assert.match(result.stderr, /could not run: .*entry 1: no ruling/);
 });
+
+test('a project, lock file or tool list that is not on the list fails', async (t) => {
+  for (const name of [
+    'Other/Other.csproj',
+    'Other/Other.fsproj',
+    'Other/packages.lock.json',
+    'Other/packages.config',
+    'Other/package.json',
+    'Other/package-lock.json',
+    'olmcp.client/npm-shrinkwrap.json',
+    'olmcp.client/yarn.lock',
+    'dotnet-tools.json',
+  ]) {
+    for (const tracked of [[], [name]]) {
+      const result = await gate(await project(t, { [name]: '{}' }, { tracked }));
+
+      assert.equal(result.status, 2, `${name} ${result.output}`);
+      assert.ok(result.output.includes(`${name} is not on the list`), result.output);
+      assert.deepEqual(result.asked, []);
+    }
+  }
+});
+
+test('a project file that git ignores does not count', async (t) => {
+  const root = await project(t, { '.gitignore': 'copies/\n', 'copies/Other.csproj': '<Project />' });
+
+  assert.equal((await gate(root)).status, 0);
+});

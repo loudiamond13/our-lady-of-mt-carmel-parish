@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allowedLicenses, licenseAllowed } from './licenses.mjs';
 import {
@@ -12,14 +12,16 @@ import {
   exceptionList,
   findException,
   label,
+  lockOf,
   nugetPackages,
   parseExceptions,
   parseJson,
   printable,
   readProjectFile,
+  refuseUnlisted,
+  serverProjects,
 } from './package-age.mjs';
 
-const projects = ['OLMCP.Server/OLMCP.Server.csproj', 'OLMCP.Server.Tests/OLMCP.Server.Tests.csproj'];
 // The tool's marks for a license taken from our override list.
 const overridden = 4;
 const marker = (ruling) => `LicenseRef-${ruling}`;
@@ -83,6 +85,7 @@ function judge(packages, exceptions) {
 export function run({ root, tool = (args) => runTool(args, { root }), log = console.log, report = console.error }) {
   let folder;
   try {
+    refuseUnlisted(root);
     const exceptions = parseExceptions(readProjectFile(root, exceptionList, new Set(), true));
     const overrides = overrideList(exceptions);
     folder = mkdtempSync(join(tmpdir(), 'olmcp-nuget-license-'));
@@ -93,8 +96,8 @@ export function run({ root, tool = (args) => runTool(args, { root }), log = cons
     writeFileSync(overrideFile, JSON.stringify(overrides));
 
     let failed = 0;
-    for (const project of projects) {
-      const lockPath = `${dirname(project)}/packages.lock.json`;
+    for (const project of serverProjects) {
+      const lockPath = lockOf(project);
       const locked = nugetPackages(parseJson(readProjectFile(root, lockPath, new Set(), true), lockPath), lockPath);
       const answer = tool(['-i', project, '-t', '-a', allowedFile, '-override', overrideFile, '-o', 'Json']);
       const packages = toolResults(answer);

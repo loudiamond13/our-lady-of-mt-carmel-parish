@@ -1,5 +1,6 @@
 // The tool's answers are samples in the shape that nuget-license 4.0.20 writes.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -52,6 +53,8 @@ async function project(t, locked = fine) {
     await mkdir(dirname(join(root, name)), { recursive: true });
     await writeFile(join(root, name), content);
   }
+  const made = spawnSync('git', ['-C', root, 'init', '--quiet'], { stdio: 'ignore', timeout: 60_000 });
+  assert.equal(made.status, 0);
   return root;
 }
 
@@ -185,4 +188,16 @@ test('a missing lock file exits 2', async (t) => {
 
   assert.equal(run.status, 2, run.output);
   assert.match(run.output, /packages\.lock\.json is missing/);
+});
+
+test('a project file that is not on the list fails before the tool runs', async (t) => {
+  const root = await project(t);
+  await mkdir(join(root, 'Other'));
+  await writeFile(join(root, 'Other/Other.csproj'), '<Project />');
+
+  const { status, calls, output } = gate(root);
+
+  assert.equal(status, 2);
+  assert.match(String(output), /Other\/Other\.csproj is not on the list/);
+  assert.equal(calls.length, 0);
 });

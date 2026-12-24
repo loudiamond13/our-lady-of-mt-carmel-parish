@@ -2,13 +2,20 @@
 // Exit codes: 0 all old enough or excepted, 1 findings, 2 the check could not run.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const clientLock = 'olmcp.client/package-lock.json';
 export const exceptionList = 'tools/gates/package-exceptions.json';
 const toolList = '.config/dotnet-tools.json';
-const serverLocks = ['OLMCP.Server/packages.lock.json', 'OLMCP.Server.Tests/packages.lock.json'];
+export const clientProject = 'olmcp.client/olmcp.client.esproj';
+export const serverProjects = ['OLMCP.Server/OLMCP.Server.csproj', 'OLMCP.Server.Tests/OLMCP.Server.Tests.csproj'];
+export const lockOf = (project) => `${dirname(project)}/packages.lock.json`;
+const serverLocks = serverProjects.map(lockOf);
+
+const packageFile =
+  /(^|\/)([^/]+\.[a-z]*proj|packages\.lock\.json|packages\.config|dotnet-tools\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$/i;
+const checkedFiles = [...serverProjects, ...serverLocks, clientProject, clientLock, 'olmcp.client/package.json', toolList];
 
 const day = 24 * 60 * 60 * 1000;
 const minimumAge = 15 * day;
@@ -68,14 +75,28 @@ export function parseJson(text, path) {
   }
 }
 
-export const trackedFiles = (root) =>
-  new Set(
-    execFileSync('git', ['-C', root, 'ls-files', '-z'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      maxBuffer: 64 * 1024 * 1024,
-    }).split('\0'),
+const listFiles = (root, ...options) =>
+  execFileSync('git', ['-C', root, 'ls-files', '-z', ...options], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  }).split('\0');
+
+export const trackedFiles = (root) => new Set(listFiles(root));
+
+// Tracked files and new ones that git does not ignore.
+export const projectFiles = (root) =>
+  listFiles(root, '--cached', '--others', '--exclude-standard').filter(
+    (path) => path !== '' && existsSync(join(root, path)),
   );
+
+// The checks read fixed lists, so a file outside them would go unchecked.
+export function refuseUnlisted(root) {
+  const unlisted = projectFiles(root).filter((path) => packageFile.test(path) && !checkedFiles.includes(path));
+  if (unlisted.length > 0) {
+    throw new Error(`${unlisted.map(printable).join(', ')} is not on the list of checked files in package-age.mjs`);
+  }
+}
 
 // Undefined only for an optional file that is neither on disk nor tracked.
 export function readProjectFile(root, path, tracked, required = false) {
@@ -98,6 +119,8 @@ export function npmPackages(lock) {
       name: entry.name ?? path.split('node_modules/').at(-1),
       version: entry.version ?? '(no version)',
       license: entry.license,
+      path,
+      optional: entry.optional === true,
       resolved: entry.resolved,
     }));
 }
@@ -220,6 +243,7 @@ export async function checkAges({ packages, exceptions, now, fetchDate }) {
 export async function run({ root, now = Date.now(), fetch, wait, log = console.log, report = console.error }) {
   try {
     const exceptions = parseExceptions(readProjectFile(root, exceptionList, new Set(), true));
+    refuseUnlisted(root);
     const tracked = trackedFiles(root);
     const sources = [
       ...serverLocks.map((path) => ({ path, packagesOf: nugetPackages, required: true })),
