@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-08-PLAN.md. 02-03 still waits for the owner
-last_updated: "2026-12-24T21:15:42.543Z"
+stopped_at: Completed 02-09-PLAN.md. 02-03 still waits for the owner
+last_updated: "2026-12-24T21:44:46.966Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-08 done, 02-03 waits for the owner
-state_head: 06dd0da7ca3626e58bccb8c043106bf3472c3e26
+last_activity_desc: Plan 02-09 done, 02-03 waits for the owner
+state_head: 09572bdfe5c49a13d62cd4b7949bc78e140a0cc9
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 22
+  completed_plans: 23
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T15:15:49-06:00"
+updated: "2026-12-24T15:45:01-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 9 of 28
+Plan: 10 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-08 done, 02-03 waits for the owner
+Last activity: 2026-12-24: Plan 02-09 done, 02-03 waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -80,6 +80,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P06 | 6 min | 2 tasks | 4 files |
 | Phase 02 P07 | 5 min | 2 tasks | 4 files |
 | Phase 02 P08 | 6 min | 2 tasks | 4 files |
+| Phase 02 P09 | 24 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -145,6 +146,8 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-07: the size check also ends with 2 for a manifest of an unknown shape or a named admin entry that is missing, and a .JSON report in capitals counts too. The owner has not ruled on this
 - [Phase 02]: 02-08: when no migration comes after the start, the run page says so and dotnet ef is not started
 - [Phase 02]: 02-08: the two SQL statements of D-144 are in apply-migrations.mjs only. The sample SQL text that the plan asks for in the other test runs nowhere
+- [Phase 02]: 02-09: the package check scans copies of the files, as scan-text.mjs does, because both scanners skip some names when they read a folder
+- [Phase 02]: 02-09: a failed notices run leaves no output file, so an older one cannot ship
 
 ### Pending Todos
 
@@ -156,6 +159,7 @@ None yet.
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
 - Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
+- Before plan 02-20, two questions for the owner from 02-09: a publish copies `appsettings.Development.json`, which the package check refuses, and the client license list will not name Tailwind CSS (see 02-09-SUMMARY.md).
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -175,6 +179,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T21:15:42.016Z
-Stopped at: Completed 02-08-PLAN.md. 02-03 still waits for the owner
+Last session: 2026-12-24T21:44:46.422Z
+Stopped at: Completed 02-09-PLAN.md. 02-03 still waits for the owner
 Resume file: None
