@@ -1,0 +1,56 @@
+import { expect, test } from 'vitest';
+
+import { watchConsole } from './console-rule';
+
+// Each test runs the check itself, so nothing is left for the shared check.
+const functions = () => Object.entries(console).filter(([, value]) => typeof value === 'function');
+
+test.each(['log', 'info', 'debug', 'warn', 'error', 'trace', 'table', 'dir'] as const)(
+  'console.%s fails the check, which names it and its text',
+  (method) => {
+    const check = watchConsole();
+
+    console[method]('planted');
+
+    expect(check).toThrow(`console.${method}: planted`);
+  },
+);
+
+test.each([false, undefined])('console.assert with %s as its first value fails the check', (value) => {
+  const check = watchConsole();
+
+  console.assert(value, 'planted');
+
+  expect(check).toThrow('console.assert: planted');
+});
+
+test('console.assert that holds writes nothing and passes', () => {
+  const check = watchConsole();
+
+  console.assert(true, 'planted');
+
+  expect(check).not.toThrow();
+});
+
+test('a call with no message fails the check', () => {
+  const check = watchConsole();
+
+  console.log();
+
+  expect(check).toThrow('console.log');
+});
+
+test('a test that writes nothing passes', () => {
+  expect(watchConsole()).not.toThrow();
+});
+
+test('every console function is watched, and the real ones are back after a failed check', () => {
+  const before = functions();
+  const check = watchConsole();
+  const unchanged = functions().filter(([name, value]) => before.some(([n, v]) => n === name && v === value));
+  console.log('planted');
+
+  expect(check).toThrow('console.log: planted');
+  expect(unchanged).toEqual([]);
+  expect(functions()).toEqual(before);
+});

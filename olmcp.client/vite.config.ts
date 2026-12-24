@@ -50,7 +50,7 @@ export default defineConfig(({ command, mode }) => ({
     assetsInlineLimit: 0,
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.ts'],
     api: { port: Number(env.OLMCP_VITEST_PORT ?? 7219), strictPort: true },
     browser: {
       enabled: true,
