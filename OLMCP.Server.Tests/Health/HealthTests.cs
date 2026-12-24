@@ -118,6 +118,23 @@ public sealed partial class HealthTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task TheLogNamesTheKindOfErrorAndItsNumberOnly()
+    {
+        await using var app = AppFactory.WithoutDatabase();
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/health", Cancel);
+
+        await AssertUnavailable(response);
+        var failure = Assert.Single(app.Logs.Entries, entry => entry.Message.Contains("SqlException", StringComparison.Ordinal));
+        Assert.Matches(SqlErrorKind(), failure.Message);
+        Assert.Null(failure.Error);
+        string[] secrets = ["127.0.0.1", DatabaseName];
+        Assert.All(app.Logs.Entries, entry => Assert.All(
+            secrets, secret => Assert.DoesNotContain(secret, entry.Message, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
     public async Task TenRequestsAtOnceAllGetTheSameAnswer()
     {
         await using var app = new App(ConnectionTo(UnusedPort()));
@@ -218,6 +235,9 @@ public sealed partial class HealthTests(DatabaseFixture database)
 
     [GeneratedRegex(@"\d+\.\d+")]
     private static partial Regex VersionNumber();
+
+    [GeneratedRegex(@"SqlException, number -?\d+")]
+    private static partial Regex SqlErrorKind();
 
     private sealed class Reachable : IHealthCheck
     {

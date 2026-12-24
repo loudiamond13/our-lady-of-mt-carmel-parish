@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using OLMCP.Server.Data;
 
@@ -15,14 +17,15 @@ internal sealed class DatabaseHealthCheck(AppDbContext database) : IHealthCheck
 
         try
         {
-            return await database.Database.CanConnectAsync(timeout.Token)
-                ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy();
+            // Opened here, because CanConnectAsync hides why it failed.
+            await database.Database.GetDbConnection().OpenAsync(timeout.Token);
+            return HealthCheckResult.Healthy();
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            // The error text can name the server, so it goes no further.
-            return HealthCheckResult.Unhealthy();
+            // For the log only. The error text can name the server, so it goes no further.
+            return HealthCheckResult.Unhealthy(
+                error is SqlException sql ? $"SqlException, number {sql.Number}" : error.GetType().Name);
         }
     }
 }
