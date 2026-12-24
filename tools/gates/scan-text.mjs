@@ -24,7 +24,7 @@ const padding = Buffer.alloc(40_000, '\n');
 const pieceSize = 40_000;
 const shared = 10_000;
 
-function piecesOf(text) {
+export function piecesOf(text) {
   const bytes = Buffer.from(text);
   const pieces = [];
   let start = 0;
@@ -64,7 +64,7 @@ function textsOf(mode, path) {
   return [...perFile(git(...settings, ...logChanges, '-p', ...diffOptions, ...commits, '--')), ...messages(commits)];
 }
 
-function scan(scanner, folder, report) {
+export function scan(scanner, folder, report) {
   const program = fileURLToPath(new URL(`../bin/${scanner}${suffix}`, import.meta.url));
   if (!existsSync(program)) throw new Error(`${scanner} is missing. Run: bash tools/get-tools.sh ${scanner}`);
   // These settings can swap the scan rules for others.
