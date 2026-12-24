@@ -173,6 +173,11 @@ public sealed partial class TestDatabase(
                     }
                 }
             }
+            catch (Exception error) when (HasServerError(error))
+            {
+                // The server's own words can hold private names, so they are not passed on.
+                left.Add($"{name} was not dropped: a call to the server failed.");
+            }
             catch (InvalidOperationException refusal)
             {
                 left.Add(refusal.Message);
@@ -181,15 +186,14 @@ public sealed partial class TestDatabase(
             {
                 left.Add($"The record of {name} cannot be used. Ask the owner about this database.");
             }
-            catch (DbException)
-            {
-                // The server's own words can hold private names, so they are not passed on.
-                left.Add($"{name} was not dropped: a call to the server failed.");
-            }
         }
 
         return left;
     }
+
+    // A server error often arrives wrapped in another one.
+    private static bool HasServerError(Exception? error) =>
+        error is not null && (error is DbException || HasServerError(error.InnerException));
 
     // One clean up at a time, also across runs, so that two never drop the same database.
     private async Task<FileStream> WaitForTurnAsync(CancellationToken cancel)

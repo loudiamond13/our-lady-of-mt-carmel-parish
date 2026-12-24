@@ -64,12 +64,13 @@ public sealed record DatabaseRecord(
         WhenNoOneReads(() => File.Move($"{file}.new", file, overwrite: true));
     }
 
-    // Ids are used again, so the start time must match too. In doubt, the process counts as running.
+    // Ids are used again, so the start time must match too. Linux can give it slightly differently each time.
+    // In doubt, the process counts as running.
     public bool ProcessIsRunning(Func<int, DateTime>? startTimeOf = null)
     {
         try
         {
-            return (startTimeOf ?? StartTimeOf)(ProcessId) == ProcessStartedAt;
+            return ((startTimeOf ?? StartTimeOf)(ProcessId) - ProcessStartedAt).Duration() <= TimeSpan.FromSeconds(1);
         }
         catch (ArgumentException)
         {

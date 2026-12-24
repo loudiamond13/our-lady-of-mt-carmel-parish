@@ -205,6 +205,25 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         Assert.NotNull(DatabaseRecord.Find(folder, Name));
     }
 
+    // Linux can give a slightly different start time for the same process.
+    [Theory]
+    [InlineData(-900)]
+    [InlineData(900)]
+    public async Task CleanUpKeepsTheRecordWhenTheStartTimeIsLessThanASecondAway(int milliseconds)
+    {
+        var record = Running(Name);
+        var guard = new TestDatabase(
+            Settings, server, folder, clock, _ => record.ProcessStartedAt.AddMilliseconds(milliseconds));
+        server.Databases[Name] = Created;
+        record.Save(folder);
+
+        var left = await guard.CleanUpFinishedRunsAsync(Cancel);
+
+        Assert.Empty(left);
+        Assert.Empty(server.Calls);
+        Assert.NotNull(DatabaseRecord.Find(folder, Name));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -263,10 +282,13 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         Assert.True(File.Exists(RecordFile(Name)));
     }
 
-    [Fact]
-    public async Task CleanUpKeepsAnUndatedRecordWhenTheServerCallFails()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CleanUpKeepsAnUndatedRecordWhenTheServerCallFails(bool wrapped)
     {
-        server.FindFails = true;
+        var failure = new FakeServerFailure();
+        server.FindFailure = wrapped ? new InvalidOperationException("fake-outer-words", failure) : failure;
         Undated(Finished(Name)).Save(folder);
 
         var left = await Guard.CleanUpFinishedRunsAsync(Cancel);
@@ -645,16 +667,16 @@ public sealed class TestDatabaseRefusalTests : IDisposable
 
         public bool DropDoesNothing { get; set; }
 
-        public bool FindFails { get; set; }
+        public Exception? FindFailure { get; set; }
 
         public Task DropWaitsFor { get; set; } = Task.CompletedTask;
 
         public Task<DateTime?> FindCreationDateAsync(string name, CancellationToken cancel)
         {
             Calls.Add($"find {name}");
-            if (FindFails)
+            if (FindFailure is not null)
             {
-                throw new FakeServerFailure();
+                throw FindFailure;
             }
 
             return Task.FromResult(
