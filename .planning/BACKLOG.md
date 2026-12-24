@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T06:34:20-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T06:59:40-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -33,6 +33,14 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **A (recommended):** read the list together with the two records of B-25, and say which ones look wrong, if any.
 - **B:** accept them all without reading.
 - **Blocks now:** closing Phase 1.
+
+### B-35: Make the database check ask the database again
+
+- **What:** the change for B-27 made the check weaker. It can now reuse an open connection without asking the server. `/health` could then say ok for a database that has stopped answering. A database that is down or closes its connections is still reported.
+- **A (recommended):** ask the database a question every time, stop after a few seconds, and keep the reason in the log. Do it before the merge. Why: a check that can say ok by mistake is not useful.
+- **B:** the same fix in Phase 3.
+- **C:** go back to the old check, with no reason in the log. It could wait more than two minutes in the same case.
+- **Blocks now:** nothing else.
 
 ## Answered
 
