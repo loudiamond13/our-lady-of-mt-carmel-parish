@@ -83,3 +83,30 @@ test('the pull request template keeps its seven boxes', () => {
     assert.ok(boxes.some((line) => line.includes(word)), word);
   }
 });
+
+test('Dependabot groups its updates, waits 15 days and leaves out major versions', () => {
+  const entry = (ecosystem, directory, group, prefix) => [
+    `  - package-ecosystem: ${ecosystem}`,
+    `    directory: ${directory}`,
+    '    schedule:',
+    '      interval: monthly',
+    '    cooldown:',
+    '      default-days: 15',
+    '    groups:',
+    `      ${group}:`,
+    '        patterns: ["*"]',
+    '    ignore:',
+    '      - dependency-name: "*"',
+    '        update-types: ["version-update:semver-major"]',
+    '    commit-message:',
+    `      prefix: ${prefix}`,
+  ];
+  assert.deepEqual(linesOf('.github/dependabot.yml'), [
+    '# Security updates come at once. They do not wait.',
+    'version: 2',
+    'updates:',
+    ...entry('npm', '/olmcp.client', 'npm', 'build'),
+    ...entry('nuget', '/', 'nuget', 'build'),
+    ...entry('github-actions', '/', 'actions', 'ci'),
+  ]);
+});
