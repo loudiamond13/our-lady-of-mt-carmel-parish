@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T23:25:57-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T23:54:42-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -58,16 +58,15 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 
 ### B-20: Two checks by hand at the end of Phase 1
 
-- **What:** Plan 01-10 leaves two checks that only you can do. The owner did the first on 2026-12-23, and it works. The second is open.
+- **What:** Plan 01-10 leaves two checks that only you can do. The owner did both on 2026-12-23. F5 works, and `/health` says the database is ok.
 - **1. F5 (done):** open `OLMCP.slnx` in Visual Studio, set `OLMCP.Server` as the startup project and press F5.
   - Expect: the server and the client both start. The page shows the heading Our Lady of Mt. Carmel and the new tab icon, with no console error. Stopping the debugger stops both.
   - Visual Studio no longer installs client packages. On a new copy, run `npm ci` in `olmcp.client` first.
-- **2. The development database:** first check that your connection string names a new database that does not exist yet. Then run `dotnet ef database update --project OLMCP.Server` once in the project folder.
+- **2. The development database (done):** first check that your connection string names a new database that does not exist yet. Then run `dotnet ef database update --project OLMCP.Server` once in the project folder.
   - Expect: it ends with Done, `/health` in the running app says the database is ok, and your other databases are unchanged.
   - If `dotnet ef` is not found, run `dotnet tool restore` first.
 - **If the database does not start:** a Claude session may have started it. Wait some minutes after its last test run and try again.
-- **Needed before:** Phase 1 is closed.
-- **Blocks now:** nothing.
+- **State:** done. Nothing is left to do.
 
 ## Answered
 

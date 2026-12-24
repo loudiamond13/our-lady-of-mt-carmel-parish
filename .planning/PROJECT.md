@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:38:30-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-23T23:54:42-06:00*
 
 ## What This Is
 
@@ -221,6 +221,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-91 | Publishing, each push scanned first: push `main` once, turn on the planned settings and the rule for `main`, push the Phase 1 branch, open its pull request and push to it until Phase 1 closes, and open six trial pull requests that are closed without merging. The merge stays the owner's (owner, 2026-12-23) | SAFE-03, D-47, GATE-01 | The checks run only on GitHub |
 | D-92 | The new GitHub repo held one readme commit. The one push of `main` replaces it with a forced push. No other forced push is allowed (owner, 2026-12-23) | D-91, D-47 | Only a two-line readme is lost |
 | D-93 | The project keeps SHA-1 commit ids. The first GitHub repo used SHA-256, so the owner deleted it and an empty one was made in its place. `main` is pushed normally, and no forced push is allowed. Replaces D-92 (owner, 2026-12-23) | D-91, D-92 | Git cannot push between the two formats, and SHA-1 works with all our tools |
+| D-94 | GitHub's dependency review also allows `Microsoft.Identity.Client.NativeInterop`, already approved in D-38. A test keeps GitHub's list in step with `tools/gates/package-exceptions.json` (owner, 2026-12-23) | D-38, SUP-01, Plan 14 | GitHub cannot read its license. GitHub's list goes by name only, and our own check still allows only the exact version |
+| D-95 | The low OpenSSF scores of `totalist`, `mrmime`, `estree-walker` and `@jridgewell/resolve-uri` are accepted. The warnings stay on (owner, 2026-12-23) | SUP-01, Plan 14 | A score rates how a project is run. The review found no known security hole, and a new low score still shows |
 
 ### Follow-on effects to carry into requirements
 
