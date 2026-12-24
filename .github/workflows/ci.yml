@@ -125,6 +125,7 @@ jobs:
       - run: npm run e2e
         working-directory: olmcp.client
   published-app:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
     permissions:
