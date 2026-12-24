@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-23T23:54:42-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T00:20:21-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -67,6 +67,30 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - If `dotnet ef` is not found, run `dotnet tool restore` first.
 - **If the database does not start:** a Claude session may have started it. Wait some minutes after its last test run and try again.
 - **State:** done. Nothing is left to do.
+
+### B-23: Merge the Phase 1 pull request
+
+- **What:** https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/1 is green. `gate result` and `hygiene` pass on its last commit. The merge is yours, and no session may do it. The merge script comes in Phase 2, so this one is done on GitHub. Only a squash merge is possible, and the pull request title becomes the commit title.
+- **A (recommended):** answer B-24 first, then merge. Why: a fix would still go on the same branch and be checked by the same pull request.
+- **B:** merge now, and handle B-24 in Phase 2.
+- **C:** keep it open until B-24 and B-25 are both done.
+- **After the merge:** a session checks that `ci` and `hygiene` pass on `main`, then marks CI-01, CI-07 and CI-08.
+- **Blocks now:** closing Phase 1.
+
+### B-24: One private finding about the checks
+
+- **What:** one finding was found while Plan 01-14 was finished. The repo is public, so it is not described here (D-45). Ask the session to tell you. No secret is known to be exposed.
+- **A (recommended):** fix it on the phase branch before the merge, with a failing test first.
+- **B:** merge now and fix it in Phase 2. It stays private until then.
+- **C:** accept it, and record it as accepted.
+- **Blocks now:** one requirement is not marked yet.
+
+### B-25: Read the package and security records
+
+- **What:** the validation plan of Phase 1 has one check left that only you can do. Read `phases/01-core-gates/01-PACKAGE-RECORD.md` and `01-CWE-REVIEW.md`, and say that they are right. The review was written before the finding of B-24.
+- **A (recommended):** read them before the merge.
+- **B:** read them after the merge. Phase 1 stays open until then.
+- **Blocks now:** nothing else.
 
 ## Answered
 

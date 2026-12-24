@@ -15,7 +15,7 @@ progress:
   completed_plans: 15
   percent: 0
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T00:16:59-06:00"
+updated: "2026-12-24T00:20:21-06:00"
 ---
 
 # Project State
@@ -127,7 +127,7 @@ Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for 
 - [Phase 01]: 01-13: the project keeps SHA-1 commit ids, and no forced push is allowed (D-93)
 - [Phase 01]: 01-14: the dependency review also allows the Microsoft sign-in package of D-38, and a test keeps its list in step with the license exceptions (D-94)
 - [Phase 01]: 01-14: four low OpenSSF scores are accepted and the warnings stay on (D-95)
-- [Phase 01]: 01-14: all six trials failed as expected and the phase pull request is green. CI-01, CI-07 and CI-08 are marked after the first runs on main. One finding about the checks was reported to the owner privately (D-45)
+- [Phase 01]: 01-14: all six trials failed as expected and the phase pull request is green. CI-01, CI-07 and CI-08 are marked after the first runs on main. One finding about the checks is kept private for the owner (D-45, B-24)
 
 ### Pending Todos
 

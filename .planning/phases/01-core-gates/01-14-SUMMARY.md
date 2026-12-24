@@ -4,7 +4,7 @@ plan: "14"
 subsystem: infra
 tags: [github-actions, branch-rule, merge-gate, dependency-review, trial-pull-requests, proof]
 created: "2026-12-24T00:16:00-06:00"
-updated: "2026-12-24T00:16:59-06:00"
+updated: "2026-12-24T00:20:21-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -159,7 +159,7 @@ All four are `anonymous-definition`, level informational: the jobs `server`, `we
 
 ## Issues Encountered
 
-- One finding about the checks is open. It was found during this plan and reported to the owner privately (D-45).
+- One finding about the checks is open. It was found during this plan and told to the main session only (D-45). The owner is away, so it is parked as B-24, with no detail.
 
 ## Requirements
 
@@ -172,12 +172,12 @@ None.
 
 ## User Setup Required
 
-- The merge of the phase pull request is the owner's step.
+- The merge of the phase pull request is the owner's step (B-23).
 
 ## Next Phase Readiness
 
 - After the merge, check that `ci` and `hygiene` pass on `main`, then mark `CI-01`, `CI-07` and `CI-08`.
-- One manual check is open in `01-VALIDATION.md`: the owner reads the package and security records.
+- One manual check is open in `01-VALIDATION.md`: the owner reads the package and security records (B-25).
 
 ## Self-Check: PASSED
 
