@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-23T23:41:20-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T00:16:59-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -229,7 +229,7 @@
 
 ### Security
 
-- [ ] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
+- [x] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
 - [ ] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps.
 - [x] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
 - [x] **SEC-04**: HTTPS only, with HSTS.
@@ -243,12 +243,12 @@
 
 ### Merge gate
 
-- [ ] **GATE-01**: A ruleset on `main` is applied as soon as the public repo exists on GitHub. [D-04]
+- [x] **GATE-01**: A ruleset on `main` is applied as soon as the public repo exists on GitHub. [D-04]
 - [ ] **GATE-02**: As a second check beside the ruleset, merges happen only through a script in the repo, for example `tools/scripts/Merge-PullRequest.ps1`. [D-04]
 - [ ] **GATE-03**: The script refuses to merge unless the required check passed on the PR's newest commit, no check failed or is still running, the branch is up to date with `main`, and every Definition of Done item in the PR body is ticked.
 - [ ] **GATE-04**: The script then does a squash merge, and only of the exact commit it checked.
 - [ ] **GATE-05**: The script has tests for every refusal.
-- [ ] **GATE-06**: The ruleset requires the `hygiene` check as well as `gate result`. [D-26 (S-05)]
+- [x] **GATE-06**: The ruleset requires the `hygiene` check as well as `gate result`. [D-26 (S-05)]
 
 ### CI workflows
 
@@ -265,9 +265,9 @@
   9. coverage gates
   10. license checks and third-party notices
 - [ ] **CI-03**: On `main` it also builds the deploy package: the published app, the web build, a reviewed idempotent EF migration script and a secret scan of the package. The artifact is named with the commit SHA.
-- [ ] **CI-04**: A small final job, `gate result`, always runs and is a required check, so a skipped job never counts as a pass. [D-26 (S-05)]
+- [x] **CI-04**: A small final job, `gate result`, always runs and is a required check, so a skipped job never counts as a pass. [D-26 (S-05)]
 - [ ] **CI-05**: Drafts run a fast mode, and docs-only PRs run a docs mode. A PR leaving draft runs the full mode.
-- [ ] **CI-06**: Every workflow starts with `permissions: {}`, and each job asks only for what it needs.
+- [x] **CI-06**: Every workflow starts with `permissions: {}`, and each job asks only for what it needs.
 - [ ] **CI-07**: A newer push cancels an older PR run. Runs on `main` are never cancelled, by using one concurrency group for each commit. [research]
 - [ ] **CI-08**: `hygiene.yml` runs on every PR and push to `main`: gitleaks and betterleaks on new commits (pinned versions, checksums verified), a Conventional Commit check, `actionlint`, `zizmor`, and `dependency-review-action` on PRs with the allowed licenses in SUP-05. [D-26 (S-09)]
 - [ ] **CI-09**: `codeql.yml` scans C# and JavaScript/TypeScript on PRs, on pushes to `main` and weekly.
@@ -300,31 +300,31 @@
 
 ### Repo settings
 
-- [ ] **REPO-01**: Squash merges only.
-- [ ] **REPO-02**: Dependabot alerts and security updates on. Secret scanning with push protection and private vulnerability reporting on from the start. [D-04]
-- [ ] **REPO-03**: Actions require full-SHA pins, use a read-only default token, and need approval before CI runs on fork PRs from outside contributors.
-- [ ] **REPO-04**: `CODEOWNERS` names the owner for every path, including `.github/`. Required approvals stay at 0.
-- [ ] **REPO-05**: The PR template holds the Definition of Done in section 12.3.
+- [x] **REPO-01**: Squash merges only.
+- [x] **REPO-02**: Dependabot alerts and security updates on. Secret scanning with push protection and private vulnerability reporting on from the start. [D-04]
+- [x] **REPO-03**: Actions require full-SHA pins, use a read-only default token, and need approval before CI runs on fork PRs from outside contributors.
+- [x] **REPO-04**: `CODEOWNERS` names the owner for every path, including `.github/`. Required approvals stay at 0.
+- [x] **REPO-05**: The PR template holds the Definition of Done in section 12.3.
 
 ### Supply chain
 
-- [ ] **SUP-01**: Every action is pinned by commit SHA, with the version in a comment.
-- [ ] **SUP-02**: `packages.lock.json` and `package-lock.json` are required, and CI restores in locked mode.
+- [x] **SUP-01**: Every action is pinned by commit SHA, with the version in a comment.
+- [x] **SUP-02**: `packages.lock.json` and `package-lock.json` are required, and CI restores in locked mode.
 - [x] **SUP-03**: NuGet versions are central in `Directory.Packages.props`, with no floating versions.
 - [x] **SUP-04**: Before adding or bumping any package, that exact version is checked for security advisories, open regressions, deprecation, license and an age of at least 15 days. The findings go to the owner, and work waits for a yes. A younger version may be used only when it fixes a known vulnerability and the owner approves that case. [D-24]
-- [ ] **SUP-05**: A CI license gate allows only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus exceptions the owner approves by name (D-05 so far). Never GPL, AGPL, SSPL or commercial. [D-05]
-- [ ] **SUP-06**: NuGet audit warnings are errors, and `npm audit` runs in CI.
-- [ ] **SUP-07**: npm refuses packages newer than 15 days, and CI checks the age of every locked package, because npm does not check it on a locked install. [D-26 (S-10), research]
+- [x] **SUP-05**: A CI license gate allows only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus exceptions the owner approves by name (D-05 so far). Never GPL, AGPL, SSPL or commercial. [D-05]
+- [x] **SUP-06**: NuGet audit warnings are errors, and `npm audit` runs in CI.
+- [x] **SUP-07**: npm refuses packages newer than 15 days, and CI checks the age of every locked package, because npm does not check it on a locked install. [D-26 (S-10), research]
 
 ### Local safety
 
 - [ ] **SAFE-01**: betterleaks scans every staged change before each commit, through a pre-commit hook plus a manual check. gitleaks scans again in CI.
 - [x] **SAFE-02**: Files are staged by path. Never `git add -A`.
-- [ ] **SAFE-03**: No pushes or merges to `main` without the owner's instruction.
+- [x] **SAFE-03**: No pushes or merges to `main` without the owner's instruction.
 
 ### Hosting
 
-- [ ] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before Phase 1 is done, without server names or account details. [D-03, D-49]
+- [x] **HOST-01**: The plan (Basic), its limits and support's answers are recorded in the repo before Phase 1 is done, without server names or account details. [D-03, D-49]
 - [ ] **HOST-02**: The app runs within the Basic plan's 256 MB, and stays under 200 MB in a load test. [D-03, D-14]
 - [ ] **HOST-03** (derived): Backup and restore are written down, and a restore is tested once before launch.
 
@@ -335,14 +335,14 @@
 - [x] **TEST-03**: The frontend has component tests.
 - [x] **TEST-04**: Playwright covers end-to-end journeys at desktop and phone size.
 - [x] **TEST-05**: axe checks run in component and Playwright tests.
-- [ ] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
+- [x] **TEST-06**: Coverage thresholds fail the build below 90% of lines and 85% of branches on the backend, or 85% of lines and 80% of branches on the frontend. [D-14]
 - [ ] **TEST-07**: Performance budgets fail the build: first-load JavaScript of 150 KB public and 250 KB admin, compressed, and Lighthouse on mobile of at least performance 90, accessibility 100, best practices 95 and SEO 95. [D-14]
 - [x] **TEST-08** (derived): Tests control the clock, so date rules never depend on the day CI runs.
 - [ ] **TEST-09**: Sample content loads only in development and tests, never in production. It holds the 11 public Mass times, with Saturday Confession shown. [D-22]
 
 ### Code quality
 
-- [ ] **CODE-01**: Zero warnings from the compiler, analyzers, lint, types, tests and browser console. Warnings are errors.
+- [x] **CODE-01**: Zero warnings from the compiler, analyzers, lint, types, tests and browser console. Warnings are errors.
 - [x] **CODE-02**: Comments are short and concise. No dead code. No unexplained suppressions.
 
 ## v2 Requirements
@@ -530,7 +530,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | API-07 | Phase 6 | Pending |
 | API-08 | Phase 1 | Complete |
 | API-09 | Phase 1 | Complete |
-| SEC-01 | Phase 1 | Pending |
+| SEC-01 | Phase 1 | Complete |
 | SEC-02 | Phase 4 | Pending |
 | SEC-03 | Phase 1 | Complete |
 | SEC-04 | Phase 1 | Complete |
@@ -541,18 +541,18 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | SEC-09 | Phase 5 | Pending |
 | SEC-10 | Phase 4 | Pending |
 | SEC-11 | Phase 12 | Pending |
-| GATE-01 | Phase 1 | Pending |
+| GATE-01 | Phase 1 | Complete |
 | GATE-02 | Phase 2 | Pending |
 | GATE-03 | Phase 2 | Pending |
 | GATE-04 | Phase 2 | Pending |
 | GATE-05 | Phase 2 | Pending |
-| GATE-06 | Phase 1 | Pending |
+| GATE-06 | Phase 1 | Complete |
 | CI-01 | Phase 1 | Pending |
 | CI-02 | Phase 2 | Pending |
 | CI-03 | Phase 2 | Pending |
-| CI-04 | Phase 1 | Pending |
+| CI-04 | Phase 1 | Complete |
 | CI-05 | Phase 2 | Pending |
-| CI-06 | Phase 1 | Pending |
+| CI-06 | Phase 1 | Complete |
 | CI-07 | Phase 1 | Pending |
 | CI-08 | Phase 1 | Pending |
 | CI-09 | Phase 2 | Pending |
@@ -576,22 +576,22 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | OPS-03 | Phase 12 | Pending |
 | OPS-04 | Phase 12 | Pending |
 | OPS-05 | Phase 12 | Pending |
-| REPO-01 | Phase 1 | Pending |
-| REPO-02 | Phase 1 | Pending |
-| REPO-03 | Phase 1 | Pending |
-| REPO-04 | Phase 1 | Pending |
-| REPO-05 | Phase 1 | Pending |
-| SUP-01 | Phase 1 | Pending |
-| SUP-02 | Phase 1 | Pending |
+| REPO-01 | Phase 1 | Complete |
+| REPO-02 | Phase 1 | Complete |
+| REPO-03 | Phase 1 | Complete |
+| REPO-04 | Phase 1 | Complete |
+| REPO-05 | Phase 1 | Complete |
+| SUP-01 | Phase 1 | Complete |
+| SUP-02 | Phase 1 | Complete |
 | SUP-03 | Phase 1 | Complete |
 | SUP-04 | Phase 1 | Complete |
-| SUP-05 | Phase 1 | Pending |
-| SUP-06 | Phase 1 | Pending |
-| SUP-07 | Phase 1 | Pending |
+| SUP-05 | Phase 1 | Complete |
+| SUP-06 | Phase 1 | Complete |
+| SUP-07 | Phase 1 | Complete |
 | SAFE-01 | Phase 1 | Pending |
 | SAFE-02 | Phase 1 | Complete |
-| SAFE-03 | Phase 1 | Pending |
-| HOST-01 | Phase 1 | Pending |
+| SAFE-03 | Phase 1 | Complete |
+| HOST-01 | Phase 1 | Complete |
 | HOST-02 | Phase 12 | Pending |
 | HOST-03 | Phase 12 | Pending |
 | TEST-01 | Phase 1 | Complete |
@@ -599,11 +599,11 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | TEST-03 | Phase 1 | Complete |
 | TEST-04 | Phase 1 | Complete |
 | TEST-05 | Phase 1 | Complete |
-| TEST-06 | Phase 1 | Pending |
+| TEST-06 | Phase 1 | Complete |
 | TEST-07 | Phase 2 | Pending |
 | TEST-08 | Phase 1 | Complete |
 | TEST-09 | Phase 8 | Pending |
-| CODE-01 | Phase 1 | Pending |
+| CODE-01 | Phase 1 | Complete |
 | CODE-02 | Phase 1 | Complete |
 
 **Coverage:**
