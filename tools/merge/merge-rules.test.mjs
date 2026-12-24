@@ -124,7 +124,7 @@ test('3: a required check from another app, event or workflow file is refused', 
     ],
     ['another file', file('gate result', workflow('other.yml')), notFile('gate result', 'ci.yml', workflow('other.yml'))],
     ['a longer name', file('gate result', workflow('not-ci.yml')), notFile('gate result', 'ci.yml', workflow('not-ci.yml'))],
-    ['the file of the other check', file('hygiene', workflow('ci.yml')), notFile('hygiene', 'hygiene.yml', workflow('ci.yml'))],
+    ['a job of that name in ci.yml', add(job('hygiene', 'ci.yml', { id: 98, run: 200 })), notFile('hygiene', 'hygiene.yml', workflow('ci.yml'))],
     ['no workflow run', (input) => (suite('hygiene')(input).workflowRun = null), notFile('hygiene', 'hygiene.yml', '')],
     ['beside the real one', add(appCheck('gate result', { id: 99 })), notActions('gate result', 111)],
     [
