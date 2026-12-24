@@ -25,8 +25,39 @@ const expected = {
       '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
     ].join('\n'),
     jobs: {
+      mode: {
+        settings: [
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 5',
+          'permissions:',
+          'contents: read',
+          'outputs:',
+          'mode: ${{ steps.mode.outputs.mode }}',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'fetch-depth: 2',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          lines(
+            'id: mode',
+            'run: node tools/gates/ci-mode.mjs',
+            'env:',
+            'DRAFT: ${{ github.event.pull_request.draft }}',
+          ),
+        ],
+      },
       server: {
         settings: [
+          'needs: mode',
+          'if: ${{ needs.mode.outputs.mode == \'full\' || needs.mode.outputs.mode == \'draft\' }}',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 15',
           'permissions:',
@@ -99,6 +130,8 @@ const expected = {
       },
       web: {
         settings: [
+          'needs: mode',
+          'if: ${{ needs.mode.outputs.mode == \'full\' || needs.mode.outputs.mode == \'draft\' }}',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 20',
           'permissions:',
@@ -172,6 +205,8 @@ const expected = {
       },
       'published-app': {
         settings: [
+          'needs: mode',
+          'if: ${{ needs.mode.outputs.mode == \'full\' }}',
           'runs-on: windows-2025-vs2026',
           'timeout-minutes: 20',
           'permissions:',
@@ -224,20 +259,28 @@ const expected = {
         settings: [
           'name: gate result',
           'if: ${{ always() }}',
-          'needs: [server, web, published-app]',
+          'needs: [mode, server, web, published-app]',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 5',
-          'permissions: {}',
+          'permissions:',
+          'contents: read',
         ],
         steps: [
           lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          lines(
+            'run: node tools/gates/gate-result.mjs',
             'env:',
-            'RESULTS: ${{ join(needs.*.result, \' \') }}',
-            'run: |',
-            'echo "$RESULTS"',
-            'for result in $RESULTS; do',
-            '[ "$result" = "success" ] || exit 1',
-            'done',
+            'MODE: ${{ needs.mode.outputs.mode }}',
+            'RESULTS: ${{ toJSON(needs) }}',
           ),
         ],
       },
@@ -411,9 +454,11 @@ for (const [what, name, from, to] of [
   ['runs on main that stop each other', 'ci.yml', /cancel-in-progress: .*/, 'cancel-in-progress: true'],
   ['a job that may write', 'ci.yml', 'contents: read', 'contents: write'],
   ['one more permission', 'hygiene.yml', 'contents: read', 'contents: read\n      issues: write'],
-  ['a gate result that always passes', 'ci.yml', /run: \|\n +echo "\$RESULTS"[\s\S]*done/, 'run: "true"'],
-  ['a gate result step with a condition', 'ci.yml', '      - name: Every job must succeed\n', '      - name: Every job must succeed\n        if: false\n'],
-  ['a gate result that skips a job', 'ci.yml', 'needs: [server, web, published-app]', 'needs: [server, web]'],
+  ['a gate result that always passes', 'ci.yml', 'run: node tools/gates/gate-result.mjs', 'run: "true"'],
+  ['a gate result step with a condition', 'ci.yml', '      - run: node tools/gates/gate-result.mjs\n', '      - run: node tools/gates/gate-result.mjs\n        if: false\n'],
+  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, published-app]', 'needs: [mode, server, web]'],
+  ['a job that runs in every mode', 'ci.yml', /    if: \$\{\{ needs\.mode\.outputs\.mode == .*/, '    if: ${{ always() }}'],
+  ['a change list that cannot be read', 'ci.yml', '          fetch-depth: 2\n', ''],
   ['no time zone', 'ci.yml', '      TZ: America/New_York\n', ''],
   ['tests that may skip', 'ci.yml', '--minimum-expected-tests 1 --fail-skips on', '--minimum-expected-tests 1'],
   ['a check that cannot fail', 'ci.yml', 'run: npm audit', 'run: npm audit || true'],
@@ -434,7 +479,7 @@ for (const [what, name, from, to] of [
   ['a job that can be stopped', 'ci.yml', '  web:\n', '  web:\n    concurrency: one\n'],
   ['packages installed before their check', 'ci.yml', /( {6}- run: node tools\/gates\/client-layout\.mjs\n)( {6}- run: npm ci\n.*\n)/, (all, layout, install) => install + layout],
   ['a command cut short by a hash', 'ci.yml', '          --minimum-expected-tests 1 --fail-skips on\n', '          #\n          --minimum-expected-tests 1 --fail-skips on\n'],
-  ['a line split in two', 'ci.yml', '          for result in $RESULTS; do\n', '          for result in\n          $RESULTS; do\n'],
+  ['a line split in two', 'hygiene.yml', '          for scanner in gitleaks betterleaks; do\n', '          for scanner in\n          gitleaks betterleaks; do\n'],
   ['one more license exception by name', 'hygiene.yml', '            pkg:npm/axe-core,\n', '            other: pkg:npm/axe-core,\n'],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
 ]) {
