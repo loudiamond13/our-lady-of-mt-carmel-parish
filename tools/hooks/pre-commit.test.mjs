@@ -254,3 +254,17 @@ for (const [name, breakCheck] of [
     assert.equal(repo.commitCount(), 0);
   });
 }
+
+test('a secret in a file that the scans cannot read is refused', async (t) => {
+  for (const [settings, encoding] of [['*.txt -diff\n', 'utf8'], ['', 'utf16le']]) {
+    const repo = await makeRepo(t);
+    await repo.write('.gitattributes', settings);
+    await repo.stage('settings.txt', Buffer.from(`\uFEFF${fakeSecret().line}`, encoding));
+
+    const run = repo.commit();
+
+    assert.notEqual(run.status, 0, `the commit must be refused: ${encoding}`);
+    assert.match(run.output, /cannot read this file: "settings\.txt"/);
+    assert.equal(repo.commitCount(), 0);
+  }
+});

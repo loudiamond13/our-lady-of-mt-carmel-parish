@@ -35,6 +35,7 @@ jobs:
             printf 'Remove these, they can hide a secret:\n%s\n' "$found"
             exit 1
           fi
+      - run: node tools/gates/hidden-files.mjs --range
       # A merge commit's own changes are read only with --diff-merges. A first push has no base: scan it all.
       # gitleaks passes when git cannot read the range, so git reads it first.
       # Never turn on betterleaks validation: it sends findings to live services.

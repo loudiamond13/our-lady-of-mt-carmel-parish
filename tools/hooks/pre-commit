@@ -24,6 +24,9 @@ for name in .betterleaksignore .gitleaksignore; do
   if [ -e "$name" ] || [ -L "$name" ]; then stop "$name can hide a secret. Remove it"; fi
 done
 
+node "$tools"/gates/hidden-files.mjs --staged ||
+  stop 'a file cannot be scanned, or the check could not run'
+
 "$scanner" git --staged --ignore-gitleaks-allow --redact --verbose --no-banner --no-color ||
   stop 'the secret scan found something or failed'
 
