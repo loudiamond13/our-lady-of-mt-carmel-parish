@@ -5,27 +5,49 @@ using OLMCP.Server.Data;
 
 namespace OLMCP.Server.Shared.Health;
 
-internal sealed class DatabaseHealthCheck(AppDbContext database) : IHealthCheck
+internal sealed class DatabaseHealthCheck(IServiceScopeFactory scopes) : IHealthCheck
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(3);
 
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context, CancellationToken cancellationToken = default)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(Limit);
-
         try
         {
-            // Opened here, because CanConnectAsync hides why it failed.
-            await database.Database.GetDbConnection().OpenAsync(timeout.Token);
-            return HealthCheckResult.Healthy();
+            // A silent database can hold a call long after it is cancelled, so the wait ends by itself.
+            return await Task.Run(AskAsync, cancellationToken).WaitAsync(Limit, cancellationToken);
+        }
+        catch (TimeoutException error)
+        {
+            return Failed(error);
+        }
+    }
+
+    // It can outlive the request, so it has its own scope.
+    private async Task<HealthCheckResult> AskAsync()
+    {
+        using var timeout = new CancellationTokenSource(Limit);
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
+            database.SetCommandTimeout(Limit);
+
+            // Opened first, because CanConnectAsync hides why it failed.
+            await database.GetDbConnection().OpenAsync(timeout.Token);
+            // An open connection can be an old one, so the database is also asked.
+            // The command timeout ends this call. Cancelling it would keep the connection of a silent database.
+            return await database.CanConnectAsync(CancellationToken.None)
+                ? HealthCheckResult.Healthy()
+                : HealthCheckResult.Unhealthy("The connection opened, but the database did not answer.");
         }
         catch (Exception error)
         {
-            // For the log only. The error text can name the server, so it goes no further.
-            return HealthCheckResult.Unhealthy(
-                error is SqlException sql ? $"SqlException, number {sql.Number}" : error.GetType().Name);
+            return Failed(error);
         }
     }
+
+    // For the log only. The error text can name the server, so it goes no further.
+    private static HealthCheckResult Failed(Exception error) => HealthCheckResult.Unhealthy(
+        error is SqlException sql ? $"SqlException, number {sql.Number}" : error.GetType().Name);
 }

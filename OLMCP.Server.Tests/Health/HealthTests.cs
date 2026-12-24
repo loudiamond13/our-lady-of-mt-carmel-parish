@@ -167,6 +167,56 @@ public sealed partial class HealthTests(DatabaseFixture database)
         Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(12));
     }
 
+    [Fact]
+    public async Task ADatabaseThatStopsAnsweringIsReportedEachTime()
+    {
+        await using var server = new FakeSqlServer();
+        await using var app = new AppFactory(DatabaseName, server.ConnectionString);
+        using var client = app.CreateClient();
+        using var before = await client.GetAsync("/health", Cancel);
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        Assert.Equal(1, server.Questions);
+
+        // The app still holds its open connection.
+        server.Silent = true;
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var clock = Stopwatch.StartNew();
+            using var after = await client.GetAsync("/health", Cancel);
+
+            await AssertUnavailable(after);
+            Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(8));
+        }
+
+        Assert.Equal(2, app.Logs.Entries.Count(entry => entry.Message.Contains("TimeoutException", StringComparison.Ordinal)));
+        Assert.All(app.Logs.Entries, entry =>
+        {
+            Assert.DoesNotContain("127.0.0.1", $"{entry.Message} {entry.Error}", StringComparison.Ordinal);
+            Assert.DoesNotContain(DatabaseName, $"{entry.Message} {entry.Error}", StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task ASilentDatabaseDoesNotCollectOpenConnections()
+    {
+        await using var server = new FakeSqlServer { Silent = true };
+        await using var app = new AppFactory(DatabaseName, server.ConnectionString);
+        using var client = app.CreateClient();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => client.GetAsync("/health", Cancel)));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode));
+        Assert.NotEqual(0, server.Questions);
+        var clock = Stopwatch.StartNew();
+        while (server.OpenConnections > 0 && clock.Elapsed < TimeSpan.FromSeconds(20))
+        {
+            await Task.Delay(100, Cancel);
+        }
+
+        Assert.Equal(0, server.OpenConnections);
+    }
+
     [Theory]
     [InlineData("GET", "/api/v1/anything")]
     [InlineData("POST", "/api/v1/anything")]
