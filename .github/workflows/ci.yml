@@ -160,9 +160,28 @@ jobs:
     needs: mode
     if: ${{ needs.mode.outputs.mode == 'full' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
+    services:
+      sql:
+        # 2025-CU11-GDR1-ubuntu-24.04
+        image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_MEMORY_LIMIT_MB: "2048"
+          # New on each run, for a database that is empty and gone in minutes. No secret is stored.
+          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SQLCMDPASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - "1433"
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-start-period 10s
+          --health-retries 24
     env:
       # The end-to-end run publishes the app, and that restore is locked too.
       RestoreLockedMode: "true"
@@ -189,10 +208,21 @@ jobs:
         working-directory: olmcp.client
       - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
       - run: dotnet build OLMCP.Server/OLMCP.Server.csproj --no-restore -c Release
+      # The database is made by the same script that the host gets.
+      - run: dotnet tool restore
+      - run: node tools/gates/migration-script.mjs full TestResults/migrations.sql
+      - run: node tools/gates/apply-migrations.mjs "$SQL_CONTAINER" olmcp_ci TestResults/migrations.sql
+        env:
+          SQL_CONTAINER: ${{ job.services.sql.id }}
       # For this throwaway machine only, and not trusted.
       - run: dotnet dev-certs https
       - run: npm run e2e
         working-directory: olmcp.client
+        env:
+          TestSql__Server: 127.0.0.1,${{ job.services.sql.ports['1433'] }}
+          TestSql__User: sa
+          TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+          E2E_DATABASE: olmcp_ci
       # It also names each test that passed only on its second try (D-131).
       - run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json
   published-app:
