@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-05-PLAN.md. 02-03 still waits for the owner
-last_updated: "2026-12-24T20:47:58.637Z"
+stopped_at: Completed 02-06-PLAN.md. 02-03 still waits for the owner
+last_updated: "2026-12-24T20:57:34.767Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-05 done, 02-03 waits for the owner
-state_head: 0742647f5b393b3a48c1e978049ed1e26cde03a9
+last_activity_desc: Plan 02-06 done, 02-03 waits for the owner
+state_head: 13130fd2023c928d00a0d6d2eb613188dbdca7d2
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 19
+  completed_plans: 20
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T14:48:05-06:00"
+updated: "2026-12-24T14:57:41-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 6 of 28
+Plan: 7 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-05 done, 02-03 waits for the owner
+Last activity: 2026-12-24: Plan 02-06 done, 02-03 waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -77,6 +77,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P04 | 8 min | 3 tasks | 9 files |
 | Phase 02 P01 | 5 min | 3 tasks | 6 files |
 | Phase 02 P05 | 7 min | 2 tasks | 4 files |
+| Phase 02 P06 | 6 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -137,6 +138,8 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-01: the readme says pull requests from others are not accepted, and the license and readme texts are approved (D-154)
 - [Phase 02]: 02-05: the CI change list also counts a submodule that git is told to ignore. This is stricter than the plan, and the owner has not ruled on it
 - [Phase 02]: 02-05: the gate ends with 2 when MODE is not set at all, and with 1 when it is empty or unknown
+- [Phase 02]: 02-06: a preview end of an advisory range sorts below the release with the same numbers, and a checked version with a preview label stays an error
+- [Phase 02]: 02-06: the runtime pack gate also ends with 2 for an empty advisory list, a page outside api.nuget.org and a backwards range. This is stricter than the plan, and the owner has not ruled on it
 
 ### Pending Todos
 
@@ -167,6 +170,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T20:47:58.117Z
-Stopped at: Completed 02-05-PLAN.md. 02-03 still waits for the owner
+Last session: 2026-12-24T20:57:34.175Z
+Stopped at: Completed 02-06-PLAN.md. 02-03 still waits for the owner
 Resume file: None
