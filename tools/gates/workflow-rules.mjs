@@ -1,5 +1,6 @@
-// Checks GitHub workflows: approved actions at their approved commits, image digests, empty top
-// permissions, no pull_request_target, no continue-on-error and a "gate result" job that waits for every job.
+// Checks GitHub workflows: approved actions at their approved commits, approved images by digest, also
+// in shell text, empty top permissions, no pull_request_target, no continue-on-error and a "gate result"
+// job that waits for every job.
 // Usage: node tools/gates/workflow-rules.mjs [workflow folder]
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 //
@@ -18,7 +19,13 @@ const approvedActions = new Map([
   ['actions/dependency-review-action', { commit: 'bbc44d14a204704ccc493733616cd1e93a0321ec', version: 'v5.0.1' }],
 ]);
 
-const lowerCaseKeys = ['uses', 'container', 'services', 'permissions', 'continue-on-error'];
+// D-135. An image runs only by its full digest, and only in the place named here.
+const approvedImages = new Map([
+  ['mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901', 'service'],
+  ['ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c', 'docker run'],
+]);
+
+const lowerCaseKeys = ['uses', 'container', 'services', 'permissions', 'continue-on-error', 'run', 'shell'];
 
 class Unreadable extends Error {
   constructor(line, reason) {
@@ -67,6 +74,28 @@ function inline(text, number) {
   return { type: 'string', text: plain, comment };
 }
 
+// A ">" block joins its lines with a space. Empty and deeper lines keep their breaks.
+function fold(body) {
+  let text = '';
+  let empty = 0;
+  let previous;
+  for (const line of body) {
+    if (line === '') {
+      empty += 1;
+      continue;
+    }
+    if (previous !== undefined) {
+      const deeper = /^[ \t]/.test(previous) || /^[ \t]/.test(line);
+      if (deeper) text += '\n'.repeat(empty + 1);
+      else text += empty > 0 ? '\n'.repeat(empty) : ' ';
+    }
+    text += line;
+    previous = line;
+    empty = 0;
+  }
+  return text;
+}
+
 function parse(text) {
   const source = text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
   const lines = source.split('\n');
@@ -84,19 +113,25 @@ function parse(text) {
     return { indent, content: lines[at].slice(indent), number: at + 1 };
   };
 
-  function blockText(keyColumn) {
+  function blockText(keyColumn, folded) {
+    const body = [];
     let contentColumn;
     for (; at < lines.length; at += 1) {
       const line = lines[at];
-      if (/^\s*$/.test(line)) continue;
+      if (/^\s*$/.test(line)) {
+        body.push('');
+        continue;
+      }
       const indent = indentOf(line);
-      if (indent <= keyColumn) return;
+      if (indent <= keyColumn) break;
       contentColumn ??= indent;
       if (indent < contentColumn) {
-        if (line.trimStart().startsWith('#')) return;
+        if (line.trimStart().startsWith('#')) break;
         throw new Unreadable(at + 1, 'uneven block text');
       }
+      body.push(line.slice(contentColumn));
     }
+    return folded ? fold(body) : body.join('\n');
   }
 
   // Reads one `key: value` whose key starts at keyColumn.
@@ -120,8 +155,7 @@ function parse(text) {
         node = { type: 'empty' };
       }
     } else if (/^[|>][+-]?( +#.*)?$/.test(rest)) {
-      blockText(keyColumn);
-      node = { type: 'block' };
+      node = { type: 'block', text: blockText(keyColumn, rest.startsWith('>')) };
     } else {
       node = inline(rest, number);
     }
@@ -195,6 +229,96 @@ function actionProblem(node) {
   return undefined;
 }
 
+// Splits shell text into commands, each a list of words as written, without comments. Undefined where
+// it could lose track: a here-document, backticks, $'...', "$(...)" or an open quote.
+function commandsOf(text) {
+  const commands = [];
+  let words = [];
+  let word = '';
+  let quote = '';
+  const endWord = () => {
+    if (word !== '') words.push(word);
+    word = '';
+  };
+  const endCommand = () => {
+    endWord();
+    if (words.length > 0) commands.push(words);
+    words = [];
+  };
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (quote === "'") {
+      word += char;
+      if (char === "'") quote = '';
+    } else if (char === '\\') {
+      at += 1;
+      // A backslash at the end of a line joins it with the next one.
+      if (text[at] !== '\n') word += char + (text[at] ?? '');
+    } else if (char === '`' || (quote ? text.startsWith('$(', at) : text.startsWith('<<', at) || text.startsWith("$'", at))) {
+      return undefined;
+    } else if (quote || char === '"' || char === "'") {
+      word += char;
+      if (!quote) quote = char;
+      else if (char === quote) quote = '';
+    } else if (char === '#' && word === '') {
+      while (at + 1 < text.length && text[at + 1] !== '\n') at += 1;
+    } else if (char === ' ' || char === '\t') {
+      endWord();
+    } else if ('\n;&|()'.includes(char)) {
+      endCommand();
+    } else {
+      word += char;
+    }
+  }
+  if (quote) return undefined;
+  endCommand();
+  return commands;
+}
+
+// Quotes and backslashes can hide the word from a plain search.
+const namesDocker = (text) => /docker/i.test(text.replace(/\\\n|["'\\]/g, ''));
+
+// The value of a word that holds no variable, pattern or escape.
+function readWord(word) {
+  const match = /^(?:([A-Za-z0-9_./:@=,+-]+)|"([^"$`\\]*)"|'([^']*)')$/.exec(word ?? '');
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+}
+
+// The one mount the scan needs: a folder below the runner's temporary folder.
+const scanMount = /^("?)\$RUNNER_TEMP(?:\/[A-Za-z0-9_-]+)+:\/zap\/wrk(?::r[ow])?\1$/;
+
+// What is wrong with one command that names docker. Anything not known here is refused.
+function dockerProblem(words) {
+  const unread = `cannot read this docker command for sure (D-135): ${JSON.stringify(words.join(' '))}`;
+  const at = words.indexOf('docker');
+  if (at === -1) return unread;
+  if (words[at + 1] !== 'run') return `only "docker run" is allowed (D-135): ${JSON.stringify(words.join(' '))}`;
+
+  let next = at + 2;
+  for (;;) {
+    if (words[next] === '--rm') next += 1;
+    else if (words[next] === '--network' && words[next + 1] === 'host') next += 2;
+    else if (words[next] === '-v' && scanMount.test(words[next + 1] ?? '')) next += 2;
+    else break;
+  }
+  const [image, program, ...rest] = words.slice(next);
+  if (image?.startsWith('-')) return `docker run does not allow ${JSON.stringify(`${image} ${program ?? ''}`)} (D-135)`;
+  if (approvedImages.get(readWord(image)) !== 'docker run') {
+    return `docker run may start only the approved scan image, by its digest (D-135), not ${JSON.stringify(image ?? '')}`;
+  }
+  if (readWord(program) !== 'zap-baseline.py') return 'only zap-baseline.py may start in the scan image (D-135)';
+  if (rest.some((word) => readWord(word) === undefined)) return unread;
+  if (words.some((word, index) => index !== at && namesDocker(word))) return unread;
+  return undefined;
+}
+
+function shellProblems(text) {
+  if (!namesDocker(text)) return [];
+  const commands = commandsOf(text);
+  if (!commands) return ['cannot read this shell text for sure, and it names docker (D-135)'];
+  return commands.filter((words) => words.some(namesDocker)).map(dockerProblem).filter(Boolean);
+}
+
 // The nodes that name a container image in one job. A wrong shape gives an empty node.
 function imagesOf(job) {
   const images = [];
@@ -263,6 +387,13 @@ export function checkWorkflow(name, text) {
     if (problem) report(node.line, problem);
   }
 
+  // A custom shell is a command too.
+  for (const key of ['run', 'shell']) {
+    for (const node of under(top, key)) {
+      for (const problem of shellProblems(node.text ?? '')) report(node.line, problem);
+    }
+  }
+
   // It lets a failed step or job count as passed.
   for (const node of under(top, 'continue-on-error')) report(node.line, 'continue-on-error is not allowed');
 
@@ -276,8 +407,11 @@ export function checkWorkflow(name, text) {
     const asked = get(job, 'permissions');
     if (asked && asked.type !== 'map') report(asked.line, `job "${id}" must list each permission it needs`);
     for (const image of imagesOf(job)) {
-      if (!/^[^\s@$]+@sha256:[0-9a-f]{64}$/.test(textOf(image) ?? '')) {
+      const named = textOf(image) ?? '';
+      if (!/^[^\s@$]+@sha256:[0-9a-f]{64}$/.test(named)) {
         report(image.line, `job "${id}" has a container image without a sha256 digest`);
+      } else if (approvedImages.get(named) !== 'service') {
+        report(image.line, `job "${id}" has a container image that is not approved for a job or service (D-135)`);
       }
     }
   }
