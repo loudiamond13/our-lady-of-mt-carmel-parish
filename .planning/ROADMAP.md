@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T17:52:18-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-23T18:04:15-06:00*
 
 ## Overview
 
@@ -97,7 +97,7 @@ Plans:
 - [x] 01-15-PLAN.md: Log files that stay small and hold nothing private. Runs between plans 08 and 11 (wave 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [x] 01-11-PLAN.md: Built app in a browser, published app without the banned file, server coverage (wave 9). Halted: the coverage gate waits for the owner (B-21)
+- [x] 01-11-PLAN.md: Built app in a browser, published app without the banned file, server coverage (wave 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 01-12-PLAN.md: CI workflows, CODEOWNERS, PR template and planned GitHub settings (wave 10)

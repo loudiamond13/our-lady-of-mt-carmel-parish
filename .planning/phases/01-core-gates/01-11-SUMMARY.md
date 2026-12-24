@@ -4,7 +4,7 @@ plan: "11"
 subsystem: testing
 tags: [playwright, axe, csp, publish, win-x64, d-38, coverlet, coverage]
 created: "2026-12-23T17:53:00-06:00"
-updated: "2026-12-23T17:52:18-06:00"
+updated: "2026-12-23T18:04:15-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -14,7 +14,7 @@ requires:
 provides:
   - "End-to-end smoke test of the published app at 1280 px and 390 px"
   - "Proof on this PC that the published app connects without the banned library (D-38)"
-  - "Server coverage settings. The gate runs and fails until B-21 is answered"
+  - "Server coverage settings that leave out code written by a tool (D-78). The gate passes"
 affects: [01-12 (CI), 01-13 (package records), 01-14 (first push and host)]
 
 actuals:
@@ -46,7 +46,7 @@ key-files:
 
 key-decisions:
   - "The end-to-end run publishes the app first, because plain build output serves no client files outside Development."
-  - "Nothing is left out of the server coverage count. The owner has not ruled on code that a tool writes (B-21)."
+  - "Server coverage leaves out code marked as written by a tool (D-78)."
 
 requirements-completed: [TEST-04, TEST-05, SEC-03]
 
@@ -71,50 +71,47 @@ coverage:
     requirement: "TEST-06"
     verification:
       - kind: other
-        ref: "dotnet test --coverlet, then node tools/gates/coverage.mjs (48.03% and 31.59%)"
-        status: fail
-    human_judgment: true
-    rationale: "The gate fails as intended, but the real code is under both limits until the owner says which code counts (B-21)"
+        ref: "dotnet test --coverlet, then node tools/gates/coverage.mjs (99.08% and 88.39%)"
+        status: pass
+    human_judgment: false
 
 duration: 25min
 completed: 2026-12-23
-status: halted
+status: complete
 ---
 
 # Phase 1 Plan 11: Built app, published app and server coverage Summary
 
-**The published app passes a browser test at two sizes and connects to its database without the banned library. The coverage gate works but fails, and needs the owner's answer (B-21).**
+**The published app passes a browser test at two sizes and connects to its database without the banned library. Server coverage passes with 99.08% of lines and 88.39% of branches.**
 
-## Why this plan is halted
+## Server coverage
 
-All three tasks ran. One must-have does not hold yet: the real server code does not pass the coverage gate.
+The first run counted everything, as the plan says, and the gate failed. The plan stopped there for the owner, who chose the second row on 2026-12-23 (D-78).
 
 | What is counted | Lines (limit 90%) | Branches (limit 85%) | Gate |
 |---|---|---|---|
-| Everything, as the plan says. **This is what is committed** | 354 of 737, 48.03% | 103 of 326, 31.59% | fails |
-| Without code marked as written by a tool | 326 of 329, 99.08% | 99 of 112, 88.39% | passes |
+| Everything | 354 of 737, 48.03% | 103 of 326, 31.59% | fails |
+| **Without code marked as written by a tool. This is what is committed** | 326 of 329, 99.08% | 99 of 112, 88.39% | passes |
 | Without only the OpenAPI package's file | 347 of 353, 98.3% | 103 of 120, 85.83% | passes |
 
-- Almost all of the gap is `OpenApiXmlCommentSupport.generated.cs`, which `Microsoft.AspNetCore.OpenApi` writes at build time: 7 of 384 lines and 0 of 206 branches.
-- With no settings file, the coverage tool leaves such code out by itself. The settings file that the plan asks for switches that off.
-- The two passing rows were measured with a change that was not committed. The settings file is back to what the plan says.
+- Almost all of the gap was `OpenApiXmlCommentSupport.generated.cs`, which `Microsoft.AspNetCore.OpenApi` writes at build time: 7 of 384 lines and 0 of 206 branches.
+- The setting is `excludeByAttribute` with `GeneratedCodeAttribute` in `testconfig.json`. Commit `8784b08`.
 - Migrations count in every row. Only the two lines of `Down` are not run.
-
-**To close the plan:** record the owner's answer as a ruling, change `testconfig.json` to match, run the Task 3 command, and set this summary to `complete`.
+- TEST-06 stays open until the check has run in CI (01-14).
 
 ## Performance
 
 - **Duration:** about 25 min
 - **Started:** 2026-12-23T23:29:55Z
 - **Completed:** 2026-12-23T23:53:00Z
-- **Tasks:** 3 run, 1 with an open gate
+- **Tasks:** 3
 - **Files:** 10
 
 ## Task Commits
 
 1. **Task 1, built page:** `90651d3` (test)
 2. **Task 2, published app:** `d308a57` (test), `23e1e59` (fix)
-3. **Task 3, coverage:** `5cb7d88` (test), `8f772c6` (chore)
+3. **Task 3, coverage:** `5cb7d88` (test), `8f772c6` (chore), `8784b08` (chore, after D-78)
 
 ## Red runs
 
@@ -139,7 +136,7 @@ Collection: ["Microsoft.Identity.Client.NativeInterop.dll", "msalruntime.dll"]
 
 ## Evidence
 
-Run on 2026-12-23 at `8f772c6`.
+Run on 2026-12-23 at `8f772c6`, before D-78. The Task 3 row was run again with the setting of `8784b08`.
 
 | Check | Result |
 |---|---|
@@ -149,7 +146,7 @@ Run on 2026-12-23 at `8f772c6`.
 | `PublishedAppTests` alone | exit 0, 1 passed, 0 skipped |
 | `package-age.mjs` | exit 0, 298 packages, 0 failed, 1 exception (D-56) |
 | `nuget-licenses.mjs`, `licenses.mjs` | exit 0, 0 failed |
-| Task 3 command | tests 198 passed, **gate exit 1** |
+| Task 3 command | tests 198 passed, gate exit 0 |
 | `ExcludeFromCodeCoverage` in `*.cs`, `exclude` key in `testconfig.json` | none |
 | Locked restore | exit 0 |
 | Release build, no incremental | 0 Warning(s), 0 Error(s) |
@@ -158,7 +155,7 @@ Run on 2026-12-23 at `8f772c6`.
 | `private-details.mjs --history` | exit 0 |
 | After the runs | our ports free, no app process, no temporary or log folder, no test database or record |
 
-No flaky test was seen.
+One flaky test was seen in a later check: the commit hook test with a fake secret. About 1 in 400 random hex values held a word that the scanner skips. The test now makes values that it always catches (`2634784`). The hook is unchanged.
 
 ## Deviations from Plan
 
@@ -188,7 +185,7 @@ No flaky test was seen.
 
 ## Left on this PC
 
-Windows writes a key file when the published app loads the test's throwaway certificate, and the file stays because the test stops the app by force. 10 files from today's runs are under the user's AppData key folder. Nothing was deleted (B-22).
+Windows writes a key file when the published app loads the test's throwaway certificate, and the file stays because the test stops the app by force. 10 files from today's runs are under the user's AppData key folder. Nothing was deleted. The owner keeps the test as it is (D-79).
 
 ## Threat Flags
 
@@ -202,7 +199,7 @@ None.
 
 ### Plan 12 (CI)
 
-- The coverage step stays red until B-21 is answered.
+- The coverage step passes with the setting of D-78.
 - Build the client before the server, before `e2e` and before `PublishedAppTests`.
 - On Linux `PublishedAppTests` is skipped. A step that fails on any skipped test must leave it out there by its trait (`Category=Published`). The Windows job (D-55) must fail when it is skipped.
 - `e2e` needs a development certificate on the runner (`dotnet dev-certs https`, without trust) and Playwright's Chromium. Not tried on Linux.
@@ -223,7 +220,7 @@ A command of the executor waited for keyboard input once. It was stopped by its 
 
 ---
 *Phase: 01-core-gates*
-*Completed: 2026-12-23 (halted on the coverage gate)*
+*Completed: 2026-12-23*
 
 ## Self-Check: PASSED
 
