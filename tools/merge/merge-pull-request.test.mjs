@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ghClient } from '../repo-settings/repo-settings.mjs';
-import { readPull, run } from './merge-pull-request.mjs';
-import { definitionOfDone, refusals } from './merge-rules.mjs';
+import { ghMerge, readPull, run } from './merge-pull-request.mjs';
+import { definitionOfDone, dependabotLines, refusals } from './merge-rules.mjs';
 
 // Ends the process at any try to start gh, so no catch block can hide it.
 const guard = `data:text/javascript,${encodeURIComponent(`
@@ -399,4 +400,243 @@ test('the command ends with 2 on a bad number, so it does not pass by doing noth
 
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /could not run/);
+});
+
+test('a good pull request is shown, asked about and merged once', async () => {
+  const result = await tool(['12']);
+
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /^Pull request #12$/m);
+  assert.match(result.out, /^Title: "Example change"$/m);
+  assert.ok(result.out.includes(`Commit: ${head}`));
+  assert.match(result.out, /^ {2}"gate result": "SUCCESS", finished "2030-01-10T11:05:00Z"$/m);
+  assert.match(result.out, /^ {2}"hygiene": "SUCCESS", finished "2030-01-10T11:05:00Z"$/m);
+  assert.match(result.out, /^ {2}"CodeQL": "SUCCESS", finished "2030-01-10T11:11:00Z"$/m);
+  assert.doesNotMatch(result.out, /Example commit/);
+  assert.deepEqual(result.asked, ['Type the pull request number to merge: ']);
+  assert.deepEqual(result.merges, [{ repo, number: 12, commit: head }]);
+  assert.match(result.out, /Merged pull request #12/);
+  assert.equal(result.err, '');
+});
+
+test('all is read, then asked, then read again, and only then merged', async () => {
+  const result = await tool(['12']);
+
+  const reading = ['graphql', 'compare', 'commits'];
+  assert.deepEqual(result.events, [...reading, 'ask', ...reading, 'merge']);
+});
+
+test('only the newest run of a workflow is shown, and an old-style status is shown with its time', async () => {
+  const world = changed((w) => {
+    w.pages[0].push(actionsCheck(50, 'gate result', 'ci.yml', { conclusion: 'FAILURE' }));
+    w.pages[0].push({ __typename: 'StatusContext', context: 'example status', state: 'SUCCESS', createdAt: '2030-01-10T11:20:00Z' });
+  });
+  const result = await tool(['12'], { worlds: [world] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.doesNotMatch(result.out, /FAILURE/);
+  assert.match(result.out, /^ {2}"example status": "SUCCESS", set "2030-01-10T11:20:00Z"$/m);
+});
+
+test('the merge is a squash of exactly the full commit id, from an empty folder with no input', () => {
+  const runs = [];
+  const merge = ghMerge((command, args, options) => {
+    runs.push({ command, args, options, found: readdirSync(options.cwd) });
+    return { status: 0 };
+  });
+
+  assert.deepEqual(merge({ repo, number: 12, commit: head }), { status: 0 });
+  const [{ command, args, options, found }] = runs;
+  assert.equal(command, 'gh');
+  assert.deepEqual(args, ['pr', 'merge', '12', '--squash', '--match-head-commit', head, '--repo', repo]);
+  assert.deepEqual(options.stdio, ['ignore', 'pipe', 'pipe']);
+  assert.equal(options.env.GH_HOST, 'github.com');
+  assert.ok(options.timeout > 0);
+  assert.deepEqual(found, []);
+  assert.equal(existsSync(options.cwd), false);
+});
+
+test('a session that is not at a terminal is shown the pull request, is not asked and ends with 2', async () => {
+  for (const isTerminal of [false, undefined, 'yes']) {
+    const result = await tool(['12'], { isTerminal });
+
+    assert.equal(result.code, 2, result.out);
+    assert.match(result.out, /^Title: "Example change"$/m);
+    assert.match(result.err, /terminal/);
+    assert.deepEqual(result.asked, []);
+    assertNoMerge(result);
+  }
+});
+
+test('12: without a terminal a pull request with refusals also ends with 2', async () => {
+  const result = await tool(['12'], { worlds: [changed((w) => (w.pull.state = 'MERGED'))], isTerminal: false });
+
+  assert.equal(result.code, 2, result.out);
+  assert.match(result.err, /refused: The pull request is "MERGED"/);
+  assert.deepEqual(result.asked, []);
+  assertNoMerge(result);
+});
+
+test('a refusal at the first read ends with 1 before any question', async () => {
+  const result = await tool(['12'], { worlds: [changed((w) => (w.pull.isDraft = true))] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, /refused: The pull request is a draft/);
+  assert.deepEqual(result.asked, []);
+  assertNoMerge(result);
+});
+
+const wrongAnswers = [
+  ['another number', '13'],
+  ['an empty answer', ''],
+  ['the number with a space', ' 12'],
+  ['a yes', 'y'],
+  ['a closed input', null],
+  ['a question that is aborted', Object.assign(new Error('closed'), { name: 'AbortError' })],
+];
+
+for (const [name, typed] of wrongAnswers) {
+  test(`13: ${name} ends with 1 and merges nothing`, async () => {
+    const result = await tool(['12'], { typed });
+
+    assert.equal(result.code, 1, result.err);
+    assert.match(result.err, /not merged/);
+    assert.equal(result.asked.length, 1);
+    assert.equal(result.events.at(-1), 'ask');
+    assertNoMerge(result);
+  });
+}
+
+test('14: another commit at the second read ends with 1, though its checks are green', async () => {
+  const second = changed((w) => (w.pull.headRefOid = other));
+  const result = await tool(['12'], { worlds: [sample(), second] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.ok(result.err.includes(other), result.err);
+  assert.equal(result.asked.length, 1);
+  assertNoMerge(result);
+});
+
+const newRefusals = [
+  ['the pull request became a draft', (w) => (w.pull.isDraft = true), /a draft/],
+  ['the pull request was closed', (w) => (w.pull.state = 'CLOSED'), /"CLOSED"/],
+  ['the target branch changed', (w) => (w.pull.baseRefName = 'example-branch'), /not into "main"/],
+  ['a box was unticked', (w) => (w.pull.body = w.pull.body.replace('[x]', '[ ]')), /A box is not ticked/],
+  ['a check turned red', (w) => (w.pages[0][2] = scanCheck({ conclusion: 'FAILURE' })), /"FAILURE"/],
+  ['a check started again', (w) => (w.pages[0][1].status = 'IN_PROGRESS'), /has not finished/],
+  ['main moved on', (w) => (w.behindBy = 2), /behind_by: 2/],
+];
+
+for (const [name, change, message] of newRefusals) {
+  test(`14: ${name} while the question was open ends with 1`, async () => {
+    const result = await tool(['12'], { worlds: [sample(), changed(change)] });
+
+    assert.equal(result.code, 1, result.err);
+    assert.match(result.err, message);
+    assert.equal(result.asked.length, 1);
+    assertNoMerge(result);
+  });
+}
+
+test('14: the age of the checks is judged again after the question', async () => {
+  const times = [now, now + 8 * 24 * 60 * 60 * 1000];
+  const result = await tool(['12'], { at: () => times.shift() });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, /more than 7 days ago/);
+  assertNoMerge(result);
+});
+
+test('15: a second read that is not understood ends with 2', async () => {
+  const second = withAnswer('compare', ok({}));
+  const result = await tool(['12'], { worlds: [sample(), second] });
+
+  assert.equal(result.code, 2, result.err);
+  assert.match(result.err, /could not run, and nothing was merged/);
+  assertNoMerge(result);
+});
+
+const failedMerges = [
+  ['gh refuses the merge', { status: 1, stderr: 'example refusal' }],
+  ['gh runs out of time', { status: null, error: new Error('spawnSync gh ETIMEDOUT') }],
+  ['gh cannot be started', new Error('spawnSync gh ENOENT')],
+  ['gh ends with no status', { status: null }],
+];
+
+for (const [name, merged] of failedMerges) {
+  test(`when ${name}, the script ends with 2 and says that nothing may have been merged`, async () => {
+    const result = await tool(['12'], { merged });
+
+    assert.equal(result.code, 2, result.out);
+    assert.match(result.err, /nothing may have been merged/);
+    assert.doesNotMatch(result.out, /Merged pull request/);
+    assert.equal(result.merges.length, 1);
+  });
+}
+
+const dependabot = (change) =>
+  changed((w) => {
+    w.pull.author = { __typename: 'Bot', login: 'dependabot', databaseId: 49699333 };
+    w.pull.body = dependabotLines.join('\n');
+    const bot = { id: 49699333, login: 'dependabot[bot]', type: 'Bot' };
+    w.commits = [
+      { sha: other, commit: { message: 'Bump example from 1 to 2\n\nRelease notes' }, author: bot },
+      { sha: 'c'.repeat(40), commit: { message: 'Example change by hand\n\nMore words' }, author: w.commits[0].author },
+      { sha: head, commit: { message: 'Example change by no known account' }, author: null },
+    ];
+    change?.(w);
+  });
+
+test('for Dependabot each commit by someone else is shown with its title in quotes, and it still merges', async () => {
+  const result = await tool(['12'], { worlds: [dependabot()] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /^Commits by someone else than Dependabot:$/m);
+  assert.ok(result.out.includes(`  ${'c'.repeat(40)} "Example change by hand"`), result.out);
+  assert.ok(result.out.includes(`  ${head} "Example change by no known account"`), result.out);
+  assert.doesNotMatch(result.out, /Bump example|Release notes|More words/);
+  assert.equal(result.merges.length, 1);
+});
+
+test('a Dependabot pull request with its own commits only shows no such list', async () => {
+  const result = await tool(['12'], { worlds: [dependabot((w) => w.commits.splice(1))] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.doesNotMatch(result.out, /someone else/);
+});
+
+// A line break, a screen clear, control characters that JSON leaves as they are, and line separators.
+const rough = 'First\nSecond\r\u001b[2J\u007f\u0085\u009b31m\u2028\u2029end';
+const shown = 'First\\nSecond\\r\\u001b[2J\\u007f\\u0085\\u009b31m\\u2028\\u2029end';
+// The message is encoded, so a failure cannot break the report of the test runner.
+const assertOneLineEach = (result) => {
+  for (const line of result.lines) {
+    assert.ok(!/[\p{Cc}\u2028\u2029]/u.test(line), `a raw control character in: ${encodeURIComponent(line)}`);
+  }
+};
+
+test('a title, a commit title and a check name with control characters each stay on one line', async () => {
+  const world = dependabot((w) => {
+    w.pull.title = rough;
+    w.commits[1].commit.message = rough.replace('\n', ' ').replace('\r', ' ');
+    w.pages[0][2] = scanCheck({ name: rough });
+  });
+  const result = await tool(['12'], { worlds: [world] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.ok(result.out.includes(`Title: "${shown}"`), result.out);
+  assert.ok(result.out.includes(`  "${shown}": "SUCCESS"`), result.out);
+  assertOneLineEach(result);
+});
+
+test('text from GitHub stays on one line in a refusal and in an error too', async () => {
+  const refused = await tool(['12'], { worlds: [changed((w) => (w.pages[0][2] = scanCheck({ name: rough, conclusion: 'FAILURE' })))] });
+  const unread = await tool(['12'], { worlds: [withEdit((a) => (a.errors = [{ message: rough }]))] });
+  const failed = await tool(['12'], { merged: { status: 1, stderr: rough } });
+
+  assert.deepEqual([refused.code, unread.code, failed.code], [1, 2, 2]);
+  for (const result of [refused, unread, failed]) {
+    assertOneLineEach(result);
+    assert.match(result.err, /\\u009b/);
+  }
 });
