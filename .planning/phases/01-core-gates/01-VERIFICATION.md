@@ -1,9 +1,9 @@
 ---
 phase: 01-core-gates
 created: "2026-12-24T00:53:22-06:00"
-updated: "2026-12-24T08:45:46-06:00"
-verified: "2026-12-24T08:45:46-06:00"
-status: human_needed
+updated: "2026-12-24T09:18:41-06:00"
+verified: "2026-12-24T09:18:41-06:00"
+status: passed
 score: 7/7 must-haves verified
 covered_files:
   - ".config/dotnet-tools.json"
@@ -146,15 +146,14 @@ covered_files:
   - "tools/repo-settings/settings.json"
   - "tools/server-tests.mjs"
   - "tools/server-tests.test.mjs"
-covered_digest: "v4:sha256:a7ffeb134262c7b88580cbc6639e1bc6c2c645e134088f5aefa12e94f9c5d277"
+covered_digest: "v4:sha256:fe1ce5a6a260a00c64377919b37b0e826453703b3fd244e86a78580d26d09b1e"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
   previous_score: 7/7
   gaps_closed:
-    - "W-1: the health check now asks the database each time, and says unavailable when it does not answer (D-111)"
-    - "CI-01, CI-07 and CI-08: seen on main, at 7cb1cd6"
+    - "The private finding of the fifth check is fixed on the Phase 2 branch (D-114)"
   gaps_remaining: []
   regressions: []
 behavior_unverified_items: []
@@ -162,23 +161,19 @@ coincidental_reliance_items:
   - truth: "When two people save the same item, the second save is refused with a clear message"
     reason: fixture-only
     harden: "The app only turns a version conflict into the 409 answer. The step that makes the database compare the person's version sits in the test-only sample controller. ROADMAP.md asks for a shared step or a test with the first item that staff can edit."
-human_verification:
-  - test: "Choose when the new private finding is fixed. It was reported to the owner"
-    expected: "A dated ruling, then the fix or a named phase"
-    why_human: "The owner decides when it is fixed, and it is not described in this public repo (D-45)"
 ---
 
 # Phase 1: Core gates Verification Report
 
-*Created: 2026-12-24T00:53:22-06:00 · Updated: 2026-12-24T08:45:46-06:00*
+*Created: 2026-12-24T00:53:22-06:00 · Updated: 2026-12-24T09:18:41-06:00*
 
 **Phase Goal:** An empty app on the approved stack passes every core check, and `main` is protected from the day the public repo exists.
 
-**Verified:** 2026-12-24T08:45:46-06:00, on the code of `7cb1cd6`, the merge on `main`. Only planning files changed after it.
+**Verified:** 2026-12-24T09:18:41-06:00, at `f890dee` on the Phase 2 branch. `main` is at `7cb1cd6`, the merge of Phase 1
 
-**Status:** human_needed
+**Status:** passed
 
-**Re-verification:** Yes, the fifth check. It looked at everything outside `.planning` that changed since the fourth check at `384ea9c`, at the first runs on `main`, and at the owner's rulings. The rest stands as checked before: the merge holds exactly the files of the pull request.
+**Re-verification:** Yes, the sixth check. It looked only at the two code files that changed since the fifth check (D-114). The fifth check looked at the first runs on `main`, the owner's rulings and everything outside `.planning` that changed since `384ea9c`. The rest stands as checked before.
 
 ## In short
 
@@ -186,8 +181,8 @@ human_verification:
 - The first runs of `ci` and `hygiene` on `main` passed and were not cancelled.
 - **W-1** is fixed: `/health` no longer says "ok" for a database that has stopped answering.
 - The owner's items B-23, B-25, B-33, B-34 and B-35 are all answered, with rulings D-110 to D-113.
-- Private findings: 1 new one, not blocking, reported to the owner. One older one waits for its feature (D-101).
-- That new finding needs one answer from the owner. It is the only reason why the status is not `passed`.
+- The private finding of the fifth check is fixed and checked again. The fix is on the Phase 2 branch and not on `main` yet. It reaches `main` with Phase 2 (D-114).
+- Private findings still open: 1 of low severity, reported to the owner, and 1 older one that waits for its feature (D-101). Neither affects a requirement of this phase.
 
 ## Goal Achievement
 
@@ -197,7 +192,7 @@ human_verification:
 |---|-------|--------|----------|
 | 1 | Every pull request to `main` runs `gate result` and `hygiene`, and GitHub refuses the merge while either is missing or failing | VERIFIED | Pull request 1 was `BLOCKED` while `ci` ran, seen at an earlier check. It was merged at `d12df32` with every check green. Settings read back today: all as planned |
 | 2 | Trial pull requests prove the checks: fake secret, license not allowed, package too new, compiler warning, coverage below the limit | VERIFIED | Read back from GitHub at the first check. The trials are closed |
-| 3 | `/health` says whether the app and database work and reveals nothing. An endpoint with no declared policy fails a test and is refused. A production error shows only a reference ID | VERIFIED | See "The database check" below. Server tests 212 of 212 |
+| 3 | `/health` says whether the app and database work and reveals nothing. An endpoint with no declared policy fails a test and is refused. A production error shows only a reference ID | VERIFIED | See "The database check" below. Health tests run again at this check, all passed |
 | 4 | "Today" follows `Asia/Manila` with the server in another zone. A second save of the same item is refused with a clear message | VERIFIED (coincidental-reliance) | Not changed since the first check. See the note in the frontmatter |
 | 5 | Starter samples gone. Strict TypeScript in the agreed folders, approved and locked packages, HTTPS only with a strict policy. Host limits and support's answers recorded without server names | VERIFIED | No package, lock file, client file or setting changed since the fourth check |
 | 6 | SAFE-01: betterleaks scans every staged change before each commit, and gitleaks scans again in CI | VERIFIED | Tried out at the second to fourth checks. The hooks and scans did not change since. Both scans passed on `main` |
@@ -230,10 +225,10 @@ There has been one push to `main` so far, so two pushes close together were not 
 | Does the answer come after 3 seconds? | Yes | Trial: 150 checks at once on a silent database all said unavailable, within 3.3 seconds |
 | Does it recover by itself? | Yes | Trial: it said ok again about 30 seconds after those 150 checks, once the database answered |
 | Are names kept out of the answer and the log? | Yes | The answer is one of two fixed texts. The log gets the kind of error and its number |
-| Does it work after the app has shut down? | Yes | Trial: the app closed during a check. No late log entry and no lost error |
+| Does it work after the app has shut down? | Yes | Trial: the app closed during a check. No late log entry and no lost error. Tried again at this check, with eight kinds of misbehaving database |
 | What if the visitor leaves early? | Handled | Trial: logged as a normal 499 line, not as an error |
 
-**The tests are real.** The verifier broke the fix in a scratch copy and ran the two new tests each time.
+**The tests are real.** At the fifth check the verifier broke the fix in a scratch copy and ran the two new tests each time.
 
 | Broken version | Caught by |
 |----------------|-----------|
@@ -262,7 +257,8 @@ Tried out at the second to fourth checks, in throwaway repos with made-up values
 | ID | Severity | Finding | Outcome |
 |----|----------|---------|---------|
 | W-1 | Warning | `/health` could say "ok" for a database that had stopped answering | Fixed (D-111), checked here |
-| Private | Warning | 1 private finding, reported to the owner | Open. It needs the owner's answer |
+| Private | Warning | The private finding of the fifth check | Fixed on the Phase 2 branch, checked here. It reaches `main` with Phase 2 (D-114) |
+| Private | Low | 1 private finding, reported to the owner | Open. It still needs a recorded outcome. Blocks nothing |
 | I-3 | Info | `STATE.md` still says that the merge comes next, and `REQUIREMENTS.md` still shows the Phase 1 rows as open | To be set when the phase is closed |
 | B-36 | Info | One server test can fail on a busy PC | Waits for the owner, in `BACKLOG.md`. It passed here. Blocks nothing |
 
@@ -274,6 +270,7 @@ Tried out at the second to fourth checks, in throwaway repos with made-up values
 | B-35, the database check | D-111 | Yes |
 | B-25 and B-34, two records and 18 judged rules | D-112 | Yes |
 | B-23, the merge | D-113 | Yes. This one merge only |
+| The private finding of the fifth check | D-114 | Yes, in `PROJECT.md` |
 
 `01-VALIDATION.md` names both runs on `main` and the owner's confirmation. `ROADMAP.md` carries D-101, D-104, D-107 and D-108 to the later phases.
 
@@ -316,11 +313,14 @@ The other links did not change since the first check, where all were wired.
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Release build | `dotnet build OLMCP.slnx -c Release --no-incremental` | 0 warnings, 0 errors | PASS |
-| All server tests, once and alone, in Release | `tools/server-tests.mjs --no-build -c Release` | 212 passed, 0 failed, 0 skipped | PASS |
+| Release build, at the fifth check | `dotnet build OLMCP.slnx -c Release --no-incremental` | 0 warnings, 0 errors | PASS |
+| The health tests in Release, at `f890dee` | `tools/server-tests.mjs`, only `HealthTests` | 22 passed, 0 failed, 0 skipped | PASS |
+| All server tests, once and alone, in Release, at the fifth check | `tools/server-tests.mjs --no-build -c Release` | 212 passed, 0 failed, 0 skipped | PASS |
 | Private details tests | `node --test` on `private-details.test.mjs` | 40 passed, 0 failed | PASS |
 | Workflow rules | `workflow-rules.mjs` | exit 0 | PASS |
 | GitHub settings | `repo-settings.mjs --check` | all as planned | PASS |
+
+**Run of the main session, not repeated by the verifier:** at the code of `f890dee`, Release build with 0 warnings, and server tests 212 of 212.
 
 The other script tests, the client tests and the end to end tests were not run here. They passed on `main` in the `web` job.
 
@@ -379,18 +379,14 @@ No `TBD`, `FIXME`, `XXX`, `TODO` or `HACK` marker, no stub, no inline SQL, and n
 
 ### Human Verification Required
 
-**1. Choose when the new private finding is fixed**
-
-**Test:** Read the private report from the session, and pick one of its options.
-**Expected:** A dated ruling, then the fix or a named phase.
-**Why human:** The owner decides when it is fixed. It is not described here, because the repo is public (D-45).
+None. The owner has answered every item (D-110 to D-114).
 
 ### Gaps Summary
 
-There is no gap. The phase goal is met, on `main` too. One answer from the owner is left: the new private finding. It does not undo any requirement of this phase.
+There is no gap, and the phase goal is met. One fix made after the merge is on the Phase 2 branch and reaches `main` with Phase 2, as the owner chose (D-114). GitHub has not run on that branch yet.
 
 ---
 
-_Verified: 2026-12-24T08:45:46-06:00_
+_Verified: 2026-12-24T09:18:41-06:00_
 
 _Verifier: Claude (gsd-verifier)_
