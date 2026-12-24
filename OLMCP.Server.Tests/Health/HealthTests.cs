@@ -183,13 +183,31 @@ public sealed partial class HealthTests(DatabaseFixture database)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
-    [Fact]
-    public async Task APathThatNobodyDeclaredIsRefused()
+    [Theory]
+    [InlineData("GET", "/robots.txt")]
+    [InlineData("HEAD", "/robots.txt")]
+    [InlineData("GET", "/assets/index-old.js")]
+    [InlineData("GET", "/openapi/v1.json")]
+    public async Task AMissingFileIsNotFound(string method, string path)
+    {
+        await using var app = new App(connectionString: "");
+        using var client = app.Client();
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+
+        using var response = await client.SendAsync(request, Cancel);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/robots.txt")]
+    [InlineData("/nobody-declared-this")]
+    public async Task ACallThatNobodyDeclaredIsRefused(string path)
     {
         await using var app = new App(connectionString: "");
         using var client = app.Client();
 
-        using var response = await client.GetAsync("/openapi/v1.json", Cancel);
+        using var response = await client.PostAsync(path, null, Cancel);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

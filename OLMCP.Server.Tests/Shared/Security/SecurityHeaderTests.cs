@@ -21,14 +21,14 @@ public sealed class SecurityHeaderTests
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    // The page, health, an unknown API path, a missing file and a path that nobody opened.
+    // The page, health, an unknown API path, a missing file and a refused call.
     public static TheoryData<string, HttpStatusCode> Answers => new()
     {
         { "/", HttpStatusCode.OK },
         { "/health", HttpStatusCode.ServiceUnavailable },
         { "/api/v1/nothing", HttpStatusCode.NotFound },
-        { "/missing.js", HttpStatusCode.Unauthorized },
-        { "/openapi/v1.json", HttpStatusCode.Unauthorized },
+        { "/missing.js", HttpStatusCode.NotFound },
+        { "/api/v1/planted/undeclared", HttpStatusCode.Unauthorized },
     };
 
     [Theory]
@@ -36,7 +36,7 @@ public sealed class SecurityHeaderTests
     public async Task EveryAnswerCarriesTheSecurityHeaders(string path, HttpStatusCode status)
     {
         using var page = new PageFolder();
-        await using var app = AppFactory.WithoutDatabase(webRoot: page.Path);
+        await using var app = AppFactory.WithoutDatabase(planted: true, webRoot: page.Path);
         using var client = app.CreateClient();
 
         using var response = await client.GetAsync(Site + path, Cancel);

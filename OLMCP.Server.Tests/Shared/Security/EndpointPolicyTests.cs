@@ -15,7 +15,10 @@ public sealed class EndpointPolicyTests
 {
     // Everything that anyone may call, besides the static files. A new public route needs a line here, for each method.
     private static readonly string[] PublicRoutes =
-        ["ANY /api/{**path}", "ANY /health", "GET {*path:nonfile}", "HEAD {*path:nonfile}"];
+        [
+            "ANY /api/{**path}", "ANY /health",
+            "GET {*path:file}", "GET {*path:nonfile}", "HEAD {*path:file}", "HEAD {*path:nonfile}",
+        ];
 
     // The access rules that an endpoint may name (D-71). A new rule needs a line here.
     private static readonly string[] AccessRules = ["ApiDescription"];

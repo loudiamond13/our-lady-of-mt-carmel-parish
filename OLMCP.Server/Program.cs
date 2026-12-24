@@ -103,5 +103,12 @@ app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponse.WriteAsyn
 app.MapControllers();
 app.Map("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound)).AllowAnonymous();
 app.MapFallbackToFile("/index.html").AllowAnonymous();
+// A path that looks like a file and matched nothing else.
+app.MapMethods(
+        "{*path:file}",
+        [HttpMethods.Get, HttpMethods.Head],
+        () => Results.Problem(statusCode: StatusCodes.Status404NotFound))
+    .WithOrder(int.MaxValue)
+    .AllowAnonymous();
 
 app.Run();
