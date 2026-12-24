@@ -407,7 +407,7 @@ test('a wrong call ends with 2 and is not repeated back', async (t) => {
   ]) {
     const actual = judge(args, root);
 
-    assertUndecided(actual, /use: zap <report> <exit code> \[--sarif <file>\], or codeql <folder>$/);
+    assertUndecided(actual, /use: zap <report> <exit code>, or codeql <folder>$/);
     assertNoDetail(actual);
   }
 });

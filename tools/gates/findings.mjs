@@ -1,6 +1,180 @@
-// Decides for ZAP and CodeQL whether a run passes.
-export const parseAccepted = () => undefined;
-export const zapFindings = () => [];
-export const codeqlFindings = () => [];
-export const blocking = () => [];
-export const run = () => undefined;
+// Decides for ZAP and CodeQL whether a run passes (D-121). Only a count is printed (D-122).
+// Usage: node tools/gates/findings.mjs zap <report> <exit code>
+//        node tools/gates/findings.mjs codeql <folder>
+// Exit codes: 0 nothing blocks, 1 findings block, 2 it could not be decided.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseJson, rulingForm } from './package-age.mjs';
+
+const acceptedList = 'tools/accepted-findings.json';
+const scanners = { zap: 'ZAP', codeql: 'CodeQL' };
+const fields = ['tool', 'rule', 'where', 'reason', 'ruling'];
+const usage = 'use: zap <report> <exit code>, or codeql <folder>';
+
+// Our own messages hold no detail of a finding. Other errors can, so only their kind is shown.
+class Refusal extends Error {
+  name = 'Refusal';
+}
+
+function refuse(why) {
+  throw new Refusal(why);
+}
+
+const filled = (value) => typeof value === 'string' && value.trim() !== '';
+
+function json(text, kind) {
+  try {
+    return parseJson(text, kind);
+  } catch (error) {
+    return refuse(error.message);
+  }
+}
+
+function readText(path, kind) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return refuse(`${kind} is missing or cannot be read`);
+  }
+}
+
+export function parseAccepted(text) {
+  const list = json(text, acceptedList);
+  if (!Array.isArray(list)) refuse(`${acceptedList} must be a list`);
+  const seen = new Set();
+  list.forEach((entry, index) => {
+    const wrong = (why) => refuse(`${acceptedList} entry ${index + 1}: ${why}`);
+    for (const field of fields) {
+      if (!filled(entry?.[field])) wrong(`no ${field}`);
+    }
+    if (!Object.hasOwn(scanners, entry.tool)) wrong('unknown tool');
+    const known = entry.tool === 'codeql' ? [...fields, 'count'] : fields;
+    if (Object.keys(entry).some((key) => !known.includes(key))) wrong('unknown key');
+    if (entry.tool === 'codeql' && !(Number.isInteger(entry.count) && entry.count >= 1)) {
+      wrong('the count must be a whole number from 1');
+    }
+    if (!rulingForm.test(entry.ruling)) wrong('the ruling must look like D-12 or D-133');
+    const identity = JSON.stringify([entry.tool, entry.rule, entry.where]);
+    if (seen.has(identity)) wrong('the same as an entry before');
+    seen.add(identity);
+  });
+  return list;
+}
+
+// Without the site and the query.
+function pathOf(uri) {
+  const address = URL.parse(uri);
+  if (!/^https?:$/.test(address?.protocol)) refuse('the ZAP report has an alert with an unusable address');
+  return address.pathname;
+}
+
+// One finding for each rule on each path.
+export function zapFindings(report) {
+  if (!Array.isArray(report?.site)) refuse('the ZAP report has no list of sites');
+  const found = new Map();
+  for (const site of report.site) {
+    if (!Array.isArray(site?.alerts)) refuse('the ZAP report has a site without a list of alerts');
+    for (const alert of site.alerts) {
+      const rule = String(alert?.pluginid);
+      if (!/^\d+$/.test(rule)) refuse('the ZAP report has an alert without a rule number');
+      if (!filled(alert.name)) refuse('the ZAP report has an alert without a name');
+      if (!Array.isArray(alert.instances) || alert.instances.length === 0) {
+        refuse('the ZAP report has an alert without an address');
+      }
+      for (const instance of alert.instances) {
+        const where = pathOf(instance?.uri);
+        found.set(`${rule} ${where}`, { tool: 'zap', rule, where });
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+// One finding for each result. A missing rule or file stays empty, so no entry can cover it.
+export function codeqlFindings(reports) {
+  return reports.flatMap((report) => {
+    if (!Array.isArray(report?.runs) || report.runs.length === 0) refuse('a CodeQL report has no runs');
+    return report.runs.flatMap((run) => {
+      if (!Array.isArray(run?.results)) refuse('a CodeQL report has a run without results');
+      return run.results.map((result) => {
+        if (typeof result !== 'object' || result === null) refuse('a CodeQL report has an empty result');
+        const rule = result.ruleId ?? result.rule?.id;
+        const where = result.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
+        return { tool: 'codeql', rule: filled(rule) ? rule : undefined, where: filled(where) ? where : undefined };
+      });
+    });
+  });
+}
+
+const covers = (where, path) => where === path || (where.endsWith('/*') && path.startsWith(where.slice(0, -1)));
+
+// The findings that no entry covers. A CodeQL entry covers as many as its count.
+export function blocking(findings, accepted) {
+  const used = new Map();
+  return findings.filter(({ tool, rule, where }) => {
+    const entries = accepted.filter((entry) => entry.tool === tool && entry.rule === rule);
+    if (tool === 'zap') return !entries.some((entry) => covers(entry.where, where));
+    const entry = entries.find((one) => one.where === where);
+    if (!entry) return true;
+    used.set(entry, (used.get(entry) ?? 0) + 1);
+    return used.get(entry) > entry.count;
+  });
+}
+
+function readAccepted(root) {
+  const path = join(root, acceptedList);
+  if (!existsSync(path)) refuse(`${acceptedList} is missing`);
+  return parseAccepted(readText(path, acceptedList));
+}
+
+function readZap(path, code) {
+  if (!/^\d+$/.test(code)) refuse('the exit code of ZAP is not a number');
+  if (Number(code) >= 3) refuse('the exit code of ZAP is 3 or more');
+  const findings = zapFindings(json(readText(path, 'the ZAP report'), 'the ZAP report'));
+  if (Number(code) > 0 && findings.length === 0) refuse('the exit code of ZAP does not fit the report');
+  return findings;
+}
+
+function readCodeql(folder) {
+  let names;
+  try {
+    names = readdirSync(folder).filter((name) => /\.sarif$/i.test(name));
+  } catch {
+    refuse('the CodeQL folder is missing or cannot be read');
+  }
+  if (names.length === 0) refuse('no CodeQL report in the folder');
+  const kind = 'a CodeQL report';
+  return codeqlFindings(names.map((name) => json(readText(join(folder, name), kind), kind)));
+}
+
+function findingsOf(args) {
+  const [form, path, code] = args;
+  if (form === 'zap' && args.length === 3) return readZap(path, code);
+  if (form === 'codeql' && args.length === 2) return readCodeql(path);
+  return refuse(usage);
+}
+
+function countLine(scanner, count) {
+  if (count === 0) return `${scanner}: 0 findings block.`;
+  const findings = count === 1 ? 'finding blocks' : 'findings block';
+  return `${scanner}: ${count} ${findings}. Details are in the Security tab.`;
+}
+
+const repo = () => fileURLToPath(new URL('../../', import.meta.url));
+
+export function run(args, { root = repo(), log = console.log, report = console.error } = {}) {
+  try {
+    const accepted = readAccepted(root);
+    const count = blocking(findingsOf(args), accepted).length;
+    log(countLine(scanners[args[0]], count));
+    return count > 0 ? 1 : 0;
+  } catch (error) {
+    const why = error instanceof Refusal ? error.message : (error.code ?? error.name);
+    report(`findings check could not run: ${why}`);
+    return 2;
+  }
+}
+
+// Anything but a plain import runs the check, so it cannot pass by doing nothing.
+if (import.meta.main !== false) process.exitCode = run(process.argv.slice(2));
