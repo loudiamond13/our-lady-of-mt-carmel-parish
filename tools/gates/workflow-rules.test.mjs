@@ -332,15 +332,16 @@ test('D-135: a docker command that cannot be read for sure is refused', () => {
   for (const script of [
     'do""cker pull node:24',
     '\\docker pull node:24',
-    '"docker" run node:24',
     '/usr/bin/docker run node:24',
     'DOCKER_HOST=x $DOCKER pull node:24',
     'bash -c "docker pull node:24"',
-    `\`docker pull node:24\``,
     `echo "docker ${zapImage}`,
   ]) {
     refused(oneLine(script), /D-135/);
   }
+  // A one-line value that starts like this is already refused as YAML.
+  refused(blockStep('|', '"docker" run node:24'), /D-135/);
+  refused(blockStep('|', '\`docker pull node:24\`'), /D-135/);
   refused(blockStep('|', 'dock\\\ner pull node:24'), /D-135/);
   refused(blockStep('|', 'bash <<EOF\ndocker pull node:24\nEOF'), /D-135/);
   refused(blockStep('|', '# note \\\ndocker pull node:24'), /D-135/);
