@@ -20,12 +20,12 @@ const client = (changes) => ({
 });
 
 // One browser test of a Playwright JSON report.
-const spec = (title, status = 'expected', { project = 'desktop', results } = {}) => ({
+const spec = (title, status = 'expected', { project = 'desktop', expectedStatus = 'passed', results } = {}) => ({
   title,
   tests: [
     {
       projectName: project,
-      expectedStatus: 'passed',
+      expectedStatus,
       status,
       results: (results ?? (status === 'flaky' ? ['failed', 'passed'] : ['passed'])).map((each) => ({ status: each })),
     },
@@ -131,8 +131,9 @@ test('a title cannot leave its code span on the run page', async (t) => {
 });
 
 test('a test that failed and was then skipped does not pass', async (t) => {
-  // Playwright counts this one as flaky.
-  const report = browser({ nested: [spec('gave up', 'flaky', { results: ['failed', 'skipped'] })] });
+  // Playwright counts this one as flaky, and test.skip() on the second try makes "skipped" the expected result.
+  const gaveUp = { expectedStatus: 'skipped', results: ['failed', 'skipped'] };
+  const report = browser({ nested: [spec('gave up', 'flaky', gaveUp)] });
   const finding = 'did not pass on its second try: project `"desktop"`, title `"gave up"`';
 
   assert.deepEqual(flakyTests(report), [{ project: 'desktop', title: 'gave up', passed: false }]);
