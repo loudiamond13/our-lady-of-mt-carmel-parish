@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { newestChecks, requiredChecks, stateRefusals } from './merge-rules.mjs';
+import {
+  definitionOfDone,
+  dependabotLines,
+  isDependabot,
+  newestChecks,
+  refusals,
+  requiredChecks,
+  stateRefusals,
+  textRefusals,
+} from './merge-rules.mjs';
 
 const now = Date.parse('2026-12-24T12:00:00Z');
 const workflow = (file) => `/example-owner/example-repo/actions/workflows/${file}`;
@@ -331,4 +341,194 @@ test('the order of the checks changes nothing', () => {
 
 test('text from GitHub is quoted, so it stays on one line', () => {
   refused([['a line break in a name', set('server', { name: 'x\ny', conclusion: 'FAILURE' }), red('x\\ny', 'FAILURE')]]);
+});
+
+const template = readFileSync(new URL('../../.github/pull_request_template.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const lineTexts = [...template.matchAll(/^- \[ \] (.+)$/gm)].map((match) => match[1]);
+const ticked = template.replaceAll('- [ ] ', '- [x] ');
+const shortList = ['- [x] Versions checked', '- [x] Licenses are fine', '- [x] I approve'];
+const notes = 'Bumps example-package from 1.0.0 to 1.0.1.';
+const botText = [...shortList, '', notes, ''].join('\n');
+
+const person = (body = ticked) => ({ body, isCrossRepository: false, author: { __typename: 'User', login: 'example-owner' } });
+const bot = (body = botText) => ({
+  body,
+  isCrossRepository: false,
+  author: { __typename: 'Bot', login: 'dependabot', databaseId: 49699333 },
+});
+
+const noBox = 'The text has no checklist box';
+const openBox = (line) => `A box is not ticked: "${line}"`;
+const noLine = (text) => `A checklist line is not there and ticked: "${text}"`;
+const noneOfTheSeven = lineTexts.map(noLine);
+const noShortList =
+  'A Dependabot pull request needs these as its first three lines that are not empty, in this order: ' +
+  '"- [x] Versions checked", "- [x] Licenses are fine", "- [x] I approve"';
+
+// Each row is a pull request and what its text is refused for.
+function read(rows) {
+  for (const [label, pull, ...expected] of rows) assert.deepEqual(textRefusals(pull), expected, label);
+}
+
+const zero = '- [x] Zero warnings';
+const instead = (line) => person(ticked.replace(zero, () => line));
+
+test('the seven lines are those of the pull request template', () => {
+  assert.equal(lineTexts.length, 7);
+  assert.deepEqual(definitionOfDone, lineTexts);
+});
+
+test('the three lines of a Dependabot pull request are fixed', () => {
+  assert.deepEqual(dependabotLines, shortList);
+});
+
+test('a ticked template and a ticked short list give no refusal', () => {
+  read([
+    ['person', person()],
+    ['Dependabot', bot()],
+  ]);
+});
+
+test('the template as it stands is refused', () => {
+  read([['open', person(template), ...lineTexts.map((text) => openBox(`- [ ] ${text}`)), ...noneOfTheSeven]]);
+});
+
+test('9: a text without any box is refused', () => {
+  read([
+    ['other text', person('No checklist here.'), noBox, ...noneOfTheSeven],
+    ['empty', person(''), noBox, ...noneOfTheSeven],
+    ['no text', person(null), noBox, ...noneOfTheSeven],
+    ['Dependabot, empty', bot(''), noBox, noShortList],
+    ['Dependabot, release notes only', bot(notes), noBox, noShortList],
+  ]);
+});
+
+test('9: one box that is not ticked is refused, wherever it stands', () => {
+  const lines = ['- [ ] Extra', '  * [ ] Nested', '> - [ ] Quoted', '1. [ ] Numbered', '+ [ ] Plus', '- - [ ] Twice'];
+
+  read(
+    lines.flatMap((line) => [
+      [`${line}, above`, person(`${line}\n${ticked}`), openBox(line)],
+      [`${line}, below`, person(`${ticked}\n${line}\n`), openBox(line)],
+    ]),
+  );
+  read([['a template line', instead('- [ ] Zero warnings'), openBox('- [ ] Zero warnings'), noLine('Zero warnings')]]);
+});
+
+test('10: each of the seven template lines must be there', () => {
+  assert.equal(lineTexts.length, 7);
+  read(lineTexts.map((text) => [text, person(ticked.replace(`- [x] ${text}\n`, '')), noLine(text)]));
+});
+
+test('10: a capital X counts, and text may follow the line', () => {
+  read([
+    ['capital', instead('- [X] Zero warnings')],
+    ['a reason', instead('- [x] Zero warnings (no code changed)')],
+  ]);
+});
+
+test('10: a different start is not the line', () => {
+  const others = ['- [x] Almost zero warnings', '  - [x] Zero warnings', '* [x] Zero warnings', 'Done: - [x] Zero warnings'];
+
+  read(others.map((line) => [line, instead(line), noLine('Zero warnings')]));
+});
+
+test('10: a line in a hidden comment does not count', () => {
+  read([
+    ['one line', instead(`<!-- ${zero} -->`), noLine('Zero warnings')],
+    ['several lines', instead(`<!--\n${zero}\n-->`), noLine('Zero warnings')],
+    ['never closed', person(`<!--\n${ticked.replace(/^<!--.*-->\n/, '')}`), noBox, ...noneOfTheSeven],
+  ]);
+});
+
+test('a hidden comment holds no open box, and one that is never closed hides none', () => {
+  read([
+    ['closed', person(`${ticked}\n<!--\n- [ ] Extra\n-->\n`)],
+    ['never closed', person(`${ticked}\n<!--\n- [ ] Extra\n`), openBox('- [ ] Extra')],
+  ]);
+});
+
+test('a line ending with a carriage return is the same line', () => {
+  const windows = (text) => text.replaceAll('\n', '\r\n');
+
+  read([
+    ['person', person(windows(ticked))],
+    ['Dependabot', bot(windows(botText))],
+    ['an open box', person(windows(`${ticked}\n- [ ] Extra\n`)), openBox('- [ ] Extra')],
+  ]);
+});
+
+test('11: each of the three short lines must be there and ticked', () => {
+  read(
+    shortList.flatMap((line) => [
+      [`without ${line}`, bot(botText.replace(`${line}\n`, '')), noShortList],
+      [`open ${line}`, bot(botText.replace(line, line.replace('[x]', '[ ]'))), noShortList],
+    ]),
+  );
+});
+
+test('11: the three lines must be exact, in order, and first', () => {
+  const [versions, licenses, approve] = shortList;
+
+  read([
+    ['another order', bot([licenses, versions, approve].join('\n')), noShortList],
+    ['text above', bot(`Please look.\n${botText}`), noShortList],
+    ['a comment above', bot(`<!-- note -->\n${botText}`), noShortList],
+    ['text between', bot([versions, 'and', licenses, approve].join('\n')), noShortList],
+    ['a capital X', bot(botText.replace('[x]', '[X]')), noShortList],
+    ['words after a line', bot(botText.replace(approve, `${approve} later`)), noShortList],
+    ['empty lines around them', bot(['', versions, '  ', licenses, '', approve].join('\n'))],
+    ['open boxes in the release notes', bot(`${botText}\n- [ ] Their own task\n`)],
+  ]);
+});
+
+test('11: the three lines further down, in release notes, do not count', () => {
+  read([['release notes', bot([notes, '', '## Release notes', ...shortList].join('\n')), noShortList]]);
+});
+
+test('a normal pull request with only the short list is refused', () => {
+  read([['person', person(botText), ...noneOfTheSeven]]);
+});
+
+test('Dependabot is a bot with its own id, from a branch of this repo', () => {
+  assert.equal(isDependabot(bot()), true);
+
+  const others = {
+    'a person with that name': { author: { __typename: 'User', login: 'dependabot', databaseId: 49699333 } },
+    'another bot': { author: { __typename: 'Bot', login: 'dependabot', databaseId: 1 } },
+    'no author': { author: null },
+    'a fork': { isCrossRepository: true },
+    'fork not known': { isCrossRepository: undefined },
+    'only its branch and title': {
+      author: person().author,
+      headRefName: 'dependabot/npm_and_yarn/example-package-1.0.1',
+      title: 'build: bump example-package from 1.0.0 to 1.0.1',
+    },
+  };
+
+  for (const [label, change] of Object.entries(others)) {
+    const pull = { ...bot(), ...change };
+
+    assert.equal(isDependabot(pull), false, label);
+    assert.deepEqual(textRefusals(pull), noneOfTheSeven, label);
+  }
+});
+
+const whole = (input, pull = person()) => ({ ...input, pull: { ...input.pull, ...pull } });
+
+test('a good pull request gives no refusal at all', () => {
+  assert.deepEqual(refusals(whole(sample())), []);
+  assert.deepEqual(refusals(whole(sample(), bot())), []);
+});
+
+test('several faults give the state texts and then the text texts, in a fixed order', () => {
+  const body = `${ticked.replace(zero, '- [ ] Zero warnings').replace('- [x] No secrets or real data\n', '')}\n- [ ] Extra\n`;
+
+  assert.deepEqual(refusals(whole(faulty(), person(body))), [
+    ...faults,
+    openBox('- [ ] Zero warnings'),
+    openBox('- [ ] Extra'),
+    noLine('Zero warnings'),
+    noLine('No secrets or real data'),
+  ]);
 });
