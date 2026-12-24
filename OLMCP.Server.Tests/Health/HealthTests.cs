@@ -215,6 +215,11 @@ public sealed partial class HealthTests(DatabaseFixture database)
         }
 
         Assert.Equal(0, server.OpenConnections);
+        // A retry starts after a short pause, so no connections once is not proof enough.
+        var questions = server.Questions;
+        await Task.Delay(TimeSpan.FromSeconds(2), Cancel);
+        Assert.Equal(questions, server.Questions);
+        Assert.Equal(0, server.OpenConnections);
         // The given-up calls end late, maybe after the app closed its log, so they log nothing.
         Assert.DoesNotContain(app.Logs.Entries, entry => entry.Message.Contains("DbCommand", StringComparison.Ordinal));
     }
