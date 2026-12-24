@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-14-PLAN.md. 02-03 and 02-12 still wait for the owner
-last_updated: "2026-12-24T22:32:38.939Z"
+stopped_at: Completed 02-15-PLAN.md. 02-03 and 02-12 still wait for the owner
+last_updated: "2026-12-24T22:43:54.498Z"
 last_activity: 2026-12-24
-last_activity_desc: Plan 02-14 done, 02-03 and 02-12 wait for the owner
-state_head: 995656c22cca4599f2285f940bea5d9403e6969e
+last_activity_desc: Plan 02-15 done, 02-03 and 02-12 wait for the owner
+state_head: 33cff080ee66e66e5262f94fbb2a35e123c2dd5f
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 27
+  completed_plans: 28
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T16:32:47-06:00"
+updated: "2026-12-24T16:44:07-06:00"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 15 of 28
+Plan: 12 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-14 done, 02-03 and 02-12 wait for the owner
+Last activity: 2026-12-24: Plan 02-15 done, 02-03 and 02-12 wait for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -85,6 +85,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P11 | 7 min | 2 tasks | 2 files |
 | Phase 02 P13 | 11 min | 3 tasks | 3 files |
 | Phase 02 P14 | 8 min | 2 tasks | 3 files |
+| Phase 02 P15 | 7 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -159,6 +160,7 @@ Decisions are logged in PROJECT.md, D-01 to D-154. The ones that matter most for
 - [Phase 02]: 02-13: a docs run does not run the merge rules test, which also reads the pull request template; the owner has not ruled on adding it to hygiene
 - [Phase 02]: 02-14: in the accepted list, the rule of a ZAP entry is the plain rule number, without zap- before it
 - [Phase 02]: 02-14: a report that could hide a finding ends with 2, such as a CodeQL file with no runs or a ZAP alert with no usable address
+- [Phase 02]: 02-15: without a terminal the merge command still reads and shows the pull request, then ends with 2 and asks nothing
 
 ### Pending Todos
 
@@ -190,6 +192,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T22:32:38.377Z
-Stopped at: Completed 02-14-PLAN.md. 02-03 and 02-12 still wait for the owner
+Last session: 2026-12-24T22:43:53.940Z
+Stopped at: Completed 02-15-PLAN.md. 02-03 and 02-12 still wait for the owner
 Resume file: None
