@@ -16,6 +16,43 @@ process.on('exit', () => rmSync(folder, { recursive: true, force: true, maxRetri
 const publish = `dotnet publish OLMCP.Server.csproj -c Release -v quiet --disable-build-servers -o "${folder}"`;
 const start = `dotnet "${join(folder, 'OLMCP.Server.dll')}" --contentRoot "${folder}"`;
 
+// The first three are the names that the server tests use.
+const databaseSettings = ['TestSql__Server', 'TestSql__User', 'TestSql__Password', 'E2E_DATABASE'] as const;
+const needed = databaseSettings.join(', ');
+
+// The message names the setting and never shows its value.
+function setting(name: (typeof databaseSettings)[number]): string {
+  const value = env[name];
+  if (!value) throw new Error(`${name} is not set. A database needs all of ${needed}.`);
+  // One of these could add a part of its own to the connection string.
+  if (/[;="'\r\n]/.test(value)) throw new Error(`${name} must not hold ;, =, a quote or a line break.`);
+  return value;
+}
+
+function connectionString(): string {
+  if (!env.TestSql__Server) {
+    // In CI the run never goes on without a database.
+    if (env.CI) throw new Error(`With CI set, the browser tests need a database. Set ${needed}.`);
+    // Nothing listens there, so the run reaches no real database.
+    return 'Server=127.0.0.1,1;Database=no-such-database;Integrated Security=true;Connect Timeout=2';
+  }
+  return [
+    ['Server', setting('TestSql__Server')],
+    ['Database', setting('E2E_DATABASE')],
+    ['User Id', setting('TestSql__User')],
+    ['Password', setting('TestSql__Password')],
+    ['Encrypt', 'true'],
+    // The throwaway container signs its own certificate.
+    ['TrustServerCertificate', 'true'],
+    ['Connect Timeout', '5'],
+  ]
+    .map((pair) => pair.join('='))
+    .join(';');
+}
+
+// Read before any test, so a wrong setting stops the whole run.
+const database = connectionString();
+
 // The client must be built first. Never the dev server.
 export default defineConfig({
   testDir: './e2e',
@@ -47,9 +84,7 @@ export default defineConfig({
     env: {
       ASPNETCORE_ENVIRONMENT: 'Production',
       ASPNETCORE_URLS: origin,
-      // Nothing listens there, so the run reaches no real database.
-      ConnectionStrings__AppDb:
-        'Server=127.0.0.1,1;Database=no-such-database;Integrated Security=true;Connect Timeout=2',
+      ConnectionStrings__AppDb: database,
       Logs__Folder: join(folder, 'logs'),
     },
   },
