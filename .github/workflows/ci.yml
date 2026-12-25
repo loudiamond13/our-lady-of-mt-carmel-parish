@@ -236,7 +236,9 @@ jobs:
           TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
           E2E_DATABASE: olmcp_ci
       # It also names each test that passed only on its second try (D-131).
-      - run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json
+      # It runs after a failed step too, so such a test is always named (D-167).
+      - if: ${{ !cancelled() }}
+        run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json
   published-app:
     needs: mode
     if: ${{ needs.mode.outputs.mode == 'full' }}
