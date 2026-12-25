@@ -11,3 +11,10 @@ test('the health answer matches the database', async ({ request }) => {
   expect(answer.status()).toBe(hasDatabase ? 200 : 503);
   expect(await answer.json()).toEqual({ app: 'ok', database: hasDatabase ? 'ok' : 'unavailable' });
 });
+
+// The JSON report holds webServer.env, so no database setting may be there. Names only, so a failure shows no value.
+test('the config hands no database setting to the report', () => {
+  const names = Object.keys(test.info().config.webServer?.env ?? {}).toSorted();
+
+  expect(names).toEqual(['ASPNETCORE_ENVIRONMENT', 'ASPNETCORE_URLS', 'Logs__Folder']);
+});
