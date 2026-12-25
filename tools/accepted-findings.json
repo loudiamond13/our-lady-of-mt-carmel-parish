@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "tool": "codeql",
+    "rule": "js/disabling-certificate-validation",
+    "where": "tools/trial/planted-fault.mjs",
+    "count": 1,
+    "reason": "A planted fault of a trial. Nothing uses it, and the trial is closed without a merge.",
+    "ruling": "D-199"
+  }
+]
