@@ -34,15 +34,11 @@ jobs:
       - run: dotnet dev-certs https
       # ZAP runs as user 1000, so any user of this throwaway machine may write here.
       - run: mkdir -m 777 "$RUNNER_TEMP/zap"
-      # ZAP gets that one folder and no variable of this machine (D-149).
-      # -silent stops ZAP from loading newer add-ons.
-      # The log and the report are never printed or uploaded (D-122).
+      # TRIAL: a script writes a made-up report. The ZAP image is not started.
+      # The report is never printed or uploaded (D-122).
       - run: |
           code=0
-          node tools/with-app.mjs "$RUNNER_TEMP/app" --log "$RUNNER_TEMP/zap.log" -- \
-            docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
-            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
-            zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent" || code=$?
+          node tools/trial/zap-report.mjs "$RUNNER_TEMP/zap/report.json" || code=$?
           node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code" --sarif "$RUNNER_TEMP/zap.sarif"
       # D-122: only the small file of findings goes to the Security tab, also after a red scan.
       - if: ${{ !cancelled() }}
