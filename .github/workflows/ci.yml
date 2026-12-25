@@ -283,7 +283,7 @@ jobs:
     if: ${{ needs.mode.outputs.mode == 'full' }}
     permissions:
       contents: read
-    uses: ./.github/workflows/zap.yml
+    uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]
   # TEST-07: five runs of the published page, as a phone. The reports stay on this machine.
   lighthouse:
     needs: mode

@@ -13,6 +13,6 @@ jobs:
   full-suite:
     permissions:
       contents: read
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
     with:
       browsers: all
