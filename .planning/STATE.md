@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-23-PLAN.md. The next plan, 02-16, waits for the owner
-last_updated: "2026-12-25T03:58:16.851Z"
-last_activity: "2026-12-24: Plan 02-23 done, the next plan (02-16) waits for the owner"
-state_head: dcb1593878bf6a2abef50613de755cb71a3d43ae
+stopped_at: Completed 02-12-PLAN.md. The next plan is 02-16
+last_updated: "2026-12-25T04:04:57.980Z"
+last_activity: "2026-12-24: Plan 02-12 done, the next plan is 02-16"
+state_head: 221cd5db6c96ecedb75e3c06b7b8fa448ec451e0
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 35
+  completed_plans: 36
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T21:59:20-06:00"
-last_activity_desc: Plan 02-23 done, the next plan (02-16) waits for the owner
+updated: "2026-12-24T22:05:07-06:00"
+last_activity_desc: Plan 02-12 done, the next plan is 02-16
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 24 of 28 (02-24 waits for 02-16, which is next once the pull request of 02-12 is merged)
-Status: Waiting for the owner
-Last activity: 2026-12-24: Plan 02-23 done, the next plan (02-16) waits for the owner
+Plan: 24 of 28 (02-24 waits for 02-16, which is next)
+Status: Ready to execute
+Last activity: 2026-12-24: Plan 02-12 done, the next plan is 02-16
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -93,12 +93,13 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P21 | 8 min | 2 tasks | 5 files |
 | Phase 02 P22 | 5 min | 2 tasks | 4 files |
 | Phase 02 P23 | 12 min | 2 tasks | 9 files |
+| Phase 02 P12 | 11 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-181. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-182. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -181,6 +182,8 @@ Decisions are logged in PROJECT.md, D-01 to D-181. The ones that matter most for
 - [Phase 02]: 02-22: the Firefox phone has no isMobile, as planned, though Playwright 1.65.2 no longer says Firefox lacks it; the owner has not ruled on setting it
 - [Phase 02]: 02-23: the Lighthouse script wants an empty report folder and exactly two arguments; both are stricter than the plan and the owner has not ruled on them
 - [Phase 02]: 02-23: npm wrote the lock file for lighthouse without --allow-remote=all, so .npmrc was not touched
+- [Phase 02]: 02-12: Dependabot opens pull requests with only collaborators allowed (D-130). Its NuGet update misses the test project's lock file, and what to do about it is open for the owner
+- [Phase 02]: 02-12: pull request 8 was merged by the session on the owner's word, with the seven boxes not ticked (D-182)
 
 ### Pending Todos
 
@@ -189,8 +192,9 @@ None yet.
 ### Blockers/Concerns
 
 **Phase 2:**
-- `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
-- Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
+- `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
+- One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
+- Open for the owner: a Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. Options are in 02-12-SUMMARY.md. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 - Choices 31 to 42 are answered: D-170 to D-181. Still to build: D-170, D-171, D-173, D-175, D-176 and D-179 to D-181.
 
@@ -221,6 +225,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T03:58:16.239Z
-Stopped at: Completed 02-23-PLAN.md. The next plan, 02-16, waits for the owner
+Last session: 2026-12-25T04:04:57.352Z
+Stopped at: Completed 02-12-PLAN.md. The next plan is 02-16
 Resume file: None
