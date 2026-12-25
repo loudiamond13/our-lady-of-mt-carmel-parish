@@ -287,7 +287,10 @@ const expected = {
             'TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}',
             'E2E_DATABASE: olmcp_ci',
           ),
-          'run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json',
+          lines(
+            'if: ${{ !cancelled() }}',
+            'run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json',
+          ),
         ],
       },
       'published-app': {
@@ -710,7 +713,9 @@ for (const [what, name, from, to] of [
   ['tests that may skip', 'ci.yml', '--minimum-expected-tests 1 --fail-skips on', '--minimum-expected-tests 1'],
   ['script tests that may skip', 'ci.yml', '          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr\n', ''],
   ['client tests that may skip', 'ci.yml', '      - run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json\n', ''],
-  ['browser tests that may skip', 'ci.yml', '      - run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json\n', ''],
+  ['browser tests that may skip', 'ci.yml', '      - if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json\n', ''],
+  ['a browser report read only after passed tests', 'ci.yml', '      - if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs', '      - run: node tools/gates/client-reports.mjs'],
+  ['a browser report that is never read', 'ci.yml', 'if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs', 'if: false\n        run: node tools/gates/client-reports.mjs'],
   ['no size check', 'ci.yml', '      - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot\n', ''],
   ['no runtime check', 'ci.yml', '      - run: node tools/gates/runtime-packs.mjs\n', ''],
   ['a database script that is not run', 'ci.yml', /      - run: node tools\/gates\/apply-migrations\.mjs .*\n        env:\n          SQL_CONTAINER: .*\n/, ''],
