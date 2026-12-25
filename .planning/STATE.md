@@ -14,7 +14,7 @@ progress:
   completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T02:26:57-06:00"
+updated: "2026-12-25T02:28:12-06:00"
 last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
@@ -100,7 +100,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-190. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-192. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -202,7 +202,8 @@ None yet.
 - D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
-- Plan 02-24, Task 1 is answered with yes: D-183.
+- Plan 02-24, Task 1 is answered with yes: D-183. Task 2: pull request 11 is open and not to be merged yet. `hygiene` waits for D-191 and D-192 to be built.
+- For Plan 02-26: the number of ZAP findings was 6 in one run and 8 in three, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
