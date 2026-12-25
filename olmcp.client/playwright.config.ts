@@ -53,6 +53,25 @@ function connectionString(): string {
 // Read before any test, so a wrong setting stops the whole run.
 const database = connectionString();
 
+const desktopSize = { width: 1280, height: 800 };
+const phoneSize = { width: 390, height: 844 };
+
+const chromium = [
+  { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: desktopSize } },
+  { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: phoneSize, isMobile: true, hasTouch: true } },
+];
+// The phone of Firefox has touch and no isMobile.
+const firefoxAndWebkit = [
+  { name: 'desktop firefox', use: { ...devices['Desktop Firefox'], viewport: desktopSize } },
+  { name: 'phone firefox', use: { ...devices['Desktop Firefox'], viewport: phoneSize, hasTouch: true } },
+  { name: 'desktop webkit', use: { ...devices['Desktop Safari'], viewport: desktopSize } },
+  { name: 'phone webkit', use: { ...devices['Desktop Safari'], viewport: phoneSize, isMobile: true, hasTouch: true } },
+];
+
+// D-137: Firefox and WebKit are installed on GitHub's machines only.
+const browsers = env.E2E_BROWSERS ?? 'chromium';
+if (browsers !== 'chromium' && browsers !== 'all') throw new Error('E2E_BROWSERS must be chromium or all.');
+
 // The client must be built first. Never the dev server.
 export default defineConfig({
   testDir: './e2e',
@@ -63,13 +82,7 @@ export default defineConfig({
   // tools/gates/client-reports.mjs reads the JSON report.
   reporter: [['list'], ['json', { outputFile: '../TestResults/playwright.json' }]],
   use: { baseURL: origin, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
-  projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
-    {
-      name: 'phone',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-    },
-  ],
+  projects: browsers === 'all' ? [...chromium, ...firefoxAndWebkit] : chromium,
   webServer: {
     command: `${publish} && ${start}`,
     cwd: '../OLMCP.Server',
