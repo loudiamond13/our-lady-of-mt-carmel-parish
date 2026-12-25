@@ -14,6 +14,7 @@ const allowedEmail = (address) => {
     lower === 'noreply@anthropic.com' ||
     lower === 'git@github.com' ||
     lower === 'noreply@github.com' ||
+    lower === 'support@github.com' ||
     domain === 'users.noreply.github.com' ||
     domain.endsWith('.test') ||
     /(^|\.)example\.[a-z]+$/.test(domain)
