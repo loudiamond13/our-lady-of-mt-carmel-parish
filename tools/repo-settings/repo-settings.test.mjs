@@ -699,3 +699,206 @@ test('without an answer from GitHub the call fails, and the input file is remove
     assert.ok(!existsSync(dirname(seen[0].file)), 'the input file is still there');
   }
 });
+
+const mainCommit = 'a'.repeat(40);
+const commitPath = `${base}/commits/main`;
+const runsPath = `${base}/commits/${mainCommit}/check-runs?per_page=100`;
+const rulePath = `${base}/rulesets/7`;
+
+// A third check that only these tests plan.
+const third = { context: 'made-up result', integration_id: 15368 };
+
+const checksOf = (body) => rule(body, 'required_status_checks').parameters.required_status_checks;
+
+function changedRule(source, change) {
+  const copy = structuredClone(source);
+  change(copy);
+  return copy;
+}
+
+const withThird = changedRule(ruleset, (body) => checksOf(body).push(third));
+
+const checkRun = (name, more) => ({ name, status: 'completed', conclusion: 'success', app: { id: 15368 }, ...more });
+const runsPage = (runs, total = runs.length) => ok({ total_count: total, check_runs: runs });
+
+// The answers above, with the newest commit of main and its check runs.
+function ruleAnswers() {
+  return {
+    ...answers(),
+    [commitPath]: ok({ sha: mainCommit }),
+    [runsPath]: runsPage([checkRun('gate result'), checkRun('hygiene'), checkRun(third.context)]),
+  };
+}
+
+// A table with one change, made to the rule that GitHub holds or to any other answer.
+function tableWith(change = () => {}) {
+  const table = ruleAnswers();
+  change(table, table[rulePath].body);
+  return table;
+}
+
+async function update({ planned = withThird, table = ruleAnswers(), github = fakeGitHub(table), typed = '', isTerminal = true } = {}) {
+  const out = [];
+  const err = [];
+  const asked = [];
+  let askedAt;
+  const code = await run(['--update-rule'], {
+    gh: github.gh,
+    origin: () => address,
+    log: (line) => out.push(line),
+    error: (line) => err.push(line),
+    steps: [{ name: 'Rule "Protect main"', method: 'POST', path: '/rulesets', body: planned, isRule: true }],
+    ask: async (question) => {
+      asked.push(question);
+      askedAt = github.calls.length;
+      if (typed instanceof Error) throw typed;
+      return typed;
+    },
+    isTerminal,
+  });
+  const text = { out: out.join('\n'), err: err.join('\n') };
+  return { code, ...text, all: `${text.out}\n${text.err}`, asked, askedAt, calls: github.calls };
+}
+
+test('--update-rule shows the required checks of both rules and each other difference', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'pull_request').parameters.required_review_thread_resolution = false));
+  const result = await update({ table });
+  const lines = result.out.split('\n');
+
+  for (const side of ['on GitHub', 'planned']) {
+    for (const name of ['gate result', 'hygiene']) assert.ok(lines.includes(`${side}: required check "${name}" (app 15368)`), result.all);
+  }
+  assert.ok(lines.includes('planned: required check "made-up result" (app 15368)'), result.all);
+  assert.ok(!lines.includes('on GitHub: required check "made-up result" (app 15368)'), result.all);
+  assert.match(result.out, /^different: .*required_status_checks: missing "made-up result"$/m);
+  assert.match(result.out, /^different: .*required_review_thread_resolution: planned true, GitHub has false$/m);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('--update-rule asks nothing when the rule is already as planned', async () => {
+  const result = await update({ planned: ruleset });
+
+  assert.equal(result.code, 0, result.all);
+  assert.match(result.out, /already as planned/);
+  assert.deepEqual(result.asked, []);
+  assert.deepEqual(result.calls.map((call) => call.path), [rulesList, rulePath]);
+});
+
+const plannedWith = (change) => ({ planned: changedRule(withThird, change) });
+
+const refusals = [
+  [
+    'a planned rule that takes a required check away',
+    plannedWith((body) => checksOf(body).splice(1, 1)),
+    /refused: .*takes away the required check "hygiene" \(app 15368\)/,
+  ],
+  [
+    'a planned check that moved to another app',
+    plannedWith((body) => (checksOf(body)[0] = { context: 'gate result', integration_id: 1 })),
+    /refused: .*takes away the required check "gate result" \(app 15368\)/,
+  ],
+  [
+    'a planned rule with no required checks at all',
+    plannedWith((body) => (body.rules = body.rules.filter((entry) => entry.type !== 'required_status_checks'))),
+    /takes away the required check "hygiene"/,
+  ],
+  [
+    'a planned rule that names someone who may bypass',
+    plannedWith((body) => body.bypass_actors.push({ actor_type: 'RepositoryRole', actor_id: 5, bypass_mode: 'always' })),
+    /refused: .*may bypass/,
+  ],
+  ['a planned rule with no bypass list', plannedWith((body) => delete body.bypass_actors), /refused: .*may bypass/],
+  [
+    'a planned rule that is not active',
+    plannedWith((body) => (body.enforcement = 'evaluate')),
+    /refused: .*enforcement of the planned rule is not "active"/,
+  ],
+  [
+    'a rule on GitHub that is not active',
+    { table: tableWith((table, remote) => (remote.enforcement = 'disabled')) },
+    /refused: .*enforcement of the rule on GitHub is not "active"/,
+  ],
+  ['no rule of this name', { table: tableWith((table) => (table[rulesList].body = [])) }, /refused: there is no rule of this name/],
+  [
+    'a second rule set',
+    { table: tableWith((table) => table[rulesList].body.push({ id: 8, name: 'Another' })) },
+    /refused: there is more than one rule set: "Protect main", "Another"/,
+  ],
+];
+
+for (const [label, options, expected] of refusals) {
+  test(`--update-rule refuses ${label} and sends nothing`, async () => {
+    const result = await update({ typed: 'yes', ...options });
+
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.err, expected);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+const notRun = [
+  ['no check run of that name', []],
+  ['a run that is not completed', [checkRun(third.context, { status: 'in_progress', conclusion: null })]],
+  ['a run of another app', [checkRun(third.context, { app: { id: 1 } })]],
+  ['a run with no app', [checkRun(third.context, { app: null })]],
+];
+
+for (const [label, runs] of notRun) {
+  test(`--update-rule refuses a new required check with ${label}`, async () => {
+    const table = tableWith((answered) => (answered[runsPath] = runsPage([checkRun('gate result'), ...runs])));
+    const result = await update({ table, typed: 'yes' });
+
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.err, /refused: "made-up result" \(app 15368\) has no completed run on the newest commit of main/);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('--update-rule counts a run that failed, on any page of the list', async () => {
+  const table = tableWith((answered) => {
+    answered[runsPath] = runsPage([checkRun('gate result')], 2);
+    answered[`${runsPath}&page=2`] = runsPage([checkRun(third.context, { conclusion: 'failure' })], 2);
+  });
+  const result = await update({ table });
+
+  assert.ok(result.calls.some((call) => call.path === `${runsPath}&page=2`), result.all);
+  assert.doesNotMatch(result.err, /no completed run/);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+const unreadable = [
+  ['a list of rules that is refused', (table) => (table[rulesList] = { status: 403, body: { message: 'Forbidden' } }), /HTTP 403/],
+  ['a rule whose bypass list is not shown', (table, remote) => delete remote.bypass_actors, /bypass_actors: not shown/],
+  ['rules that are not a list', (table, remote) => (remote.rules = 'all'), /rules: a shape that is not known/],
+  ['no list of rules inside', (table, remote) => delete remote.rules, /a shape that is not known/],
+  [
+    'a required check with no name',
+    (table, remote) => checksOf(remote).push({ integration_id: 15368 }),
+    /a shape that is not known/,
+  ],
+  ['a newest commit that is refused', (table) => (table[commitPath] = { status: 404, body: { message: 'Not Found' } }), /HTTP 404/],
+  ['a newest commit with a strange id', (table) => (table[commitPath] = ok({ sha: '../../7' })), /newest commit of main/],
+  ['check runs that are not a list', (table) => (table[runsPath] = ok({ total_count: 1, check_runs: 'all' })), /check runs/],
+  ['check runs with no count', (table) => (table[runsPath] = ok({ check_runs: [] })), /check runs/],
+  ['check runs that are refused', (table) => (table[runsPath] = { status: 500, body: undefined }), /HTTP 500/],
+];
+
+for (const [label, change, expected] of unreadable) {
+  test(`--update-rule ends with 2 for ${label}`, async () => {
+    const result = await update({ table: tableWith(change), typed: 'yes' });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, expected);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('--update-rule prints no owner or repo name', async () => {
+  const result = await update();
+
+  assert.match(result.out, /required check/);
+  assert.doesNotMatch(result.all, /example-owner|example-repo/);
+});
