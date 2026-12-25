@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T09:34:18-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T10:25:50-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-195 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-196 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -323,6 +323,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-193 | The low OpenSSF scores of `ansi-colors`, `atomically`, `debug`, `enquirer`, `escalade`, `get-caller-file` and `image-ssim` are accepted. The warnings stay on. Adds to D-95 (owner, 2026-12-25) | D-95, Plan 02-24 | They come with `lighthouse`, a development tool. The check of 2026-12-25 found no known security hole, and a new low score still shows |
 | D-194 | The Firefox phone view stays without `isMobile` (owner, 2026-12-25) | CI-11, Plan 02-24 | All 11 tests pass as it is |
 | D-195 | The private fix of D-116 goes to GitHub with the Phase 2 pull request (owner, 2026-12-25) | D-116, Plan 02-03 | The app is not online yet |
+| D-196 | The private fix is finished in Phase 2, not put off to Phase 3. It goes to the Phase 2 pull request (owner, 2026-12-25) | D-116, D-195 | The first version failed a check on GitHub |
 
 ### Follow-on effects to carry into requirements
 

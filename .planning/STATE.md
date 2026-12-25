@@ -14,7 +14,7 @@ progress:
   completed_plans: 39
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T10:13:08-06:00"
+updated: "2026-12-25T10:25:50-06:00"
 last_activity_desc: Plan 02-03 done, the next plan is 02-25
 ---
 
@@ -102,7 +102,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-195. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-196. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
