@@ -4,9 +4,9 @@ current_phase: 02
 current_phase_name: Extra gates
 status: executing
 stopped_at: Completed 02-16-PLAN.md. The next plan is 02-24, which needs the owner
-last_updated: "2026-12-25T04:49:03.561Z"
+last_updated: "2026-12-25T07:52:47.741Z"
 last_activity: "2026-12-24: Plan 02-16 done, the next plan is 02-24"
-state_head: b68844015e724f451b38a7e0fb69e36fdc4d8491
+state_head: 785c2ccda775ca69cef001d78bf5f69139b6b173
 progress:
   total_phases: 12
   completed_phases: 1
@@ -14,7 +14,7 @@ progress:
   completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T01:45:05-06:00"
+updated: "2026-12-25T01:52:47-06:00"
 last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
@@ -199,7 +199,7 @@ None yet.
 - One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- To build before Plan 02-27: D-184 (`--update-rule`) and D-186 (esbuild in the notices).
+- D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, as D-184 leaves it. Its summary holds a proposal for that.
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24, Task 1 is answered with yes: D-183.
@@ -221,6 +221,7 @@ None yet.
 | 261224-si4 | Merge check and findings check: D-165 and D-166 | 2026-12-24 | 0a24782 | [261224-si4-merge-check-and-findings-check-d-165-and](./quick/261224-si4-merge-check-and-findings-check-d-165-and/) |
 | 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
 | 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
+| 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
 
 ## Deferred Items
 
