@@ -10,7 +10,7 @@ const hygiene = read('hygiene.yml');
 
 const lines = (...all) => all.join('\n');
 
-// The throwaway SQL Server of a job. Both jobs that have one hold the same block.
+// The throwaway SQL Server of a job. Each job that has one holds the same block.
 const sqlService = [
   'services:',
   'sql:',
@@ -333,11 +333,91 @@ const expected = {
           ),
         ],
       },
+      package: {
+        settings: [
+          'needs: [mode, server, web, browser, published-app]',
+          'if: ${{ needs.mode.outputs.mode == \'full\' }}',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 25',
+          'permissions:',
+          'contents: read',
+          ...sqlService,
+          'env:',
+          'RestoreLockedMode: "true"',
+        ],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'fetch-depth: 2',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: bash tools/get-tools.sh betterleaks gitleaks',
+          'run: node tools/gates/licenses.mjs',
+          'run: node tools/gates/package-age.mjs',
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/licenses.mjs --installed',
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'run: npm run build:report',
+            'working-directory: olmcp.client',
+          ),
+          'run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode',
+          'run: node tools/gates/runtime-packs.mjs',
+          'run: dotnet tool restore',
+          'run: dotnet publish OLMCP.Server/OLMCP.Server.csproj --configuration Release --runtime win-x64 --self-contained -p:RestoreLockedMode=true --output TestResults/package/app',
+          'run: node tools/gates/migration-script.mjs full TestResults/package/database/migrations.sql',
+          'run: node tools/gates/notices.mjs TestResults/package/app TestResults/client-report/licenses.json TestResults/package/THIRD-PARTY-NOTICES.txt',
+          lines(
+            'run: node tools/gates/apply-migrations.mjs "$SQL_CONTAINER" olmcp_ci TestResults/package/database/migrations.sql',
+            'env:',
+            'SQL_CONTAINER: ${{ job.services.sql.id }}',
+          ),
+          lines(
+            'if: github.event_name == \'pull_request\'',
+            'run: node tools/gates/migration-script.mjs new-part',
+          ),
+          'run: node tools/gates/package-content.mjs TestResults/package',
+          lines(
+            'id: upload',
+            'if: github.event_name == \'push\'',
+            'uses: actions/upload-artifact',
+            'with:',
+            'name: olmcp-${{ github.sha }}',
+            'path: TestResults/package',
+            'if-no-files-found: error',
+            'retention-days: 90',
+          ),
+          lines(
+            'if: github.event_name == \'push\'',
+            'run: echo "Package $NAME, digest $DIGEST" >> "$GITHUB_STEP_SUMMARY"',
+            'env:',
+            'NAME: olmcp-${{ github.sha }}',
+            'DIGEST: ${{ steps.upload.outputs.artifact-digest }}',
+          ),
+        ],
+      },
       'gate-result': {
         settings: [
           'name: gate result',
           'if: ${{ always() }}',
-          'needs: [mode, server, web, browser, published-app]',
+          'needs: [mode, server, web, browser, published-app, package]',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 5',
           'permissions:',
@@ -535,7 +615,7 @@ for (const [what, name, from, to] of [
   ['one more permission', 'hygiene.yml', 'contents: read', 'contents: read\n      issues: write'],
   ['a gate result that always passes', 'ci.yml', 'run: node tools/gates/gate-result.mjs', 'run: "true"'],
   ['a gate result step with a condition', 'ci.yml', '      - run: node tools/gates/gate-result.mjs\n', '      - run: node tools/gates/gate-result.mjs\n        if: false\n'],
-  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app]', 'needs: [mode, server, web, published-app]'],
+  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app, package]', 'needs: [mode, server, web, published-app, package]'],
   ['a job that runs in every mode', 'ci.yml', /    if: \$\{\{ needs\.mode\.outputs\.mode == .*/, '    if: ${{ always() }}'],
   ['a change list that cannot be read', 'ci.yml', '          fetch-depth: 2\n', ''],
   ['no time zone', 'ci.yml', '      TZ: America/New_York\n', ''],
@@ -567,6 +647,12 @@ for (const [what, name, from, to] of [
   ['a command cut short by a hash', 'ci.yml', '          --minimum-expected-tests 1 --fail-skips on\n', '          #\n          --minimum-expected-tests 1 --fail-skips on\n'],
   ['a line split in two', 'hygiene.yml', '          for scanner in gitleaks betterleaks; do\n', '          for scanner in\n          gitleaks betterleaks; do\n'],
   ['one more license exception by name', 'hygiene.yml', '            pkg:npm/axe-core,\n', '            other: pkg:npm/axe-core,\n'],
+  ['a package upload without its condition', 'ci.yml', "        if: github.event_name == 'push'\n        uses: actions/upload-artifact", '        uses: actions/upload-artifact'],
+  ['a package kept for another time', 'ci.yml', 'retention-days: 90', 'retention-days: 30'],
+  ['a package without its content check', 'ci.yml', '      - run: node tools/gates/package-content.mjs TestResults/package\n', ''],
+  ['a content check after the upload', 'ci.yml', /( {6}- run: node tools\/gates\/package-content\.mjs .*\n)( {6}- id: upload\n(?: {8}.*\n)+)/, (all, check, upload) => upload + check],
+  ['a package that does not wait for a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app]\n', 'needs: [mode, server, web, published-app]\n'],
+  ['a package job that may write', 'ci.yml', /(\n  package:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
