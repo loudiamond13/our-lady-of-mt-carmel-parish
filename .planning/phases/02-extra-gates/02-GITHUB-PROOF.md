@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T10:47:11-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T16:22:13-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -322,6 +322,32 @@ ZAP in these runs: 8 findings in five trial runs, 7 in `trial/lighthouse` and in
 Since commit `9c13962`, the merge script and `ruleset.json` also ask for `codeql result` (D-139). The rule on GitHub still asks for `gate result` and `hygiene` only. It changes in Plan 27.
 
 Until then, `repo-settings.mjs --check` will report that the rule differs: `codeql result` is missing on GitHub. **This is expected. Do not repair it by hand.** `--apply` leaves the rule as it is. A test shows both with a made-up answer. Nothing was run against GitHub.
+
+## An accepted CodeQL finding (Plan 28, D-148, D-201)
+
+Tried on 2026-12-25 with a planted fault that nothing uses, on pull request [18](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/18). The way works. Both steps are needed.
+
+| Step | `codeql result` (ours) | `CodeQL` (GitHub's own) |
+|---|---|---|
+| Nothing accepted, commit `e7d164d` | red, 1 finding | red, "1 new alert including 1 high severity security vulnerability" |
+| Entry in the accepted list, commit `db80ade` | green | still red |
+| Alert 2 dismissed at 22:21:29Z, reason "used in tests", comment `D-201` | green | green 12 seconds later, without a new run |
+
+- The dismissal also closed the public note on the changed line.
+- To do it by hand: find the alert with the list of the pull request (`alerts?ref=refs/pull/<number>/merge&state=open`). Read alone, an alert that is not on `main` shows no state.
+- A test keeps the accepted list empty. A real entry has to change that test too.
+- Refusals before the entry: `The required check "codeql result" ended with "FAILURE", and only "SUCCESS" counts` and `The check "CodeQL" ended with "FAILURE"`. After the dismissal neither is left.
+- The session read the signed-out page after the dismissal. The comment of the dismissal was not in it. The owner has not looked yet.
+
+### The first run hid findings (D-200)
+
+The first run counted 13 findings, and GitHub got none. GitHub sent no changes for 79 of 157 files of the large pull request, and the action dropped the findings in them. Since D-200 the scan reports everything. The other 12 are not from the planted fault. They are settled in Plan 26.
+
+### The made-up ZAP finding
+
+`zap / scan` and `gate result` are red with 1 finding on pull requests 18 and [19](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/19), as planned. The logs show only the number, and the ZAP image was not started. GitHub's own `ZAP` check is green, also with the finding uploaded, so only our own check blocks.
+
+Open: the owner's look at pull request 19, and the way of an accepted ZAP finding.
 
 ## Not proven
 
