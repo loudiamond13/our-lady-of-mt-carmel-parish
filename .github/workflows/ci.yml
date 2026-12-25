@@ -1,5 +1,6 @@
 # Every build and test check. The branch rule asks for "gate result", which waits for all of them.
 # The job "mode" picks full, draft or docs, and each other job says in which of them it runs.
+# weekly.yml calls this file, so there is one copy of the jobs.
 name: ci
 on:
   pull_request:
@@ -7,9 +8,15 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  workflow_call:
+    inputs:
+      browsers:
+        type: string
+        default: chromium
 permissions: {}
+# The event name keeps a weekly run apart from a push of the same commit.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Any doubt about the change gives full.
@@ -160,7 +167,7 @@ jobs:
     needs: mode
     if: ${{ needs.mode.outputs.mode == 'full' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: read
     services:
@@ -187,6 +194,7 @@ jobs:
       RestoreLockedMode: "true"
       PLAYWRIGHT_SKIP_BROWSER_GC: "1"
       TZ: America/New_York
+      E2E_BROWSERS: ${{ inputs.browsers || 'chromium' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -203,6 +211,10 @@ jobs:
         working-directory: olmcp.client
       - run: node tools/gates/licenses.mjs --installed
       - run: npm exec --no -- playwright install --with-deps chromium
+        working-directory: olmcp.client
+      # D-137: Firefox and WebKit, on GitHub's machines only.
+      - if: inputs.browsers == 'all'
+        run: npm exec --no -- playwright install --with-deps firefox webkit
         working-directory: olmcp.client
       - run: npm run build
         working-directory: olmcp.client
