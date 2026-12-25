@@ -1,4 +1,4 @@
-import { trialText } from './trialText';
+import { trialText } from './utils/trialText';
 
 // A placeholder page until the designed screens arrive.
 export default function App() {
