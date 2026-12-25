@@ -58,7 +58,7 @@ jobs:
           [ "$GITHUB_EVENT_NAME" = "pull_request" ] || unset PR_TITLE
           node tools/gates/commit-titles.mjs
       # A docs run skips ci.yml's jobs, and the pull request template is a .md file.
-      - run: node --test tools/gates/project-settings.test.mjs
+      - run: node --test tools/gates/project-settings.test.mjs tools/merge/merge-rules.test.mjs
       - run: node tools/gates/workflow-rules.mjs
       - run: tools/bin/actionlint
       - run: tools/bin/zizmor --offline .github/workflows
