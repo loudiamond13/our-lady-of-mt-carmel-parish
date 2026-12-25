@@ -565,10 +565,13 @@ const passes = (setting) => {
     assert.deepEqual(checkWorkflow('ci.yml', text), [], `${place}: ${setting}`);
   }
 };
-const refusedSetting = (setting) => {
+const refusedSetting = (setting, ruling = 'D-162') => {
   for (const [place, text] of onContainers(setting)) {
-    const findings = checkWorkflow('ci.yml', text).join('\n');
-    assert.match(findings, /job "server".*D-162/, `${place}: ${JSON.stringify(setting)}`);
+    const findings = checkWorkflow('ci.yml', text);
+    const message = `${place}: ${JSON.stringify(setting)}\n${findings.join('\n')}`;
+
+    assert.equal(findings.length, 1, message);
+    assert.match(findings[0], new RegExp(`^ci\\.yml:\\d+: job "server" .*\\(${ruling}\\)$`), message);
   }
 };
 const optionsBlock = (style, ...lines) => `options: ${style}\n  ${lines.join('\n  ')}`;
@@ -582,9 +585,10 @@ const healthOptions = [
   '--health-retries 24',
 ];
 
-test('D-162: the health check options of a container pass in every form', () => {
+test('D-162: the health check options of a container pass in one line and in a >- block', () => {
   passes(optionsBlock('>-', ...healthOptions));
-  passes(optionsBlock('|', ...healthOptions));
+  passes(optionsBlock('>- # the health check', ...healthOptions));
+  passes(optionsBlock('>-', ...healthOptions, ''));
   passes(`options: ${healthOptions.join(' ')}`);
 });
 
@@ -634,19 +638,47 @@ test('D-162: options that are not one text of health checks are refused', () => 
   }
 });
 
-test('D-162: a line break does not split words for the runner, so it cannot free a value', () => {
-  // The runner reads "x", the line break and "--health-retries" as one word. The next word is then the image.
+test('D-162: a no-break space does not split words for the runner', () => {
+  refusedSetting(optionsBlock('>-', '--health-cmd x\u00a0--health-retries alpine'));
+});
+
+test('D-176: no line break may stand in the options of a container', () => {
+  const blocks = ['|', '|-', '|+', '>', '>+'].flatMap((style) => [
+    optionsBlock(style, '--health-retries 3'),
+    optionsBlock(style, ...healthOptions),
+  ]);
   for (const setting of [
+    ...blocks,
     optionsBlock('|', '--health-cmd x', '--health-retries alpine'),
     optionsBlock('|', '--health-retries 24', '--health-cmd someone/image'),
     optionsBlock('|', '--health-cmd x', '--health-retries 24 --health-retries alpine'),
     optionsBlock('|-', '--health-cmd x', '--health-retries alpine', ''),
-    optionsBlock('>-', '--health-cmd x', '  --health-interval 5s', '--health-retries alpine'),
+    // A blank line in the middle, a blank first line, a deeper line, a deeper blank last line.
     optionsBlock('>-', '--health-cmd x', '', '--health-retries alpine'),
-    // A no-break space does not split words for the runner either.
-    optionsBlock('>-', '--health-cmd x\u00a0--health-retries alpine'),
+    optionsBlock('>-', '', '--health-retries 3'),
+    optionsBlock('>-', '--health-cmd x', '  --health-interval 5s', '--health-retries alpine'),
+    optionsBlock('>-', '--health-retries 3', '  '),
+    optionsBlock('>-', '--health-cmd "a', '', 'b"'),
+    optionsBlock('>-', '--privileged', '', '--health-retries 3'),
   ]) {
-    refusedSetting(setting);
+    refusedSetting(setting, 'D-176');
+  }
+});
+
+test('D-175: a container may set no entrypoint and no command', () => {
+  for (const key of ['entrypoint', 'command', 'Entrypoint', 'COMMAND']) {
+    for (const value of [
+      ' sh',
+      ' ""',
+      '',
+      ' ["sh", "-c"]',
+      '\n  - sh',
+      ' >-\n  sh -c id',
+      ' |\n  sh',
+      ' ${{ matrix.command }}',
+    ]) {
+      refusedSetting(`${key}:${value}`, 'D-175');
+    }
   }
 });
 
@@ -686,16 +718,32 @@ test('D-162: the settings of a container are read in any letter case', () => {
   refusedSetting('Options: --privileged');
   refusedSetting('PORTS:\n  - "8080:80"');
   refusedSetting('Volumes:\n  - /:/host');
+  refusedSetting('EntryPoint: sh', 'D-175');
+  refusedSetting('Command: ls', 'D-175');
 });
 
 test('D-162: a variable with the name of a container setting passes', () => {
-  const variables = '          OPTIONS: --privileged\n          PORTS: "8080:80"\n          Volumes: /:/host\n';
+  const variables = [
+    'OPTIONS: --privileged',
+    'PORTS: "8080:80"',
+    'Volumes: /:/host',
+    'ENTRYPOINT: sh',
+    'command: ls',
+  ]
+    .map((line) => `          ${line}\n`)
+    .join('');
   const text = change('          ACCEPT_EULA: "Y"\n', `          ACCEPT_EULA: "Y"\n${variables}`);
   assert.deepEqual(checkWorkflow('ci.yml', text), []);
 });
 
 test('D-162: the finding names the job and the line of the setting', () => {
-  for (const setting of ['options: --privileged', 'ports: 1433', 'volumes: data']) {
+  for (const [setting, ruling] of [
+    ['options: --privileged', 'D-162'],
+    ['ports: 1433', 'D-162'],
+    ['volumes: data', 'D-162'],
+    ['entrypoint: sh', 'D-175'],
+    ['command: ls', 'D-175'],
+  ]) {
     const text = change(serviceSettings, `        ${setting}\n`);
     const line = text.split('\n').indexOf(`        ${setting}`) + 1;
 
@@ -703,7 +751,7 @@ test('D-162: the finding names the job and the line of the setting', () => {
 
     assert.equal(findings.length, 1, findings.join('\n'));
     assert.ok(findings[0].startsWith(`ci.yml:${line}: job "server" `), findings[0]);
-    assert.match(findings[0], /D-162/);
+    assert.ok(findings[0].endsWith(`(${ruling})`), findings[0]);
   }
 });
 
