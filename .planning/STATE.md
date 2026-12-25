@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-22-PLAN.md. The next plan, 02-16 or 02-23, waits for the owner
-last_updated: "2026-12-25T03:23:34.143Z"
-last_activity: "2026-12-24: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner"
-state_head: c5fb05d7d94d190b0974d89771abc036f6dcc9d5
+stopped_at: Completed 02-23-PLAN.md. The next plan, 02-16, waits for the owner
+last_updated: "2026-12-25T03:58:16.851Z"
+last_activity: "2026-12-24: Plan 02-23 done, the next plan (02-16) waits for the owner"
+state_head: dcb1593878bf6a2abef50613de755cb71a3d43ae
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 34
+  completed_plans: 35
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T21:44:52-06:00"
-last_activity_desc: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner
+updated: "2026-12-24T21:58:32-06:00"
+last_activity_desc: Plan 02-23 done, the next plan (02-16) waits for the owner
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 23 of 28 (02-16 is next once the pull request of 02-12 is merged; 02-23 has steps for the owner)
+Plan: 24 of 28 (02-24 waits for 02-16, which is next once the pull request of 02-12 is merged)
 Status: Waiting for the owner
-Last activity: 2026-12-24: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner
+Last activity: 2026-12-24: Plan 02-23 done, the next plan (02-16) waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -92,6 +92,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P20 | 8 min | 2 tasks | 2 files |
 | Phase 02 P21 | 8 min | 2 tasks | 5 files |
 | Phase 02 P22 | 5 min | 2 tasks | 4 files |
+| Phase 02 P23 | 12 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -178,6 +179,8 @@ Decisions are logged in PROJECT.md, D-01 to D-179. The ones that matter most for
 - [Phase 02]: 02-21: the scan can pass if the app dies during it; whether with-app.mjs should then end with 70 is open, the owner has not ruled
 - [Phase 02]: 02-22: an empty E2E_BROWSERS stops the run, like any other word
 - [Phase 02]: 02-22: the Firefox phone has no isMobile, as planned, though Playwright 1.65.2 no longer says Firefox lacks it; the owner has not ruled on setting it
+- [Phase 02]: 02-23: the Lighthouse script wants an empty report folder and exactly two arguments; both are stricter than the plan and the owner has not ruled on them
+- [Phase 02]: 02-23: npm wrote the lock file for lighthouse without --allow-remote=all, so .npmrc was not touched
 
 ### Pending Todos
 
@@ -220,6 +223,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T02:10:23.185Z
-Stopped at: Completed 02-22-PLAN.md. The next plan, 02-16 or 02-23, waits for the owner
+Last session: 2026-12-25T03:58:16.239Z
+Stopped at: Completed 02-23-PLAN.md. The next plan, 02-16, waits for the owner
 Resume file: None
