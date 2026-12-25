@@ -1,6 +1,7 @@
 // Fails when five Lighthouse reports miss a score limit (TEST-07).
 // Usage: node tools/gates/lighthouse-scores.mjs <report folder> <address asked for>
 // Performance is judged by the middle of the five runs (D-120), every other score in each run (D-150).
+// A run that is not a mobile run cannot be judged (D-164).
 // Exit codes: 0 all limits met, 1 under a limit, 2 the reports cannot be judged.
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +20,7 @@ function whole(score) {
 function scoresOf(report, number, address) {
   if (report?.runtimeError !== undefined) throw new Error(`report ${number} has a runtime error`);
   if (report?.finalDisplayedUrl !== address) throw new Error(`report ${number} is not of the address asked for`);
+  if (report.configSettings?.formFactor !== 'mobile') throw new Error(`report ${number} is not a mobile run`);
   return Object.keys(limits).map((name) => {
     const score = report.categories?.[name]?.score;
     if (typeof score !== 'number' || !(score >= 0 && score <= 1)) {
