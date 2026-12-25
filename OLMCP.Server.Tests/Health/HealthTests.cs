@@ -241,8 +241,8 @@ public sealed partial class HealthTests(DatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("GET", "/robots.txt")]
-    [InlineData("HEAD", "/robots.txt")]
+    [InlineData("GET", "/no-such-file.txt")]
+    [InlineData("HEAD", "/no-such-file.txt")]
     [InlineData("GET", "/assets/index-old.js")]
     [InlineData("GET", "/openapi/v1.json")]
     public async Task AMissingFileIsNotFound(string method, string path)
