@@ -611,7 +611,8 @@ const shown = 'First\\nSecond\\r\\u001b[2J\\u007f\\u0085\\u009b31m\\u2028\\u2029
 // The message is encoded, so a failure cannot break the report of the test runner.
 const assertOneLineEach = (result) => {
   for (const line of result.lines) {
-    assert.ok(!/[\p{Cc}\u2028\u2029]/u.test(line), `a raw control character in: ${encodeURIComponent(line)}`);
+    const raw = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/u;
+    assert.ok(!raw.test(line), `a raw hidden character in: ${encodeURIComponent(line)}`);
   }
 };
 
@@ -640,3 +641,72 @@ test('text from GitHub stays on one line in a refusal and in an error too', asyn
     assert.match(result.err, /\\u009b/);
   }
 });
+
+// Direction marks and characters that a screen may leave invisible. The last one has two halves.
+const unseen =
+  '\u00ad\u034f\u061c\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e' +
+  '\u2060\u2066\u2067\u2068\u2069\u3164\ufe0f\ufeff\u{e0041}';
+const unseenShown =
+  '\\u00ad\\u034f\\u061c\\u200b\\u200c\\u200d\\u200e\\u200f\\u202a\\u202b\\u202c\\u202d\\u202e' +
+  '\\u2060\\u2066\\u2067\\u2068\\u2069\\u3164\\ufe0f\\ufeff\\udb40\\udc41';
+const titled = (title) => changed((w) => (w.pull.title = title));
+
+test('a title, a commit title and a check name show hidden characters as escapes', async () => {
+  const world = dependabot((w) => {
+    w.pull.title = `title ${unseen} end`;
+    w.commits[1].commit.message = `commit ${unseen} end`;
+    w.pages[0][2] = scanCheck({ name: `check ${unseen} end` });
+  });
+  const result = await tool(['12'], { worlds: [world] });
+
+  assert.equal(result.code, 0, result.err);
+  assertOneLineEach(result);
+  assert.ok(result.out.includes(`Title: "title ${unseenShown} end"`), result.out);
+  assert.ok(result.out.includes(`  ${'c'.repeat(40)} "commit ${unseenShown} end"`), result.out);
+  assert.ok(result.out.includes(`  "check ${unseenShown} end": "SUCCESS"`), result.out);
+});
+
+test('a refusal and an error of gh show hidden characters as escapes too', async () => {
+  const check = scanCheck({ name: unseen, conclusion: 'FAILURE' });
+  const refused = await tool(['12'], { worlds: [changed((w) => (w.pages[0][2] = check))] });
+  const unread = await tool(['12'], { worlds: [withEdit((a) => (a.errors = [{ message: unseen }]))] });
+  const failed = await tool(['12'], { merged: { status: 1, stderr: unseen } });
+
+  assert.deepEqual([refused.code, unread.code, failed.code], [1, 2, 2]);
+  for (const result of [refused, unread, failed]) {
+    assertOneLineEach(result);
+    assert.ok(result.err.includes(unseenShown), result.err);
+  }
+});
+
+test('a typed escape in a title does not look like the real character', async () => {
+  const typed = await tool(['12'], { worlds: [titled('a \\u202e b')] });
+  const real = await tool(['12'], { worlds: [titled('a \u202e b')] });
+
+  assert.ok(typed.out.includes('Title: "a \\\\u202e b"'), typed.out);
+  assert.ok(real.out.includes('Title: "a \\u202e b"'), real.out);
+  assertOneLineEach(real);
+});
+
+test('a title with accents is shown as it is', async () => {
+  const result = await tool(['12'], { worlds: [titled('Ni\u00f1o')] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.ok(result.out.includes('Title: "Ni\u00f1o"'), result.out);
+});
+
+const newTitles = [
+  ['another title', 'Another \u202etitle', 'Another \\u202etitle'],
+  ['a title with one invisible character more', 'Example\u200b change', 'Example\\u200b change'],
+];
+
+for (const [name, title, shownTitle] of newTitles) {
+  test(`14: ${name} at the second read ends with 1`, async () => {
+    const result = await tool(['12'], { worlds: [sample(), titled(title)] });
+
+    assert.equal(result.code, 1, result.err);
+    assert.equal(result.err, `not merged: the pull request has another title now: "${shownTitle}"`);
+    assert.equal(result.asked.length, 1);
+    assertNoMerge(result);
+  });
+}
