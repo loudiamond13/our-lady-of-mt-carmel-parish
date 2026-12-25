@@ -39,8 +39,8 @@ internal sealed class DatabaseHealthCheck(DbContextOptions<AppDbContext> options
             await database.GetDbConnection().OpenAsync(timeout.Token);
             // An open connection can be an old one, so the database is also asked.
             // The command timeout ends the question. Cancelling it at that moment would keep the connection.
-            // EF Core asks again for up to a minute, so the later stop allows no second question.
-            using var stop = new CancellationTokenSource(Limit * 2);
+            // EF Core asks again after a short pause, so the stop comes in that pause.
+            using var stop = new CancellationTokenSource(Limit + TimeSpan.FromMilliseconds(250));
             return await database.CanConnectAsync(stop.Token)
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("The connection opened, but the database did not answer.");
