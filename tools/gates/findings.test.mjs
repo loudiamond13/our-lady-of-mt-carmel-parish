@@ -257,7 +257,6 @@ test('a CodeQL result without a rule or a file always blocks', () => {
 
 test('ZAP exit code 0 with no alert passes', async (t) => {
   assertDecided(await judgeZap(t, zapReport(), '0'), 'ZAP', 0);
-  assertDecided(await judgeZap(t, { site: [] }, '0'), 'ZAP', 0);
 });
 
 test('ZAP exit codes 0, 1 and 2 with alerts give the count', async (t) => {
@@ -275,9 +274,7 @@ test('ZAP exit codes pass when every alert is accepted', async (t) => {
 
 test('ZAP exit codes 1 and 2 without an alert end with 2', async (t) => {
   for (const code of ['1', '2']) {
-    for (const report of [zapReport(), { site: [] }]) {
-      assertUndecided(await judgeZap(t, report, code), /the exit code of ZAP does not fit the report$/);
-    }
+    assertUndecided(await judgeZap(t, zapReport(), code), /the exit code of ZAP does not fit the report$/);
   }
 });
 
@@ -607,4 +604,73 @@ test('the command writes the SARIF file before it ends with 1', async (t) => {
 
   assert.deepEqual([zap.status, zap.stdout.trim(), zap.stderr], [1, line('ZAP', 1), '']);
   assert.equal(JSON.parse(await readFile(out, 'utf8')).runs[0].results.length, 1);
+});
+
+test('a ZAP report that names no site ends with 2, for each exit code, and writes no SARIF file', async (t) => {
+  for (const code of ['0', '1', '2']) {
+    assertUndecided(await judgeZap(t, { site: [] }, code), /the ZAP report names no site$/);
+
+    const actual = await judgeSarif(t, { site: [] }, code);
+
+    assertUndecided(actual, /the ZAP report names no site$/);
+    assert.equal(actual.written, undefined);
+  }
+});
+
+const ran = (executionSuccessful) => ({ executionSuccessful });
+const sarifRuns = (...runs) => ({ version: '2.1.0', runs });
+const failedRun = (results) => ({ invocations: [ran(false)], results });
+const didNotSucceed = /a CodeQL report says that its run did not succeed$/;
+
+test('a CodeQL report that says its run did not succeed ends with 2', async (t) => {
+  const cases = [
+    ['no result', { 'a.sarif': sarifRuns(failedRun([])) }],
+    ['with a result', { 'a.sarif': sarifRuns(failedRun([result()])) }],
+    ['no list of results', { 'a.sarif': sarifRuns(failedRun()) }],
+    ['behind a run that succeeded', { 'a.sarif': sarifRuns({ invocations: [ran(true), ran(false)], results: [] }) }],
+    ['in the second run', { 'a.sarif': sarifRuns({ results: [] }, failedRun([])) }],
+    ['in the second file', { 'a.sarif': codeqlReport(), 'b.sarif': sarifRuns(failedRun([])) }],
+  ];
+
+  for (const [label, files] of cases) {
+    const actual = await judgeCodeql(t, files);
+
+    assert.equal(actual.status, 2, label);
+    assertUndecided(actual, didNotSucceed);
+  }
+});
+
+test('a CodeQL run that succeeded, or does not say, is counted by its results', async (t) => {
+  for (const invocations of [[ran(true)], undefined, [], [{}]]) {
+    const report = (...results) => sarifRuns({ invocations, results });
+
+    assertDecided(await judgeCodeql(t, { 'a.sarif': report() }), 'CodeQL', 0);
+    assertDecided(await judgeCodeql(t, { 'a.sarif': report(result()) }), 'CodeQL', 1);
+  }
+});
+
+test('no detail of a failed CodeQL run is printed', async (t) => {
+  const note = { message: { text: plantedMessage } };
+  const run = {
+    invocations: [{ ...ran(false), exitCodeDescription: plantedMessage, toolExecutionNotifications: [note] }],
+    results: [result(plantedRule, `${plantedFolder}/${plantedFile}.cs`, note)],
+  };
+
+  const actual = await judgeCodeql(t, { [`${plantedFile}.sarif`]: sarifRuns(run) });
+
+  assertUndecided(actual, didNotSucceed);
+  assertNoDetail(actual);
+});
+
+test('an accepted ZAP entry needs a number as its rule and a path that starts with /', () => {
+  // The whole message is compared, so it cannot repeat a value of the entry.
+  const refused = (changes, why) => {
+    const list = JSON.stringify([zapEntry(), zapEntry(changes)]);
+    const message = `tools/accepted-findings.json entry 2: ${why}`;
+
+    assert.throws(() => parseAccepted(list), { message }, list);
+  };
+
+  for (const rule of ['abc', '10010 ', '1.5', '-1']) refused({ rule }, 'the rule must be a number');
+  for (const where of ['a', ' /a', '*', `${site}/a`]) refused({ where }, 'the where must start with /');
 });
