@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-21-PLAN.md. 02-03 and 02-12 still wait for the owner
-last_updated: "2026-12-25T02:02:02.561Z"
+stopped_at: Completed 02-22-PLAN.md. The next plan, 02-16 or 02-23, waits for the owner
+last_updated: "2026-12-25T02:10:23.788Z"
 last_activity: "2026-12-24"
-state_head: 49c434d9e5c18256ec07715afee3106214913173
+state_head: e0f01eeb96610d3e315a8876bc089ac65e7aaed0
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 33
+  completed_plans: 34
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T20:02:11-06:00"
-last_activity_desc: Plan 02-21 done, 02-03 and 02-12 wait for the owner
+updated: "2026-12-24T20:10:33-06:00"
+last_activity_desc: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 22 of 28
-Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-21 done, 02-03 and 02-12 wait for the owner
+Plan: 23 of 28 (02-16 is next once the pull request of 02-12 is merged; 02-23 has steps for the owner)
+Status: Waiting for the owner
+Last activity: 2026-12-24: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -91,6 +91,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P19 | 8 min | 2 tasks | 4 files |
 | Phase 02 P20 | 8 min | 2 tasks | 2 files |
 | Phase 02 P21 | 8 min | 2 tasks | 5 files |
+| Phase 02 P22 | 5 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -175,6 +176,8 @@ Decisions are logged in PROJECT.md, D-01 to D-169. The ones that matter most for
 - [Phase 02]: 02-21: with-app.mjs sends the app's own output where the command's output goes, so with --log nothing of the app reaches the console
 - [Phase 02]: 02-21: with-app.mjs ends with 70 when the command does not start, and only a refused connection shows that port 7218 is free
 - [Phase 02]: 02-21: the scan can pass if the app dies during it; whether with-app.mjs should then end with 70 is open, the owner has not ruled
+- [Phase 02]: 02-22: an empty E2E_BROWSERS stops the run, like any other word
+- [Phase 02]: 02-22: the Firefox phone has no isMobile, as planned, though Playwright 1.65.2 no longer says Firefox lacks it; the owner has not ruled on setting it
 
 ### Pending Todos
 
@@ -212,6 +215,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T02:02:01.952Z
-Stopped at: Completed 02-21-PLAN.md. 02-03 and 02-12 still wait for the owner
+Last session: 2026-12-25T02:10:23.185Z
+Stopped at: Completed 02-22-PLAN.md. The next plan, 02-16 or 02-23, waits for the owner
 Resume file: None
