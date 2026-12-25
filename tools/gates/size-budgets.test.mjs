@@ -33,7 +33,8 @@ async function put(path, content) {
 }
 
 // A report build with a manifest, and the web folder that ships. A text manifest is written as it is.
-async function sample(t, manifest, files = {}) {
+// The page is empty unless a test gives its own, or null for none.
+async function sample(t, manifest, files = {}, page = '') {
   const root = await mkdtemp(join(tmpdir(), 'olmcp-size-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const report = join(root, 'report');
@@ -43,6 +44,7 @@ async function sample(t, manifest, files = {}) {
   if (manifest !== undefined) {
     await put(join(report, '.vite/manifest.json'), typeof manifest === 'string' ? manifest : JSON.stringify(manifest));
   }
+  if (page !== null) await put(join(web, 'index.html'), page);
   for (const [name, content] of Object.entries(files)) await put(join(web, name), content);
   return { root, report, web };
 }
@@ -187,8 +189,8 @@ test('an entry that is not named is a finding', async (t) => {
   assert.match(result.output, /other\.html is an entry that is not named/);
 });
 
-async function cannotRun(t, manifest, reason, files = { 'a.js': 'x' }) {
-  const result = judge(await sample(t, manifest, files));
+async function cannotRun(t, manifest, reason, files = { 'a.js': 'x' }, page = '') {
+  const result = judge(await sample(t, manifest, files, page));
 
   assert.equal(result.status, 2, result.output);
   assert.match(result.output, /size check could not run/);
@@ -272,4 +274,154 @@ test('the command ends with the status of the check', async (t) => {
 
   assert.equal(command(report, web), 0);
   assert.equal(command(), 2);
+});
+
+// One script of the manifest, and these files and this page beside it.
+async function judgePage(t, page, files = {}) {
+  const all = { 'assets/index.js': 'x', ...files };
+  return judge(await sample(t, { 'index.html': entry('assets/index.js') }, all, page));
+}
+
+const tag = (src) => `<script src="${src}"></script>`;
+
+test('a script of the page counts in the public first load', async (t) => {
+  const check = async (second) => {
+    const files = { 'assets/index.js': packed(100_000), 'theme.js': packed(second) };
+    return judgePage(t, tag('/theme.js'), files);
+  };
+
+  const atLimit = await check(50_000);
+  assert.equal(atLimit.status, 0, atLimit.output);
+  assert.match(atLimit.output, /: 150\.0 KB of first-load JavaScript, limit 150 KB, files: 2/);
+
+  const over = await check(50_001);
+  assert.equal(over.status, 1, over.output);
+  assert.match(over.output, /public first load is over the limit/);
+});
+
+test('no file counts twice', async (t) => {
+  for (const page of [
+    tag('/assets/index.js'),
+    `<script type="module" src="./assets/index.js"></script><link rel="modulepreload" href="/assets/index.js?v=1">`,
+    tag('/theme.js') + tag('/theme.js?v=1'),
+  ]) {
+    const result = await judgePage(t, page, { 'theme.js': 'x' });
+
+    assert.equal(result.status, 0, `${page}\n${result.output}`);
+    const files = page.includes('theme') ? 2 : 1;
+    assert.match(result.output, new RegExp(`files: ${files}$`), page);
+  }
+});
+
+test('every way to load a script by itself counts', async (t) => {
+  for (const page of [
+    '<script src="/a.js"></script>',
+    "<script src='/a.js'></script>",
+    '<script src=/a.js></script>',
+    '<script src = "a.js"></script>',
+    '<SCRIPT SRC="/a.js"></SCRIPT>',
+    '<script\r\n\ttype="module"\n\tsrc="/a.js"\r\n></script>',
+    '<script async src="/a.js"></script>',
+    '<script src="/a.js" defer></script>',
+    '<script/src="/a.js"></script>',
+    '<script data-x=">" src="/a.js"></script>',
+    '<!-- <script src="/a.js"></script> -->',
+    '<link rel="modulepreload" href="/a.js">',
+    '<LINK REL="ModulePreload" HREF="/a.js" />',
+    '<link href="/a.js" as="script" rel="preload">',
+    '<link rel="prefetch preload" as="Script" href="/a.js">',
+    '<script src="/a.js" src="/gone.js"></script>',
+    '<link rel="modulepreload" href="/a.js" href="/gone.js">',
+  ]) {
+    const result = await judgePage(t, page, { 'a.js': 'x' });
+
+    assert.equal(result.status, 0, `${page}\n${result.output}`);
+    assert.match(result.output, /files: 2$/, page);
+  }
+});
+
+test('a name with %20 is read as a space', async (t) => {
+  const result = await judgePage(t, tag('/my%20theme.js'), { 'my theme.js': 'x' });
+
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /files: 2$/);
+});
+
+test('what does not load a script by itself does not count', async (t) => {
+  for (const page of [
+    '<script>start();</script>',
+    '<script data-src="/gone.js"></script>',
+    '<link rel="prefetch" as="script" href="/gone.js">',
+    '<link rel="stylesheet" href="/gone.css">',
+    '<link rel="preload" as="style" href="/gone.css">',
+    '<link rel="icon" href="/gone.svg" />',
+    '<scripts src="/gone.js"></scripts>',
+    '<script-loader src="/gone.js"></script-loader>',
+    '<linked rel="modulepreload" href="/gone.js">',
+    '<script data-x="<br" defer></script>',
+  ]) {
+    const result = await judgePage(t, page);
+
+    assert.equal(result.status, 0, `${page}\n${result.output}`);
+    assert.match(result.output, /files: 1$/, page);
+  }
+});
+
+test('a page that is not in the web folder cannot be judged', async (t) => {
+  await cannotRun(t, { 'index.html': entry('a.js') }, /index\.html is not in the web folder/, { 'a.js': 'x' }, null);
+});
+
+async function pageCannotRun(t, page, reason) {
+  const result = await judgePage(t, page);
+
+  assert.equal(result.status, 2, `${page}\n${result.output}`);
+  assert.match(result.output, /size check could not run/);
+  assert.match(result.output, reason, page);
+}
+
+test('a tag that does not end or cannot be read cannot be judged', async (t) => {
+  for (const page of [
+    '<script src="/a.js"',
+    '<script src="/a.js></script>',
+    '<script',
+    '<link rel="modulepreload" href="/a.js"',
+    '<script ="x" src="/a.js"></script>',
+  ]) {
+    await pageCannotRun(t, page, /a (script|link) tag of index\.html cannot be read/);
+  }
+});
+
+test('a base tag cannot be judged', async (t) => {
+  for (const page of ['<base href="/sub/">', '<BASE target="_blank">']) {
+    await pageCannotRun(t, page, /index\.html has a base tag/);
+  }
+});
+
+test('an address with & or of another site cannot be judged', async (t) => {
+  for (const address of [
+    '/a.js?x=1&amp;y=2',
+    '/&#97;.js',
+    '//host.invalid/x.js',
+    '//page.invalid.example/x.js',
+    'https://host.invalid/x.js',
+    'https:x.js',
+    'http://page.invalid:1/x.js',
+    'data:text/javascript,start()',
+    '\\\\host.invalid\\x.js',
+  ]) {
+    await pageCannotRun(t, tag(address), /index\.html loads a file that cannot be judged/);
+  }
+});
+
+test('a file of the page that is missing or leaves the web folder cannot be judged', async (t) => {
+  await pageCannotRun(t, tag('/gone.js'), /gone\.js is not in the web folder/);
+  await pageCannotRun(t, tag('/%zz.js'), /index\.html loads a file that cannot be judged/);
+
+  const folders = await sample(t, { 'index.html': entry('a.js') }, { 'a.js': 'x' }, tag('..%2foutside.js'));
+  await writeFile(join(folders.root, 'outside.js'), 'x');
+
+  const result = judge(folders);
+
+  assert.equal(result.status, 2, result.output);
+  assert.match(result.output, /leaves the web folder/);
 });

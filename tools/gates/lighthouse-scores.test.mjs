@@ -15,6 +15,7 @@ const hidden = 'must-not-be-printed';
 function good({ performance = 1, accessibility = 1, bestPractices = 1, seo = 1, ...parts } = {}) {
   return {
     finalDisplayedUrl: address,
+    configSettings: { formFactor: 'mobile' },
     categories: {
       performance: { score: performance },
       accessibility: { score: accessibility },
@@ -218,6 +219,31 @@ test('a report of another address cannot be judged', async (t) => {
   ]) {
     await cannotRun(t, oneOfFive({ finalDisplayedUrl }), /report 3 is not of the address asked for/);
   }
+});
+
+test('a report that is not a mobile run cannot be judged, and its value is not printed', async (t) => {
+  for (const configSettings of [
+    { formFactor: 'desktop' },
+    { formFactor: 'Mobile' },
+    { formFactor: ['mobile'] },
+    { formFactor: hidden },
+    { formFactor: null },
+    {},
+    null,
+    undefined,
+  ]) {
+    const result = await judgeReports(t, oneOfFive({ configSettings }));
+
+    assert.equal(result.status, 2, `${JSON.stringify(configSettings)} ${result.output}`);
+    assert.equal(result.output, 'score check could not run: report 3 is not a mobile run');
+  }
+});
+
+test('a runtime error or another address is told first', async (t) => {
+  const configSettings = { formFactor: 'desktop' };
+
+  await cannotRun(t, oneOfFive({ configSettings, runtimeError: { code: 'NO_FCP' } }), /report 3 has a runtime error/);
+  await cannotRun(t, oneOfFive({ configSettings, finalDisplayedUrl: 'x' }), /report 3 is not of the address/);
 });
 
 test('a missing argument or folder cannot be judged', async (t) => {
