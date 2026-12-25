@@ -11,7 +11,8 @@ namespace OLMCP.Server.Tests.Publishing;
 
 // D-38 and D-48: published for Windows, the app runs and reaches its database without the library
 // that may not be handed out. It publishes and starts a program, so a quick run can leave it out.
-// The client must be built first.
+// The client must be built first. D-157: a publish leaves the development settings out, and the
+// build keeps them for a local run.
 [Trait("Category", "Published")]
 public sealed partial class PublishedAppTests(DatabaseFixture databases)
 {
@@ -30,12 +31,18 @@ public sealed partial class PublishedAppTests(DatabaseFixture databases)
         try
         {
             var app = Path.Combine(folder, "app");
-            await PublishAsync(app, build: Path.Combine(folder, "build"));
+            var build = Path.Combine(folder, "build");
+            await PublishAsync(app, build);
 
             // So that an empty or half published folder cannot pass the next check.
             Assert.True(File.Exists(Path.Combine(app, "Microsoft.Data.SqlClient.dll")));
             Assert.True(File.Exists(Path.Combine(app, "coreclr.dll")));
             Assert.Empty(BannedFiles(app));
+
+            Assert.True(File.Exists(Path.Combine(app, "appsettings.json")));
+            Assert.False(File.Exists(Path.Combine(app, "appsettings.Development.json")));
+            Assert.NotEmpty(Directory.GetFiles(
+                Path.Combine(build, "bin"), "appsettings.Development.json", SearchOption.AllDirectories));
 
             var database = await databases.DatabaseAsync();
             await StartAndAskAsync(app, folder, database.ConnectionString);
