@@ -1,5 +1,6 @@
 // Writes the notices file from what ships: the server packages and runtime packs of the published
-// app, the client packages of the report build, and the installed packages of a short fixed list.
+// app, the client packages of the report build, the installed packages of a short fixed list, and
+// the kept notice of es-module-shims.
 // Usage: node tools/gates/notices.mjs <published folder> <client licenses.json> <output file>
 // Exit codes: 0 written, 1 a package has no text or no allowed license, 2 it could not run.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -10,11 +11,17 @@ import { byPackage, exceptionList, findException, parseExceptions, printable, re
 
 const assetsFile = 'OLMCP.Server/obj/project.assets.json';
 const depsFile = 'OLMCP.Server.deps.json';
-// D-158: parts of both ship, and the build list names neither. `end` closes a package's own license.
+// D-158, D-170: parts of these ship, and the build list names none. `end` closes a package's own license.
 export const shippedTools = [
   { name: 'tailwindcss' },
   { name: 'vite', end: '# Licenses of bundled dependencies' },
+  { name: 'rolldown' },
 ];
+// D-170: Rolldown adds a preload helper to the client script, and it comes from es-module-shims. That
+// package is not installed, so its notice is kept in license-texts. `rolldown` is the version whose
+// helper was read: crates/rolldown_plugin_vite_module_preload_polyfill/src/module-preload-polyfill.js
+// in its source. Read that file again before changing this version.
+export const shims = { name: 'es-module-shims', version: '0.12.2', rolldown: '1.3.4' };
 // The licenses whose standard text stands in for a missing license file.
 const standardTexts = { mit: 'MIT', 'apache-2.0': 'Apache-2.0' };
 
@@ -256,6 +263,11 @@ function toolNotice(root, { name, end }, exceptions) {
   return { ...notice, problems: [...notice.problems, ...problems] };
 }
 
+function keptNotice(root, { name, version }, exceptions) {
+  const text = textFrom(join(root, 'tools/gates/license-texts', `${name}.txt`));
+  return clientNotice({ name, version, identifier: 'MIT', text }, exceptions);
+}
+
 function serverNotices(root, published, exceptions) {
   const folders = Object.keys(readJson(join(root, assetsFile), assetsFile)?.packageFolders ?? {});
   return serverPackages(readJson(join(published, depsFile), depsFile)).map(({ name, version }) => {
@@ -302,6 +314,7 @@ export function run(args, { root, log = console.log, report = console.error }) {
       ...serverNotices(root, published, exceptions),
       ...client.map((entry) => clientNotice(entry, exceptions)),
       ...shippedTools.map((tool) => toolNotice(root, tool, exceptions)),
+      keptNotice(root, shims, exceptions),
     ].sort((a, b) => byPackage({ ...a, system: '' }, { ...b, system: '' }));
     const findings = packages.flatMap(({ name, version, problems }) =>
       problems.map((problem) => `${printable(name)} ${printable(version)}: ${problem}`),
