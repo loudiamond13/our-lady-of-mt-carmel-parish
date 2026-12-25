@@ -80,6 +80,7 @@ export function zapFindings(report) {
   if (report.site.length === 0) refuse('the ZAP report names no site');
   const found = new Map();
   for (const site of report.site) {
+    if (!filled(site?.['@name'])) refuse('the ZAP report has a site without a name');
     if (!Array.isArray(site?.alerts)) refuse('the ZAP report has a site without a list of alerts');
     for (const alert of site.alerts) {
       const rule = String(alert?.pluginid);
