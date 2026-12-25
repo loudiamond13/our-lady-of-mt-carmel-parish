@@ -298,8 +298,14 @@ function commandsOf(text) {
   return commands;
 }
 
+// D-162: podman and nerdctl are held to the docker rules.
+const programs = ['docker', 'podman', 'nerdctl'];
+
 // Quotes and backslashes can hide the word from a plain search.
-const namesDocker = (text) => /docker/i.test(text.replace(/\\\n|["'\\]/g, ''));
+const namesDocker = (text) => {
+  const plain = text.replace(/\\\n|["'\\]/g, '').toLowerCase();
+  return programs.some((program) => plain.includes(program));
+};
 
 // The value of a word that holds no variable, pattern or escape.
 function readWord(word) {
@@ -310,12 +316,12 @@ function readWord(word) {
 // The one mount the scan needs: a folder below the runner's temporary folder.
 const scanMount = /^("?)\$RUNNER_TEMP(?:\/[A-Za-z0-9_-]+)+:\/zap\/wrk(?::r[ow])?\1$/;
 
-// What is wrong with one command that names docker. Anything not known here is refused.
+// What is wrong with one command that names one of these programs. Anything not known here is refused.
 function dockerProblem(words) {
   const unread = `cannot read this docker command for sure (D-135): ${JSON.stringify(words.join(' '))}`;
-  const at = words.indexOf('docker');
+  const at = words.findIndex((word) => programs.includes(word));
   if (at === -1) return unread;
-  if (words[at + 1] !== 'run') return `only "docker run" is allowed (D-135): ${JSON.stringify(words.join(' '))}`;
+  if (words[at + 1] !== 'run') return `only "${words[at]} run" is allowed (D-135): ${JSON.stringify(words.join(' '))}`;
 
   let next = at + 2;
   for (;;) {
