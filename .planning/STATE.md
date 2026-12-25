@@ -4,10 +4,9 @@ current_phase: 02
 current_phase_name: Extra gates
 status: executing
 stopped_at: Completed 02-19-PLAN.md. 02-03 and 02-12 still wait for the owner
-last_updated: "2026-12-24T23:17:53.903Z"
-last_activity: 2026-12-24
-last_activity_desc: Plan 02-19 done, 02-03 and 02-12 wait for the owner
-state_head: 0f630afd3319bcbd4a01f89e7bbb95b3cb6dbe2e
+last_updated: "2026-12-25T01:41:57.399Z"
+last_activity: "2026-12-24: Plan 02-19 done, 02-03 and 02-12 wait for the owner"
+state_head: d67a00d35f10dcadb99c040e83d4303ea3a745d7
 progress:
   total_phases: 12
   completed_phases: 1
@@ -15,7 +14,8 @@ progress:
   completed_plans: 31
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T19:23:19-06:00"
+updated: "2026-12-24T19:41:56-06:00"
+last_activity_desc: Plan 02-19 done, 02-03 and 02-12 wait for the owner
 ---
 
 # Project State
@@ -180,7 +180,7 @@ None yet.
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
 - Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- Before plan 02-20, two questions for the owner from 02-09: a publish copies `appsettings.Development.json`, which the package check refuses, and the client license list will not name Tailwind CSS (see 02-09-SUMMARY.md).
+- Before the first upload of the package (plan 02-27), one question for the owner: the notices do not name Rolldown and es-module-shims, two small MIT pieces in the shipped script (see the summary of quick task 261224-qxr).
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -189,6 +189,12 @@ None yet.
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261224-qxr | Package rules before plan 02-20: D-157, D-158 and D-159 | 2026-12-24 | d67a00d | [261224-qxr-package-rules-before-plan-02-20-d-157-d-](./quick/261224-qxr-package-rules-before-plan-02-20-d-157-d-/) |
 
 ## Deferred Items
 
