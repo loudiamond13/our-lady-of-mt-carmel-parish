@@ -29,6 +29,56 @@ const sqlService = [
   '--health-retries 24',
 ];
 
+// The job "mode" and the steps of a final job are the same in ci.yml and codeql.yml.
+const modeJob = {
+  settings: [
+    'runs-on: ubuntu-24.04',
+    'timeout-minutes: 5',
+    'permissions:',
+    'contents: read',
+    'outputs:',
+    'mode: ${{ steps.mode.outputs.mode }}',
+  ],
+  steps: [
+    lines(
+      'uses: actions/checkout',
+      'with:',
+      'fetch-depth: 2',
+      'persist-credentials: false',
+    ),
+    lines(
+      'uses: actions/setup-node',
+      'with:',
+      'node-version: 24.24.0',
+    ),
+    lines(
+      'id: mode',
+      'run: node tools/gates/ci-mode.mjs',
+      'env:',
+      'DRAFT: ${{ github.event.pull_request.draft }}',
+    ),
+  ],
+};
+
+const resultSteps = [
+  lines(
+    'uses: actions/checkout',
+    'with:',
+    'persist-credentials: false',
+  ),
+  lines(
+    'uses: actions/setup-node',
+    'with:',
+    'node-version: 24.24.0',
+  ),
+  lines(
+    'run: node tools/gates/gate-result.mjs',
+    'env:',
+    'MODE: ${{ needs.mode.outputs.mode }}',
+    'RESULTS: ${{ toJSON(needs) }}',
+  ),
+];
+
 const expected = {
   'ci.yml': {
     head: [
@@ -49,35 +99,7 @@ const expected = {
       '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
     ].join('\n'),
     jobs: {
-      mode: {
-        settings: [
-          'runs-on: ubuntu-24.04',
-          'timeout-minutes: 5',
-          'permissions:',
-          'contents: read',
-          'outputs:',
-          'mode: ${{ steps.mode.outputs.mode }}',
-        ],
-        steps: [
-          lines(
-            'uses: actions/checkout',
-            'with:',
-            'fetch-depth: 2',
-            'persist-credentials: false',
-          ),
-          lines(
-            'uses: actions/setup-node',
-            'with:',
-            'node-version: 24.24.0',
-          ),
-          lines(
-            'id: mode',
-            'run: node tools/gates/ci-mode.mjs',
-            'env:',
-            'DRAFT: ${{ github.event.pull_request.draft }}',
-          ),
-        ],
-      },
+      mode: modeJob,
       server: {
         settings: [
           'needs: mode',
@@ -494,6 +516,43 @@ const expected = {
           'permissions:',
           'contents: read',
         ],
+        steps: resultSteps,
+      },
+    },
+  },
+  // CI-09. D-153: "scan" may write security findings, and no other job may write.
+  'codeql.yml': {
+    head: [
+      'on:',
+      '  pull_request:',
+      '    branches: [main]',
+      '    types: [opened, synchronize, reopened, ready_for_review]',
+      '  push:',
+      '    branches: [main]',
+      '  schedule:',
+      '    - cron: "47 4 * * 1"',
+      '      timezone: "America/Chicago"',
+      'permissions: {}',
+      'concurrency:',
+      '  group: codeql-${{ github.event_name }}-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
+      '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
+    ].join('\n'),
+    jobs: {
+      mode: modeJob,
+      scan: {
+        settings: [
+          'needs: mode',
+          'if: ${{ needs.mode.outputs.mode == \'full\' }}',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 30',
+          'permissions:',
+          'contents: read',
+          'security-events: write',
+          'strategy:',
+          'fail-fast: false',
+          'matrix:',
+          'language: [csharp, javascript-typescript]',
+        ],
         steps: [
           lines(
             'uses: actions/checkout',
@@ -501,17 +560,47 @@ const expected = {
             'persist-credentials: false',
           ),
           lines(
+            'if: matrix.language == \'csharp\'',
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
             'uses: actions/setup-node',
             'with:',
             'node-version: 24.24.0',
           ),
           lines(
-            'run: node tools/gates/gate-result.mjs',
-            'env:',
-            'MODE: ${{ needs.mode.outputs.mode }}',
-            'RESULTS: ${{ toJSON(needs) }}',
+            'if: matrix.language == \'csharp\'',
+            'run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode',
           ),
+          lines(
+            'uses: github/codeql-action/init',
+            'with:',
+            'languages: ${{ matrix.language }}',
+            'build-mode: none',
+          ),
+          lines(
+            'uses: github/codeql-action/analyze',
+            'with:',
+            'category: /language:${{ matrix.language }}',
+            'output: ${{ runner.temp }}/codeql',
+            'upload-database: false',
+          ),
+          'run: node tools/gates/findings.mjs codeql "$RUNNER_TEMP/codeql"',
         ],
+      },
+      'codeql-result': {
+        settings: [
+          'name: codeql result',
+          'if: ${{ always() }}',
+          'needs: [mode, scan]',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 5',
+          'permissions:',
+          'contents: read',
+        ],
+        steps: resultSteps,
       },
     },
   },
@@ -756,6 +845,18 @@ test('only the two calls of our own workflows are skipped by zizmor', () => {
   ]);
 });
 
+test('D-197: every part of the CodeQL action is at the approved commit', () => {
+  const found = readdirSync(folder)
+    .sort()
+    .flatMap((name) =>
+      withoutComments(read(name))
+        .filter((line) => line.includes('github/codeql-action'))
+        .map((line) => `${name}: ${line.trim().replace(/^- /, '')}`),
+    );
+  const use = (name, part) => `${name}: uses: github/codeql-action/${part}@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7`;
+  assert.deepEqual(found, [use('codeql.yml', 'init'), use('codeql.yml', 'analyze')]);
+});
+
 test('no workflow uses a stored secret', () => {
   const names = readdirSync(folder);
   assert.ok(names.length >= 3);
@@ -842,6 +943,19 @@ for (const [what, name, from, to] of [
   ['no score check', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, ''],
   ['an upload of the Lighthouse reports', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/lighthouse\n'],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
+  ['a final job that can be skipped', 'codeql.yml', '    if: ${{ always() }}\n', ''],
+  ['a final job without the scan', 'codeql.yml', 'needs: [mode, scan]', 'needs: [mode]'],
+  ['one language less', 'codeql.yml', '[csharp, javascript-typescript]', '[javascript-typescript]'],
+  ['no findings step', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, ''],
+  ['the database uploaded', 'codeql.yml', 'upload-database: false', 'upload-database: true'],
+  ['an upload of the results', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/codeql\n'],
+  // D-153 and the limits of D-149.
+  ['a key kept on disk', 'codeql.yml', /(\n  scan:\n(?:.*\n)*?) {8}with:\n {10}persist-credentials: false\n/, (all, start) => start],
+  ['one more permission for the scan', 'codeql.yml', '      security-events: write\n', '      security-events: write\n      actions: read\n'],
+  ['a mode job that may write', 'codeql.yml', /(\n  mode:\n(?: {4}.*\n)*? {6}contents: read\n)/, (all) => `${all}      security-events: write\n`],
+  ['a final job that may write', 'codeql.yml', /(\n  codeql-result:\n(?: {4}.*\n)*? {6}contents: read\n)/, (all) => `${all}      security-events: write\n`],
+  ['a token given to the restore', 'codeql.yml', /(\n {8}run: dotnet restore .*)/, (all) => `${all}\n        env:\n          GH_TOKEN: \${{ github.token }}`],
+  ['a token given to the findings step', 'codeql.yml', /(      - run: node tools\/gates\/findings\.mjs codeql .*\n)/, (all) => `${all}        env:\n          GH_TOKEN: \${{ github.token }}\n`],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = read(name);

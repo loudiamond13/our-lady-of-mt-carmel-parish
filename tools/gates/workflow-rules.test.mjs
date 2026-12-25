@@ -14,13 +14,17 @@ const dotnetCommit = '0f4a354dd5547a28c70b7853dbd95d5b67886e73';
 const nodeCommit = '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
 const reviewCommit = 'bbc44d14a204704ccc493733616cd1e93a0321ec';
 const uploadCommit = 'cf430e030ddbb5b0abf93d22962f4752f3646cd9';
-// D-53 and D-134.
+const codeqlCommit = '536ab0cf61cdc964bbc218ac93b5274e7c297b2c';
+// D-53, D-134 and D-136.
 const approvedActions = [
   ['actions/checkout', commit, 'v7.0.1'],
   ['actions/setup-dotnet', dotnetCommit, 'v6.1.0'],
   ['actions/setup-node', nodeCommit, 'v7.2.0'],
   ['actions/dependency-review-action', reviewCommit, 'v5.0.1'],
   ['actions/upload-artifact', uploadCommit, 'v7.0.2'],
+  ['github/codeql-action/init', codeqlCommit, 'v4.39.7'],
+  ['github/codeql-action/analyze', codeqlCommit, 'v4.39.7'],
+  ['github/codeql-action/upload-sarif', codeqlCommit, 'v4.39.7'],
 ];
 const otherCommit = '0123456789'.repeat(4);
 const digest = 'f'.repeat(64);
@@ -155,11 +159,9 @@ test('a pin without a version comment is refused', () => {
   }
 });
 
-test('an action outside the approved five is refused', () => {
+test('an action outside the approved list is refused', () => {
   for (const uses of [
     `actions/cache@${otherCommit} # v4.0.0`,
-    // D-136: not approved yet.
-    'github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7',
     `someone/checkout@${commit} # v7.0.1`,
     `actions/checkout/sub@${commit} # v7.0.1`,
     './.github/actions/local',
@@ -167,6 +169,14 @@ test('an action outside the approved five is refused', () => {
   ]) {
     refused(change(checkout, uses), /approved actions/);
   }
+});
+
+test('D-136: only three parts of the CodeQL action are approved', () => {
+  for (const part of ['', '/autobuild', '/resolve-environment', '/setup-codeql', '/init/sub', '/Init']) {
+    const step = withStep(`      - uses: github/codeql-action${part}@${codeqlCommit} # v4.39.7\n`);
+    refused(step, /approved actions/);
+  }
+  refused(withStep(`      - uses: github/codeql-action/init@${otherCommit} # v4.39.7\n`), /D-136/);
 });
 
 test('a job that calls another workflow is refused', () => {
