@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-12-PLAN.md. The next plan is 02-16
-last_updated: "2026-12-25T04:04:57.980Z"
-last_activity: "2026-12-24: Plan 02-12 done, the next plan is 02-16"
-state_head: 221cd5db6c96ecedb75e3c06b7b8fa448ec451e0
+stopped_at: Completed 02-16-PLAN.md. The next plan is 02-24, which needs the owner
+last_updated: "2026-12-25T04:19:04.395Z"
+last_activity: "2026-12-24: Plan 02-16 done, the next plan is 02-24"
+state_head: b1203094cf65c3fe4ffb8dd4fcb7551ffbcc80a9
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 36
+  completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T22:05:07-06:00"
-last_activity_desc: Plan 02-12 done, the next plan is 02-16
+updated: "2026-12-24T22:19:14-06:00"
+last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 24 of 28 (02-24 waits for 02-16, which is next)
+Plan: 24 of 28 (02-24 is next and needs the owner)
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-12 done, the next plan is 02-16
+Last activity: 2026-12-24: Plan 02-16 done, the next plan is 02-24
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -94,6 +94,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P22 | 5 min | 2 tasks | 4 files |
 | Phase 02 P23 | 12 min | 2 tasks | 9 files |
 | Phase 02 P12 | 11 min | 3 tasks | 2 files |
+| Phase 02 P16 | 12 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -184,6 +185,8 @@ Decisions are logged in PROJECT.md, D-01 to D-182. The ones that matter most for
 - [Phase 02]: 02-23: npm wrote the lock file for lighthouse without --allow-remote=all, so .npmrc was not touched
 - [Phase 02]: 02-12: Dependabot opens pull requests with only collaborators allowed (D-130). Its NuGet update misses the test project's lock file, and what to do about it is open for the owner
 - [Phase 02]: 02-12: pull request 8 was merged by the session on the owner's word, with the seven boxes not ticked (D-182)
+- [Phase 02]: 02-16: --update-rule keeps a required check only with the same name and app, and refuses a rule on either side that is not active
+- [Phase 02]: 02-16: --update-rule shows other loosening changes, such as another branch condition, and accepts them on a yes. Whether to refuse them too is open, the owner has not ruled
 
 ### Pending Todos
 
@@ -196,6 +199,7 @@ None yet.
 - One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
 - Open for the owner: a Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. Options are in 02-12-SUMMARY.md. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
+- Open for the owner, before Plan 02-27: should `--update-rule` also refuse a changed branch condition and a dropped rule? Options are in 02-16-SUMMARY.md.
 - Choices 31 to 42 are answered: D-170 to D-181. Still to build: D-170, D-171, D-173, D-175, D-176 and D-179 to D-181.
 
 **Ask now, because answers take time:**
@@ -225,6 +229,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T04:04:57.352Z
-Stopped at: Completed 02-12-PLAN.md. The next plan is 02-16
+Last session: 2026-12-25T04:19:03.571Z
+Stopped at: Completed 02-16-PLAN.md. The next plan is 02-24, which needs the owner
 Resume file: None
