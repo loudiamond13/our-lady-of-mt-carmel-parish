@@ -14,7 +14,7 @@ progress:
   completed_plans: 38
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T09:27:36-06:00"
+updated: "2026-12-25T09:34:18-06:00"
 last_activity_desc: Plan 02-24 done, the next plan is 02-25
 ---
 
@@ -101,7 +101,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-194. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-195. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -207,7 +207,7 @@ None yet.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 25, 28, 26 and 27 wait for 2026-12-29 18:03 UTC (D-136). Plan 02-03 is the only one that can run before: D-116 waits for the details.
+- Plans 25, 28, 26 and 27 wait for 2026-12-29 18:03 UTC (D-136). Plan 02-03 runs before: the owner gave the details and confirmed them (D-195).
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
