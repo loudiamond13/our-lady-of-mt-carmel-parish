@@ -260,15 +260,104 @@ function check({ repo, steps, gh, log, error }) {
   return 0;
 }
 
-const modes = { '--plan': plan, '--apply': apply, '--check': check };
+// The required checks of a rule, as GitHub or the planned file holds it.
+function requiredChecks({ rules }) {
+  const lists =
+    Array.isArray(rules) &&
+    rules.filter((entry) => entry?.type === 'required_status_checks').map((entry) => entry.parameters?.required_status_checks);
+  if (!lists || !lists.every((list) => Array.isArray(list) && list.every((entry) => typeof entry?.context === 'string'))) {
+    throw new Unreadable('rules: a shape that is not known');
+  }
+  return lists.flat();
+}
 
-export function run(args, { gh, origin, log, error }) {
+const sameCheck = (one, other) => one.context === other.context && one.integration_id === other.integration_id;
+const checkName = ({ context, integration_id }) => `${show(context)} (app ${show(integration_id)})`;
+
+// Every check run on the newest commit of main, page by page.
+function runsOnMain(gh, base) {
+  const sha = read(gh, `${base}/commits/main`)?.sha;
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Unreadable('the newest commit of main has a shape that is not known');
+  const runs = [];
+  for (let page = 1; ; page += 1) {
+    const body = read(gh, `${base}/commits/${sha}/check-runs?per_page=100${page > 1 ? `&page=${page}` : ''}`);
+    if (!Array.isArray(body?.check_runs) || !Number.isSafeInteger(body.total_count)) {
+      throw new Unreadable('the list of check runs has a shape that is not known');
+    }
+    runs.push(...body.check_runs);
+    if (body.check_runs.length === 0 || runs.length >= body.total_count) return runs;
+  }
+}
+
+// Shows the old and the new rule. It gives an exit code, or nothing when the rule may be changed.
+function judgeRule(wanted, { all, found }, { base, gh, log, error }) {
+  const refused = (problems) => {
+    for (const problem of problems) error(`refused: ${problem}`);
+    if (problems.length > 0) error('nothing was changed.');
+    return problems.length > 0;
+  };
+  if (all.length > 1) {
+    refused([`there is more than one rule set: ${all.map((entry) => show(entry.name)).join(', ')}`]);
+    return 1;
+  }
+  if (!found) {
+    refused(['there is no rule of this name. --apply makes it.']);
+    return 1;
+  }
+
+  const report = { different: [], unknown: [] };
+  compare(wanted, found, '', report);
+  if (report.unknown.length > 0) throw new Unreadable(report.unknown.join(', '));
+  const before = requiredChecks(found);
+  const after = requiredChecks(wanted);
+  log(`The rule ${show(wanted.name)} on GitHub, and the planned one.`);
+  for (const entry of before) log(`on GitHub: required check ${checkName(entry)}`);
+  for (const entry of after) log(`planned: required check ${checkName(entry)}`);
+  for (const line of report.different) log(`different: ${line}`);
+
+  const problems = before
+    .filter((old) => !after.some((entry) => sameCheck(old, entry)))
+    .map((old) => `the planned rule takes away the required check ${checkName(old)}`);
+  if (!Array.isArray(wanted.bypass_actors) || wanted.bypass_actors.length > 0) {
+    problems.push('the planned rule names someone who may bypass it, or has no bypass list');
+  }
+  if (wanted.enforcement !== 'active') problems.push('the enforcement of the planned rule is not "active"');
+  if (found.enforcement !== 'active') problems.push('the enforcement of the rule on GitHub is not "active"');
+  if (refused(problems)) return 1;
+  if (report.different.length === 0) {
+    log('already as planned. Nothing to change.');
+    return 0;
+  }
+
+  // A required check that never reports would block every merge.
+  const added = after.filter((entry) => !before.some((old) => sameCheck(old, entry)));
+  const runs = added.length > 0 ? runsOnMain(gh, base) : [];
+  const ran = ({ context, integration_id }) =>
+    runs.some((entry) => entry?.status === 'completed' && entry.name === context && entry.app?.id === integration_id);
+  const missing = added.filter((entry) => !ran(entry));
+  if (refused(missing.map((entry) => `${checkName(entry)} has no completed run on the newest commit of main`))) return 1;
+  return undefined;
+}
+
+function updateRule({ repo, steps, gh, log, error }) {
+  const to = { base: `repos/${repo}`, gh, log, error };
+  const wanted = steps.find((step) => step.isRule).body;
+  const shown = readRules(gh, to.base, wanted.name);
+  const code = judgeRule(wanted, shown, to);
+  if (code !== undefined) return code;
+  error('nothing was changed.');
+  return 1;
+}
+
+const modes = { '--plan': plan, '--apply': apply, '--check': check, '--update-rule': updateRule };
+
+export function run(args, { gh, origin, log, error, steps }) {
   try {
     const [mode = '--plan', ...rest] = args;
     if (rest.length > 0 || !Object.hasOwn(modes, mode)) {
       throw new Error('use one of --plan, --apply or --check, or no option');
     }
-    return modes[mode]({ repo: originRepo(origin()), steps: plannedSteps(), gh, log, error });
+    return modes[mode]({ repo: originRepo(origin()), steps: steps ?? plannedSteps(), gh, log, error });
   } catch (problem) {
     error(`repository settings could not run: ${problem.message}`);
     return 2;
