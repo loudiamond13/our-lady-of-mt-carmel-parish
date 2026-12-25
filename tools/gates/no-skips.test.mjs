@@ -1,19 +1,23 @@
-// A run of script tests fails when a test is skipped or still to do, or when no test ran.
+// A run of script tests fails when a test is skipped or still to do, when no test ran,
+// or when a test file has no test that ran.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 const reporter = new URL('./no-skips.mjs', import.meta.url).href;
 
-// Runs a sample test file with both reporters, as CI does. Without a source there is no file at all.
+// Runs sample files with both reporters, as CI does. A text is one test file, and an object names each file.
+// Without a source there is no file at all.
 async function sample(t, source) {
   const dir = await mkdtemp(join(tmpdir(), 'olmcp-no-skips-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  if (source !== undefined) {
-    await writeFile(join(dir, 'sample.test.mjs'), `import { describe, test } from 'node:test';\n${source}\n`);
+  const files = typeof source === 'string' ? { 'sample.test.mjs': source } : (source ?? {});
+  for (const [name, text] of Object.entries(files)) {
+    await mkdir(dirname(join(dir, name)), { recursive: true });
+    await writeFile(join(dir, name), `import { describe, test } from 'node:test';\n${text}\n`);
   }
   // With this set, Node takes the run for a part of the outer one.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
@@ -25,7 +29,7 @@ async function sample(t, source) {
       '--test-reporter-destination=stdout',
       `--test-reporter=${reporter}`,
       '--test-reporter-destination=stderr',
-      '*.test.mjs',
+      '**/*.test.mjs',
     ],
     { cwd: dir, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 },
   );
@@ -65,6 +69,8 @@ for (const [what, source, names] of [
   });
 }
 
+const noTestIn = (name) => `no test ran in ${JSON.stringify(name)}\n`;
+
 for (const [what, source] of [
   ['no test file', undefined],
   ['a file with no test', ''],
@@ -72,11 +78,53 @@ for (const [what, source] of [
   ['a file that ends before its tests', "process.exit(0);\ntest('never', () => {});"],
 ]) {
   test(`a run with ${what} ends with 1`, async (t) => {
-    assert.deepEqual(await sample(t, source), { status: 1, stderr: 'no test ran\n' });
+    const named = source === undefined ? '' : noTestIn('sample.test.mjs');
+    assert.deepEqual(await sample(t, source), { status: 1, stderr: `${named}no test ran\n` });
   });
 }
 
 test('a failed test still ends with 1', async (t) => {
   const source = "test('breaks', () => { throw new Error('broken'); });";
   assert.deepEqual(await sample(t, source), { status: 1, stderr: '' });
+});
+
+for (const [what, source] of [
+  ['with no test', ''],
+  ['with only an empty group', "describe('group', () => {});"],
+  ['that ends before its tests', "process.exit(0);\ntest('never', () => {});"],
+]) {
+  test(`a file ${what} beside a good one is named`, async (t) => {
+    const files = { 'good.test.mjs': good, 'sample.test.mjs': source };
+
+    assert.deepEqual(await sample(t, files), { status: 1, stderr: noTestIn('sample.test.mjs') });
+  });
+}
+
+test('each file with no test is named', async (t) => {
+  const files = { 'good.test.mjs': good, 'one.test.mjs': '', 'two.test.mjs': "describe('group', () => {});" };
+
+  const stderr = noTestIn('one.test.mjs') + noTestIn('two.test.mjs');
+  assert.deepEqual(await sample(t, files), { status: 1, stderr });
+});
+
+test('a file in a folder below is named from the current folder, with /', async (t) => {
+  const files = { 'good.test.mjs': good, 'below/deeper/sample.test.mjs': '' };
+
+  assert.deepEqual(await sample(t, files), { status: 1, stderr: noTestIn('below/deeper/sample.test.mjs') });
+});
+
+test('a file with only a skipped group is named after the group', async (t) => {
+  const files = { 'good.test.mjs': good, 'sample.test.mjs': "describe.skip('group', () => {});" };
+
+  const stderr = `not run: "group"\n${noTestIn('sample.test.mjs')}`;
+  assert.deepEqual(await sample(t, files), { status: 1, stderr });
+});
+
+test('a file whose tests all come from a helper file ends with 0', async (t) => {
+  const files = {
+    'helper.mjs': "export const cases = () => test('from the helper', () => {});",
+    'sample.test.mjs': "import { cases } from './helper.mjs';\ncases();",
+  };
+
+  assert.deepEqual(await sample(t, files), { status: 0, stderr: '' });
 });

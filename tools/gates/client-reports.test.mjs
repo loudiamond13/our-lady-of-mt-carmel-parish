@@ -15,6 +15,7 @@ const client = (changes) => ({
   numTotalTests: 3,
   numPendingTests: 0,
   numTodoTests: 0,
+  numPendingTestSuites: 0,
   testResults: [{ name: hidden }],
   ...changes,
 });
@@ -73,12 +74,22 @@ for (const [what, changes, finding] of [
   ['no client test', { numTotalTests: 0 }, 'no client test ran'],
   ['a skipped client test', { numPendingTests: 1 }, 'skipped client tests: 1'],
   ['a client test still to do', { numTodoTests: 2 }, 'client tests still to do: 2'],
+  ['a client test group still to do', { numPendingTestSuites: 1 }, 'client test groups still to do: 1'],
 ]) {
   test(`${what} is a finding`, async (t) => {
     assert.deepEqual(vitestProblems(client(changes)), [finding]);
     assert.deepEqual(await judgeReport(t, 'vitest', client(changes)), { status: 1, output: finding });
   });
 }
+
+test('a group and a test still to do are both printed', async (t) => {
+  const report = client({ numTodoTests: 1, numPendingTestSuites: 1 });
+
+  assert.deepEqual(await judgeReport(t, 'vitest', report), {
+    status: 1,
+    output: 'client tests still to do: 1\nclient test groups still to do: 1',
+  });
+});
 
 test('browser tests that all passed at once pass', async (t) => {
   const report = browser({ nested: [spec('inside a group')] });
@@ -119,6 +130,17 @@ test('a flaky test passes and is named, also when it is inside a group', async (
   );
 });
 
+test('a flaky test is named also when another test failed', async (t) => {
+  const report = browser({ top: [spec('shaky', 'flaky')], nested: [spec('broken', 'unexpected')] });
+  const page = join(await folder(t), 'summary.md');
+  const list = '- project `"desktop"`, title `"shaky"`';
+
+  const result = await judgeReport(t, 'playwright', report, { GITHUB_STEP_SUMMARY: page });
+
+  assert.deepEqual(result, { status: 1, output: `${list}\nfailed browser tests: 1` });
+  assert.ok((await readFile(page, 'utf8')).includes(list));
+});
+
 test('a title cannot leave its code span on the run page', async (t) => {
   const report = browser({ top: [spec('a ` and ``two``\n\n| [x](y) |\u2028end', 'flaky')] });
   const page = join(await folder(t), 'summary.md');
@@ -145,6 +167,9 @@ for (const [form, what, report] of [
   ['vitest', 'a report without a number', client({ numTotalTests: undefined })],
   ['vitest', 'a negative number', client({ numPendingTests: -1 })],
   ['vitest', 'a number written as text', client({ numTodoTests: '0' })],
+  ['vitest', 'a report without the number of groups', client({ numPendingTestSuites: undefined })],
+  ['vitest', 'a negative number of groups', client({ numPendingTestSuites: -1 })],
+  ['vitest', 'a number of groups written as text', client({ numPendingTestSuites: '0' })],
   ['vitest', 'an empty report', 'null'],
   ['vitest', 'broken JSON', `{"${hidden}": `],
   ['vitest', 'a missing file', undefined],
