@@ -55,8 +55,7 @@ export async function run(args, replaced = {}) {
     if (!existsSync(browser)) return refuse(`the browser of Playwright is missing. Run ${install}`);
 
     const env = { ...parts.env, CHROME_PATH: browser };
-    // Only a CI machine, which is thrown away, runs the browser without its sandbox.
-    const flags = ['--headless=new', '--ignore-certificate-errors', ...(parts.env.CI ? ['--no-sandbox'] : [])];
+    const flags = ['--headless=new', '--ignore-certificate-errors'];
     for (let number = 1; number <= runs; number++) {
       step = `run ${number}`;
       const options = [
