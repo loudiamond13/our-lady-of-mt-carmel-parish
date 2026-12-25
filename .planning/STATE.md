@@ -14,7 +14,7 @@ progress:
   completed_plans: 40
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T12:37:47-06:00"
+updated: "2026-12-25T16:16:56-06:00"
 last_activity_desc: "Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
 ---
 
@@ -103,7 +103,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-200. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-201. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
