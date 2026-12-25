@@ -716,7 +716,7 @@ for (const [what, name, from, to] of [
   ['a scan that may write', 'ci.yml', /(\n  zap:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
   ['secrets handed to the scan', 'ci.yml', '    uses: ./.github/workflows/zap.yml\n', '    uses: ./.github/workflows/zap.yml\n    secrets: inherit\n'],
   ['a scan that may write', 'zap.yml', 'contents: read', 'contents: write'],
-  ['another image', 'zap.yml', 'f8f9437c ', 'f8f9437d '],
+  ['another image', 'zap.yml', 'c8f9437c ', 'c8f9437d '],
   ['warnings that are ignored', 'zap.yml', '-J report.json -s', '-J report.json -s -I'],
   ['a published port', 'zap.yml', '--network host', '--network host --publish 8080:8080'],
   ['add-ons that update at start', 'zap.yml', ' -z "-silent"', ''],
