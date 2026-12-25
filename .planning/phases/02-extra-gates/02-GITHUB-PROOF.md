@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T16:22:13-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T16:39:29-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -337,7 +337,7 @@ Tried on 2026-12-25 with a planted fault that nothing uses, on pull request [18]
 - To do it by hand: find the alert with the list of the pull request (`alerts?ref=refs/pull/<number>/merge&state=open`). Read alone, an alert that is not on `main` shows no state.
 - A test keeps the accepted list empty. A real entry has to change that test too.
 - Refusals before the entry: `The required check "codeql result" ended with "FAILURE", and only "SUCCESS" counts` and `The check "CodeQL" ended with "FAILURE"`. After the dismissal neither is left.
-- The session read the signed-out page after the dismissal. The comment of the dismissal was not in it. The owner has not looked yet.
+- The session read the signed-out page after the dismissal. The comment of the dismissal was not in it. The owner looked signed out too, and saw no comment.
 
 ### The first run hid findings (D-200)
 
@@ -345,14 +345,31 @@ The first run counted 13 findings, and GitHub got none. GitHub sent no changes f
 
 ### The made-up ZAP finding
 
-`zap / scan` and `gate result` are red with 1 finding on pull requests 18 and [19](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/19), as planned. The logs show only the number, and the ZAP image was not started. GitHub's own `ZAP` check is green, also with the finding uploaded, so only our own check blocks.
+Not accepted, `zap / scan` and `gate result` were red with 1 finding on pull requests 18 and [19](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/19), as planned. The logs showed only the number, and the ZAP image was not started. GitHub rates this finding only as a "warning", and the planted CodeQL fault as "high". So its own `ZAP` check was green all the time, also with the finding uploaded, and only our own check blocks.
 
-Open: the owner's look at pull request 19, and the way of an accepted ZAP finding.
+With an entry in the accepted list (commits `708e951` and `d2ccc3f`), `zap / scan` and `gate result` turned green on both. The finding is not uploaded any more. GitHub closed alert 1 as "fixed" by itself, so it needed no dismissal, and the yes of D-201 for it was not used.
+
+### Signed-out view (the owner, 2026-12-25)
+
+| Looked at | Signed in? | Seen |
+|---|---|---|
+| Job page of `zap / scan`, [pull request 19](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51822250496/job/160211785230) | no | only step names and times |
+| [Pull request 19](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/19) | no | no made-up finding |
+| Security list | yes | the made-up finding |
+| [Pull request 18](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/18) after the dismissal | no | no comment `D-201` |
+
+The session also checked, signed out: the Security list answers 404, the alerts answer 401, and no job log held a detail. These looks came before the entry with the made-up path was pushed. D-122 and D-138 are met.
+
+### The end of the trials
+
+- Pull request 18 at `d2ccc3f`: every check green, also `package`, and GitHub says `CLEAN`. The merge rules still refuse it, only for the seven open boxes.
+- Pull request 19 at `708e951`: `codeql result` stayed red with the 12 other findings. That branch had no D-200 and no limited scan.
+- Both are closed without a merge, and both branches are deleted. No alert is open. The accepted list on the phase branch is empty.
 
 ## Not proven
 
 - A Dependabot pull request for GitHub Actions: there was nothing to update. Plan 27 looks again.
 - The seven boxes and the check that reads them: no box was ticked.
-- `package` on the phase pull request itself, as `zap` is red. It passed only in `trial/migration`.
+- `package` on the phase pull request itself, as `zap` is red. It passed in `trial/migration` and in the two trials of Plan 28.
 - The package upload from `main`, and the text on the run page as a reader sees it.
 - The docs mode and the weekly run. Plan 27 shows the docs mode.

@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
-last_updated: "2026-12-25T18:37:48.000Z"
-last_activity: "2026-12-25: Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
+stopped_at: "Plan 02-28 is done. 02-26 is next"
+last_updated: "2026-12-25T22:40:25.059Z"
+last_activity: "2026-12-25: Plan 02-28 is done. 02-26 is next"
 state_head: 3bfb64640deed3b84283f45ed016e7c728d080cf
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 40
+  completed_plans: 41
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T16:16:56-06:00"
-last_activity_desc: "Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
+updated: "2026-12-25T16:40:24-06:00"
+last_activity_desc: "Plan 02-28 is done. 02-26 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 28 of 28 (02-28 is next, then 02-26 and 02-27)
-Status: Task 1 of 02-28 is done. The two trial pull requests of Task 2 are open. D-198 and D-200 are built
-Last activity: 2026-12-25: Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2
+Plan: 26 of 28 done (02-26 is next, then 02-27)
+Status: 02-28 is done. Both trials are closed without a merge
+Last activity: 2026-12-25: Plan 02-28 is done. 02-26 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -206,13 +206,13 @@ None yet.
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 - D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
-- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-28, as Plan 02-25 saw no real CodeQL report.
+- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-26: the copy on GitHub does not say whether the run succeeded, and the report that CodeQL writes was not seen.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 28, 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
-- D-198 is built. The trial pull requests of 02-28 are open as numbers 18 and 19, from two separate worktrees (D-199).
-- D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. `trial/codeql` has it too, with the scan limited to the planted file. That push is still to do.
+- Plans 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
+- D-198 is built. The trial pull requests 18 and 19 of 02-28 are closed without a merge (D-199). The way of an accepted finding is in `02-GITHUB-PROOF.md`.
+- D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. For Plan 02-26: 12 real CodeQL findings are to be settled, content not read yet.
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
@@ -244,6 +244,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T18:37:48.000Z
-Stopped at: Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2
+Last session: 2026-12-25T22:40:25.060Z
+Stopped at: Plan 02-28 is done. 02-26 is next
 Resume file: None
