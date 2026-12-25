@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-25T09:55:24-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-25T10:31:28-06:00*
 
 ## Overview
 
@@ -180,7 +180,7 @@ Plans:
 - [x] 02-24-PLAN.md: The first full run on GitHub, and trials that show each gate at work (wave 10)
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 02-25-PLAN.md: CodeQL, and ZAP details in the Security tab, not before 2026-12-29 18:03 UTC (wave 11)
+- [ ] 02-25-PLAN.md: CodeQL, and ZAP details in the Security tab (wave 11)
 
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 02-28-PLAN.md: The CodeQL result becomes a required check, and made-up findings show the way of an accepted one (wave 12)

@@ -1,6 +1,6 @@
 # Phase 2: Extra gates - Context
 
-*Created: 2026-12-24T10:30:54-06:00 · Updated: 2026-12-24T12:20:12-06:00*
+*Created: 2026-12-24T10:30:54-06:00 · Updated: 2026-12-25T10:31:28-06:00*
 
 **Gathered:** 2026-12-24
 **Status:** Ready for planning
@@ -57,7 +57,7 @@ Only these exact versions. Anything else needs the owner's yes first (SUP-04).
 | D-133 | `lighthouse` 13.8.0 | exact version | Apache-2.0. Not before 2026-12-24 22:02 UTC. Not 13.7.0, which has a known hole. Adds 68 packages. Keep `graceful-fs` at 4.2.11 |
 | D-134 | `actions/upload-artifact` v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | MIT |
 | D-135 | ZAP 2.17.1 image, `ghcr.io/zaproxy/zaproxy` | `sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c` | Named exception: CI only, never handed out. The image also holds GPL programs and Webswing, a commercial product. Never start Webswing |
-| D-136 | `github/codeql-action` v4.39.7 | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` | Not before 2026-12-29 18:03 UTC, and only once the license file is on GitHub. Named exception for the CodeQL program: CI only |
+| D-136 | `github/codeql-action` v4.39.7 | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` | Only once the license file is on GitHub. The start date was lifted (D-197). Named exception for the CodeQL program: CI only |
 | D-137 | Firefox and WebKit from Playwright | the approved Playwright version | Named exception (MPL-2.0, and LGPL in parts of WebKit): weekly tests on GitHub's machines only, never handed out |
 
 ### After the research

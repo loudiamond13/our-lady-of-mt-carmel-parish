@@ -3,7 +3,7 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "Completed 02-03-PLAN.md. The next plan is 02-25, not before 2026-12-29 18:03 UTC"
+stopped_at: "Completed 02-03-PLAN.md. The next plan is 02-25"
 last_updated: "2026-12-25T15:55:05.000Z"
 last_activity: "2026-12-25: Plan 02-03 done, the next plan is 02-25"
 state_head: 3c50c03723c0c46e817ca638274d81bb88b7a922
@@ -14,7 +14,7 @@ progress:
   completed_plans: 39
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T10:28:54-06:00"
+updated: "2026-12-25T10:31:28-06:00"
 last_activity_desc: Plan 02-03 done, the next plan is 02-25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 25 of 28 (02-25 is next, not before 2026-12-29 18:03 UTC)
+Plan: 25 of 28 (02-25 is next)
 Status: Ready to execute
 Last activity: 2026-12-25: Plan 02-03 done, the next plan is 02-25
 
@@ -102,7 +102,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-196. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-197. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -199,7 +199,7 @@ None yet.
 ### Blockers/Concerns
 
 **Phase 2:**
-- `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
+- `github/codeql-action` v4.39.7 may be used now (D-136, D-197). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
 - One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
@@ -208,7 +208,7 @@ None yet.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 25, 28, 26 and 27 wait for 2026-12-29 18:03 UTC (D-136). Plan 02-03 is done. `server` passes with it on GitHub at `52f504b`.
+- Plans 25, 28, 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done. `server` passes with it on GitHub at `52f504b`.
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
@@ -241,5 +241,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25T15:55:05.000Z
-Stopped at: Completed 02-03-PLAN.md. The next plan is 02-25, not before 2026-12-29 18:03 UTC
+Stopped at: Completed 02-03-PLAN.md. The next plan is 02-25
 Resume file: None
