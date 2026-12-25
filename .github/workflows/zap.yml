@@ -7,8 +7,10 @@ jobs:
   scan:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # D-149: the write right is for the findings, and the only one.
     permissions:
       contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,4 +43,10 @@ jobs:
             docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
             zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent" || code=$?
-          node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code"
+          node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code" --sarif "$RUNNER_TEMP/zap.sarif"
+      # D-122: only the small file of findings goes to the Security tab, also after a red scan.
+      - if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/zap.sarif
+          category: zap

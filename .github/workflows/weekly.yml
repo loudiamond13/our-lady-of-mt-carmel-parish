@@ -11,8 +11,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   full-suite:
+    # For the ZAP job of ci.yml.
     permissions:
       contents: read
+      security-events: write
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
     with:
       browsers: all
