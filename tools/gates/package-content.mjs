@@ -9,6 +9,7 @@ import { printable } from './package-age.mjs';
 import { piecesOf, scan as scanFolder } from './scan-text.mjs';
 
 const atTop = ['app/', 'database/', 'THIRD-PARTY-NOTICES.txt'];
+const databaseScript = 'database/migrations.sql';
 const needed = [
   'app/OLMCP.Server.exe',
   'app/OLMCP.Server.dll',
@@ -17,7 +18,7 @@ const needed = [
   'app/Microsoft.Data.SqlClient.dll',
   'app/appsettings.json',
   'app/wwwroot/index.html',
-  'database/migrations.sql',
+  databaseScript,
   'THIRD-PARTY-NOTICES.txt',
 ];
 const pageFolder = 'app/wwwroot/';
@@ -48,6 +49,12 @@ export function checkPaths(paths) {
     if (!atTop.includes(first)) add(parts[0], 'only app, database and THIRD-PARTY-NOTICES.txt may be at the top');
     const bad = parts.findIndex((part) => banned.some((pattern) => pattern.test(part.toLowerCase())));
     if (bad >= 0) add(parts.slice(0, bad + 1).join('/'), 'not allowed in the package');
+    if (first === 'database/' && path !== 'database/' && path !== databaseScript) {
+      add(`database/${parts[1]}`, 'only migrations.sql may be in database');
+    }
+    if (path.startsWith(pageFolder) && parts.at(-1).toLowerCase() === 'licenses.json') {
+      add(path, 'not allowed in the package');
+    }
   }
   const present = new Set(paths);
   for (const name of needed) if (!present.has(name)) add(name, 'missing');
