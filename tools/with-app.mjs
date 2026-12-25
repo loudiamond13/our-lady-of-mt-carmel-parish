@@ -1,13 +1,14 @@
 // Runs one command while the published app is up, so a scan only ever sees the real app.
 // Usage: node tools/with-app.mjs <published folder> [--log <file>] -- <command> [its options]
-// Ends with the code of the command, or with 70 when the app or the command could not be run.
+// Ends with the code of the command. Ends with 70 when the app or the command could not be run, and
+// when the app ended before the command did.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { get } from 'node:https';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { setImmediate as nextTurn, setTimeout as sleep } from 'node:timers/promises';
 
 // A code that ZAP and Lighthouse do not use.
 const notRun = 70;
@@ -115,6 +116,14 @@ async function whyNot(app, ca, { readPage, now, sleep }) {
   }
 }
 
+// One more turn, so that an end of the app that is already waiting is seen.
+async function hasEnded(app) {
+  let ended = false;
+  app.done.then(() => (ended = true));
+  await nextTurn();
+  return ended;
+}
+
 // By its own handle, so no other process is touched.
 async function stop(app) {
   app.kill();
@@ -156,7 +165,9 @@ export async function run(args, replaced = {}) {
     const why = await whyNot(app, ca, parts);
     if (why) return refuse(why);
     step = 'the command';
-    return await parts.runCommand(command, out);
+    const code = await parts.runCommand(command, out);
+    if (await hasEnded(app)) return refuse(`the app ended before the command did (the command ended with ${code})`);
+    return code;
   } catch (error) {
     return refuse(`could not run ${step} (${error.code ?? error.name})`);
   } finally {
