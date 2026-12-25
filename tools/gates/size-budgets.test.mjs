@@ -425,3 +425,6 @@ test('a file of the page that is missing or leaves the web folder cannot be judg
   assert.equal(result.status, 2, result.output);
   assert.match(result.output, /leaves the web folder/);
 });
+
+// Trial only: one skipped script test must fail the run.
+test('left out on purpose', { skip: 'trial' }, () => {});
