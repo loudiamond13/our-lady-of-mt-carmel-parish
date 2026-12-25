@@ -1,7 +1,7 @@
 // Checks GitHub workflows: approved actions at their approved commits, approved images by digest, also
-// in docker, podman and nerdctl commands, only health checks, bare ports and no volume on containers,
-// calls of local workflows only, empty top permissions, no pull_request_target or workflow_run, no
-// continue-on-error, and a final job that waits for every job.
+// in docker, podman and nerdctl commands, only health checks on one line, bare ports, no volume and no
+// other entrypoint or command on containers, calls of local workflows only, empty top permissions, no
+// pull_request_target or workflow_run, no continue-on-error, and a final job that waits for every job.
 // Usage: node tools/gates/workflow-rules.mjs [workflow folder]
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 //
@@ -96,7 +96,8 @@ function fold(body) {
       empty += 1;
       continue;
     }
-    if (previous !== undefined) {
+    if (previous === undefined) text += '\n'.repeat(empty);
+    else {
       const deeper = /^[ \t]/.test(previous) || /^[ \t]/.test(line);
       if (deeper) text += '\n'.repeat(empty + 1);
       else text += empty > 0 ? '\n'.repeat(empty) : ' ';
@@ -131,7 +132,8 @@ function parse(text) {
     for (; at < lines.length; at += 1) {
       const line = lines[at];
       if (/^\s*$/.test(line)) {
-        body.push('');
+        // Spaces past the start of the text are text, and YAML then keeps the break before them.
+        body.push(line.slice(contentColumn ?? line.length));
         continue;
       }
       const indent = indentOf(line);
@@ -167,7 +169,7 @@ function parse(text) {
         node = { type: 'empty' };
       }
     } else if (/^[|>][+-]?( +#.*)?$/.test(rest)) {
-      node = { type: 'block', text: blockText(keyColumn, rest.startsWith('>')) };
+      node = { type: 'block', style: rest.slice(0, 2), text: blockText(keyColumn, rest.startsWith('>')) };
     } else {
       node = inline(rest, number);
     }
@@ -365,34 +367,26 @@ function imagesOf(job) {
 
 // D-162. The only options of a container: the five health checks, each with one value. GitHub's runner
 // does not treat a single quote as a quote, so a value holds one only inside double quotes.
-const optionValue = String.raw`(?:[^- \t\n"'$\\\x60][^ \t\n"'$\\\x60]*|"(?!-)[^"$\\\x60]*")`;
-const healthOption = String.raw`--health-(?:cmd|interval|timeout|start-period|retries)[ \t\n]+${optionValue}`;
-const healthOptions = new RegExp(String.raw`^[ \t\n]*${healthOption}(?:[ \t\n]+${healthOption})*$`);
+const optionValue = String.raw`(?:[^- \t"'$\\\x60][^ \t"'$\\\x60]*|"(?!-)[^"$\\\x60]*")`;
+const healthOption = String.raw`--health-(?:cmd|interval|timeout|start-period|retries)[ \t]+${optionValue}`;
+const healthOptions = new RegExp(String.raw`^[ \t]*${healthOption}(?:[ \t]+${healthOption})*[ \t]*$`);
 
-function healthChecksOnly(text) {
-  // A block may end in fewer line breaks than are read here, so none of them counts.
-  const options = text.replace(/[ \t\n]+$/, '');
-  if (!healthOptions.test(options)) return false;
-  // The runner splits at spaces and tabs only, so a line break stays inside a word. That can leave a
-  // value where docker looks for the image. It is safe only when that word holds a line break too,
-  // because docker then starts nothing.
-  const words = options.match(/(?:[^ \t"]|"[^"]*")+/g);
-  for (let at = 0; at < words.length; at += 2) {
-    if (!words[at].startsWith('-')) return words[at].includes('\n');
-    // Docker knows no option name with a line break, and stops.
-    if (words[at].includes('\n')) break;
-  }
-  return true;
-}
+// D-176. The runner does not split words at a line break, so none may stand in the options.
+// A ">-" block is the only block that does not end in one.
+const oneLine = (node) => (node.type !== 'block' || node.style === '>-') && !(node.text ?? '').includes('\n');
 
 const barePorts = (node) => node.type === 'list' && node.items.every((item) => /^[0-9]+$/.test(textOf(item) ?? ''));
 
-// D-162. What a container may set beside its image. GitHub may read these keys in any letter case.
-const containerSettings = new Map([
-  ['options', [(node) => healthChecksOnly(node.text ?? ''), 'may give a container only the five health check options']],
-  ['ports', [barePorts, 'may list only bare container ports']],
-  ['volumes', [() => false, 'may not give a container volumes']],
-]);
+// What a container may set beside its image, as key, test and rule. The first broken rule of a key is
+// reported. GitHub may read these keys in any letter case.
+const containerSettings = [
+  ['options', oneLine, 'may not put a line break in the options of a container (D-176)'],
+  ['options', (node) => healthOptions.test(node.text ?? ''), 'may give a container only the five health check options (D-162)'],
+  ['ports', barePorts, 'may list only bare container ports (D-162)'],
+  ['volumes', () => false, 'may not give a container volumes (D-162)'],
+  ['entrypoint', () => false, 'may not give a container an entrypoint (D-175)'],
+  ['command', () => false, 'may not give a container a command (D-175)'],
+];
 
 // The job container and each service that is a map. Any other shape is a finding of the image rule.
 function containersOf(job) {
@@ -488,8 +482,9 @@ export function checkWorkflow(name, text, files = []) {
     }
     for (const container of containersOf(job)) {
       for (const [key, node] of container.entries) {
-        const [allowed, rule] = containerSettings.get(key.toLowerCase()) ?? [];
-        if (allowed && !allowed(node)) report(node.line, `job "${id}" ${rule} (D-162)`);
+        const lower = key.toLowerCase();
+        const broken = containerSettings.find(([setting, allowed]) => setting === lower && !allowed(node));
+        if (broken) report(node.line, `job "${id}" ${broken[2]}`);
       }
     }
     for (const image of imagesOf(job)) {
