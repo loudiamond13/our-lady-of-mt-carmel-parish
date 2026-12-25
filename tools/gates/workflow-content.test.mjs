@@ -555,6 +555,11 @@ const expected = {
           'language: [csharp, javascript-typescript]',
         ],
         steps: [
+          // D-198: no scan while debug logging is on.
+          lines(
+            'if: runner.debug == \'1\'',
+            'run: echo "Debug logging is on, so the scan does not run." && exit 1',
+          ),
           lines(
             'uses: actions/checkout',
             'with:',
@@ -972,6 +977,12 @@ for (const [what, name, from, to] of [
   ['a final job that may write', 'codeql.yml', /(\n  codeql-result:\n(?: {4}.*\n)*? {6}contents: read\n)/, (all) => `${all}      security-events: write\n`],
   ['a token given to the restore', 'codeql.yml', /(\n {8}run: dotnet restore .*)/, (all) => `${all}\n        env:\n          GH_TOKEN: \${{ github.token }}`],
   ['a token given to the findings step', 'codeql.yml', /(      - run: node tools\/gates\/findings\.mjs codeql .*\n)/, (all) => `${all}        env:\n          GH_TOKEN: \${{ github.token }}\n`],
+  // D-198.
+  ['no stop in debug mode', 'codeql.yml', /      - if: runner\.debug == .*\n        run: .*\n/, ''],
+  ['a debug stop after the scan has started', 'codeql.yml', /(      - if: runner\.debug == .*\n        run: .*\n)((?:.*\n)*?      - uses: github\/codeql-action\/init@.*\n(?:        .*\n)+)/, (all, stop, rest) => rest + stop],
+  ['a debug stop that never runs', 'codeql.yml', "if: runner.debug == '1'", "if: runner.debug == '0'"],
+  ['a debug stop that does not fail', 'codeql.yml', 'does not run." && exit 1', 'does not run."'],
+  ['a CodeQL action in debug mode', 'codeql.yml', '          build-mode: none\n', '          build-mode: none\n          debug: true\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = read(name);
