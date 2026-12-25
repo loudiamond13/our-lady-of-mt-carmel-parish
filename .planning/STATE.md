@@ -14,7 +14,7 @@ progress:
   completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T01:52:47-06:00"
+updated: "2026-12-25T02:26:57-06:00"
 last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
@@ -100,7 +100,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-189. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-190. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -199,7 +199,7 @@ None yet.
 - One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, as D-184 leaves it. Its summary holds a proposal for that.
+- D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24, Task 1 is answered with yes: D-183.
