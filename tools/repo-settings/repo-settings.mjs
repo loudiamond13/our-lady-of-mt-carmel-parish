@@ -268,7 +268,8 @@ function check({ repo, steps, gh, log, error }) {
 function requiredChecks({ rules }) {
   const lists =
     Array.isArray(rules) &&
-    rules.filter((entry) => entry?.type === 'required_status_checks').map((entry) => entry.parameters?.required_status_checks);
+    rules.every((entry) => typeof entry?.type === 'string') &&
+    rules.filter((entry) => entry.type === 'required_status_checks').map((entry) => entry.parameters?.required_status_checks);
   if (!lists || !lists.every((list) => Array.isArray(list) && list.every((entry) => typeof entry?.context === 'string'))) {
     throw new Unreadable('rules: a shape that is not known');
   }
@@ -322,6 +323,16 @@ function judgeRule(wanted, { all, found }, { base, gh, log, error }) {
   const problems = before
     .filter((old) => !after.some((entry) => sameCheck(old, entry)))
     .map((old) => `the planned rule takes away the required check ${checkName(old)}`);
+  // D-184: no protection is dropped, and the same branches stay covered.
+  const kept = new Set(wanted.rules.map(({ type }) => type));
+  for (const { type } of found.rules) {
+    if (!kept.has(type)) problems.push(`the planned rule drops the protection ${show(type)}`);
+  }
+  for (const part of ['target', 'conditions']) {
+    if (!isDeepStrictEqual(wanted[part], found[part])) {
+      problems.push(`the planned rule changes the ${part}: GitHub has ${show(found[part])}, planned ${show(wanted[part])}`);
+    }
+  }
   if (!Array.isArray(wanted.bypass_actors) || wanted.bypass_actors.length > 0) {
     problems.push('the planned rule names someone who may bypass it, or has no bypass list');
   }
