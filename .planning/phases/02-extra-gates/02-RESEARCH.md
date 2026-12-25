@@ -1,6 +1,6 @@
 # Phase 2: Extra gates - Research
 
-*Created: 2026-12-24T10:50:00-06:00 · Updated: 2026-12-24T10:55:09-06:00*
+*Created: 2026-12-24T10:50:00-06:00 · Updated: 2026-12-25T12:37:47-06:00*
 
 **Researched:** 2026-12-24
 **Domain:** GitHub Actions, rulesets, merge tooling, security scans, deploy package
@@ -326,6 +326,7 @@ Use `node tools/merge/merge-pull-request.mjs <number>`. Pure functions decide. A
 - C#: start with `build-mode: none`. It is supported for C# and is what GitHub's own default uses. `[CITED: docs.github.com, CodeQL build options for compiled languages]` Run the locked `dotnet restore` first, because it reads `project.assets.json`. `[ASSUMED: better results, not measured]`
 - Blocking (D-121): the job reads the SARIF folder from `analyze` (`output`), removes accepted findings, prints only the count, and fails when it is not 0.
 - **Pull request scans look only at changed lines by default** (`DiffInformedQueries`, default true) `[VERIFIED: codeql-action v4.39.7, src/feature-flags.ts:140-144]`. So an old finding in `main` blocks the `main` and weekly runs, not a new PR. The switch for it is an internal environment variable, `CODEQL_ACTION_DIFF_INFORMED_QUERIES`. Do not build on it. The full scan on `main` catches the rest.
+  - **Changed by D-200 (owner, 2026-12-25):** `codeql.yml` now sets that variable to `"false"` for the job `scan`, so a pull request scan reports everything. On a large pull request GitHub sends no changes for many files, and the action then drops their findings. The variable is internal, so read the action's source again before a new version is approved.
 - Set `upload-database: false`. Job permissions: `contents: read`, `security-events: write`. Add `actions: read` only if a run shows it is needed.
 - GitHub's own `code_scanning` ruleset rule is weaker: it looks only at findings whose lines are all in the PR `[CITED: docs.github.com, code scanning merge protection]`. Use the job result instead.
 - Dependabot PRs: uploads are allowed on `pull_request`. `[CITED: docs.github.com, resource not accessible]` A push to `main` after merging a Dependabot PR may get a read-only token, so its upload can fail. Watch this after the first such merge. `[ASSUMED]`
@@ -591,7 +592,7 @@ Use it with `--test-reporter=spec --test-reporter-destination=stdout --test-repo
 | Cron in UTC only | `timezone` key on `schedule` | No drift across summer time |
 | Dependabot updates at once | `cooldown`, with a default of 3 days | Set 15 days ourselves |
 | PRs open to everyone | `pull_request_creation_policy` | D-130 |
-| CodeQL scans everything on a PR | Only changed lines by default | The `main` scan matters more |
+| CodeQL scans everything on a PR | Only changed lines by default | Turned off by D-200 |
 | C# needs a build for CodeQL | `build-mode: none` | Simpler and faster job |
 
 ## Assumptions Log
