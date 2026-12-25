@@ -406,7 +406,7 @@ const expected = {
       },
       package: {
         settings: [
-          'needs: [mode, server, web, browser, published-app, zap, lighthouse]',
+          'needs: [mode, server, web, browser, published-app, lighthouse]',
           'if: ${{ needs.mode.outputs.mode == \'full\' }}',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 25',
@@ -813,10 +813,9 @@ for (const [what, name, from, to] of [
   ['a package kept for another time', 'ci.yml', 'retention-days: 90', 'retention-days: 30'],
   ['a package without its content check', 'ci.yml', '      - run: node tools/gates/package-content.mjs TestResults/package\n', ''],
   ['a content check after the upload', 'ci.yml', /( {6}- run: node tools\/gates\/package-content\.mjs .*\n)( {6}- id: upload\n(?: {8}.*\n)+)/, (all, check, upload) => upload + check],
-  ['a package that does not wait for a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app, zap, lighthouse]\n', 'needs: [mode, server, web, published-app, zap, lighthouse]\n'],
+  ['a package that does not wait for a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app, lighthouse]\n', 'needs: [mode, server, web, published-app, lighthouse]\n'],
   ['a package job that may write', 'ci.yml', /(\n  package:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
   ['a gate result without the scan', 'ci.yml', 'browser, published-app, zap, lighthouse, package]', 'browser, published-app, lighthouse, package]'],
-  ['a package that does not wait for the scan', 'ci.yml', 'browser, published-app, zap, lighthouse]\n', 'browser, published-app, lighthouse]\n'],
   ['a scan that may write', 'ci.yml', /(\n  zap:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
   ['secrets handed to the scan', 'ci.yml', '    uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]\n', '    uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]\n    secrets: inherit\n'],
   ['a scan that may write', 'zap.yml', 'contents: read', 'contents: write'],

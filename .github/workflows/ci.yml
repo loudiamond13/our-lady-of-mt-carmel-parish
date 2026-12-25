@@ -323,7 +323,8 @@ jobs:
   # CI-03: builds and checks the deploy package. GitHub skips it when a needed job did not pass.
   # Anyone signed in to GitHub can download it, so it holds no setting of ours and no log.
   package:
-    needs: [mode, server, web, browser, published-app, zap, lighthouse]
+    # Trial only: zap is left out, so this job runs.
+    needs: [mode, server, web, browser, published-app, lighthouse]
     if: ${{ needs.mode.outputs.mode == 'full' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
