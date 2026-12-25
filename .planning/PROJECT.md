@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T01:45:04-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T01:45:05-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-183 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-189 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -311,6 +311,12 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-181 | The script test check fails and names a test file that did not come to its end (owner, 2026-12-24) | D-167, D-169 | Lost tests must never look like a pass |
 | D-182 | Pull request 8 was merged by the session on the owner's word, "merge pr8". The owner had not ticked the seven boxes, and nobody else did. This was for that pull request only (owner, 2026-12-24) | D-118, D-140, Plan 02-12 | The plan had the owner tick the boxes and merge on GitHub. D-118 stays as it is |
 | D-183 | For Plan 24 only: the session may push the phase branch and open its pull request, first as a draft and then ready, may push fixes to it until every job is green but for ZAP and the package job that waits for it, and may open the six trial pull requests, which are closed without a merge and their branches deleted (owner, 2026-12-24) | Plan 02-24, Task 1 | The jobs can only be proven on GitHub. No merge is part of this |
+| D-184 | `--update-rule` also refuses a planned rule that drops a protection or changes which branch the rule covers (owner, 2026-12-24) | Plans 02-16 and 02-27 | A typed yes must not loosen the rule by mistake |
+| D-185 | Dependabot stays as it is for .NET packages. When such an update fails because of the lock file of the test project, the session makes the update on a branch of its own, and only when the owner asks (owner, 2026-12-24) | D-130, Plan 02-12 | A known limit of Dependabot, and no gate is loosened for it |
+| D-186 | The notices also name esbuild (owner, 2026-12-24) | D-170 | One shipped line very likely comes from it |
+| D-187 | The notices show version 0.12.2 for es-module-shims (owner, 2026-12-24) | D-170 | The last version before Vite took the code |
+| D-188 | A test stops every new Rolldown version until its helper was read again (owner, 2026-12-24) | D-170 | The credits can not become wrong unseen |
+| D-189 | A scan runs to its own end when the app stops, and then fails with 70 (owner, 2026-12-24) | D-173 | Stopping a Docker scan safely needs more code, for a rare case |
 
 ### Follow-on effects to carry into requirements
 

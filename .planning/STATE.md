@@ -14,7 +14,7 @@ progress:
   completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T01:45:04-06:00"
+updated: "2026-12-25T01:45:05-06:00"
 last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
@@ -100,7 +100,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-183. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-189. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -197,12 +197,11 @@ None yet.
 **Phase 2:**
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
 - One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
-- Open for the owner: a Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. Options are in 02-12-SUMMARY.md. Pull requests 9 and 10 are open, and neither version has the owner's yes.
+- A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- Open for the owner, before Plan 02-27: should `--update-rule` also refuse a changed branch condition and a dropped rule? Options are in 02-16-SUMMARY.md.
+- To build before Plan 02-27: D-184 (`--update-rule`) and D-186 (esbuild in the notices).
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
-- Open for the owner, with the options in the summary of 261224-uju. A is recommended for each, and 2 to 4 are built as A: 1 name esbuild in the notices too, 2 the version shown for es-module-shims, 3 stop each new Rolldown until its helper was read, 4 let a scan run to its end when the app stops. 1 and 2 are due before Plan 02-27.
-- Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-170 will stop it until that helper was read.
+- Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24, Task 1 is answered with yes: D-183.
 
 **Ask now, because answers take time:**
