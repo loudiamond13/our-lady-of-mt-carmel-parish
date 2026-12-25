@@ -799,6 +799,8 @@ test('--update-rule asks nothing when the rule is already as planned', async () 
 });
 
 const plannedWith = (change) => ({ planned: changedRule(withThird, change) });
+const without = (type) => plannedWith((body) => (body.rules = body.rules.filter((entry) => entry.type !== type)));
+const otherBranch = 'refs/heads/made-up';
 
 const refusals = [
   [
@@ -838,6 +840,52 @@ const refusals = [
     { table: tableWith((table) => table[rulesList].body.push({ id: 8, name: 'Another' })) },
     /refused: there is more than one rule set: "Protect main", "Another"/,
   ],
+  ...['deletion', 'non_fast_forward', 'pull_request'].map((type) => [
+    `a planned rule that drops ${type}`,
+    without(type),
+    new RegExp(`refused: the planned rule drops the protection "${type}"`),
+  ]),
+  [
+    'a planned rule that drops a protection only GitHub has',
+    { table: tableWith((table, remote) => remote.rules.push({ type: 'required_signatures' })) },
+    /refused: the planned rule drops the protection "required_signatures"/,
+  ],
+  [
+    'a planned rule with another target',
+    plannedWith((body) => (body.target = 'tag')),
+    /refused: the planned rule changes the target: GitHub has "branch", planned "tag"/,
+  ],
+  [
+    'a planned rule for another branch',
+    plannedWith((body) => (body.conditions.ref_name.include = [otherBranch])),
+    /refused: the planned rule changes the conditions: GitHub has .*refs\/heads\/main.*, planned .*refs\/heads\/made-up/,
+  ],
+  [
+    'a planned rule for one more branch',
+    plannedWith((body) => body.conditions.ref_name.include.push(otherBranch)),
+    /refused: the planned rule changes the conditions/,
+  ],
+  [
+    'a branch that only the rule on GitHub covers',
+    { table: tableWith((table, remote) => remote.conditions.ref_name.include.push(otherBranch)) },
+    /refused: the planned rule changes the conditions/,
+  ],
+  [
+    'a planned rule that excludes a branch',
+    plannedWith((body) => body.conditions.ref_name.exclude.push('refs/heads/main')),
+    /refused: the planned rule changes the conditions/,
+  ],
+  ['a planned rule with no conditions', plannedWith((body) => delete body.conditions), /refused: the planned rule changes the conditions/],
+  [
+    'a rule on GitHub with no conditions',
+    { table: tableWith((table, remote) => delete remote.conditions) },
+    /refused: the planned rule changes the conditions/,
+  ],
+  [
+    'a condition that only GitHub has',
+    { table: tableWith((table, remote) => (remote.conditions.repository_name = { include: ['~ALL'], exclude: [] })) },
+    /refused: the planned rule changes the conditions/,
+  ],
 ];
 
 for (const [label, options, expected] of refusals) {
@@ -850,6 +898,16 @@ for (const [label, options, expected] of refusals) {
     assert.deepEqual(writes(result.calls), []);
   });
 }
+
+test('--update-rule only shows a changed setting of a protection, and still asks', async () => {
+  const { planned } = plannedWith((body) => (rule(body, 'pull_request').parameters.allowed_merge_methods = ['merge']));
+  const result = await update({ planned, typed: 'no' });
+
+  assert.match(result.out, /^different: .*allowed_merge_methods/m);
+  assert.doesNotMatch(result.err, /refused/);
+  assert.equal(result.asked.length, 1);
+  assert.deepEqual(writes(result.calls), []);
+});
 
 const notRun = [
   ['no check run of that name', []],
@@ -886,6 +944,8 @@ const unreadable = [
   ['a list of rules that is refused', (table) => (table[rulesList] = { status: 403, body: { message: 'Forbidden' } }), /HTTP 403/],
   ['a rule whose bypass list is not shown', (table, remote) => delete remote.bypass_actors, /bypass_actors: not shown/],
   ['rules that are not a list', (table, remote) => (remote.rules = 'all'), /rules: a shape that is not known/],
+  ['a rule with no type', (table, remote) => remote.rules.push({}), /rules: a shape that is not known/],
+  ['a rule whose type is not a text', (table, remote) => remote.rules.push({ type: 5 }), /rules: a shape that is not known/],
   ['no list of rules inside', (table, remote) => delete remote.rules, /a shape that is not known/],
   [
     'a required check with no name',
@@ -909,6 +969,17 @@ for (const [label, change, expected] of unreadable) {
     assert.deepEqual(writes(result.calls), []);
   });
 }
+
+test('--update-rule ends with 2 for a planned rule with no text as type', async () => {
+  for (const entry of [{}, { type: 5 }]) {
+    const result = await update({ ...plannedWith((body) => body.rules.push(entry)), typed: 'yes' });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /rules: a shape that is not known/);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  }
+});
 
 test('--update-rule prints no owner or repo name', async () => {
   const result = await update();
