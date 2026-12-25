@@ -1,5 +1,5 @@
-// Writes the notices file from what ships: the server packages of the published app
-// and the client packages of the report build.
+// Writes the notices file from what ships: the server packages and runtime packs of the published
+// app, the client packages of the report build, and the installed packages of a short fixed list.
 // Usage: node tools/gates/notices.mjs <published folder> <client licenses.json> <output file>
 // Exit codes: 0 written, 1 a package has no text or no allowed license, 2 it could not run.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,11 @@ import { byPackage, exceptionList, findException, parseExceptions, printable, re
 
 const assetsFile = 'OLMCP.Server/obj/project.assets.json';
 const depsFile = 'OLMCP.Server.deps.json';
+// D-158: parts of both ship, and the build list names neither. `end` closes a package's own license.
+export const shippedTools = [
+  { name: 'tailwindcss' },
+  { name: 'vite', end: '# Licenses of bundled dependencies' },
+];
 // The licenses whose standard text stands in for a missing license file.
 const standardTexts = { mit: 'MIT', 'apache-2.0': 'Apache-2.0' };
 
@@ -32,6 +37,8 @@ export function serverPackages(deps) {
       return { name, version };
     });
   if (list.length === 0) throw new Error(`${depsFile} names no packages`);
+  const hasRuntime = list.some(({ name }) => name.startsWith('Microsoft.NETCore.App.Runtime.'));
+  if (!hasRuntime) throw new Error(`${depsFile} lists no runtime pack, so the .NET runtime is missing`);
   return list;
 }
 
@@ -213,6 +220,42 @@ function readJson(path, name) {
   }
 }
 
+const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+
+// The MIT license from its first granting words on, to prove that a text holds all of it.
+function mitWording() {
+  const text = textFrom(fileURLToPath(new URL('./license-texts/MIT.txt', import.meta.url)));
+  return oneLine(text.slice(text.indexOf('Permission is hereby granted')));
+}
+
+function toolNotice(root, { name, end }, exceptions) {
+  const manifest = `the package.json of ${name}`;
+  const folder = join(root, 'olmcp.client/node_modules', name);
+  const installed = readJson(join(folder, 'package.json'), manifest);
+  if (installed?.name !== name) throw new Error(`${manifest} gives another name`);
+
+  const problems = [];
+  const texts = readdirSync(folder)
+    .sort()
+    .filter((entry) => licenseName.test(entry))
+    .flatMap((entry) => filesAt(join(folder, entry)))
+    .map((file) => {
+      const text = textFrom(file);
+      if (!end) return text;
+      const lines = text.split('\n');
+      const at = lines.findIndex((line) => line.trim() === end);
+      if (at >= 0) return lines.slice(0, at).join('\n');
+      problems.push(`its license file has no line ${end}`);
+      return text;
+    });
+  const { version, license } = installed;
+  const notice = clientNotice({ name, version, identifier: license, text: texts.join('\n\n') }, exceptions);
+  if (license === 'MIT' && !oneLine(notice.blocks[0].text).includes(mitWording())) {
+    problems.push('its text is not the whole MIT license');
+  }
+  return { ...notice, problems: [...notice.problems, ...problems] };
+}
+
 function serverNotices(root, published, exceptions) {
   const folders = Object.keys(readJson(join(root, assetsFile), assetsFile)?.packageFolders ?? {});
   return serverPackages(readJson(join(published, depsFile), depsFile)).map(({ name, version }) => {
@@ -258,6 +301,7 @@ export function run(args, { root, log = console.log, report = console.error }) {
     const packages = [
       ...serverNotices(root, published, exceptions),
       ...client.map((entry) => clientNotice(entry, exceptions)),
+      ...shippedTools.map((tool) => toolNotice(root, tool, exceptions)),
     ].sort((a, b) => byPackage({ ...a, system: '' }, { ...b, system: '' }));
     const findings = packages.flatMap(({ name, version, problems }) =>
       problems.map((problem) => `${printable(name)} ${printable(version)}: ${problem}`),
