@@ -553,6 +553,9 @@ const expected = {
           'fail-fast: false',
           'matrix:',
           'language: [csharp, javascript-typescript]',
+          // D-200: the whole code is scanned, also on a pull request.
+          'env:',
+          'CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"',
         ],
         steps: [
           // D-198: no scan while debug logging is on.
@@ -983,6 +986,12 @@ for (const [what, name, from, to] of [
   ['a debug stop that never runs', 'codeql.yml', "if: runner.debug == '1'", "if: runner.debug == '0'"],
   ['a debug stop that does not fail', 'codeql.yml', 'does not run." && exit 1', 'does not run."'],
   ['a CodeQL action in debug mode', 'codeql.yml', '          build-mode: none\n', '          build-mode: none\n          debug: true\n'],
+  // D-200.
+  ['no whole-code switch', 'codeql.yml', /    env:\n(?: {6}#.*\n)? {6}CODEQL_ACTION_DIFF_INFORMED_QUERIES: .*\n/, ''],
+  ['the whole-code switch at another value', 'codeql.yml', 'CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"', 'CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"'],
+  ['an init step that limits the scan again', 'codeql.yml', '          build-mode: none\n', '          build-mode: none\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
+  ['an analyze step that limits the scan again', 'codeql.yml', '          upload-database: false\n', '          upload-database: false\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
+  ['the overlay mode forced on', 'codeql.yml', 'QUERIES: "false"\n', 'QUERIES: "false"\n      CODEQL_OVERLAY_DATABASE_MODE: overlay\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = read(name);
