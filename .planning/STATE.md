@@ -4,9 +4,9 @@ current_phase: 02
 current_phase_name: Extra gates
 status: executing
 stopped_at: Completed 02-22-PLAN.md. The next plan, 02-16 or 02-23, waits for the owner
-last_updated: "2026-12-25T02:56:03.325Z"
+last_updated: "2026-12-25T03:23:34.143Z"
 last_activity: "2026-12-24: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner"
-state_head: 0a247821af4292ee78cf131b0e6dbc45a19bdcdb
+state_head: c5fb05d7d94d190b0974d89771abc036f6dcc9d5
 progress:
   total_phases: 12
   completed_phases: 1
@@ -14,7 +14,7 @@ progress:
   completed_plans: 34
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T20:56:02-06:00"
+updated: "2026-12-24T21:23:44-06:00"
 last_activity_desc: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner
 ---
 
@@ -189,7 +189,19 @@ None yet.
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
 - Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- Before the first upload of the package (plan 02-27), one question for the owner: the notices do not name Rolldown and es-module-shims, two small MIT pieces in the shipped script (see the summary of quick task 261224-qxr).
+- Asked of the owner on 2026-12-24 and not answered yet. A is recommended for each, and nothing of it is built:
+  - 31: add Rolldown and the es-module-shims notice text to the notices (before plan 02-27; summary of 261224-qxr). B: add Rolldown and switch off the preload helper. C: leave it.
+  - 32: upload the package only from `main`. B: leave it.
+  - 33: install Lighthouse 13.8.0 with 68 lock file entries (plan 02-23). B: wait for a newer version.
+  - 34: fail the ZAP job when the app stops before the scan does. B: leave it.
+  - 35: leave the developer certificate step as it is. B: stop with a message when there is none.
+  - 36: refuse `entrypoint` and `command` on containers in the workflow gate (summary of 261224-s1g). B: leave it to the content test.
+  - 37: refuse every line break in container options (summary of 261224-s1g). B: keep it as built.
+  - 38: a CodeQL report that does not say whether its run succeeded: decide after the first real report in plan 02-25. If real reports always say it, a missing answer fails (summary of 261224-si4). B: fail now. C: leave it.
+  - 39: keep refusing an open box inside a code block. B: do not count it.
+  - 40: fail on a ZAP report with a site that has no name. B: leave it.
+  - 41: also find open boxes after a lone carriage return. B: leave it.
+  - 42: fail and name a script test file that did not come to its end (summary of 261224-t2q). B: leave it.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -206,6 +218,7 @@ None yet.
 | 261224-qxr | Package rules before plan 02-20: D-157, D-158 and D-159 | 2026-12-24 | d67a00d | [261224-qxr-package-rules-before-plan-02-20-d-157-d-](./quick/261224-qxr-package-rules-before-plan-02-20-d-157-d-/) |
 | 261224-s1g | Workflow gate and line endings: D-162 and D-168 | 2026-12-24 | 69fefe6 | [261224-s1g-workflow-gate-and-line-endings-d-162-and](./quick/261224-s1g-workflow-gate-and-line-endings-d-162-and/) |
 | 261224-si4 | Merge check and findings check: D-165 and D-166 | 2026-12-24 | 0a24782 | [261224-si4-merge-check-and-findings-check-d-165-and](./quick/261224-si4-merge-check-and-findings-check-d-165-and/) |
+| 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
 
 ## Deferred Items
 
