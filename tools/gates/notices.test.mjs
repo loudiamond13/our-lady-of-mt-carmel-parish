@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as gate from './notices.mjs';
 import { noticeOf, run, serverPackages } from './notices.mjs';
 
 const script = fileURLToPath(new URL('./notices.mjs', import.meta.url));
@@ -38,8 +39,30 @@ const client = (name, extra = {}) => ({
   ...extra,
 });
 
+const mitText = readFileSync(new URL('./license-texts/MIT.txt', import.meta.url), 'utf8');
+// The wording in one line, so that only the words have to agree.
+const mitWording = mitText.slice(mitText.indexOf(mitStart)).split(/\s+/).join(' ').trim();
+const viteEnd = '# Licenses of bundled dependencies';
+const viteFile = (own) => `${own}\n\n${viteEnd}\nPlanted words of a build tool.\n`;
+
+// The installed packages of the fixed list.
+const installed = {
+  tailwindcss: { version: '4.0.1', license: 'ISC', files: { LICENSE: 'Own words of Tailwind.\n' } },
+  vite: { version: '8.0.2', license: 'ISC', files: { 'LICENSE.md': viteFile('Own words of Vite.') } },
+};
+const runtimePack = {
+  name: 'Microsoft.NETCore.App.Runtime.win-x64',
+  version: '10.0.1',
+  kind: 'runtimepack',
+  files: { 'LICENSE.TXT': 'Words of the .NET runtime.' },
+};
+
 // Server packages: { name, version, kind, files, and the nuspec fields }.
-async function sample(t, { server = [{ name: 'Alpha.One' }], web = [client('web-one')], exceptions = [] } = {}) {
+// Tools: what differs from the installed packages above.
+async function sample(
+  t,
+  { server = [{ name: 'Alpha.One' }], web = [client('web-one')], exceptions = [], tools = {}, runtime = true } = {},
+) {
   const base = await mkdtemp(join(tmpdir(), 'olmcp-notices-'));
   t.after(() => rm(base, { recursive: true, force: true }));
   const root = join(base, 'root');
@@ -49,11 +72,18 @@ async function sample(t, { server = [{ name: 'Alpha.One' }], web = [client('web-
   const output = join(base, 'out', 'THIRD-PARTY-NOTICES.txt');
 
   const libraries = { 'OLMCP.Server/1.0.0': { type: 'project' } };
-  for (const { name, version = '1.0.0', kind = 'package', files = {}, ...spec } of server) {
+  const packages = runtime && !server.some(({ name }) => name === runtimePack.name) ? [...server, runtimePack] : server;
+  for (const { name, version = '1.0.0', kind = 'package', files = {}, ...spec } of packages) {
     const prefix = kind === 'runtimepack' ? 'runtimepack.' : '';
     libraries[`${prefix}${name}/${version}`] = { type: kind };
     const folder = join(cache, name.toLowerCase(), version);
     await write(join(folder, `${name.toLowerCase()}.nuspec`), nuspec(spec));
+    for (const [file, content] of Object.entries(files)) await write(join(folder, file), content);
+  }
+  for (const [name, usual] of Object.entries(installed)) {
+    const { files, ...fields } = { ...usual, ...tools[name] };
+    const folder = join(root, 'olmcp.client/node_modules', name);
+    await write(join(folder, 'package.json'), JSON.stringify({ name, ...fields }));
     for (const [file, content] of Object.entries(files)) await write(join(folder, file), content);
   }
   await write(join(published, 'OLMCP.Server.deps.json'), JSON.stringify({ libraries }));
@@ -104,13 +134,16 @@ test('the server list holds every package and runtime pack, and no project', () 
 });
 
 test('a missing, empty or unsafe server list is refused', () => {
+  const runtimeEntry = { 'runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.1': { type: 'runtimepack' } };
   for (const deps of [
     {},
     { libraries: {} },
     { libraries: { 'OLMCP.Server/1.0.0': { type: 'project' } } },
-    { libraries: { '../other/1.0.0': { type: 'package' } } },
-    { libraries: { 'Alpha.One/../..': { type: 'package' } } },
-    { libraries: { 'Alpha.One': { type: 'package' } } },
+    { libraries: { ...runtimeEntry, '../other/1.0.0': { type: 'package' } } },
+    { libraries: { ...runtimeEntry, 'Alpha.One/../..': { type: 'package' } } },
+    { libraries: { ...runtimeEntry, 'Alpha.One': { type: 'package' } } },
+    { libraries: { 'Alpha.One/1.0.0': { type: 'package' } } },
+    { libraries: { 'runtimepack.Microsoft.AspNetCore.App.Runtime.win-x64/10.0.1': { type: 'runtimepack' } } },
   ]) {
     assert.throws(() => serverPackages(deps), JSON.stringify(deps));
   }
@@ -277,7 +310,7 @@ test('every finding is reported at once, with the number of packages', async (t)
   assert.equal(result.status, 1, result.said);
   assert.match(result.said, /Bad\.One/);
   assert.match(result.said, /Bad\.Two/);
-  assert.match(result.said, /3 packages, 2 findings/);
+  assert.match(result.said, /6 packages, 2 findings/);
 });
 
 test('a text shows once for packages that share it and the copyright line', async (t) => {
@@ -318,7 +351,7 @@ test('the entries are sorted by name and then version, whatever the order of the
 test('only the number of packages and findings is printed', async (t) => {
   const result = build(await sample(t));
 
-  assert.equal(result.said, 'notices: 2 packages, 0 findings');
+  assert.equal(result.said, 'notices: 5 packages, 0 findings');
 });
 
 test('noticeOf gives the texts of one package, or what is wrong', async (t) => {
@@ -389,3 +422,107 @@ test('a missing argument ends with 2', () => {
 
   assert.equal(result.status, 2, result.stderr);
 });
+
+// D-158: parts of both ship, and the build list names neither.
+test('the fixed list names Tailwind CSS and Vite', () => {
+  assert.deepEqual(
+    gate.shippedTools?.map(({ name }) => name),
+    ['tailwindcss', 'vite'],
+  );
+});
+
+test('the packages of the fixed list are named with their installed version and text', async (t) => {
+  const notices = await passes(t);
+
+  assert.match(notices, /tailwindcss 4\.0\.1/);
+  assert.match(notices, /Own words of Tailwind\./);
+  assert.match(notices, /vite 8\.0\.2/);
+  assert.match(notices, /Own words of Vite\./);
+});
+
+test('of the license file of Vite only its own part is shown', async (t) => {
+  const own = `MIT License\n\nCopyright (c) Sample Vite Holder\n\n${mitWording}`;
+  const notices = await passes(t, { tools: { vite: { license: 'MIT', files: { 'LICENSE.md': viteFile(own) } } } });
+
+  assert.ok(notices.includes('Copyright (c) Sample Vite Holder'), notices);
+  assert.ok(notices.includes(mitWording), notices);
+  assert.ok(!notices.includes(viteEnd), notices);
+  assert.ok(!notices.includes('Planted words'), notices);
+});
+
+for (const [what, name, change, why] of [
+  ['with no end of its own part', 'vite', { files: { 'LICENSE.md': 'Own words of Vite.' } }, /no line # Licenses of bundled/],
+  [
+    'whose own part ends before the MIT text',
+    'vite',
+    { license: 'MIT', files: { 'LICENSE.md': `Words.\n${viteEnd}\n${mitWording}\n` } },
+    /not the whole MIT license/,
+  ],
+  [
+    'with only a part of the MIT text',
+    'tailwindcss',
+    { license: 'MIT', files: { LICENSE: mitWording.slice(0, 200) } },
+    /not the whole MIT license/,
+  ],
+  ['with a license that is not allowed', 'tailwindcss', { license: 'GPL-3.0-only' }, /not allowed/],
+  ['with no license', 'tailwindcss', { license: undefined }, /no license/],
+  ['with no license file', 'tailwindcss', { files: {} }, /no license text/],
+  ['with an empty license file', 'tailwindcss', { files: { LICENSE: '  \n' } }, /no license text/],
+]) {
+  test(`a package of the fixed list ${what} ends with 1 and is named, and no file is left`, async (t) => {
+    const made = await sample(t, { tools: { [name]: change } });
+    await write(made.output, 'An older file.');
+
+    const result = build(made);
+
+    assert.equal(result.status, 1, result.said);
+    assert.ok(result.said.includes(`${name} ${installed[name].version}: `), result.said);
+    assert.match(result.said, why);
+    assert.equal(result.notices, undefined);
+  });
+}
+
+const manifest = (made, name) => join(made.root, 'olmcp.client/node_modules', name, 'package.json');
+
+for (const [what, name, change] of [
+  ['that is not installed', 'tailwindcss', (made) => rm(dirname(manifest(made, 'tailwindcss')), { recursive: true })],
+  ['with a broken package.json', 'vite', (made) => write(manifest(made, 'vite'), '{')],
+  [
+    'whose package.json gives another name',
+    'vite',
+    (made) => write(manifest(made, 'vite'), '{ "name": "other", "version": "1.0.0", "license": "MIT" }'),
+  ],
+]) {
+  test(`a package of the fixed list ${what} ends with 2`, async (t) => {
+    const made = await sample(t);
+    await write(made.output, 'An older file.');
+    await change(made);
+
+    const result = build(made);
+
+    assert.equal(result.status, 2, result.said);
+    assert.match(result.said, /could not run/);
+    assert.ok(result.said.includes(name), result.said);
+    assert.ok(!result.said.includes(made.base) && !result.said.includes('node_modules'), 'no path may show');
+    assert.equal(result.notices, undefined);
+  });
+}
+
+// D-159: without the pack of the runtime itself, the .NET license would be missing.
+const aspNetPack = { ...runtimePack, name: 'Microsoft.AspNetCore.App.Runtime.win-x64' };
+
+for (const [what, server] of [
+  ['no runtime pack', [{ name: 'Alpha.One' }]],
+  ['only the runtime pack of ASP.NET Core', [{ name: 'Alpha.One' }, aspNetPack]],
+]) {
+  test(`a server list with ${what} ends with 2`, async (t) => {
+    const made = await sample(t, { server, runtime: false });
+    await write(made.output, 'An older file.');
+
+    const result = build(made);
+
+    assert.equal(result.status, 2, result.said);
+    assert.match(result.said, /\.NET runtime is missing/);
+    assert.equal(result.notices, undefined);
+  });
+}
