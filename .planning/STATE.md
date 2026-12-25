@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-16-PLAN.md. The next plan is 02-24, which needs the owner
-last_updated: "2026-12-25T07:52:47.741Z"
-last_activity: "2026-12-24: Plan 02-16 done, the next plan is 02-24"
-state_head: 785c2ccda775ca69cef001d78bf5f69139b6b173
+stopped_at: "Completed 02-24-PLAN.md. The next plan is 02-25, not before 2026-12-29 18:03 UTC"
+last_updated: "2026-12-25T08:54:21.608Z"
+last_activity: "2026-12-25: Plan 02-24 done, the next plan is 02-25"
+state_head: 9ab490affad4d0abb1590e47ea9df9ee6bd8b140
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 37
+  completed_plans: 38
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T02:28:12-06:00"
-last_activity_desc: Plan 02-16 done, the next plan is 02-24
+updated: "2026-12-25T02:54:34-06:00"
+last_activity_desc: Plan 02-24 done, the next plan is 02-25
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 24 of 28 (02-24 is next and needs the owner)
+Plan: 25 of 28 (02-25 is next, not before 2026-12-29 18:03 UTC)
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-16 done, the next plan is 02-24
+Last activity: 2026-12-25: Plan 02-24 done, the next plan is 02-25
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -95,6 +95,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P23 | 12 min | 2 tasks | 9 files |
 | Phase 02 P12 | 11 min | 3 tasks | 2 files |
 | Phase 02 P16 | 12 min | 2 tasks | 2 files |
+| Phase 02 P24 | 60 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -187,6 +188,8 @@ Decisions are logged in PROJECT.md, D-01 to D-192. The ones that matter most for
 - [Phase 02]: 02-12: pull request 8 was merged by the session on the owner's word, with the seven boxes not ticked (D-182)
 - [Phase 02]: 02-16: --update-rule keeps a required check only with the same name and app, and refuses a rule on either side that is not active
 - [Phase 02]: 02-16: --update-rule shows other loosening changes, such as another branch condition, and accepts them on a yes. Whether to refuse them too is open, the owner has not ruled
+- [Phase 02]: 02-24: every push waits for four scans that all end with 0. Four pushes went out before D-192 with a false alarm of one scan
+- [Phase 02]: 02-24: lighthouse keeps --no-sandbox in CI, as the browser does not start without it on GitHub
 
 ### Pending Todos
 
@@ -202,7 +205,8 @@ None yet.
 - D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
-- Plan 02-24, Task 1 is answered with yes: D-183. Task 2: pull request 11 is open and not to be merged yet. `hygiene` waits for D-191 and D-192 to be built.
+- Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
+- Open for the owner from 02-24: seven low OpenSSF scores that D-95 does not cover, and `isMobile` for the Firefox phone view (see 02-24-SUMMARY.md).
 - For Plan 02-26: the number of ZAP findings was 6 in one run and 8 in three, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
@@ -234,6 +238,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T04:19:03.571Z
-Stopped at: Completed 02-16-PLAN.md. The next plan is 02-24, which needs the owner
+Last session: 2026-12-25T08:54:20.951Z
+Stopped at: Completed 02-24-PLAN.md. The next plan is 02-25, not before 2026-12-29 18:03 UTC
 Resume file: None
