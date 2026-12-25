@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T22:03:31-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T01:45:04-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-182 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-183 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -310,6 +310,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-180 | The merge check also finds an open box after a lone carriage return (owner, 2026-12-24) | D-165 | No open box goes unseen |
 | D-181 | The script test check fails and names a test file that did not come to its end (owner, 2026-12-24) | D-167, D-169 | Lost tests must never look like a pass |
 | D-182 | Pull request 8 was merged by the session on the owner's word, "merge pr8". The owner had not ticked the seven boxes, and nobody else did. This was for that pull request only (owner, 2026-12-24) | D-118, D-140, Plan 02-12 | The plan had the owner tick the boxes and merge on GitHub. D-118 stays as it is |
+| D-183 | For Plan 24 only: the session may push the phase branch and open its pull request, first as a draft and then ready, may push fixes to it until every job is green but for ZAP and the package job that waits for it, and may open the six trial pull requests, which are closed without a merge and their branches deleted (owner, 2026-12-24) | Plan 02-24, Task 1 | The jobs can only be proven on GitHub. No merge is part of this |
 
 ### Follow-on effects to carry into requirements
 

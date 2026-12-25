@@ -14,7 +14,7 @@ progress:
   completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T22:49:03-06:00"
+updated: "2026-12-25T01:45:04-06:00"
 last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
@@ -100,7 +100,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-182. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-183. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -203,7 +203,7 @@ None yet.
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
 - Open for the owner, with the options in the summary of 261224-uju. A is recommended for each, and 2 to 4 are built as A: 1 name esbuild in the notices too, 2 the version shown for es-module-shims, 3 stop each new Rolldown until its helper was read, 4 let a scan run to its end when the app stops. 1 and 2 are due before Plan 02-27.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-170 will stop it until that helper was read.
-- Asked of the owner on 2026-12-24 for Plan 02-24, Task 1: push the phase branch, open its pull request, push fixes, and run six trials that are closed without a merge.
+- Plan 02-24, Task 1 is answered with yes: D-183.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
