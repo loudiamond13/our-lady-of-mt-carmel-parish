@@ -284,10 +284,46 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/zap.yml
+  # TEST-07: five runs of the published page, as a phone. The reports stay on this machine.
+  lighthouse:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm exec --no -- playwright install --with-deps chromium
+        working-directory: olmcp.client
+      - run: npm run build
+        working-directory: olmcp.client
+      - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
+      - run: dotnet publish OLMCP.Server/OLMCP.Server.csproj --configuration Release -p:RestoreLockedMode=true --output "$RUNNER_TEMP/app"
+      # For this throwaway machine only, and not trusted.
+      - run: dotnet dev-certs https
+      # No database: the page asks for none.
+      - run: node tools/with-app.mjs "$RUNNER_TEMP/app" -- node tools/run-lighthouse.mjs https://127.0.0.1:7218/ "$RUNNER_TEMP/lighthouse"
+      - run: node tools/gates/lighthouse-scores.mjs "$RUNNER_TEMP/lighthouse" https://127.0.0.1:7218/
   # CI-03: builds and checks the deploy package. GitHub skips it when a needed job did not pass.
   # Anyone signed in to GitHub can download it, so it holds no setting of ours and no log.
   package:
-    needs: [mode, server, web, browser, published-app, zap]
+    needs: [mode, server, web, browser, published-app, zap, lighthouse]
     if: ${{ needs.mode.outputs.mode == 'full' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -372,7 +408,7 @@ jobs:
   gate-result:
     name: gate result
     if: ${{ always() }}
-    needs: [mode, server, web, browser, published-app, zap, package]
+    needs: [mode, server, web, browser, published-app, zap, lighthouse, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
