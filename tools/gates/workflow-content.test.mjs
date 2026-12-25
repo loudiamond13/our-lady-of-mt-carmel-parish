@@ -1,12 +1,10 @@
-// What the two workflows must hold, in order. Any other copy of either one must fail here.
+// What each workflow must hold, in order. Any other copy of one must fail here.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const folder = new URL('../../.github/workflows/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n');
-const ci = read('ci.yml');
-const hygiene = read('hygiene.yml');
 
 const lines = (...all) => all.join('\n');
 
@@ -333,9 +331,19 @@ const expected = {
           ),
         ],
       },
+      zap: {
+        settings: [
+          'needs: mode',
+          'if: ${{ needs.mode.outputs.mode == \'full\' }}',
+          'permissions:',
+          'contents: read',
+          'uses: ./.github/workflows/zap.yml',
+        ],
+        steps: [],
+      },
       package: {
         settings: [
-          'needs: [mode, server, web, browser, published-app]',
+          'needs: [mode, server, web, browser, published-app, zap]',
           'if: ${{ needs.mode.outputs.mode == \'full\' }}',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 25',
@@ -417,7 +425,7 @@ const expected = {
         settings: [
           'name: gate result',
           'if: ${{ always() }}',
-          'needs: [mode, server, web, browser, published-app, package]',
+          'needs: [mode, server, web, browser, published-app, zap, package]',
           'runs-on: ubuntu-24.04',
           'timeout-minutes: 5',
           'permissions:',
@@ -540,6 +548,55 @@ const expected = {
       },
     },
   },
+  'zap.yml': {
+    head: ['on:', '  workflow_call:', 'permissions: {}'].join('\n'),
+    jobs: {
+      scan: {
+        settings: ['runs-on: ubuntu-24.04', 'timeout-minutes: 20', 'permissions:', 'contents: read'],
+        steps: [
+          lines(
+            'uses: actions/checkout',
+            'with:',
+            'persist-credentials: false',
+          ),
+          lines(
+            'uses: actions/setup-dotnet',
+            'with:',
+            'global-json-file: global.json',
+          ),
+          lines(
+            'uses: actions/setup-node',
+            'with:',
+            'node-version: 24.24.0',
+          ),
+          'run: node tools/gates/licenses.mjs',
+          'run: node tools/gates/package-age.mjs',
+          lines(
+            'run: npm ci',
+            'working-directory: olmcp.client',
+          ),
+          'run: node tools/gates/licenses.mjs --installed',
+          lines(
+            'run: npm run build',
+            'working-directory: olmcp.client',
+          ),
+          'run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode',
+          'run: dotnet publish OLMCP.Server/OLMCP.Server.csproj --configuration Release -p:RestoreLockedMode=true --output "$RUNNER_TEMP/app"',
+          'run: dotnet dev-certs https',
+          'run: mkdir -m 777 "$RUNNER_TEMP/zap"',
+          lines(
+            'run: |',
+            'code=0',
+            'node tools/with-app.mjs "$RUNNER_TEMP/app" --log "$RUNNER_TEMP/zap.log" -- \\',
+            'docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \\',
+            'ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \\',
+            'zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent" || code=$?',
+            'node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code"',
+          ),
+        ],
+      },
+    },
+  },
 };
 
 // In a folded text (">-") a line that starts with "#" is no comment: it cuts the command short.
@@ -595,14 +652,15 @@ function contentOf(text) {
   return { head: head.join('\n'), jobs };
 }
 
-test('both workflows hold exactly the settings and steps on the list', () => {
-  assert.deepEqual(contentOf(ci), expected['ci.yml']);
-  assert.deepEqual(contentOf(hygiene), expected['hygiene.yml']);
+test('every workflow holds exactly the settings and steps on its list', () => {
+  const names = readdirSync(folder).sort();
+  assert.deepEqual(names, Object.keys(expected).sort(), 'each workflow needs an entry on the list');
+  for (const name of names) assert.deepEqual(contentOf(read(name)), expected[name], name);
 });
 
 test('no workflow uses a stored secret', () => {
   const names = readdirSync(folder);
-  assert.ok(names.length >= 2);
+  assert.ok(names.length >= 3);
   for (const name of names) assert.doesNotMatch(withoutComments(read(name)).join('\n'), /\bsecrets\b/i, name);
 });
 
@@ -615,7 +673,7 @@ for (const [what, name, from, to] of [
   ['one more permission', 'hygiene.yml', 'contents: read', 'contents: read\n      issues: write'],
   ['a gate result that always passes', 'ci.yml', 'run: node tools/gates/gate-result.mjs', 'run: "true"'],
   ['a gate result step with a condition', 'ci.yml', '      - run: node tools/gates/gate-result.mjs\n', '      - run: node tools/gates/gate-result.mjs\n        if: false\n'],
-  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app, package]', 'needs: [mode, server, web, published-app, package]'],
+  ['a gate result that skips a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app, zap, package]', 'needs: [mode, server, web, published-app, zap, package]'],
   ['a job that runs in every mode', 'ci.yml', /    if: \$\{\{ needs\.mode\.outputs\.mode == .*/, '    if: ${{ always() }}'],
   ['a change list that cannot be read', 'ci.yml', '          fetch-depth: 2\n', ''],
   ['no time zone', 'ci.yml', '      TZ: America/New_York\n', ''],
@@ -651,12 +709,32 @@ for (const [what, name, from, to] of [
   ['a package kept for another time', 'ci.yml', 'retention-days: 90', 'retention-days: 30'],
   ['a package without its content check', 'ci.yml', '      - run: node tools/gates/package-content.mjs TestResults/package\n', ''],
   ['a content check after the upload', 'ci.yml', /( {6}- run: node tools\/gates\/package-content\.mjs .*\n)( {6}- id: upload\n(?: {8}.*\n)+)/, (all, check, upload) => upload + check],
-  ['a package that does not wait for a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app]\n', 'needs: [mode, server, web, published-app]\n'],
+  ['a package that does not wait for a job', 'ci.yml', 'needs: [mode, server, web, browser, published-app, zap]\n', 'needs: [mode, server, web, published-app, zap]\n'],
   ['a package job that may write', 'ci.yml', /(\n  package:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
+  ['a gate result without the scan', 'ci.yml', 'browser, published-app, zap, package]', 'browser, published-app, package]'],
+  ['a package that does not wait for the scan', 'ci.yml', 'browser, published-app, zap]\n', 'browser, published-app]\n'],
+  ['a scan that may write', 'ci.yml', /(\n  zap:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
+  ['secrets handed to the scan', 'ci.yml', '    uses: ./.github/workflows/zap.yml\n', '    uses: ./.github/workflows/zap.yml\n    secrets: inherit\n'],
+  ['a scan that may write', 'zap.yml', 'contents: read', 'contents: write'],
+  ['another image', 'zap.yml', 'f8f9437c ', 'f8f9437d '],
+  ['warnings that are ignored', 'zap.yml', '-J report.json -s', '-J report.json -s -I'],
+  ['a published port', 'zap.yml', '--network host', '--network host --publish 8080:8080'],
+  ['add-ons that update at start', 'zap.yml', ' -z "-silent"', ''],
+  ['a script of its own in the scan', 'zap.yml', ' -z "-silent"', ' --hook hook.py -z "-silent"'],
+  ['output in the public log', 'zap.yml', ' --log "$RUNNER_TEMP/zap.log"', ''],
+  ['a findings step with a condition', 'zap.yml', '      - run: |\n          code=0\n', '      - if: false\n        run: |\n          code=0\n'],
+  ['a findings check that cannot fail', 'zap.yml', '"$code"', '"$code" || true'],
+  ['an upload of the report', 'zap.yml', /$/, '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: $RUNNER_TEMP/zap\n'],
+  ['a key kept on disk', 'zap.yml', '          persist-credentials: false\n', ''],
+  ['a variable given to ZAP', 'zap.yml', 'docker run --rm', 'docker run --rm -e HOME'],
+  ['a file of variables given to ZAP', 'zap.yml', 'docker run --rm', 'docker run --rm --env-file vars'],
+  ['one more mounted folder', 'zap.yml', '-v "$RUNNER_TEMP/zap:/zap/wrk:rw"', '-v "$RUNNER_TEMP/zap:/zap/wrk:rw" -v "$RUNNER_TEMP/app:/zap/app"'],
+  ['the folder of the repo mounted', 'zap.yml', '"$RUNNER_TEMP/zap:/zap/wrk:rw"', '"$GITHUB_WORKSPACE:/zap/wrk:rw"'],
+  ['a token named in a step', 'zap.yml', '      - run: |\n          code=0\n', '      - env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          code=0\n'],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
-    const original = name === 'ci.yml' ? ci : hygiene;
+    const original = read(name);
     const changed = original.replace(from, typeof to === 'function' ? to : () => to);
     assert.notEqual(changed, original, 'the sample no longer matches the workflow');
     assert.notDeepEqual(contentOf(changed), expected[name]);
