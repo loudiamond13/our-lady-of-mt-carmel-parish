@@ -11,6 +11,7 @@ namespace OLMCP.Server.Tests.Support;
 public sealed class FakeSqlServer : IAsyncDisposable
 {
     private const byte Question = 1;
+    private const byte Cancellation = 6;
     private const byte SignIn = 16;
     private const byte Greeting = 18;
 
@@ -19,6 +20,9 @@ public sealed class FakeSqlServer : IAsyncDisposable
         [0, 0, 11, 0, 6, 1, 0, 17, 0, 1, 255, 17, 0, 0, 0, 0, 0, 2];
 
     private static readonly byte[] Done = [0xFD, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    // A "done" marked as the answer to a cancel.
+    private static readonly byte[] Cancelled = [0xFD, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource stop = new();
@@ -33,6 +37,9 @@ public sealed class FakeSqlServer : IAsyncDisposable
     }
 
     public bool Silent { get; set; }
+
+    // Even when silent, it answers the next cancel. False once it has.
+    public bool AnswersNextCancel { get; set; }
 
     public int Questions => Volatile.Read(ref questions);
 
@@ -92,8 +99,14 @@ public sealed class FakeSqlServer : IAsyncDisposable
                     {
                         Greeting => GreetingAnswer,
                         SignIn => [.. SignInAccepted(), .. Done],
+                        Cancellation when AnswersNextCancel => Cancelled,
                         _ => Silent ? null : Done,
                     };
+                    if (kind == Cancellation)
+                    {
+                        AnswersNextCancel = false;
+                    }
+
                     if (answer is not null)
                     {
                         await stream.WriteAsync(Packet(answer), stop.Token);

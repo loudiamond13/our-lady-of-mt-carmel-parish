@@ -224,6 +224,26 @@ public sealed partial class HealthTests(DatabaseFixture database)
         Assert.DoesNotContain(app.Logs.Entries, entry => entry.Message.Contains("DbCommand", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task ADatabaseThatAnswersTheCancelIsAskedOnce()
+    {
+        // Too slow to answer the question, it answers the cancel and then says nothing more.
+        await using var server = new FakeSqlServer { Silent = true, AnswersNextCancel = true };
+        // Without a pool, a connection that the app lets go of closes at once.
+        var connection = new SqlConnectionStringBuilder(server.ConnectionString) { Pooling = false }.ConnectionString;
+        await using var app = new AppFactory(DatabaseName, connection);
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/health", Cancel);
+
+        await AssertUnavailable(response);
+        // Long enough for any later question and its cancel.
+        await Task.Delay(TimeSpan.FromSeconds(5), Cancel);
+        Assert.False(server.AnswersNextCancel);
+        Assert.Equal(1, server.Questions);
+        Assert.Equal(0, server.OpenConnections);
+    }
+
     [Theory]
     [InlineData("GET", "/api/v1/anything")]
     [InlineData("POST", "/api/v1/anything")]
