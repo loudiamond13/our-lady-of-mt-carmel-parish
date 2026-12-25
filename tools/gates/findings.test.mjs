@@ -131,8 +131,8 @@ test('a wrong list ends with 2, and a broken one is not quoted', async (t) => {
 test('a ZAP finding is one rule on one path, without the site and the query', () => {
   const report = {
     site: [
-      { alerts: [alert('90001', ['/sample/page?a=1', '/sample/page?b=2#part', '/sample/other'])] },
-      { alerts: [alert('90001', ['/sample/page']), alert('90002', ['/sample/page'], { riskcode: '0' })] },
+      { '@name': site, alerts: [alert('90001', ['/sample/page?a=1', '/sample/page?b=2#part', '/sample/other'])] },
+      { '@name': site, alerts: [alert('90001', ['/sample/page']), alert('90002', ['/sample/page'], { riskcode: '0' })] },
     ],
   };
   report.site[1].alerts[0].instances[0].uri = 'http://other.invalid:8080/sample/page';
@@ -151,7 +151,8 @@ test('a ZAP report of an unknown shape is refused', () => {
     { site: {} },
     { site: [null] },
     { site: [{}] },
-    { site: [{ alerts: {} }] },
+    { site: [{ '@name': site, alerts: {} }] },
+    { site: [{ '@name': site }] },
     zapReport(null),
     zapReport(alert('90001', ['/a'], { pluginid: undefined })),
     zapReport(alert('90001', ['/a'], { pluginid: 'planted' })),
@@ -673,4 +674,24 @@ test('an accepted ZAP entry needs a number as its rule and a path that starts wi
 
   for (const rule of ['abc', '10010 ', '1.5', '-1']) refused({ rule }, 'the rule must be a number');
   for (const where of ['a', ' /a', '*', `${site}/a`]) refused({ where }, 'the where must start with /');
+});
+
+test('a ZAP report with a site without a name ends with 2, for each exit code, and writes no SARIF file', async (t) => {
+  const why = /^findings check could not run: the ZAP report has a site without a name$/;
+  const named = { '@name': site, alerts: [] };
+
+  for (const name of [undefined, null, '', '  ', 7, { text: plantedMessage }, [plantedRule]]) {
+    for (const alerts of [[], [alert('90001', ['/a'], { name: plantedRule })]]) {
+      const nameless = { '@name': name, alerts };
+      for (const sites of [[nameless], [named, nameless]]) {
+        for (const code of ['0', '1', '2']) {
+          const actual = await judgeSarif(t, { site: sites }, code);
+
+          assertUndecided(actual, why);
+          assertNoDetail(actual);
+          assert.equal(actual.written, undefined);
+        }
+      }
+    }
+  }
 });
