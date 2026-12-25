@@ -4,9 +4,9 @@ current_phase: 02
 current_phase_name: Extra gates
 status: executing
 stopped_at: Completed 02-16-PLAN.md. The next plan is 02-24, which needs the owner
-last_updated: "2026-12-25T04:19:04.395Z"
+last_updated: "2026-12-25T04:49:03.561Z"
 last_activity: "2026-12-24: Plan 02-16 done, the next plan is 02-24"
-state_head: b1203094cf65c3fe4ffb8dd4fcb7551ffbcc80a9
+state_head: b68844015e724f451b38a7e0fb69e36fdc4d8491
 progress:
   total_phases: 12
   completed_phases: 1
@@ -14,7 +14,7 @@ progress:
   completed_plans: 37
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T22:19:14-06:00"
+updated: "2026-12-24T22:49:03-06:00"
 last_activity_desc: Plan 02-16 done, the next plan is 02-24
 ---
 
@@ -200,7 +200,10 @@ None yet.
 - Open for the owner: a Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. Options are in 02-12-SUMMARY.md. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 - Open for the owner, before Plan 02-27: should `--update-rule` also refuse a changed branch condition and a dropped rule? Options are in 02-16-SUMMARY.md.
-- Choices 31 to 42 are answered: D-170 to D-181. Still to build: D-170, D-171, D-173, D-175, D-176 and D-179 to D-181.
+- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
+- Open for the owner, with the options in the summary of 261224-uju. A is recommended for each, and 2 to 4 are built as A: 1 name esbuild in the notices too, 2 the version shown for es-module-shims, 3 stop each new Rolldown until its helper was read, 4 let a scan run to its end when the app stops. 1 and 2 are due before Plan 02-27.
+- Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-170 will stop it until that helper was read.
+- Asked of the owner on 2026-12-24 for Plan 02-24, Task 1: push the phase branch, open its pull request, push fixes, and run six trials that are closed without a merge.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -218,6 +221,7 @@ None yet.
 | 261224-s1g | Workflow gate and line endings: D-162 and D-168 | 2026-12-24 | 69fefe6 | [261224-s1g-workflow-gate-and-line-endings-d-162-and](./quick/261224-s1g-workflow-gate-and-line-endings-d-162-and/) |
 | 261224-si4 | Merge check and findings check: D-165 and D-166 | 2026-12-24 | 0a24782 | [261224-si4-merge-check-and-findings-check-d-165-and](./quick/261224-si4-merge-check-and-findings-check-d-165-and/) |
 | 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
+| 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
 
 ## Deferred Items
 
