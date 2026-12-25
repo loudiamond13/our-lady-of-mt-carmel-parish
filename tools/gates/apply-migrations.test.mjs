@@ -1,8 +1,10 @@
 // A stand-in records the docker calls. No test starts a container.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { test } from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { run, runDocker } from './apply-migrations.mjs';
 
@@ -12,6 +14,24 @@ const database = 'OlmcpScriptCheck';
 const file = 'package/database/migrations.sql';
 const A = '20260101000000_First';
 const B = '20260102000000_Second';
+const C = '20260103000000_Third';
+const folder = 'OLMCP.Server/Data/Migrations';
+
+// A project folder with these files in its migration folder. No file means no folder.
+const projects = [];
+after(() => projects.forEach((root) => rmSync(root, { recursive: true, force: true })));
+function project(...files) {
+  const root = mkdtempSync(join(tmpdir(), 'olmcp-apply-'));
+  projects.push(root);
+  for (const name of files) {
+    const path = join(root, folder, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, '');
+  }
+  return root;
+}
+const migration = (name) => [`${name}.cs`, `${name}.Designer.cs`];
+const both = project(...migration(A), ...migration(B), 'AppDbContextModelSnapshot.cs');
 
 // As sqlcmd prints a list with no header.
 const listing = (...names) => `${names.join('\r\n')}\r\n\r\n(${names.length} rows affected)\r\n`;
@@ -21,7 +41,7 @@ const isCreate = (text) => new RegExp(`^CREATE DATABASE \\[${database}\\]$`).tes
 const isList = (text) => /\bMigrationId\b.*\b__EFMigrationsHistory\b.*\bORDER BY\b/.test(text);
 const afterQ = (args) => (args.includes('-Q') ? args[args.indexOf('-Q') + 1] : undefined);
 
-function gate({ args = [id, database, file], lists = [listing(A, B), listing(A, B)], fail, answer } = {}) {
+function gate({ args = [id, database, file], lists = [listing(A, B), listing(A, B)], fail, answer, root = both } = {}) {
   const calls = [];
   const output = [];
   let read = 0;
@@ -30,7 +50,7 @@ function gate({ args = [id, database, file], lists = [listing(A, B), listing(A, 
     if (calls.length === fail) return answer ?? { status: 1, stdout: 'Msg 102, Level 15', stderr: '' };
     return { status: 0, stdout: isList(afterQ(list) ?? '') ? lists[read++] : '', stderr: '' };
   };
-  const status = run(args, { docker, log: (text) => output.push(text), report: (text) => output.push(text) });
+  const status = run(args, { root, docker, log: (text) => output.push(text), report: (text) => output.push(text) });
   return { status, calls, output: output.join('\n') };
 }
 
@@ -99,6 +119,54 @@ test('an empty list ends with 1', () => {
 
   assert.equal(done.status, 1, done.output);
   assert.match(done.output, /no migration is listed as applied/);
+});
+
+const notApplied = (name) => `${name} is in the project folder and not applied`;
+const notThere = (name) => `${name} is applied and not in the project folder`;
+const same = (...names) => [listing(...names), listing(...names)];
+
+test('the order of the applied list does not matter', () => {
+  const done = gate({ lists: same(B, A) });
+
+  assert.equal(done.status, 0, done.output);
+  assert.equal(done.calls.length, 6);
+});
+
+test('a migration of the folder that is not applied, or the reverse, ends with 1 and is named', () => {
+  for (const [root, lists, lines] of [
+    [both, same(A), [notApplied(B)]],
+    [project(...migration(A), ...migration(B), `${C}.cs`), same(A, B), [notApplied(C)]],
+    [project(...migration(A)), same(A, B), [notThere(B)]],
+    [project(...migration(A), ...migration(C)), same(A, B), [notApplied(C), notThere(B)]],
+    [project(), same(A), [notThere(A)]],
+  ]) {
+    const done = gate({ root, lists });
+
+    assert.equal(done.status, 1, `${lines.join()} ${done.output}`);
+    assert.deepEqual(done.output.split('\n'), lines);
+    assert.equal(done.calls.length, 6);
+  }
+});
+
+test('a file with another name in the migration folder ends with 2 before any call', () => {
+  const done = gate({ root: project(...migration(A), 'Helper.cs') });
+
+  assert.equal(done.status, 2, done.output);
+  assert.equal(done.calls.length, 0);
+  assert.match(done.output, /has no migration name: "Helper\.cs"/);
+});
+
+test('a migration folder that cannot be read ends with 2, and no full path is printed', () => {
+  const root = project();
+  mkdirSync(join(root, dirname(folder)), { recursive: true });
+  writeFileSync(join(root, folder), '');
+
+  const done = gate({ root });
+
+  assert.equal(done.status, 2, done.output);
+  assert.equal(done.calls.length, 0);
+  assert.match(done.output, /the migration folder cannot be read \(ENOTDIR\)/);
+  assert.ok(!done.output.includes(root), done.output);
 });
 
 test('a call that fails stops the rest and ends with 2', () => {
