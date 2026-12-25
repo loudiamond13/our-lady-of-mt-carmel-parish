@@ -49,7 +49,11 @@ const viteFile = (own) => `${own}\n\n${viteEnd}\nPlanted words of a build tool.\
 const installed = {
   tailwindcss: { version: '4.0.1', license: 'ISC', files: { LICENSE: 'Own words of Tailwind.\n' } },
   vite: { version: '8.0.2', license: 'ISC', files: { 'LICENSE.md': viteFile('Own words of Vite.') } },
+  rolldown: { version: '1.2.3', license: 'ISC', files: { LICENSE: 'Own words of Rolldown.\n' } },
 };
+// Stands in for the kept notice. The real one holds the MIT words, which some tests look for.
+const keptFile = 'tools/gates/license-texts/es-module-shims.txt';
+const keptWords = 'A made-up notice for es-module-shims.';
 const runtimePack = {
   name: 'Microsoft.NETCore.App.Runtime.win-x64',
   version: '10.0.1',
@@ -90,6 +94,7 @@ async function sample(
   await write(list, JSON.stringify(web));
   await write(join(root, 'OLMCP.Server/obj/project.assets.json'), JSON.stringify({ packageFolders: { [cache]: {} } }));
   await write(join(root, 'tools/gates/package-exceptions.json'), JSON.stringify(exceptions));
+  await write(join(root, keptFile), `${keptWords}\n`);
   return { base, root, cache, published, list, output };
 }
 
@@ -310,7 +315,7 @@ test('every finding is reported at once, with the number of packages', async (t)
   assert.equal(result.status, 1, result.said);
   assert.match(result.said, /Bad\.One/);
   assert.match(result.said, /Bad\.Two/);
-  assert.match(result.said, /6 packages, 2 findings/);
+  assert.match(result.said, /8 packages, 2 findings/);
 });
 
 test('a text shows once for packages that share it and the copyright line', async (t) => {
@@ -351,7 +356,7 @@ test('the entries are sorted by name and then version, whatever the order of the
 test('only the number of packages and findings is printed', async (t) => {
   const result = build(await sample(t));
 
-  assert.equal(result.said, 'notices: 5 packages, 0 findings');
+  assert.equal(result.said, 'notices: 7 packages, 0 findings');
 });
 
 test('noticeOf gives the texts of one package, or what is wrong', async (t) => {
@@ -391,6 +396,7 @@ for (const [what, change] of [
   ['a missing assets file', (made) => rm(join(made.root, 'OLMCP.Server/obj/project.assets.json'))],
   ['a broken assets file', (made) => write(join(made.root, 'OLMCP.Server/obj/project.assets.json'), '{')],
   ['a missing exception list', (made) => rm(join(made.root, 'tools/gates/package-exceptions.json'))],
+  ['a missing kept notice', (made) => rm(join(made.root, keptFile))],
 ]) {
   test(`${what} ends with 2`, async (t) => {
     const made = await sample(t);
@@ -424,10 +430,10 @@ test('a missing argument ends with 2', () => {
 });
 
 // D-158: parts of both ship, and the build list names neither.
-test('the fixed list names Tailwind CSS and Vite', () => {
+test('the fixed list names Tailwind CSS, Vite and Rolldown', () => {
   assert.deepEqual(
     gate.shippedTools?.map(({ name }) => name),
-    ['tailwindcss', 'vite'],
+    ['tailwindcss', 'vite', 'rolldown'],
   );
 });
 
@@ -438,6 +444,8 @@ test('the packages of the fixed list are named with their installed version and 
   assert.match(notices, /Own words of Tailwind\./);
   assert.match(notices, /vite 8\.0\.2/);
   assert.match(notices, /Own words of Vite\./);
+  assert.match(notices, /rolldown 1\.2\.3/);
+  assert.match(notices, /Own words of Rolldown\./);
 });
 
 test('of the license file of Vite only its own part is shown', async (t) => {
@@ -526,3 +534,28 @@ for (const [what, server] of [
     assert.equal(result.notices, undefined);
   });
 }
+
+// D-170: a small piece of it is in the script that ships, inside Rolldown.
+test('es-module-shims has its own part with the kept notice', async (t) => {
+  const notices = await passes(t);
+
+  assert.ok(notices.includes(`es-module-shims 0.12.2\n${'='.repeat(78)}\n\n${keptWords}\n`), notices);
+});
+
+test('the kept notice of es-module-shims is the published one', () => {
+  const kept = readFileSync(new URL('./license-texts/es-module-shims.txt', import.meta.url), 'utf8').replaceAll('\r', '');
+  const hash = createHash('sha256').update(kept).digest('hex');
+
+  assert.equal(hash, '13dc18f97f767475f7ad48fdd12a2e45be30fb309c604730f406f625cf7d8f7f');
+});
+
+test('the locked Rolldown is the one whose preload helper was read', () => {
+  const lock = JSON.parse(readFileSync(new URL('../../olmcp.client/package-lock.json', import.meta.url), 'utf8'));
+  const locked = Object.entries(lock.packages).filter(([path]) => /(^|\/)node_modules\/rolldown$/.test(path));
+
+  assert.ok(locked.length > 0, 'the lock file has no rolldown');
+  for (const [path, { version }] of locked) {
+    const todo = `${path} is ${version}. Read its preload helper again (see shims in notices.mjs), then change the version there.`;
+    assert.equal(version, gate.shims?.rolldown, todo);
+  }
+});
