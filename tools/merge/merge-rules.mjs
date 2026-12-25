@@ -156,10 +156,69 @@ function shortListRefusals(text) {
   return problems;
 }
 
+// Wherever it stands, one of these makes all from its line on unsure.
+const unsure = /\r|\$\$|<details|--!>/i;
+const fence = /^([ \t]*)(`{3,}(?=[^`]*$)|~{3,})/;
+const closingFence = /^([ \t]*)(`{3,}|~{3,})[ \t]*$/;
+const fenceBehindMark = /^[ \t]*(?:(?:>|(?:[-*+]|\d+[.)])[ \t])[ \t]*)+(?:`{3,}[^`]*$|~{3,})/;
+const html = /^ {0,3}<(?:[/?]|!(?!--)|[a-z][a-z\d-]*(?:[\s/>]|$))/i;
+
+const withoutComments = (line) => line.replace(/<!--[\s\S]*?-->/g, '');
+const startsComment = (line) => withoutComments(line).includes('<!--');
+
+// The index of the line that closes the fence, or -1 when that is not sure.
+function fenceEnd(lines, start, indent, mark) {
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    const closing = closingFence.exec(line);
+    if (closing?.[2].startsWith(mark)) return closing[1] === indent ? index : -1;
+    if ((!/^[ \t]*$/.test(line) && !line.startsWith(indent)) || startsComment(line)) return -1;
+  }
+  return -1;
+}
+
+// Where a tick counts and where an open box counts. When it is not sure what GitHub shows,
+// no tick counts from there on and every box does, so the merge is refused.
+function readLines(text) {
+  const lines = linesOf(text);
+  const doubt = lines.findIndex((line) => unsure.test(line));
+  const sure = doubt === -1 ? lines : lines.slice(0, doubt);
+  const ticked = [];
+  const open = [];
+  let at = 0;
+  while (at < sure.length) {
+    const line = sure[at];
+    if (fenceBehindMark.test(line)) break;
+    const [, indent, mark] = fence.exec(line) ?? [];
+    if (mark) {
+      const end = fenceEnd(sure, at, indent, mark);
+      if (end === -1) break;
+      while (at <= end) open.push(withoutComments(sure[at++]));
+    } else if (line.startsWith('<!--') && !line.includes('-->')) {
+      let end = at + 1;
+      while (end < sure.length && !sure[end].includes('-->')) end += 1;
+      if (end === sure.length) break;
+      const rest = sure[end].slice(sure[end].indexOf('-->') + 3);
+      open.push(withoutComments(rest));
+      at = end + 1;
+      if (startsComment(rest)) break;
+    } else {
+      if (startsComment(line) || html.test(line)) break;
+      ticked.push(line);
+      open.push(withoutComments(line));
+      at += 1;
+    }
+  }
+  // Here a box behind a comment end is read too.
+  for (; at < lines.length; at += 1) {
+    const line = withoutComments(lines[at]);
+    open.push(openBox.test(line) ? line : line.replace(/^[\s\S]*?-->/, ''));
+  }
+  return { ticked, open: open.filter((line) => openBox.test(line)) };
+}
+
 function checklistRefusals(text) {
-  // A comment that is never closed hides the rest: no line there is ticked, and no box there is lost.
-  const ticked = linesOf(text.replace(/<!--[\s\S]*?(?:-->|$)/g, ''));
-  const open = linesOf(text.replace(/<!--[\s\S]*?-->/g, '')).filter((line) => openBox.test(line));
+  const { ticked, open } = readLines(text);
   const missing = definitionOfDone.filter(
     (item) => !ticked.some((line) => line.startsWith(`- [x] ${item}`) || line.startsWith(`- [X] ${item}`)),
   );

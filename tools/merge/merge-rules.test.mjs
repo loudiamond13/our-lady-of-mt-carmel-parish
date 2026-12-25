@@ -576,6 +576,8 @@ test('an open box in code, in HTML or behind comment marks is refused', () => {
     ['after a comment ends', below('<!--\nnote\n-->\n- [ ] Extra'), extra],
     ['between comment marks in inline code', below('`<!--`\n- [ ] Extra\n`-->`'), extra],
     ['between two fences that hold comment marks', below(`${fenced('<!--')}\n- [ ] Extra\n${fenced('-->')}`), extra],
+    ['behind a comment end, after an indented start', below('  <!--\n--> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['behind a comment end, after a short comment', below('<!-->\n--> - [ ] Extra'), openBox(' - [ ] Extra')],
   ]);
 });
 
