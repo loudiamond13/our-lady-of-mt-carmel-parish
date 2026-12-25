@@ -70,6 +70,35 @@ test('public and reserved email addresses are allowed', () => {
   }
 });
 
+test('the public support address of GitHub is allowed, in any letter case', () => {
+  const address = email('support', 'github.com');
+  for (const text of [
+    address,
+    email('Support', 'GitHub.com'),
+    email('SUPPORT', 'GITHUB.COM'),
+    `Signed-off-by: dependabot[bot] <${address}>`,
+  ]) {
+    assert.deepEqual(kinds(text), [], text);
+  }
+});
+
+test('only the exact support address of GitHub is allowed', () => {
+  for (const address of [
+    email('sales', 'github.com'),
+    email('supports', 'github.com'),
+    email('xsupport', 'github.com'),
+    email('tech.support', 'github.com'),
+    email('our-support', 'github.com'),
+    email('jdoe+support', 'github.com'),
+    email('support', 'mail.github.com'),
+    email('support', 'notgithub.com'),
+    email('support', 'github.com.invalid'),
+    email('support', 'github.community'),
+  ]) {
+    assert.deepEqual(kinds(address), ['email address'], address);
+  }
+});
+
 test('only the exact no-reply address of GitHub is allowed', () => {
   for (const address of [email('xnoreply', 'github.com'), email('noreply', 'mail.github.com')]) {
     assert.deepEqual(kinds(address), ['email address'], address);
