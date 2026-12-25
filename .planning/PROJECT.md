@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T17:34:16-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T19:23:19-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-156 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-169 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -284,6 +284,19 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-154 | In the readme, "Only the owner opens pull requests." becomes "Pull requests from others are not accepted." With that change the texts of the license and the readme are approved, and both may be committed to the phase branch (owner, 2026-12-24) | D-119, D-130 | Dependabot opens pull requests too, so the old sentence was not true |
 | D-155 | Plan 02-12 may send the planned repo settings to GitHub with `repo-settings.mjs --apply`. The only change is that only collaborators open pull requests. The rule on `main` stays as it is (owner, 2026-12-24) | D-130 | The setting must be on before Dependabot starts |
 | D-156 | Plan 02-12 may push the branch `chore/license-and-dependabot`, open its pull request to `main`, and push fixes to it until its checks pass. Nothing else is pushed, and the owner merges it (owner, 2026-12-24) | D-140, D-146 | The early merge of D-140 needs it |
+| D-157 | No publish holds `appsettings.Development.json`. One setting in `OLMCP.Server.csproj` keeps it out, also when someone publishes by hand (owner, 2026-12-24) | CI-03, 02-09 | The package can be downloaded by anyone signed in to GitHub |
+| D-158 | `notices.mjs` also reads a short fixed list of packages from `node_modules`: Tailwind CSS and Vite. A test holds the list (owner, 2026-12-24) | D-05, D-90, 02-09, 02-18 | Parts of both ship, and the build list does not name them |
+| D-159 | Three rules of the package step: only `migrations.sql` may be in the `database` folder, `licenses.json` is refused in `app/wwwroot`, and the notices fail when no .NET runtime pack is listed (owner, 2026-12-24) | CI-03, 02-09, 02-18 | A backup or a build list must not slip into the package |
+| D-160 | Four things built in Phase 2 stay as they are: `console.createTask` and `console.timeStamp` are not watched, ignored submodules count as changes, the runtime pack check keeps its stricter rules, and the sample `CREATE TABLE` text stays in a test (owner, 2026-12-24) | D-90, D-125, D-144, 02-04 to 02-08 | The stricter rules refuse more, and the sample text never runs |
+| D-161 | These stricter rules stay: the short list of allowed docker commands, the extra rules of the merge check, and the merge script showing a pull request without a terminal before it stops (owner, 2026-12-24) | D-118, D-135, 02-10, 02-11, 02-15 | None of them lets a session merge |
+| D-162 | The workflow gate reads `podman` and `nerdctl` like docker. It refuses risky `options`, `ports` and `volumes` of containers and services, and today's health check options stay allowed. The options of `zap-baseline.py`, such as `--hook`, are left to the content test of plan 02-21 (owner, 2026-12-24) | D-135, 02-10 | Closes ways around the docker rule |
+| D-163 | `apply-migrations.mjs` also compares the applied migrations with those in the project folder (owner, 2026-12-24) | CI-03, 02-08 | A missing migration shows at once |
+| D-164 | The size check also counts scripts that `index.html` loads by itself. The score check ends with 2 when a Lighthouse report is not a mobile run (owner, 2026-12-24) | TEST-07, 02-07 | Both gaps could hide a slow page |
+| D-165 | The merge check counts only real checkboxes, not ticks in a code block. Titles are also shown with direction marks and invisible characters escaped. The merge is refused when the title changed at the second read (owner, 2026-12-24) | D-118, 02-11, 02-15 | What the owner reads is what gets merged |
+| D-166 | The findings check ends with 2 when a ZAP report names no site, and when a CodeQL report says its run did not succeed. An accepted ZAP entry is refused when its rule is not a number or its path does not start with `/` (owner, 2026-12-24) | D-121, D-122, 02-14 | A scan that did not work must not look clean |
+| D-167 | Flaky browser tests are named on the run page also when another test failed. The client check fails on an empty `describe.todo` group. The script check fails and names a test file with no test (owner, 2026-12-24) | D-84, D-131, 02-17 | No test drops out unseen |
+| D-168 | An `.editorconfig` sets LF for C# files and leaves the migrations alone, with the text in `02-13-SUMMARY.md`. The template test step of `hygiene.yml` also runs `tools/merge/merge-rules.test.mjs` (owner, 2026-12-24) | 02-11, 02-13 | The format check then works on Windows too |
+| D-169 | The database password stays out of `TestResults/playwright.json`. `playwright.config.ts` sets it through `process.env` (owner, 2026-12-24) | 02-19 | A report must not hold a password |
 
 ### Follow-on effects to carry into requirements
 
