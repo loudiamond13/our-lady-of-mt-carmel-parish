@@ -1,6 +1,6 @@
 // Writes the notices file from what ships: the server packages and runtime packs of the published
-// app, the client packages of the report build, the installed packages of a short fixed list, and
-// the kept notice of es-module-shims.
+// app, the client packages of the report build, the installed packages of a short fixed list, the
+// kept notice of es-module-shims and the notice of esbuild.
 // Usage: node tools/gates/notices.mjs <published folder> <client licenses.json> <output file>
 // Exit codes: 0 written, 1 a package has no text or no allowed license, 2 it could not run.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -22,6 +22,8 @@ export const shippedTools = [
 // helper was read: crates/rolldown_plugin_vite_module_preload_polyfill/src/module-preload-polyfill.js
 // in its source. Read that file again before changing this version.
 export const shims = { name: 'es-module-shims', version: '0.12.2', rolldown: '1.3.4' };
+// D-186: esbuild is not installed. Rolldown ships its notice, as one part of a file between "---" lines.
+const esbuildLine = 'Copyright (c) 2020 Evan Wallace';
 // The licenses whose standard text stands in for a missing license file.
 const standardTexts = { mit: 'MIT', 'apache-2.0': 'Apache-2.0' };
 
@@ -229,10 +231,11 @@ function readJson(path, name) {
 
 const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
 
-// The MIT license from its first granting words on, to prove that a text holds all of it.
-function mitWording() {
-  const text = textFrom(fileURLToPath(new URL('./license-texts/MIT.txt', import.meta.url)));
-  return oneLine(text.slice(text.indexOf('Permission is hereby granted')));
+// What is wrong with a text that must hold the whole MIT license, from its first granting words on.
+function mitProblems(text) {
+  const standard = textFrom(fileURLToPath(new URL('./license-texts/MIT.txt', import.meta.url)));
+  const wording = oneLine(standard.slice(standard.indexOf('Permission is hereby granted')));
+  return oneLine(text).includes(wording) ? [] : ['its text is not the whole MIT license'];
 }
 
 function toolNotice(root, { name, end }, exceptions) {
@@ -257,15 +260,32 @@ function toolNotice(root, { name, end }, exceptions) {
     });
   const { version, license } = installed;
   const notice = clientNotice({ name, version, identifier: license, text: texts.join('\n\n') }, exceptions);
-  if (license === 'MIT' && !oneLine(notice.blocks[0].text).includes(mitWording())) {
-    problems.push('its text is not the whole MIT license');
-  }
+  if (license === 'MIT') problems.push(...mitProblems(notice.blocks[0].text));
   return { ...notice, problems: [...notice.problems, ...problems] };
 }
 
 function keptNotice(root, { name, version }, exceptions) {
   const text = textFrom(join(root, 'tools/gates/license-texts', `${name}.txt`));
   return clientNotice({ name, version, identifier: 'MIT', text }, exceptions);
+}
+
+// D-186: the file gives no version of esbuild, so the notice names the Rolldown it came with.
+function esbuildNotice(root, exceptions) {
+  const file = 'the THIRD-PARTY-LICENSE of rolldown';
+  const folder = join(root, 'olmcp.client/node_modules/rolldown');
+  let all;
+  try {
+    all = textFrom(join(folder, 'THIRD-PARTY-LICENSE'));
+  } catch {
+    throw new Error(`${file} is missing or cannot be read`);
+  }
+  const found = all.split(/^---$/m).filter((part) => part.split('\n').some((line) => line.trim() === esbuildLine));
+  if (found.length !== 1) throw new Error(`${file} must have one part for esbuild, found ${found.length}`);
+
+  const { version } = readJson(join(folder, 'package.json'), 'the package.json of rolldown');
+  const entry = { name: 'esbuild', version: `in rolldown ${version}`, identifier: 'MIT', text: found[0] };
+  const notice = clientNotice(entry, exceptions);
+  return { ...notice, problems: [...notice.problems, ...mitProblems(notice.blocks[0].text)] };
 }
 
 function serverNotices(root, published, exceptions) {
@@ -315,6 +335,7 @@ export function run(args, { root, log = console.log, report = console.error }) {
       ...client.map((entry) => clientNotice(entry, exceptions)),
       ...shippedTools.map((tool) => toolNotice(root, tool, exceptions)),
       keptNotice(root, shims, exceptions),
+      esbuildNotice(root, exceptions),
     ].sort((a, b) => byPackage({ ...a, system: '' }, { ...b, system: '' }));
     const findings = packages.flatMap(({ name, version, problems }) =>
       problems.map((problem) => `${printable(name)} ${printable(version)}: ${problem}`),
