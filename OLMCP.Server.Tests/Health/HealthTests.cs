@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -6,6 +7,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -197,29 +199,38 @@ public sealed partial class HealthTests(DatabaseFixture database)
         });
     }
 
-    [Fact]
-    public async Task ASilentDatabaseDoesNotCollectOpenConnections()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1000)]
+    public async Task ASilentDatabaseDoesNotCollectOpenConnections(int lateMilliseconds)
     {
         await using var server = new FakeSqlServer { Silent = true };
         await using var app = new AppFactory(DatabaseName, server.ConnectionString);
-        using var client = app.CreateClient();
+        // On a busy machine the question can go out late.
+        await using var busy = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.ConfigureDbContext<AppDbContext>(options =>
+                options.AddInterceptors(new LateQuestion(TimeSpan.FromMilliseconds(lateMilliseconds))))));
+        using var client = busy.CreateClient(app.ClientOptions);
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => client.GetAsync("/health", Cancel)));
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode));
         Assert.NotEqual(0, server.Questions);
         var clock = Stopwatch.StartNew();
-        while (server.OpenConnections > 0 && clock.Elapsed < TimeSpan.FromSeconds(20))
+        while (server.WaitingConnections > 0 && clock.Elapsed < TimeSpan.FromSeconds(20))
         {
             await Task.Delay(100, Cancel);
         }
 
-        Assert.Equal(0, server.OpenConnections);
+        // The pool may keep a spare connection that was never asked, so only the asked ones count.
+        Assert.Equal(0, server.WaitingConnections);
         // A retry starts after a short pause, so no connections once is not proof enough.
         var questions = server.Questions;
         await Task.Delay(TimeSpan.FromSeconds(2), Cancel);
         Assert.Equal(questions, server.Questions);
-        Assert.Equal(0, server.OpenConnections);
+        Assert.Equal(10, server.Questions);
+        Assert.Equal(0, server.WaitingConnections);
+        Assert.InRange(server.OpenConnections, 0, 1);
         // The given-up calls end late, maybe after the app closed its log, so they log nothing.
         Assert.DoesNotContain(app.Logs.Entries, entry => entry.Message.Contains("DbCommand", StringComparison.Ordinal));
     }
@@ -350,6 +361,17 @@ public sealed partial class HealthTests(DatabaseFixture database)
             builder.UseEnvironment(environment);
             builder.UseSetting("ConnectionStrings:AppDb", connectionString);
             builder.UseWebRoot(AppFactory.EmptyWebRoot());
+        }
+    }
+
+    private sealed class LateQuestion(TimeSpan delay) : DbCommandInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(delay, CancellationToken.None);
+            return result;
         }
     }
 }

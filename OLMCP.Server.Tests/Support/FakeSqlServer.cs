@@ -29,6 +29,7 @@ public sealed class FakeSqlServer : IAsyncDisposable
     private readonly Task work;
     private int questions;
     private int open;
+    private int waiting;
 
     public FakeSqlServer()
     {
@@ -44,6 +45,9 @@ public sealed class FakeSqlServer : IAsyncDisposable
     public int Questions => Volatile.Read(ref questions);
 
     public int OpenConnections => Volatile.Read(ref open);
+
+    // Open connections with a question that got no answer.
+    public int WaitingConnections => Volatile.Read(ref waiting);
 
     public string ConnectionString => new SqlConnectionStringBuilder
     {
@@ -84,6 +88,7 @@ public sealed class FakeSqlServer : IAsyncDisposable
         using (client)
         {
             Interlocked.Increment(ref open);
+            var unanswered = false;
             try
             {
                 var stream = client.GetStream();
@@ -102,6 +107,12 @@ public sealed class FakeSqlServer : IAsyncDisposable
                         Cancellation when AnswersNextCancel => Cancelled,
                         _ => Silent ? null : Done,
                     };
+                    if (kind == Question && answer is null && !unanswered)
+                    {
+                        unanswered = true;
+                        Interlocked.Increment(ref waiting);
+                    }
+
                     if (kind == Cancellation)
                     {
                         AnswersNextCancel = false;
@@ -120,6 +131,10 @@ public sealed class FakeSqlServer : IAsyncDisposable
             finally
             {
                 Interlocked.Decrement(ref open);
+                if (unanswered)
+                {
+                    Interlocked.Decrement(ref waiting);
+                }
             }
         }
     }
