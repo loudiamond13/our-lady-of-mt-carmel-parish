@@ -180,9 +180,11 @@ function numberFrom(args) {
 // Text from GitHub is quoted, so it cannot fake a line of this script.
 const quoted = (value) => JSON.stringify(value);
 
-// JSON quoting leaves some control characters and line separators as they are.
-const oneLine = (line) =>
-  line.replace(/[\p{Cc}\u2028\u2029]/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+// Control, format and invisible characters and line separators, which JSON quoting may leave as they are.
+const hidden = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
+const escaped = (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`;
+// A character above U+FFFF has two halves, and each is escaped.
+const oneLine = (line) => line.replace(hidden, (char) => char.split('').map(escaped).join(''));
 
 function checkLine(context) {
   if (context.__typename === 'StatusContext') {
@@ -273,6 +275,10 @@ export async function run(args, { gh, merge, origin, ask, isTerminal, now, log, 
     const commit = seen.pull.headRefOid;
     if (again.pull.headRefOid !== commit) {
       warn(`not merged: the pull request has another commit now: ${again.pull.headRefOid}`);
+      return 1;
+    }
+    if (again.pull.title !== seen.pull.title) {
+      warn(`not merged: the pull request has another title now: ${quoted(again.pull.title)}`);
       return 1;
     }
     if (refused(refusals({ ...again, now: now() }))) return 1;
