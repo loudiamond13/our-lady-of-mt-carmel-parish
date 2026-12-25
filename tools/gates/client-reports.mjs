@@ -1,4 +1,5 @@
 // Fails when the client tests or the browser tests have a skipped test, or no test at all (D-84).
+// A client test group that is still to do fails too (D-167).
 // A browser test that passed only on its second try is named on the run page (D-131).
 // Usage: node tools/gates/client-reports.mjs <vitest|playwright> <report file>
 // Exit codes: 0 all tests ran, 1 a finding, 2 the report cannot be judged.
@@ -15,10 +16,13 @@ export function vitestProblems(report) {
   const total = count(report, 'numTotalTests');
   const skipped = count(report, 'numPendingTests');
   const todo = count(report, 'numTodoTests');
+  // Vitest counts a group here when it is still to do.
+  const groups = count(report, 'numPendingTestSuites');
   const problems = [];
   if (total === 0) problems.push('no client test ran');
   if (skipped > 0) problems.push(`skipped client tests: ${skipped}`);
   if (todo > 0) problems.push(`client tests still to do: ${todo}`);
+  if (groups > 0) problems.push(`client test groups still to do: ${groups}`);
   return problems;
 }
 
