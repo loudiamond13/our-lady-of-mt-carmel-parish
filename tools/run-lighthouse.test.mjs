@@ -92,12 +92,15 @@ test('the browser of Playwright is used, beside the settings that were there', a
   assert.deepEqual(env, { PATH: 'somewhere', CHROME_PATH: 'another browser' });
 });
 
-test('the browser keeps its sandbox in CI too', async () => {
+test('only in CI does the browser run without its sandbox', async () => {
   const { seen, parts } = fakes({ env: { CI: 'true' } });
 
   await run([address, newFolder()], parts);
 
-  assert.equal(seen.starts[0]?.args.at(-1), '--chrome-flags=--headless=new --ignore-certificate-errors');
+  assert.equal(
+    seen.starts[0]?.args.at(-1),
+    '--chrome-flags=--headless=new --ignore-certificate-errors --no-sandbox',
+  );
 });
 
 test('a relative folder is read from where the script runs', async () => {
