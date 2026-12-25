@@ -150,6 +150,36 @@ for (const name of [
   });
 }
 
+// D-159: only the script may be in database, and no license list in the page folder.
+for (const [name, named] of [
+  ['database/site.bak', 'database/site.bak'],
+  ['database/migrations.sql.txt', 'database/migrations.sql.txt'],
+  ['database/old/migrations.sql', 'database/old'],
+]) {
+  test(`${name} is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add(name);
+
+    refused(check(sample), `"${named}": only migrations.sql may be in database`);
+  });
+}
+
+test('an empty folder in database is refused', async (t) => {
+  const sample = await makePackage(t);
+  await mkdir(join(sample.folder, 'database', 'extra'));
+
+  refused(check(sample), '"database/extra": only migrations.sql may be in database');
+});
+
+for (const name of ['app/wwwroot/licenses.json', 'app/wwwroot/assets/LICENSES.json']) {
+  test(`${name} is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add(name);
+
+    refused(check(sample), `"${name}": not allowed in the package`);
+  });
+}
+
 test('an empty logs folder is refused', async (t) => {
   const sample = await makePackage(t);
   await mkdir(join(sample.folder, 'app', 'logs'));
