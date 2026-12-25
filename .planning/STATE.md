@@ -3,9 +3,9 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "Plan 02-28: Task 1 is done. Task 2 waits for the owner"
-last_updated: "2026-12-25T16:47:19.000Z"
-last_activity: "2026-12-25: Plan 02-28: Task 1 is done. Task 2 waits for the owner"
+stopped_at: "Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
+last_updated: "2026-12-25T18:37:48.000Z"
+last_activity: "2026-12-25: Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
 state_head: 3bfb64640deed3b84283f45ed016e7c728d080cf
 progress:
   total_phases: 12
@@ -14,8 +14,8 @@ progress:
   completed_plans: 40
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T12:34:33-06:00"
-last_activity_desc: "Plan 02-28: Task 1 is done. Task 2 waits for the owner"
+updated: "2026-12-25T12:37:47-06:00"
+last_activity_desc: "Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2"
 ---
 
 # Project State
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 
 Phase: 02 (Extra gates) — EXECUTING
 Plan: 28 of 28 (02-28 is next, then 02-26 and 02-27)
-Status: Task 1 of 02-28 is done. D-198 is built, and the two trial branches are prepared but not pushed
-Last activity: 2026-12-25: Plan 02-28: Task 1 is done. Task 2 waits for the owner
+Status: Task 1 of 02-28 is done. The two trial pull requests of Task 2 are open. D-198 and D-200 are built
+Last activity: 2026-12-25: Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -211,7 +211,8 @@ None yet.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
 - Plans 28, 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
-- D-198 is built. The trials of 02-28 are prepared as local branches in two separate worktrees, and nothing is pushed (D-199).
+- D-198 is built. The trial pull requests of 02-28 are open as numbers 18 and 19, from two separate worktrees (D-199).
+- D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. `trial/codeql` has it too, with the scan limited to the planted file. That push is still to do.
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
@@ -243,6 +244,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T16:47:19.000Z
-Stopped at: Plan 02-28: Task 1 is done. Task 2 waits for the owner
+Last session: 2026-12-25T18:37:48.000Z
+Stopped at: Plan 02-28: D-200 is built. Task 2 waits for the next push of trial 2
 Resume file: None
