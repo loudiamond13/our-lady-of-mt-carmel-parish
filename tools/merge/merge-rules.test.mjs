@@ -51,6 +51,7 @@ const sample = () => ({
     job('server', 'ci.yml', { id: 11, run: 200 }),
     job('gate result', 'ci.yml', { id: 12, run: 200 }),
     job('hygiene', 'hygiene.yml', { id: 13, run: 300 }),
+    job('codeql result', 'codeql.yml', { id: 15, run: 400 }),
     appCheck('CodeQL', { id: 14 }),
   ],
   behindBy: 0,
@@ -95,10 +96,11 @@ test('the good sample gives no refusal', () => {
   assert.deepEqual(stateRefusals(sample()), []);
 });
 
-test('the required checks are gate result from ci.yml and hygiene from hygiene.yml', () => {
+test('the required checks are gate result, hygiene and codeql result, each from its workflow file', () => {
   assert.deepEqual(requiredChecks, [
     { name: 'gate result', workflow: 'ci.yml' },
     { name: 'hygiene', workflow: 'hygiene.yml' },
+    { name: 'codeql result', workflow: 'codeql.yml' },
   ]);
 });
 
@@ -116,7 +118,14 @@ test('2: a missing required check is refused by name', () => {
   refused([
     ['no gate result', drop('gate result'), missing('gate result')],
     ['no hygiene', drop('hygiene'), missing('hygiene')],
-    ['no checks at all', (input) => (input.contexts = []), missing('gate result'), missing('hygiene')],
+    ['no codeql result', drop('codeql result'), missing('codeql result')],
+    [
+      'no checks at all',
+      (input) => (input.contexts = []),
+      missing('codeql result'),
+      missing('gate result'),
+      missing('hygiene'),
+    ],
     ['another name', set('hygiene', { name: 'Hygiene' }), missing('hygiene')],
   ]);
 });
@@ -137,6 +146,22 @@ test('3: a required check from another app, event or workflow file is refused', 
     ['a job of that name in ci.yml', add(job('hygiene', 'ci.yml', { id: 98, run: 200 })), notFile('hygiene', 'hygiene.yml', workflow('ci.yml'))],
     ['no workflow run', (input) => (suite('hygiene')(input).workflowRun = null), notFile('hygiene', 'hygiene.yml', '')],
     ['beside the real one', add(appCheck('gate result', { id: 99 })), notActions('gate result', 111)],
+    ['codeql result of another app', (input) => (suite('codeql result')(input).app.databaseId = 1), notActions('codeql result', 1)],
+    [
+      'codeql result on a push',
+      (input) => (suite('codeql result')(input).workflowRun.event = 'push'),
+      'The required check "codeql result" ran on "push", not on "pull_request"',
+    ],
+    [
+      'codeql result from another file',
+      file('codeql result', workflow('other.yml')),
+      notFile('codeql result', 'codeql.yml', workflow('other.yml')),
+    ],
+    [
+      'a job named codeql result in ci.yml',
+      add(job('codeql result', 'ci.yml', { id: 97, run: 200 })),
+      notFile('codeql result', 'codeql.yml', workflow('ci.yml')),
+    ],
     [
       'an old-style status with the name',
       add({ __typename: 'StatusContext', context: 'hygiene', state: 'SUCCESS' }),
@@ -148,7 +173,11 @@ test('3: a required check from another app, event or workflow file is refused', 
 test('4: a required check that did not end with success is refused', () => {
   refused(
     ['SKIPPED', 'NEUTRAL', 'FAILURE', 'CANCELLED', 'TIMED_OUT', 'success'].flatMap((word) =>
-      ['gate result', 'hygiene'].map((name) => [`${name} ${word}`, set(name, { conclusion: word }), notSuccess(name, word)]),
+      ['gate result', 'hygiene', 'codeql result'].map((name) => [
+        `${name} ${word}`,
+        set(name, { conclusion: word }),
+        notSuccess(name, word),
+      ]),
     ),
   );
   refused([['no word', set('hygiene', { conclusion: null }), notSuccess('hygiene', '')]]);
@@ -181,7 +210,7 @@ test('5: an old-style status passes only with success', () => {
 test('6: a check that has not finished is refused', () => {
   refused(
     ['QUEUED', 'IN_PROGRESS', 'WAITING', 'PENDING', 'REQUESTED'].flatMap((word) =>
-      ['server', 'hygiene', 'CodeQL'].map((name) => [
+      ['server', 'hygiene', 'codeql result', 'CodeQL'].map((name) => [
         `${name} ${word}`,
         set(name, { status: word, conclusion: null, completedAt: null }),
         running(name, word),
@@ -197,7 +226,7 @@ test('7: a required check may have finished exactly 7 days ago, not longer', () 
     ['an old check that is not required', set('server', { completedAt: '2026-12-01T12:00:00Z' })],
   ]);
   refused(
-    ['gate result', 'hygiene'].map((name) => [
+    ['gate result', 'hygiene', 'codeql result'].map((name) => [
       `${name}, one second more`,
       set(name, { completedAt: '2026-12-17T11:59:59Z' }),
       tooOld(name, '2026-12-17T11:59:59Z'),
@@ -218,6 +247,7 @@ test('7: a required check without a usable finish time is refused', () => {
     [
       'no time to compare with',
       (input) => delete input.now,
+      future('codeql result', '2026-12-24T11:00:00Z'),
       future('gate result', '2026-12-24T11:00:00Z'),
       future('hygiene', '2026-12-24T11:00:00Z'),
     ],
@@ -266,9 +296,11 @@ test('only the newest check of an app and name counts, when there is no workflow
   ]);
 });
 
-test('a red check of another app is refused beside green required checks, until a newer green one', () => {
+test('D-148: a green codeql result beside a red CodeQL check of GitHub is refused, until a newer green one', () => {
   const input = sample();
-  input.contexts = input.contexts.filter((context) => context.name === 'gate result' || context.name === 'hygiene');
+  drop('CodeQL')(input);
+  drop('server')(input);
+  assert.equal(find(input, 'codeql result').conclusion, 'SUCCESS');
   input.contexts.push(appCheck('CodeQL', { id: 14, conclusion: 'FAILURE' }));
 
   assert.deepEqual(stateRefusals(input), [red('CodeQL', 'FAILURE')]);
@@ -296,7 +328,7 @@ test('newestChecks keeps the newest run of each workflow and every status', () =
   const kept = newestChecks([older, ...contexts, status]);
 
   assert.deepEqual(new Set(kept), new Set([...contexts, status]));
-  assert.equal(kept.length, 5);
+  assert.equal(kept.length, 6);
 });
 
 // One fault for each of the rules 1 to 8.

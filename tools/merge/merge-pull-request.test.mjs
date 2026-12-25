@@ -78,7 +78,14 @@ function sample() {
       isCrossRepository: false,
       author: { __typename: 'User', login: 'example-author' },
     },
-    pages: [[actionsCheck(100, 'gate result', 'ci.yml'), actionsCheck(200, 'hygiene', 'hygiene.yml'), scanCheck()]],
+    pages: [
+      [
+        actionsCheck(100, 'gate result', 'ci.yml'),
+        actionsCheck(200, 'hygiene', 'hygiene.yml'),
+        scanCheck(),
+        actionsCheck(250, 'codeql result', 'codeql.yml'),
+      ],
+    ],
     behindBy: 0,
     commits: [{ sha: head, commit: { message: 'Example commit' }, author: { id: 1001, login: 'example-author', type: 'User' } }],
   };

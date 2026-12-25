@@ -60,6 +60,7 @@ const ruleset = {
         required_status_checks: [
           { context: 'gate result', integration_id: 15368 },
           { context: 'hygiene', integration_id: 15368 },
+          { context: 'codeql result', integration_id: 15368 },
         ],
       },
     },
@@ -244,7 +245,7 @@ test('a try to start the real gh ends the test process', () => {
   assert.equal(result.status, 97, result.stderr);
 });
 
-test('the planned rule needs both checks from GitHub Actions, with no bypass, no approval and squash only', () => {
+test('the planned rule needs three checks from GitHub Actions, with no bypass, no approval and squash only', () => {
   const planned = plannedFile('ruleset.json');
   const parameters = (type) => planned.rules.find((rule) => rule.type === type).parameters;
 
@@ -254,6 +255,7 @@ test('the planned rule needs both checks from GitHub Actions, with no bypass, no
   assert.deepEqual(parameters('required_status_checks').required_status_checks, [
     { context: 'gate result', integration_id: 15368 },
     { context: 'hygiene', integration_id: 15368 },
+    { context: 'codeql result', integration_id: 15368 },
   ]);
   assert.equal(parameters('pull_request').required_approving_review_count, 0);
   assert.deepEqual(parameters('pull_request').allowed_merge_methods, ['squash']);
@@ -1120,6 +1122,21 @@ test('--apply still leaves a rule that exists and lacks a check', () => {
   assert.equal(result.code, 1, result.all);
   assert.match(result.err, /a rule of this name exists and differs\. It was not changed/);
   assert.ok(!writes(result.calls).some((call) => call.path.includes('rulesets')));
+});
+
+test('D-139: while GitHub has only two checks, --check names codeql result and --apply leaves the rule', () => {
+  const table = answers();
+  const remote = table[rulePath].body;
+  const two = checksOf(remote).filter((entry) => entry.context !== 'codeql result');
+  rule(remote, 'required_status_checks').parameters.required_status_checks = two;
+  const check = tool(['--check'], { github: fakeGitHub(table) });
+  const apply = tool(['--apply'], { github: fakeGitHub(table) });
+
+  assert.equal(check.code, 1, check.all);
+  assert.match(check.all, /required_status_checks: missing "codeql result"/);
+  assert.equal(apply.code, 1, apply.all);
+  assert.match(apply.err, /a rule of this name exists and differs\. It was not changed/);
+  assert.ok(!writes(apply.calls).some((call) => call.path.includes('rulesets')));
 });
 
 test('the plan names --update-rule', () => {
