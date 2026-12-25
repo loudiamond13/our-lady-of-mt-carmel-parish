@@ -14,7 +14,7 @@ progress:
   completed_plans: 35
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T21:58:32-06:00"
+updated: "2026-12-24T21:59:20-06:00"
 last_activity_desc: Plan 02-23 done, the next plan (02-16) waits for the owner
 ---
 
@@ -98,7 +98,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-179. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-181. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -192,9 +192,7 @@ None yet.
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
 - Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- Choices 31 to 40 are answered: D-170 to D-179. Still to build: D-170, D-171, D-173, D-175, D-176 and D-179. Two more were asked on 2026-12-24 and are not answered yet. A is recommended for each:
-  - 41: also find open boxes after a lone carriage return. B: leave it.
-  - 42: fail and name a script test file that did not come to its end (summary of 261224-t2q). B: leave it.
+- Choices 31 to 42 are answered: D-170 to D-181. Still to build: D-170, D-171, D-173, D-175, D-176 and D-179 to D-181.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured

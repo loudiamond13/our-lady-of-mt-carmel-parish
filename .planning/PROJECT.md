@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T21:44:52-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T21:59:20-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-179 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-181 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -307,6 +307,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-177 | A CodeQL report that does not say whether its run succeeded: look at the first real report in plan 02-25. If real reports always say it, a missing answer ends with 2. Until then it is counted as today (owner, 2026-12-24) | D-166, 02-25 | If CodeQL never writes it, a rule now would break every scan |
 | D-178 | An open box inside a code block still stops the merge (owner, 2026-12-24) | D-165 | The stricter side, and easy to fix |
 | D-179 | The findings check ends with 2 when a ZAP report has a site without a name (owner, 2026-12-24) | D-166 | A missing name means a broken report |
+| D-180 | The merge check also finds an open box after a lone carriage return (owner, 2026-12-24) | D-165 | No open box goes unseen |
+| D-181 | The script test check fails and names a test file that did not come to its end (owner, 2026-12-24) | D-167, D-169 | Lost tests must never look like a pass |
 
 ### Follow-on effects to carry into requirements
 
