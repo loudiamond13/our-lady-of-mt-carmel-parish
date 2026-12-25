@@ -14,7 +14,7 @@ progress:
   completed_plans: 34
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T21:23:44-06:00"
+updated: "2026-12-24T21:44:52-06:00"
 last_activity_desc: Plan 02-22 done, the next plan (02-16 or 02-23) waits for the owner
 ---
 
@@ -97,7 +97,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-169. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-179. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -189,17 +189,7 @@ None yet.
 - `github/codeql-action` v4.39.7 may be used from 2026-12-29 18:03 UTC (D-136).
 - Two checks may bring a question back to the owner: Dependabot with pull requests limited to collaborators (D-130), and whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138).
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- Asked of the owner on 2026-12-24 and not answered yet. A is recommended for each, and nothing of it is built:
-  - 31: add Rolldown and the es-module-shims notice text to the notices (before plan 02-27; summary of 261224-qxr). B: add Rolldown and switch off the preload helper. C: leave it.
-  - 32: upload the package only from `main`. B: leave it.
-  - 33: install Lighthouse 13.8.0 with 68 lock file entries (plan 02-23). B: wait for a newer version.
-  - 34: fail the ZAP job when the app stops before the scan does. B: leave it.
-  - 35: leave the developer certificate step as it is. B: stop with a message when there is none.
-  - 36: refuse `entrypoint` and `command` on containers in the workflow gate (summary of 261224-s1g). B: leave it to the content test.
-  - 37: refuse every line break in container options (summary of 261224-s1g). B: keep it as built.
-  - 38: a CodeQL report that does not say whether its run succeeded: decide after the first real report in plan 02-25. If real reports always say it, a missing answer fails (summary of 261224-si4). B: fail now. C: leave it.
-  - 39: keep refusing an open box inside a code block. B: do not count it.
-  - 40: fail on a ZAP report with a site that has no name. B: leave it.
+- Choices 31 to 40 are answered: D-170 to D-179. Still to build: D-170, D-171, D-173, D-175, D-176 and D-179. Two more were asked on 2026-12-24 and are not answered yet. A is recommended for each:
   - 41: also find open boxes after a lone carriage return. B: leave it.
   - 42: fail and name a script test file that did not come to its end (summary of 261224-t2q). B: leave it.
 

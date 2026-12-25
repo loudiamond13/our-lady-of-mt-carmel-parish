@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T19:23:19-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-24T21:44:52-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-169 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-179 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -297,6 +297,16 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-167 | Flaky browser tests are named on the run page also when another test failed. The client check fails on an empty `describe.todo` group. The script check fails and names a test file with no test (owner, 2026-12-24) | D-84, D-131, 02-17 | No test drops out unseen |
 | D-168 | An `.editorconfig` sets LF for C# files and leaves the migrations alone, with the text in `02-13-SUMMARY.md`. The template test step of `hygiene.yml` also runs `tools/merge/merge-rules.test.mjs` (owner, 2026-12-24) | 02-11, 02-13 | The format check then works on Windows too |
 | D-169 | The database password stays out of `TestResults/playwright.json`. `playwright.config.ts` sets it through `process.env` (owner, 2026-12-24) | 02-19 | A report must not hold a password |
+| D-170 | The notices also name Rolldown, from the fixed list, and es-module-shims, whose notice is kept as a text file in `tools/gates/license-texts` (owner, 2026-12-24) | D-157 to D-159, 02-20, 02-27 | Small MIT pieces of both are in the script that ships |
+| D-171 | The package is uploaded only from `main`: the condition also checks `github.ref` (owner, 2026-12-24) | D-134, 02-20, 02-27 | No other branch can make a package |
+| D-172 | `lighthouse` 13.8.0 may be installed for development, with the 68 lock file entries of the check of 2026-12-24 (owner, 2026-12-24) | D-133, 02-23 | Free, licenses that fit, no known hole and no install script |
+| D-173 | The ZAP job fails when the app stops before the scan does: `with-app.mjs` ends with 70 (owner, 2026-12-24) | 02-21 | A scan of a stopped app proves nothing |
+| D-174 | The certificate step of `with-app.mjs` stays as it is: it makes a developer certificate when there is none (owner, 2026-12-24) | 02-21 | It works today |
+| D-175 | The workflow gate refuses `entrypoint` and `command` on containers and services (owner, 2026-12-24) | D-135, D-162 | They start another program in an approved image |
+| D-176 | The workflow gate refuses every line break in the `options` of a container (owner, 2026-12-24) | D-162 | A simpler rule, and no workflow of ours needs one |
+| D-177 | A CodeQL report that does not say whether its run succeeded: look at the first real report in plan 02-25. If real reports always say it, a missing answer ends with 2. Until then it is counted as today (owner, 2026-12-24) | D-166, 02-25 | If CodeQL never writes it, a rule now would break every scan |
+| D-178 | An open box inside a code block still stops the merge (owner, 2026-12-24) | D-165 | The stricter side, and easy to fix |
+| D-179 | The findings check ends with 2 when a ZAP report has a site without a name (owner, 2026-12-24) | D-166 | A missing name means a broken report |
 
 ### Follow-on effects to carry into requirements
 
