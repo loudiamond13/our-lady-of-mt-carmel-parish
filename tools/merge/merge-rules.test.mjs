@@ -581,6 +581,31 @@ test('an open box in code, in HTML or behind comment marks is refused', () => {
   ]);
 });
 
+test('D-180: an open box behind a lone carriage return is refused', () => {
+  read([
+    ['behind text', below('note\r- [ ] Extra'), extra],
+    ['at the start', below('\r- [ ] Extra'), extra],
+    ['with text behind it', below('note\r- [ ] Extra\rmore'), extra],
+    ['two of them', below('note\r- [ ] Extra\r- [ ] Second'), extra, openBox('- [ ] Second')],
+    ['nested', below('note\r  * [ ] Nested'), openBox('  * [ ] Nested')],
+    ['quoted', below('note\r> - [ ] Quoted'), openBox('> - [ ] Quoted')],
+    ['behind two carriage returns', below('note\r\r- [ ] Extra'), extra],
+    ['before a normal line end', below('note\r- [ ] Extra\r\nmore'), extra],
+    ['behind a comment', below('<!-- note -->\r- [ ] Extra'), extra],
+    ['behind a comment end', below('<!--\nnote\r--> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['between comment marks', below('<!--\r- [ ] Extra\r-->'), extra],
+    ['between a mark and its box', below('-\r[ ] Extra'), openBox('-\\r[ ] Extra')],
+  ]);
+});
+
+test('D-180: a lone carriage return alone does not stop a merge', () => {
+  read([
+    ['in text', below('some\rtext')],
+    ['before a ticked box', below('note\r- [x] Extra')],
+    ['at the end', person(`${ticked}\nnote\r`)],
+  ]);
+});
+
 // The form of a filled in pull request: proof below each line, and more text after the list.
 const filled = [
   'What this change does, in one line.',
