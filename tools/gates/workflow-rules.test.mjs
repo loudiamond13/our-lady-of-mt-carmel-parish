@@ -498,6 +498,48 @@ test('a run that does not name docker is not read as commands', () => {
   }
 });
 
+const otherPrograms = ['podman', 'nerdctl'];
+
+test('D-162: podman and nerdctl are held to the docker rules', () => {
+  for (const name of otherPrograms) {
+    for (const script of [
+      `${name} pull node:24`,
+      `${name} run node:24`,
+      `${name} run --rm --privileged ${zapImage} ${scan}`,
+      `${name}-compose up`,
+      `/usr/bin/${name} run node:24`,
+      `${name.slice(0, 3)}""${name.slice(3)} pull node:24`,
+      `echo ok && ${name} pull node:24`,
+      `node tools/with-app.mjs app -- ${name} run node:24`,
+    ]) {
+      refused(oneLine(script), /D-135/);
+    }
+    refused(oneLine(`${name} pull node:24`), new RegExp(`only "${name} run" is allowed`));
+    refused(withStep(`      - run: echo ok\n        shell: ${name} run node:24 {0}\n`), /D-135/);
+  }
+});
+
+test('D-162: a command that names two of docker, podman and nerdctl is refused', () => {
+  for (const script of [
+    `podman docker run --rm ${zapImage} ${scan}`,
+    `${scanRun} podman`,
+    `${scanRun} nerdctl`,
+    `${scanRun.replace(/^docker/, 'podman')} docker`,
+    `${scanRun.replace(/^docker/, 'nerdctl')} podman`,
+  ]) {
+    refused(oneLine(script), /D-135/);
+  }
+});
+
+test('D-162: the approved scan passes with podman or nerdctl, and a comment does not count', () => {
+  for (const name of otherPrograms) {
+    const run = scanRun.replace(/^docker/, name);
+    assert.deepEqual(checkWorkflow('ci.yml', oneLine(run)), [], name);
+    const commented = blockStep('|', `# ${name} run node:24\necho ok # ${name} pull\n${run}`);
+    assert.deepEqual(checkWorkflow('ci.yml', commented), [], name);
+  }
+});
+
 test('a workflow without empty top permissions is refused', () => {
   for (const value of [
     '',
