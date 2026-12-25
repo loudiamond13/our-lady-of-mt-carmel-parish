@@ -45,11 +45,25 @@ const mitWording = mitText.slice(mitText.indexOf(mitStart)).split(/\s+/).join(' 
 const viteEnd = '# Licenses of bundled dependencies';
 const viteFile = (own) => `${own}\n\n${viteEnd}\nPlanted words of a build tool.\n`;
 
+const esbuildLine = 'Copyright (c) 2020 Evan Wallace';
+// The MIT words with the line breaks of a file.
+const mitLines = mitText.slice(mitText.indexOf(mitStart)).replaceAll('\r', '').trimEnd();
+const esbuildBlock = `MIT License\n\n${esbuildLine}\n\n${mitLines}`;
+const thirdParty = (...blocks) => `${blocks.join('\n\n---\n\n')}\n`;
+const before = 'Made-up words before the block.';
+const after = 'Made-up words after the block.';
+const rolldownFiles = (third) => ({ LICENSE: 'Own words of Rolldown.\n', 'THIRD-PARTY-LICENSE': third });
+// The texts of every part that names this package.
+function partsOf(notices, name) {
+  const pieces = notices.split(`${'='.repeat(78)}\n`);
+  return pieces.filter((_, at) => at % 2 === 0 && pieces[at - 1]?.split('\n').includes(name)).join('');
+}
+
 // The installed packages of the fixed list.
 const installed = {
   tailwindcss: { version: '4.0.1', license: 'ISC', files: { LICENSE: 'Own words of Tailwind.\n' } },
   vite: { version: '8.0.2', license: 'ISC', files: { 'LICENSE.md': viteFile('Own words of Vite.') } },
-  rolldown: { version: '1.2.3', license: 'ISC', files: { LICENSE: 'Own words of Rolldown.\n' } },
+  rolldown: { version: '1.2.3', license: 'ISC', files: rolldownFiles(thirdParty(before, esbuildBlock, after)) },
 };
 // Stands in for the kept notice. The real one holds the MIT words, which some tests look for.
 const keptFile = 'tools/gates/license-texts/es-module-shims.txt';
@@ -161,7 +175,7 @@ test('a package is named with its own license file', async (t) => {
 
   assert.match(notices, /Alpha\.One 1\.0\.0/);
   assert.match(notices, /Own words of Alpha\.\nSecond line\./);
-  assert.ok(!notices.includes(mitStart), 'its own file replaces the standard text');
+  assert.equal(count(notices, mitStart), 1, 'only esbuild: its own file replaces the standard text');
   assert.ok(!notices.includes('\r'));
 });
 
@@ -169,7 +183,7 @@ test('a folder that is named like a license file is read', async (t) => {
   const notices = await passes(t, { server: [{ name: 'Alpha.One', files: { 'LICENSE.txt/LICENSE': 'Words inside.' } }] });
 
   assert.match(notices, /Words inside\./);
-  assert.ok(!notices.includes(mitStart));
+  assert.equal(count(notices, mitStart), 1, 'only esbuild');
 });
 
 test('a package with no license file gets the standard MIT text and its copyright line', async (t) => {
@@ -177,7 +191,7 @@ test('a package with no license file gets the standard MIT text and its copyrigh
     server: [{ name: 'Alpha.One', copyright: '&#169; Sample &amp; Sons' }],
   });
 
-  assert.ok(notices.includes(mitStart), notices);
+  assert.ok(partsOf(notices, 'Alpha.One 1.0.0').includes(mitStart), notices);
   assert.ok(notices.includes('© Sample & Sons'), notices);
   assert.ok(!notices.includes('Sample Authors'), 'the authors stand in only without a copyright line');
 });
@@ -223,7 +237,7 @@ for (const file of [
 
     assert.match(notices, /Work of others in Alpha\./);
     assert.ok(!notices.includes('Only a readme.'));
-    assert.ok(notices.includes(mitStart), 'a notice file is not the license text');
+    assert.ok(partsOf(notices, 'Alpha.One 1.0.0').includes(mitStart), 'a notice file is not the license text');
   });
 }
 
@@ -315,7 +329,7 @@ test('every finding is reported at once, with the number of packages', async (t)
   assert.equal(result.status, 1, result.said);
   assert.match(result.said, /Bad\.One/);
   assert.match(result.said, /Bad\.Two/);
-  assert.match(result.said, /8 packages, 2 findings/);
+  assert.match(result.said, /9 packages, 2 findings/);
 });
 
 test('a text shows once for packages that share it and the copyright line', async (t) => {
@@ -328,7 +342,7 @@ test('a text shows once for packages that share it and the copyright line', asyn
     ],
   });
 
-  assert.equal(count(notices, mitStart), 2);
+  assert.equal(count(notices, mitStart), 3, 'one for each copyright line, and esbuild');
   assert.equal(count(notices, 'Copyright Same Holder'), 1);
   assert.equal(count(notices, 'Shared notices.'), 1);
   assert.match(notices, /Alpha\.One 1\.0\.0\nAlpha\.Two 1\.0\.0\n/);
@@ -356,7 +370,7 @@ test('the entries are sorted by name and then version, whatever the order of the
 test('only the number of packages and findings is printed', async (t) => {
   const result = build(await sample(t));
 
-  assert.equal(result.said, 'notices: 7 packages, 0 findings');
+  assert.equal(result.said, 'notices: 8 packages, 0 findings');
 });
 
 test('noticeOf gives the texts of one package, or what is wrong', async (t) => {
@@ -453,7 +467,7 @@ test('of the license file of Vite only its own part is shown', async (t) => {
   const notices = await passes(t, { tools: { vite: { license: 'MIT', files: { 'LICENSE.md': viteFile(own) } } } });
 
   assert.ok(notices.includes('Copyright (c) Sample Vite Holder'), notices);
-  assert.ok(notices.includes(mitWording), notices);
+  assert.ok(partsOf(notices, 'vite 8.0.2').includes(mitWording), notices);
   assert.ok(!notices.includes(viteEnd), notices);
   assert.ok(!notices.includes('Planted words'), notices);
 });
@@ -558,4 +572,51 @@ test('the locked Rolldown is the one whose preload helper was read', () => {
     const todo = `${path} is ${version}. Read its preload helper again (see shims in notices.mjs), then change the version there.`;
     assert.equal(version, gate.shims?.rolldown, todo);
   }
+});
+
+// D-186: one shipped line very likely comes from it. Its notice is in a file of Rolldown.
+test('esbuild has its own part with its block of the file of Rolldown, and no other block', async (t) => {
+  const notices = await passes(t);
+
+  assert.ok(notices.includes(`esbuild in rolldown 1.2.3\n${'='.repeat(78)}\n\n${esbuildBlock}\n`), notices);
+  assert.ok(!notices.includes(before) && !notices.includes(after), notices);
+});
+
+const thirdPartyFile = (made) => join(dirname(manifest(made, 'rolldown')), 'THIRD-PARTY-LICENSE');
+
+for (const [what, change, why] of [
+  ['that is missing', (made) => rm(thirdPartyFile(made)), /is missing or cannot be read/],
+  ['with no block of esbuild', (made) => write(thirdPartyFile(made), thirdParty(before, after)), /found 0/],
+  [
+    'that has the copyright line only inside a sentence',
+    (made) => write(thirdPartyFile(made), thirdParty(`As in ${esbuildLine}, see above.\n\n${mitLines}`)),
+    /found 0/,
+  ],
+  ['with two blocks of esbuild', (made) => write(thirdPartyFile(made), thirdParty(esbuildBlock, esbuildBlock)), /found 2/],
+]) {
+  test(`a file of Rolldown ${what} ends with 2, and no file is left`, async (t) => {
+    const made = await sample(t);
+    await write(made.output, 'An older file.');
+    await change(made);
+
+    const result = build(made);
+
+    assert.equal(result.status, 2, result.said);
+    assert.match(result.said, /could not run: .*THIRD-PARTY-LICENSE of rolldown/);
+    assert.match(result.said, why);
+    assert.ok(!result.said.includes(made.base) && !result.said.includes('node_modules'), 'no path may show');
+    assert.equal(result.notices, undefined);
+  });
+}
+
+test('a block of esbuild without the whole MIT license ends with 1, and no file is left', async (t) => {
+  const cut = thirdParty(before, `${esbuildLine}\n\n${mitLines.slice(0, 200)}`);
+  const made = await sample(t, { tools: { rolldown: { files: rolldownFiles(cut) } } });
+  await write(made.output, 'An older file.');
+
+  const result = build(made);
+
+  assert.equal(result.status, 1, result.said);
+  assert.match(result.said, /esbuild in rolldown 1\.2\.3: its text is not the whole MIT license/);
+  assert.equal(result.notices, undefined);
 });
