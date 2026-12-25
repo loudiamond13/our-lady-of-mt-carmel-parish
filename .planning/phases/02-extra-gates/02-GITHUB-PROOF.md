@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T02:53:07-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T10:47:11-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -316,6 +316,12 @@ The four scans ended with 0 before each push. Times are on 2026-12-25 (-06:00).
 | 02:48:34 | `trial/size` | `7dc28d194afccfcc40a3843d8d9bbb06c6a63713` |
 
 ZAP in these runs: 8 findings in five trial runs, 7 in `trial/lighthouse` and in `trial/browsers`. No log held a rule name, an address or another detail.
+
+## The planned rule is ahead of GitHub (Plan 28)
+
+Since commit `9c13962`, the merge script and `ruleset.json` also ask for `codeql result` (D-139). The rule on GitHub still asks for `gate result` and `hygiene` only. It changes in Plan 27.
+
+Until then, `repo-settings.mjs --check` will report that the rule differs: `codeql result` is missing on GitHub. **This is expected. Do not repair it by hand.** `--apply` leaves the rule as it is. A test shows both with a made-up answer. Nothing was run against GitHub.
 
 ## Not proven
 
