@@ -49,6 +49,10 @@ export function parseAccepted(text) {
       if (!filled(entry?.[field])) wrong(`no ${field}`);
     }
     if (!Object.hasOwn(scanners, entry.tool)) wrong('unknown tool');
+    if (entry.tool === 'zap') {
+      if (!/^\d+$/.test(entry.rule)) wrong('the rule must be a number');
+      if (!entry.where.startsWith('/')) wrong('the where must start with /');
+    }
     const known = entry.tool === 'codeql' ? [...fields, 'count'] : fields;
     if (Object.keys(entry).some((key) => !known.includes(key))) wrong('unknown key');
     if (entry.tool === 'codeql' && !(Number.isInteger(entry.count) && entry.count >= 1)) {
@@ -72,6 +76,8 @@ function pathOf(uri) {
 // One finding for each rule on each path.
 export function zapFindings(report) {
   if (!Array.isArray(report?.site)) refuse('the ZAP report has no list of sites');
+  // ZAP lists every site it reached, so a list without one is no clean scan.
+  if (report.site.length === 0) refuse('the ZAP report names no site');
   const found = new Map();
   for (const site of report.site) {
     if (!Array.isArray(site?.alerts)) refuse('the ZAP report has a site without a list of alerts');
@@ -98,6 +104,10 @@ export function codeqlFindings(reports) {
   return reports.flatMap((report) => {
     if (!Array.isArray(report?.runs) || report.runs.length === 0) refuse('a CodeQL report has no runs');
     return report.runs.flatMap((run) => {
+      // Before the results, as a failed run may have none.
+      if (run?.invocations?.some?.((invocation) => invocation?.executionSuccessful === false)) {
+        refuse('a CodeQL report says that its run did not succeed');
+      }
       if (!Array.isArray(run?.results)) refuse('a CodeQL report has a run without results');
       return run.results.map((result) => {
         if (typeof result !== 'object' || result === null) refuse('a CodeQL report has an empty result');
