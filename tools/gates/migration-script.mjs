@@ -30,7 +30,7 @@ function migrationOf(path) {
 const migrationsIn = (paths) => [...new Set(paths.map(migrationOf).filter(Boolean))].sort();
 
 // A Designer file alone is no migration.
-function migrationsOnDisk(root) {
+export function migrationsOnDisk(root) {
   let files;
   try {
     files = readdirSync(join(root, folder), { recursive: true });

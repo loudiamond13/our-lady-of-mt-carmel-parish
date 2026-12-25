@@ -1,10 +1,12 @@
 // Runs the database script twice in the SQL Server container of the CI job, and nowhere else.
 // Usage: node tools/gates/apply-migrations.mjs <container id> <database> <script file>
 // The password is SQLCMDPASSWORD in the environment of the container, so no call holds it.
-// Exit codes: 0 both runs gave the same list, 1 the lists differ or are empty, 2 it could not run.
+// Exit codes: 0 both runs gave the same list, and it is the one of the project folder,
+// 1 the lists differ or the list is empty, 2 it could not run.
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { migrationName } from './migration-script.mjs';
+import { fileURLToPath } from 'node:url';
+import { migrationName, migrationsOnDisk } from './migration-script.mjs';
 
 const copied = '/tmp/migrations.sql';
 // -b makes an error fail, and -I turns on quoted names.
@@ -23,7 +25,19 @@ export function runDocker(args, { command = 'docker' } = {}) {
   });
 }
 
-export function run(args, { docker = runDocker, log = console.log, report = console.error } = {}) {
+const repo = fileURLToPath(new URL('../../', import.meta.url));
+
+function inFolder(root) {
+  try {
+    return migrationsOnDisk(root);
+  } catch (error) {
+    // An error of the file system holds the full path.
+    if (error.code) throw new Error(`the migration folder cannot be read (${error.code})`);
+    throw error;
+  }
+}
+
+export function run(args, { root = repo, docker = runDocker, log = console.log, report = console.error } = {}) {
   try {
     const [container, database, file] = args;
     if (args.length !== 3 || !file) throw new Error('give the container id, the database name and the script file');
@@ -31,6 +45,7 @@ export function run(args, { docker = runDocker, log = console.log, report = cons
     if (!/^[A-Za-z0-9_]+$/.test(database)) {
       throw new Error('the database name may hold only letters, digits and underscores');
     }
+    const wanted = inFolder(root);
 
     const call = (what, list) => {
       const { status, stdout, stderr, error } = docker(list);
@@ -62,6 +77,17 @@ export function run(args, { docker = runDocker, log = console.log, report = cons
     }
     if (first.length === 0) {
       report('no migration is listed as applied');
+      return 1;
+    }
+    // The database can sort in another way, so only the names are compared.
+    const listed = new Set(first);
+    const present = new Set(wanted);
+    const differences = [
+      ...wanted.filter((name) => !listed.has(name)).map((name) => `${name} is in the project folder and not applied`),
+      ...first.filter((name) => !present.has(name)).map((name) => `${name} is applied and not in the project folder`),
+    ];
+    if (differences.length > 0) {
+      differences.forEach((line) => report(line));
       return 1;
     }
     log(`both runs passed, ${first.length} migration${first.length === 1 ? '' : 's'} applied`);
