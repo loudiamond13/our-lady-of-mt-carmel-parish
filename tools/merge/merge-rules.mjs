@@ -6,6 +6,7 @@
 export const requiredChecks = [
   { name: 'gate result', workflow: 'ci.yml' },
   { name: 'hygiene', workflow: 'hygiene.yml' },
+  { name: 'codeql result', workflow: 'codeql.yml' },
 ];
 
 const actionsApp = 15368;

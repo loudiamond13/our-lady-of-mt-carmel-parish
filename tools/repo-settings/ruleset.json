@@ -24,7 +24,8 @@
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
           { "context": "gate result", "integration_id": 15368 },
-          { "context": "hygiene", "integration_id": 15368 }
+          { "context": "hygiene", "integration_id": 15368 },
+          { "context": "codeql result", "integration_id": 15368 }
         ]
       }
     }
