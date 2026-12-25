@@ -85,9 +85,9 @@ function assertUndecided(actual, why = /^findings check could not run: /) {
   assert.match(actual.errors, why);
 }
 
-test('the list in the repo holds only the planted fault of the trial', async () => {
+test('the list in the repo holds only the made-up findings of the trial', async () => {
   const list = parseAccepted(await readFile(acceptedFile, 'utf8'));
-  assert.deepEqual(list.map(({ rule, where, count }) => [rule, where, count]), [['js/disabling-certificate-validation', 'tools/trial/planted-fault.mjs', 1]]);
+  assert.deepEqual(list.map(({ rule, where, count }) => [rule, where, count]), [['js/disabling-certificate-validation', 'tools/trial/planted-fault.mjs', 1], ['999999', '/made-up-lantern', undefined]]);
 });
 
 test('a filled entry for each scanner is read', () => {

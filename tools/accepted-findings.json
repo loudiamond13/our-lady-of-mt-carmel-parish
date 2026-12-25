@@ -6,5 +6,12 @@
     "count": 1,
     "reason": "A planted fault of a trial. Nothing uses it, and the trial is closed without a merge.",
     "ruling": "D-199"
+  },
+  {
+    "tool": "zap",
+    "rule": "999999",
+    "where": "/made-up-lantern",
+    "reason": "A made-up finding of a trial. The trial is closed without a merge.",
+    "ruling": "D-199"
   }
 ]
