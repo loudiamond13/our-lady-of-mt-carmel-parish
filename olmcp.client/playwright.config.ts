@@ -50,8 +50,9 @@ function connectionString(): string {
     .join(';');
 }
 
-// Read before any test, so a wrong setting stops the whole run.
-const database = connectionString();
+// Read before any test, so a wrong setting stops the whole run. The app gets it from this process:
+// the JSON report holds webServer.env, so it is not named there.
+env.ConnectionStrings__AppDb = connectionString();
 
 const desktopSize = { width: 1280, height: 800 };
 const phoneSize = { width: 390, height: 844 };
@@ -97,7 +98,6 @@ export default defineConfig({
     env: {
       ASPNETCORE_ENVIRONMENT: 'Production',
       ASPNETCORE_URLS: origin,
-      ConnectionStrings__AppDb: database,
       Logs__Folder: join(folder, 'logs'),
     },
   },
