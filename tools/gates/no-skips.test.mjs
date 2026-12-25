@@ -1,5 +1,5 @@
 // A run of script tests fails when a test is skipped or still to do, when no test ran,
-// or when a test file has no test that ran.
+// or when a test file has no test that ran or did not come to its end.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -17,7 +17,7 @@ async function sample(t, source) {
   const files = typeof source === 'string' ? { 'sample.test.mjs': source } : (source ?? {});
   for (const [name, text] of Object.entries(files)) {
     await mkdir(dirname(join(dir, name)), { recursive: true });
-    await writeFile(join(dir, name), `import { describe, test } from 'node:test';\n${text}\n`);
+    await writeFile(join(dir, name), `import { after, describe, test } from 'node:test';\n${text}\n`);
   }
   // With this set, Node takes the run for a part of the outer one.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
@@ -127,4 +127,44 @@ test('a file whose tests all come from a helper file ends with 0', async (t) => 
   };
 
   assert.deepEqual(await sample(t, files), { status: 0, stderr: '' });
+});
+
+const notEnded = (name) => `did not come to its end: ${JSON.stringify(name)}\n`;
+// Late enough that the result of the test before has left the file.
+const stop = (code = 0) => `async () => { await new Promise((done) => setTimeout(done, 200)); process.exit(${code}); }`;
+
+for (const [what, source] of [
+  ['in a later test', `test('stops', ${stop()});\ntest('never', () => {});`],
+  ['in its last test', `test('stops', ${stop()});`],
+  ['in a group', `describe('group', () => { test('stops', ${stop()}); });`],
+  ['in a hook behind its last test', `after(${stop()});`],
+  ['with another code', `test('stops', ${stop(3)});`],
+]) {
+  test(`a file that stops ${what} is named, alone and beside a good one`, async (t) => {
+    const stops = good + source;
+    const expected = { status: 1, stderr: notEnded('sample.test.mjs') };
+
+    assert.deepEqual(await sample(t, stops), expected);
+    assert.deepEqual(await sample(t, { 'good.test.mjs': good, 'sample.test.mjs': stops }), expected);
+  });
+}
+
+test('each file that did not come to its end is named, sorted, from the current folder', async (t) => {
+  const stops = good + `test('stops', ${stop()});`;
+  const files = { 'good.test.mjs': good, 'two.test.mjs': stops, 'below/deeper/one.test.mjs': stops };
+
+  const stderr = notEnded('below/deeper/one.test.mjs') + notEnded('two.test.mjs');
+  assert.deepEqual(await sample(t, files), { status: 1, stderr });
+});
+
+test('a file that cannot be loaded, beside a good one, is named', async (t) => {
+  const files = { 'good.test.mjs': good, 'sample.test.mjs': "import './missing.mjs';" };
+
+  assert.deepEqual(await sample(t, files), { status: 1, stderr: notEnded('sample.test.mjs') });
+});
+
+test('a file that ends with a code set by hand came to its end', async (t) => {
+  const files = { 'good.test.mjs': good, 'sample.test.mjs': `${good}process.exitCode = 3;` };
+
+  assert.deepEqual(await sample(t, files), { status: 1, stderr: '' });
 });
