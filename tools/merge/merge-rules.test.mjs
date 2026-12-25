@@ -532,3 +532,78 @@ test('several faults give the state texts and then the text texts, in a fixed or
     noLine('No secrets or real data'),
   ]);
 });
+
+const fenced = (inner, mark = '```', info = '') => `${mark}${info}\n${inner}\n${mark}`;
+const extra = openBox('- [ ] Extra');
+const below = (text) => person(`${ticked}\n${text}\n`);
+
+test('a tick that GitHub may not show as a box does not count', () => {
+  const rows = [
+    ['a fence of backticks', fenced(ticked)],
+    ['a fence of tildes', fenced(ticked, '~~~')],
+    ['a fence with a language word', fenced(ticked, '```', 'md')],
+    ['a fence with an indentation of 2', `  \`\`\`\n${ticked}\n  \`\`\``],
+    ['a longer fence that holds a shorter one', fenced(fenced(ticked), '````')],
+    ['a tilde fence that holds a backtick fence', fenced(fenced(ticked), '~~~')],
+    ['a fence that is never closed', `\`\`\`\n${ticked}`],
+    ['a fence behind a list mark', `- \`\`\`\n${ticked}`],
+    ['a fence behind a quote mark', `> \`\`\`\n${ticked}`],
+    ['a closing mark with another indentation', `\`\`\`\ntext\n  \`\`\`\n${ticked}`],
+    ['pre', `<pre>\n${ticked}\n</pre>`],
+    ['details', `<details>\n\n${ticked}\n</details>`],
+    ['below a line that ends with a details tag', `More <details>\n\n${ticked}`],
+    ['between two $$ lines', `$$\n${ticked}\n$$`],
+    ['around a fence, with comment marks in inline code', `\`<!--\`\n\`\`\`\n\`-->\`\n${ticked}\n\`\`\``],
+    ['a second fence, behind a lone carriage return', `\`\`\`\nx\r\`\`\`\n\`\`\`\n${ticked}\n\`\`\``],
+    ['a comment that a browser ends early', `<!-- x --!> <pre> -->\n${ticked}`],
+  ];
+
+  read(rows.map(([label, body]) => [label, person(body), noBox, ...noneOfTheSeven]));
+});
+
+test('one line in a fence or behind a comment does not count', () => {
+  read([
+    ['in a fence', instead(fenced(zero)), noLine('Zero warnings')],
+    ['behind a comment on one line', instead(`<!-- note -->${zero}`), noLine('Zero warnings')],
+    ['behind a comment end', instead(`<!--\nnote\n-->${zero}`), noLine('Zero warnings')],
+  ]);
+});
+
+test('an open box in code, in HTML or behind comment marks is refused', () => {
+  read([
+    ['in a fence', below(fenced('- [ ] Extra')), extra],
+    ['in pre', below('<pre>\n- [ ] Extra\n</pre>'), extra],
+    ['after a comment ends', below('<!--\nnote\n-->\n- [ ] Extra'), extra],
+    ['between comment marks in inline code', below('`<!--`\n- [ ] Extra\n`-->`'), extra],
+    ['between two fences that hold comment marks', below(`${fenced('<!--')}\n- [ ] Extra\n${fenced('-->')}`), extra],
+  ]);
+});
+
+// The form of a filled in pull request: proof below each line, and more text after the list.
+const filled = [
+  'What this change does, in one line.',
+  '',
+  ...lineTexts.map((text) => `- [x] ${text}\n  - \`example command\` ended with 0`),
+  '',
+  template.trim().split('\n').at(-1),
+  '',
+  '**Not in this change**',
+  '',
+  '- Example item',
+  '- Another example item',
+].join('\n');
+
+test('a ticked checklist with proof, code or comments around it passes', () => {
+  const proof = `${zero}\n\n  \`\`\`\n  example output\n\n  more output\n  \`\`\``;
+
+  read([
+    ['filled in', person(filled)],
+    ['filled in, with carriage returns', person(filled.replaceAll('\n', '\r\n'))],
+    ['proof in a fence', instead(proof)],
+    ['a fence above', person(`${fenced('example')}\n\n${ticked}`)],
+    ['a comment of several lines above', person(`<!--\n- [ ] Extra\n-->\n\n${ticked}`)],
+    ['a web address above', person(`<https://example.com/page>\n\n${ticked}`)],
+    ['details below', below('<details>\n\nMore\n</details>')],
+    ['an open fence below', below('```\nexample')],
+  ]);
+});
