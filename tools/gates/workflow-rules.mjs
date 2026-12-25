@@ -1,6 +1,7 @@
 // Checks GitHub workflows: approved actions at their approved commits, approved images by digest, also
-// in shell text, calls of local workflows only, empty top permissions, no pull_request_target or
-// workflow_run, no continue-on-error, and a final job that waits for every job.
+// in docker, podman and nerdctl commands, only health checks, bare ports and no volume on containers,
+// calls of local workflows only, empty top permissions, no pull_request_target or workflow_run, no
+// continue-on-error, and a final job that waits for every job.
 // Usage: node tools/gates/workflow-rules.mjs [workflow folder]
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 //
@@ -362,6 +363,44 @@ function imagesOf(job) {
   return images;
 }
 
+// D-162. The only options of a container: the five health checks, each with one value. GitHub's runner
+// does not treat a single quote as a quote, so a value holds one only inside double quotes.
+const optionValue = String.raw`(?:[^- \t\n"'$\\\x60][^ \t\n"'$\\\x60]*|"(?!-)[^"$\\\x60]*")`;
+const healthOption = String.raw`--health-(?:cmd|interval|timeout|start-period|retries)[ \t\n]+${optionValue}`;
+const healthOptions = new RegExp(String.raw`^[ \t\n]*${healthOption}(?:[ \t\n]+${healthOption})*$`);
+
+function healthChecksOnly(text) {
+  // A block may end in fewer line breaks than are read here, so none of them counts.
+  const options = text.replace(/[ \t\n]+$/, '');
+  if (!healthOptions.test(options)) return false;
+  // The runner splits at spaces and tabs only, so a line break stays inside a word. That can leave a
+  // value where docker looks for the image. It is safe only when that word holds a line break too,
+  // because docker then starts nothing.
+  const words = options.match(/(?:[^ \t"]|"[^"]*")+/g);
+  for (let at = 0; at < words.length; at += 2) {
+    if (!words[at].startsWith('-')) return words[at].includes('\n');
+    // Docker knows no option name with a line break, and stops.
+    if (words[at].includes('\n')) break;
+  }
+  return true;
+}
+
+const barePorts = (node) => node.type === 'list' && node.items.every((item) => /^[0-9]+$/.test(textOf(item) ?? ''));
+
+// D-162. What a container may set beside its image. GitHub may read these keys in any letter case.
+const containerSettings = new Map([
+  ['options', [(node) => healthChecksOnly(node.text ?? ''), 'may give a container only the five health check options']],
+  ['ports', [barePorts, 'may list only bare container ports']],
+  ['volumes', [() => false, 'may not give a container volumes']],
+]);
+
+// The job container and each service that is a map. Any other shape is a finding of the image rule.
+function containersOf(job) {
+  const services = get(job, 'services');
+  const all = [get(job, 'container'), ...(services?.type === 'map' ? services.entries.values() : [])];
+  return all.filter((node) => node?.type === 'map');
+}
+
 function triggers(node) {
   if (node?.type === 'map') return [...node.entries.keys()];
   if (node?.type === 'list') return node.items.map(textOf);
@@ -446,6 +485,12 @@ export function checkWorkflow(name, text, files = []) {
       if (!asked) report(job.line, `job "${id}" calls a workflow and must state its permissions`);
       const secrets = get(job, 'secrets');
       if (secrets) report(secrets.line, `job "${id}" may not hand on secrets to the workflow it calls`);
+    }
+    for (const container of containersOf(job)) {
+      for (const [key, node] of container.entries) {
+        const [allowed, rule] = containerSettings.get(key.toLowerCase()) ?? [];
+        if (allowed && !allowed(node)) report(node.line, `job "${id}" ${rule} (D-162)`);
+      }
     }
     for (const image of imagesOf(job)) {
       const named = textOf(image) ?? '';

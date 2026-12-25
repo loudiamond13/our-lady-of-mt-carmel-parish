@@ -641,7 +641,7 @@ test('D-162: a line break does not split words for the runner, so it cannot free
     optionsBlock('|', '--health-retries 24', '--health-cmd someone/image'),
     optionsBlock('|', '--health-cmd x', '--health-retries 24 --health-retries alpine'),
     optionsBlock('|-', '--health-cmd x', '--health-retries alpine', ''),
-    optionsBlock('>-', '--health-cmd x', '  --health-retries alpine'),
+    optionsBlock('>-', '--health-cmd x', '  --health-interval 5s', '--health-retries alpine'),
     optionsBlock('>-', '--health-cmd x', '', '--health-retries alpine'),
     // A no-break space does not split words for the runner either.
     optionsBlock('>-', '--health-cmd x\u00a0--health-retries alpine'),
