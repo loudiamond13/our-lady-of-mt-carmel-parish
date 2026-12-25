@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "Completed 02-03-PLAN.md. The next plan is 02-25"
-last_updated: "2026-12-25T15:55:05.000Z"
-last_activity: "2026-12-25: Plan 02-03 done, the next plan is 02-25"
-state_head: 3c50c03723c0c46e817ca638274d81bb88b7a922
+stopped_at: "Completed 02-25-PLAN.md. The next plan is 02-28"
+last_updated: "2026-12-25T16:41:10.754Z"
+last_activity: "2026-12-25: Plan 02-25 done, the next plan is 02-28"
+state_head: 3bfb64640deed3b84283f45ed016e7c728d080cf
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 39
+  completed_plans: 40
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T10:31:28-06:00"
-last_activity_desc: Plan 02-03 done, the next plan is 02-25
+updated: "2026-12-25T10:41:30-06:00"
+last_activity_desc: Plan 02-25 done, the next plan is 02-28
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 25 of 28 (02-25 is next)
+Plan: 28 of 28 (02-28 is next, then 02-26 and 02-27)
 Status: Ready to execute
-Last activity: 2026-12-25: Plan 02-03 done, the next plan is 02-25
+Last activity: 2026-12-25: Plan 02-25 done, the next plan is 02-28
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -97,6 +97,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P16 | 12 min | 2 tasks | 2 files |
 | Phase 02 P24 | 60 min | 3 tasks | 8 files |
 | Phase 02 P03 | 20 min | 2 tasks | 3 files |
+| Phase 02 P25 | 9min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -191,6 +192,7 @@ Decisions are logged in PROJECT.md, D-01 to D-197. The ones that matter most for
 - [Phase 02]: 02-16: --update-rule shows other loosening changes, such as another branch condition, and accepts them on a yes. Whether to refuse them too is open, the owner has not ruled
 - [Phase 02]: 02-24: every push waits for four scans that all end with 0. Four pushes went out before D-192 with a false alarm of one scan
 - [Phase 02]: 02-24: lighthouse keeps --no-sandbox in CI, as the browser does not start without it on GitHub
+- [Phase 02]: 02-25: the CodeQL scan job runs no package check of its own, as D-153 names only the restore and the counting script
 
 ### Pending Todos
 
@@ -204,11 +206,12 @@ None yet.
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 - D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
-- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
+- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-28, as Plan 02-25 saw no real CodeQL report.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 25, 28, 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done. `server` passes with it on GitHub at `52f504b`.
+- Plans 28, 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
+- Open for the owner, before the first push of Plan 02-28: a re-run of CodeQL with debug logging would upload its results as a run artifact that signed-in people can download, against D-122. The choices are in 02-25-SUMMARY.md.
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
@@ -240,6 +243,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T15:55:05.000Z
-Stopped at: Completed 02-03-PLAN.md. The next plan is 02-25
+Last session: 2026-12-25T16:41:10.047Z
+Stopped at: Completed 02-25-PLAN.md. The next plan is 02-28
 Resume file: None
