@@ -373,6 +373,7 @@ const expected = {
           'if: ${{ needs.mode.outputs.mode == \'full\' }}',
           'permissions:',
           'contents: read',
+          'security-events: write',
           'uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]',
         ],
         steps: [],
@@ -714,7 +715,7 @@ const expected = {
     ].join('\n'),
     jobs: {
       'full-suite': {
-        settings: ['permissions:', 'contents: read', 'uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]', 'with:', 'browsers: all'],
+        settings: ['permissions:', 'contents: read', 'security-events: write', 'uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]', 'with:', 'browsers: all'],
         steps: [],
       },
     },
@@ -723,7 +724,8 @@ const expected = {
     head: ['on:', '  workflow_call:', 'permissions: {}'].join('\n'),
     jobs: {
       scan: {
-        settings: ['runs-on: ubuntu-24.04', 'timeout-minutes: 20', 'permissions:', 'contents: read'],
+        // D-149: these two rights and no other.
+        settings: ['runs-on: ubuntu-24.04', 'timeout-minutes: 20', 'permissions:', 'contents: read', 'security-events: write'],
         steps: [
           lines(
             'uses: actions/checkout',
@@ -762,7 +764,15 @@ const expected = {
             'docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \\',
             'ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \\',
             'zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent" || code=$?',
-            'node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code"',
+            'node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code" --sarif "$RUNNER_TEMP/zap.sarif"',
+          ),
+          // D-122: the small file of the findings, also after a red scan.
+          lines(
+            'if: ${{ !cancelled() }}',
+            'uses: github/codeql-action/upload-sarif',
+            'with:',
+            'sarif_file: ${{ runner.temp }}/zap.sarif',
+            'category: zap',
           ),
         ],
       },
@@ -854,7 +864,7 @@ test('D-197: every part of the CodeQL action is at the approved commit', () => {
         .map((line) => `${name}: ${line.trim().replace(/^- /, '')}`),
     );
   const use = (name, part) => `${name}: uses: github/codeql-action/${part}@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7`;
-  assert.deepEqual(found, [use('codeql.yml', 'init'), use('codeql.yml', 'analyze')]);
+  assert.deepEqual(found, [use('codeql.yml', 'init'), use('codeql.yml', 'analyze'), use('zap.yml', 'upload-sarif')]);
 });
 
 test('no workflow uses a stored secret', () => {
@@ -943,6 +953,12 @@ for (const [what, name, from, to] of [
   ['no score check', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, ''],
   ['an upload of the Lighthouse reports', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/lighthouse\n'],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
+  ['no file for the Security tab', 'zap.yml', ' --sarif "$RUNNER_TEMP/zap.sarif"', ''],
+  ['an upload only after a passed scan', 'zap.yml', '      - if: ${{ !cancelled() }}\n        uses:', '      - uses:'],
+  ['the report sent to the Security tab', 'zap.yml', 'sarif_file: ${{ runner.temp }}/zap.sarif', 'sarif_file: ${{ runner.temp }}/zap/report.json'],
+  ['another category', 'zap.yml', 'category: zap', 'category: codeql'],
+  ['one more permission for the scan', 'zap.yml', '      security-events: write\n', '      security-events: write\n      actions: read\n'],
+  ['another job that may write findings', 'ci.yml', /(\n  lighthouse:\n(?: {4}.*\n)*? {6}contents: read\n)/, (all) => `${all}      security-events: write\n`],
   ['a final job that can be skipped', 'codeql.yml', '    if: ${{ always() }}\n', ''],
   ['a final job without the scan', 'codeql.yml', 'needs: [mode, scan]', 'needs: [mode]'],
   ['one language less', 'codeql.yml', '[csharp, javascript-typescript]', '[javascript-typescript]'],
