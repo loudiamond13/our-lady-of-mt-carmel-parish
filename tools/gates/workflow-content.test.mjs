@@ -587,6 +587,8 @@ const expected = {
             'uses: github/codeql-action/init',
             'with:',
             'languages: ${{ matrix.language }}',
+            // Trial only (D-200): the JavaScript leg scans the planted file and nothing else.
+            'config: "${{ matrix.language == \'javascript-typescript\' && \'paths: [tools/trial/planted-fault.mjs]\' || \'\' }}"',
             'build-mode: none',
           ),
           lines(
@@ -979,6 +981,7 @@ for (const [what, name, from, to] of [
   ['an init step that limits the scan again', 'codeql.yml', '          build-mode: none\n', '          build-mode: none\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
   ['an analyze step that limits the scan again', 'codeql.yml', '          upload-database: false\n', '          upload-database: false\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
   ['the overlay mode forced on', 'codeql.yml', 'QUERIES: "false"\n', 'QUERIES: "false"\n      CODEQL_OVERLAY_DATABASE_MODE: overlay\n'],
+  ['the trial limit on the C# scan too', 'codeql.yml', "matrix.language == 'javascript-typescript' && ", "matrix.language != '' && "],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = read(name);

@@ -73,6 +73,8 @@ jobs:
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
+          # Trial only (D-200): the JavaScript leg scans the planted file and nothing else.
+          config: "${{ matrix.language == 'javascript-typescript' && 'paths: [tools/trial/planted-fault.mjs]' || '' }}"
           build-mode: none
       # The results go to the Security tab. The database is not kept.
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
