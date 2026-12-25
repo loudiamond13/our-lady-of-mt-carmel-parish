@@ -20,6 +20,9 @@ const approvedActions = new Map(
     ['actions/setup-node', '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', 'v7.2.0', 'D-53'],
     ['actions/dependency-review-action', 'bbc44d14a204704ccc493733616cd1e93a0321ec', 'v5.0.1', 'D-53'],
     ['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2', 'D-134'],
+    ['github/codeql-action/init', '536ab0cf61cdc964bbc218ac93b5274e7c297b2c', 'v4.39.7', 'D-136'],
+    ['github/codeql-action/analyze', '536ab0cf61cdc964bbc218ac93b5274e7c297b2c', 'v4.39.7', 'D-136'],
+    ['github/codeql-action/upload-sarif', '536ab0cf61cdc964bbc218ac93b5274e7c297b2c', 'v4.39.7', 'D-136'],
   ].map(([action, commit, version, ruling]) => [action, { commit, version, ruling }]),
 );
 
@@ -232,7 +235,7 @@ function actionProblem(node) {
   if (uses === undefined) return 'cannot read this "uses" value';
   const [action, ref] = uses.split('@');
   const approved = approvedActions.get(action);
-  if (!approved) return `${JSON.stringify(uses)} is not one of the approved actions (D-53, D-134)`;
+  if (!approved) return `${JSON.stringify(uses)} is not one of the approved actions (D-53, D-134, D-136)`;
   if (!/^[0-9a-f]{40}$/.test(ref ?? '') || uses !== `${action}@${ref}`) {
     return `${JSON.stringify(uses)} is not pinned to a full commit`;
   }
