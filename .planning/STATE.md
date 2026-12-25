@@ -14,7 +14,7 @@ progress:
   completed_plans: 40
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T11:17:26-06:00"
+updated: "2026-12-25T11:29:19-06:00"
 last_activity_desc: "Plan 02-28: Task 1 is done. Task 2 waits for the owner"
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 
 Phase: 02 (Extra gates) — EXECUTING
 Plan: 28 of 28 (02-28 is next, then 02-26 and 02-27)
-Status: Task 1 of 02-28 is done. Task 2 waits for the owner
+Status: Task 1 of 02-28 is done. D-198 is built, and the two trial branches are prepared but not pushed
 Last activity: 2026-12-25: Plan 02-28: Task 1 is done. Task 2 waits for the owner
 
 Progress: [█░░░░░░░░░] 8%
@@ -211,7 +211,7 @@ None yet.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
 - Plans 28, 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
-- Open for the owner, before the first push of Plan 02-28: a re-run of CodeQL with debug logging would upload its results as a run artifact that signed-in people can download, against D-122. The choices are in 02-25-SUMMARY.md.
+- D-198 is built. The trials of 02-28 are prepared as local branches in two separate worktrees, and nothing is pushed (D-199).
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
