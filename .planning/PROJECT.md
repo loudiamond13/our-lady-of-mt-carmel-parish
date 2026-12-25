@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T16:16:56-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T17:31:02-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-201 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-202 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -329,6 +329,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-199 | For Plan 28 only: the session may push the branches `trial/zap` and `trial/codeql`, with the commits that are not on GitHub yet and the follow-up commits of the trials, and open their two pull requests. Both are closed without a merge and the branches deleted. Dismissing an alert needs its own yes (owner, 2026-12-25) | Plan 02-28, D-122, D-138, D-148 | It can only be seen on GitHub that findings block and stay private |
 | D-200 | The CodeQL scan always looks at the whole code and reports everything, also on a pull request. It does not limit itself to the changed lines. On the branch `trial/codeql` only, the scan is limited to the planted file, and that change may be pushed there (owner, 2026-12-25) | D-121, D-122, CI-09, Plan 02-28 | GitHub sends no changes for many files of a large pull request. The action then drops their findings, and some rules skip those files. A CodeQL finding on a changed line can show as a public note |
 | D-201 | For Plan 28 only: the session may dismiss the two made-up alerts of the trials on GitHub, number 2 of CodeQL and number 1 of ZAP, with the reason "used in tests" and only this ruling number as the comment, and close the public CodeQL note on trial 2. No other alert (owner, 2026-12-25) | D-199, D-148, Plan 02-28 | It shows how an accepted finding gets past the check of GitHub |
+| D-202 | The Phase 2 branch is pushed now, and its later fixes until all checks are green. The code review and the security check run at the same time. Accepting a finding, dismissing an alert and the merge each still need their own yes (owner, 2026-12-25) | D-121, D-122, D-138, Plan 02-26 | All findings are seen together and fixed in one round. Real CodeQL findings may show as public notes |
 
 ### Follow-on effects to carry into requirements
 
