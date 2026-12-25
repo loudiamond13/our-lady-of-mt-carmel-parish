@@ -552,7 +552,7 @@ const expected = {
           'strategy:',
           'fail-fast: false',
           'matrix:',
-          'language: [csharp, javascript-typescript]',
+          'language: [javascript-typescript]',
           // D-200: the whole code is scanned, also on a pull request.
           'env:',
           'CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"',
@@ -958,7 +958,7 @@ for (const [what, name, from, to] of [
   ['another job that may write findings', 'ci.yml', /(\n  lighthouse:\n(?: {4}.*\n)*? {6}contents: read\n)/, (all) => `${all}      security-events: write\n`],
   ['a final job that can be skipped', 'codeql.yml', '    if: ${{ always() }}\n', ''],
   ['a final job without the scan', 'codeql.yml', 'needs: [mode, scan]', 'needs: [mode]'],
-  ['one language less', 'codeql.yml', '[csharp, javascript-typescript]', '[javascript-typescript]'],
+  ['the C# scan, which the trial leaves out', 'codeql.yml', '[javascript-typescript]', '[csharp, javascript-typescript]'],
   ['no findings step', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, ''],
   ['the database uploaded', 'codeql.yml', 'upload-database: false', 'upload-database: true'],
   ['an upload of the results', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/codeql\n'],

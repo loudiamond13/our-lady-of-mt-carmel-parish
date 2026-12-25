@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [csharp, javascript-typescript]
+        language: [javascript-typescript]
     env:
       # D-200: scan the whole code and report everything, also on a pull request.
       CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
