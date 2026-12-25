@@ -177,6 +177,12 @@ function fenceEnd(lines, start, indent, mark) {
   return -1;
 }
 
+// What may be an open box in a line that no walk has read. A box behind a comment end is read too.
+function behindDoubt(text) {
+  const line = withoutComments(text);
+  return openBox.test(line) ? line : line.replace(/^[\s\S]*?-->/, '');
+}
+
 // Where a tick counts and where an open box counts. When it is not sure what GitHub shows,
 // no tick counts from there on and every box does, so the merge is refused.
 function readLines(text) {
@@ -209,10 +215,11 @@ function readLines(text) {
       at += 1;
     }
   }
-  // Here a box behind a comment end is read too.
   for (; at < lines.length; at += 1) {
-    const line = withoutComments(lines[at]);
-    open.push(openBox.test(line) ? line : line.replace(/^[\s\S]*?-->/, ''));
+    // GitHub ends a line at a lone carriage return too.
+    const parts = lines[at].split('\r').map(behindDoubt);
+    if (parts.some((part) => openBox.test(part))) open.push(...parts);
+    else open.push(behindDoubt(lines[at]));
   }
   return { ticked, open: open.filter((line) => openBox.test(line)) };
 }
