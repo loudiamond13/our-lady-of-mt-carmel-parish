@@ -14,7 +14,7 @@ progress:
   completed_plans: 38
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T02:54:34-06:00"
+updated: "2026-12-25T09:27:36-06:00"
 last_activity_desc: Plan 02-24 done, the next plan is 02-25
 ---
 
@@ -101,7 +101,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-192. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-194. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -181,7 +181,7 @@ Decisions are logged in PROJECT.md, D-01 to D-192. The ones that matter most for
 - [Phase 02]: 02-21: with-app.mjs ends with 70 when the command does not start, and only a refused connection shows that port 7218 is free
 - [Phase 02]: 02-21: the scan can pass if the app dies during it; whether with-app.mjs should then end with 70 is open, the owner has not ruled
 - [Phase 02]: 02-22: an empty E2E_BROWSERS stops the run, like any other word
-- [Phase 02]: 02-22: the Firefox phone has no isMobile, as planned, though Playwright 1.65.2 no longer says Firefox lacks it; the owner has not ruled on setting it
+- [Phase 02]: 02-22: the Firefox phone has no isMobile, as planned, though Playwright 1.65.2 no longer says Firefox lacks it; it stays so (D-194)
 - [Phase 02]: 02-23: the Lighthouse script wants an empty report folder and exactly two arguments; both are stricter than the plan and the owner has not ruled on them
 - [Phase 02]: 02-23: npm wrote the lock file for lighthouse without --allow-remote=all, so .npmrc was not touched
 - [Phase 02]: 02-12: Dependabot opens pull requests with only collaborators allowed (D-130). Its NuGet update misses the test project's lock file, and what to do about it is open for the owner
@@ -206,8 +206,9 @@ None yet.
 - Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-25.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
-- Open for the owner from 02-24: seven low OpenSSF scores that D-95 does not cover, and `isMobile` for the Firefox phone view (see 02-24-SUMMARY.md).
-- For Plan 02-26: the number of ZAP findings was 6 in one run and 8 in three, with no change to the app. Find out why before any finding is accepted.
+- The two questions of 02-24 are answered: D-193 and D-194. No code changes.
+- Plans 25, 28, 26 and 27 wait for 2026-12-29 18:03 UTC (D-136). Plan 02-03 is the only one that can run before: D-116 waits for the details.
+- For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured

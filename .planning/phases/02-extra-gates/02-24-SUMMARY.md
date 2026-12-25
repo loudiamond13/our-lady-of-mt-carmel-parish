@@ -4,7 +4,7 @@ plan: "24"
 subsystem: infra
 tags: [github-actions, ci, zap, lighthouse, zizmor, trials]
 created: "2026-12-25T02:54:30-06:00"
-updated: "2026-12-25T02:54:30-06:00"
+updated: "2026-12-25T09:27:36-06:00"
 
 requires:
   - phase: 02-extra-gates
@@ -189,6 +189,8 @@ Four pushes of the phase branch went out while the private details check ended w
 None.
 
 ## Open questions for the owner
+
+Both were answered on 2026-12-25 with the recommended choice: D-193 and D-194.
 
 1. **Low OpenSSF scores.** "Dependency review" passes with warnings for `ansi-colors`, `atomically`, `debug`, `enquirer`, `escalade`, `get-caller-file` and `image-ssim`. They seem to come with `lighthouse`. D-95 covers four other packages only. A (recommended): accept these seven by name too, as in D-95, after a short look at each for a known hole. B: leave them open for now.
 2. **Firefox phone view.** It passed without `isMobile`. A (recommended): leave it as it is, since nothing fails. B: set `isMobile` too, like the other phones. That was not tried on GitHub.

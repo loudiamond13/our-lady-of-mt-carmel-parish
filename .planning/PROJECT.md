@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T02:28:12-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T09:27:36-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-192 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-194 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -320,6 +320,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-190 | `--update-rule` keeps showing a looser setting inside a protection, and changes it only on a typed yes (owner, 2026-12-25) | D-184 | The owner sees every change before the yes |
 | D-191 | `zizmor` skips its rule `self-repository` for the two lines that call our own workflow files, in `ci.yml` and `weekly.yml`, until `actionlint` can read the new form. No other line and no other rule is skipped (owner, 2026-12-25) | Plan 02-24 | The two checkers disagree, and both forms use the file of the same commit |
 | D-192 | The private details check accepts the public support address of GitHub, that exact address only (owner, 2026-12-25) | Plan 02-24 | Dependabot signs its commits with it. Every other address is still a finding |
+| D-193 | The low OpenSSF scores of `ansi-colors`, `atomically`, `debug`, `enquirer`, `escalade`, `get-caller-file` and `image-ssim` are accepted. The warnings stay on. Adds to D-95 (owner, 2026-12-25) | D-95, Plan 02-24 | They come with `lighthouse`, a development tool. The check of 2026-12-25 found no known security hole, and a new low score still shows |
+| D-194 | The Firefox phone view stays without `isMobile` (owner, 2026-12-25) | CI-11, Plan 02-24 | All 11 tests pass as it is |
 
 ### Follow-on effects to carry into requirements
 
