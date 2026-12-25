@@ -540,6 +540,173 @@ test('D-162: the approved scan passes with podman or nerdctl, and a comment does
   }
 });
 
+const serviceSettings = `        ports:
+          - "1433"
+        options: >-
+          --health-interval 5s
+          --health-retries 24
+`;
+const indented = (text, by) =>
+  text
+    .split('\n')
+    .map((line) => (line === '' ? '' : `${' '.repeat(by)}${line}`))
+    .join('\n');
+// One setting of a container, in the service and in a job container.
+const onContainers = (setting) =>
+  Object.entries({
+    'a service': change(serviceSettings, `${indented(setting, 8)}\n`),
+    'a job container': change(
+      '    timeout-minutes: 15\n',
+      `    timeout-minutes: 15\n    container:\n      image: ${sqlImage}\n${indented(setting, 6)}\n`,
+    ),
+  });
+const passes = (setting) => {
+  for (const [place, text] of onContainers(setting)) {
+    assert.deepEqual(checkWorkflow('ci.yml', text), [], `${place}: ${setting}`);
+  }
+};
+const refusedSetting = (setting) => {
+  for (const [place, text] of onContainers(setting)) {
+    const findings = checkWorkflow('ci.yml', text).join('\n');
+    assert.match(findings, /job "server".*D-162/, `${place}: ${JSON.stringify(setting)}`);
+  }
+};
+const optionsBlock = (style, ...lines) => `options: ${style}\n  ${lines.join('\n  ')}`;
+
+// The health check of ci.yml.
+const healthOptions = [
+  `--health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q 'SELECT 1'"`,
+  '--health-interval 5s',
+  '--health-timeout 5s',
+  '--health-start-period 10s',
+  '--health-retries 24',
+];
+
+test('D-162: the health check options of a container pass in every form', () => {
+  passes(optionsBlock('>-', ...healthOptions));
+  passes(optionsBlock('|', ...healthOptions));
+  passes(`options: ${healthOptions.join(' ')}`);
+});
+
+test('D-162: every other option of a container is refused', () => {
+  for (const option of [
+    '--privileged',
+    '--cap-add SYS_ADMIN',
+    '--device /dev/sda',
+    '--security-opt seccomp=unconfined',
+    '--pid host',
+    '--network host',
+    '--entrypoint sh',
+    '--env-file vars.txt',
+    '-v /:/host',
+    '--volume /:/host',
+    '--mount type=bind,source=/,target=/host',
+    '-p 8080:80',
+    '--publish 8080:80',
+    '--health-retries 3 --privileged',
+    '--health-interval=5s',
+    '--no-healthcheck',
+    '--health-retries',
+    '--health-cmd --privileged',
+    '--health-cmd "--privileged"',
+    '--health-cmd $CMD',
+    '--health-cmd "$CMD"',
+    '--health-cmd ${{ env.CMD }}',
+    '--health-cmd a\\ b',
+    '--health-cmd "a\\b"',
+    '--health-cmd `id`',
+    '--health-cmd "`id`"',
+    // GitHub's runner does not treat a single quote as a quote, so --privileged is a real option here.
+    "--health-cmd 'a --privileged b'",
+  ]) {
+    refusedSetting(optionsBlock('>-', option));
+  }
+});
+
+test('D-162: options that are not one text of health checks are refused', () => {
+  for (const setting of [
+    'options: ${{ matrix.options }}',
+    'options:',
+    'options: ""',
+    'options:\n  - --health-retries 3',
+  ]) {
+    refusedSetting(setting);
+  }
+});
+
+test('D-162: a line break does not split words for the runner, so it cannot free a value', () => {
+  // The runner reads "x", the line break and "--health-retries" as one word. The next word is then the image.
+  for (const setting of [
+    optionsBlock('|', '--health-cmd x', '--health-retries alpine'),
+    optionsBlock('|', '--health-retries 24', '--health-cmd someone/image'),
+    optionsBlock('|', '--health-cmd x', '--health-retries 24 --health-retries alpine'),
+    optionsBlock('|-', '--health-cmd x', '--health-retries alpine', ''),
+    optionsBlock('>-', '--health-cmd x', '  --health-retries alpine'),
+    optionsBlock('>-', '--health-cmd x', '', '--health-retries alpine'),
+    // A no-break space does not split words for the runner either.
+    optionsBlock('>-', '--health-cmd x\u00a0--health-retries alpine'),
+  ]) {
+    refusedSetting(setting);
+  }
+});
+
+test('D-162: a container may list bare container ports', () => {
+  passes('ports:\n  - "1433"');
+  passes('ports:\n  - 1433');
+  passes('ports: ["1433"]');
+});
+
+test('D-162: any other port setting of a container is refused', () => {
+  for (const setting of [
+    'ports:\n  - "1433:1433"',
+    'ports:\n  - "127.0.0.1:1433:1433"',
+    'ports:\n  - "1433/tcp"',
+    'ports:\n  - "1000-2000"',
+    'ports:\n  - ${{ matrix.port }}',
+    'ports: 1433',
+    'ports:',
+  ]) {
+    refusedSetting(setting);
+  }
+});
+
+test('D-162: a container may have no volume', () => {
+  for (const setting of [
+    'volumes:\n  - /var/run/docker.sock:/var/run/docker.sock',
+    'volumes:\n  - /:/host',
+    'volumes:\n  - data:/data',
+    'volumes: data:/data',
+    'volumes: []',
+  ]) {
+    refusedSetting(setting);
+  }
+});
+
+test('D-162: the settings of a container are read in any letter case', () => {
+  refusedSetting('Options: --privileged');
+  refusedSetting('PORTS:\n  - "8080:80"');
+  refusedSetting('Volumes:\n  - /:/host');
+});
+
+test('D-162: a variable with the name of a container setting passes', () => {
+  const variables = '          OPTIONS: --privileged\n          PORTS: "8080:80"\n          Volumes: /:/host\n';
+  const text = change('          ACCEPT_EULA: "Y"\n', `          ACCEPT_EULA: "Y"\n${variables}`);
+  assert.deepEqual(checkWorkflow('ci.yml', text), []);
+});
+
+test('D-162: the finding names the job and the line of the setting', () => {
+  for (const setting of ['options: --privileged', 'ports: 1433', 'volumes: data']) {
+    const text = change(serviceSettings, `        ${setting}\n`);
+    const line = text.split('\n').indexOf(`        ${setting}`) + 1;
+
+    const findings = checkWorkflow('ci.yml', text);
+
+    assert.equal(findings.length, 1, findings.join('\n'));
+    assert.ok(findings[0].startsWith(`ci.yml:${line}: job "server" `), findings[0]);
+    assert.match(findings[0], /D-162/);
+  }
+});
+
 test('a workflow without empty top permissions is refused', () => {
   for (const value of [
     '',
