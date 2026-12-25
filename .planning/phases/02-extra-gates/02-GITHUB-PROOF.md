@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-24T22:04:30-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T02:21:44-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -143,7 +143,107 @@ This is a limit of Dependabot, not of our `dependabot.yml`:
 
 What to do about it is an open question for the owner (see the summary of Plan 12).
 
+## First full run (Plan 24)
+
+Pull request 11: https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/11
+
+Opened as a draft at 2026-12-25T02:03:17-06:00 and marked ready at 02:06:50. It is open and **not to be merged**: Phase 2 is not finished, and `hygiene` and `zap` are red.
+
+`main` was merged into the phase branch first. There was no conflict and no file changed. No history was rewritten (D-146). The one Phase 1 fix on the branch is in this pull request (D-114).
+
+### Pushes and scans
+
+Right before each push: gitleaks, betterleaks, the private details check and the hidden files check, over all local refs.
+
+| Push | Last scanned commit | Commits (all refs) |
+|---|---|---|
+| 02:03:03 | `986c1463a68ca4b4abc27ff4915d0926737348d8` | 416 |
+| 02:12:59 | `dad5bd84a142f12766ee7a946996214ab396a9c5` | 418 |
+| 02:17:05 | `f66897d2608880bb99502cb8f92e5cea12356a44` | 420 |
+
+gitleaks, betterleaks and the hidden files check ended with 0 each time. The private details check ended with 1 each time, with the same two findings. Both are a false alarm: GitHub's own public support address in the sign-off line of Dependabot's two commits (pull requests 9 and 10). Those commits are already public and are not part of this branch. A copy that holds only the pushed branch passed the same check with 0 each time. No ignore entry was added and no check was changed.
+
+### The draft run
+
+On commit `986c146`. https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51752046290
+
+| Job | Result | Time |
+|---|---|---|
+| `server` | Passed | 1 min 58 s |
+| `web` | Passed | 1 min 35 s |
+| `browser`, `lighthouse`, `zap`, `published-app`, `package` | Skipped | |
+| `gate result` | Failed, as planned: "A draft never counts as a pass" | 9 s |
+
+`hygiene` failed, which was not planned (https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51752045941). See below.
+
+### The full run
+
+On the same commit `986c146`. https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51752525163. It took 2 min 44 s.
+
+| Job | Result | Time | What it showed |
+|---|---|---|---|
+| `server` | Passed | 2 min 16 s | 210 tests and 1 report test against SQL Server 2025, 0 skipped. 0 build warnings |
+| `web` | Passed | 1 min 35 s | Script tests 1045 of 1045, 0 skipped. Client tests 19 of 19. First load 67.9 KB of 150 KB |
+| `browser` | Passed | 1 min 51 s | 22 of 22. The database script ran twice. The `/health` test passed against SQL Server |
+| `lighthouse` | Passed | 1 min 43 s | Every score 100 in all five runs, with `--no-sandbox` |
+| `published-app` | Passed | 1 min 45 s | 1 test passed, 0 skipped |
+| `zap` | **Failed** | 1 min 23 s | 8 findings, code 1 |
+| `package` | Skipped | | It waits for `zap` |
+| `gate result` | Failed | 9 s | `zap` did not pass |
+| `hygiene` | **Failed** | 16 s | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51752525020 |
+
+### The newest run
+
+On commit `f66897d`. https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51753881442. It took 3 min 2 s.
+
+| Job | Result | Time |
+|---|---|---|
+| `server` | Passed | 1 min 46 s |
+| `web` | Passed | 1 min 23 s |
+| `browser` | Passed | 1 min 53 s |
+| `lighthouse` | Passed, every score 100 | 1 min 27 s |
+| `published-app` | Passed | 2 min 33 s |
+| `zap` | Failed, 8 findings | 1 min 13 s |
+| `package` | Skipped | |
+| `gate result` | Failed | 12 s |
+| `hygiene` | Failed (https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51753881230) | |
+
+### ZAP
+
+The session looked at 2026-12-25 between 02:08 and 02:21. Each log holds the number of findings and no rule name, address or other detail. No ZAP report was downloaded. Code 1 means that the scan worked and found things. Nothing was accepted and nothing was switched off.
+
+| Commit | Findings | Run |
+|---|---|---|
+| `986c146` | 8 | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51752525163 |
+| `dad5bd8` | 6 | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51753337953 |
+| `f66897d` | 8 | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51753881442 |
+
+The number changed between runs, and the app did not change. The job's message says that the details are in the Security tab. They are not there yet: nothing sends them before CodeQL's date (D-136).
+
+### Why `hygiene` fails
+
+`zizmor` 1.33.1 asks that `ci.yml` and `weekly.yml` call a workflow of this repo with `$/...` in place of `./...` (rule `self-repository`, low). `actionlint` 1.7.12, the newest release, refuses `$/...`. So one of the two checks fails until one of them is told to skip one point. That is the owner's decision. It was not changed. The step "Dependency review" comes after this one, so it did not run.
+
+GitHub says that a job that calls a workflow with `./...` or `$/...` takes it from the same commit: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows
+
+### Fixes
+
+| Fault | Cause | Commits |
+|---|---|---|
+| Found on the PC before the first push: 2 of 212 server tests failed | Plan 02-23 added a real `robots.txt`. The test still used that name as a missing file. CI builds no client in `server`, so it would not see this | `986c146` |
+| `lighthouse` without `--no-sandbox`, as the plan says to try | Failed: the browser did not start on GitHub's machine. Run https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51753337953. The option is back | `c73dd0a`, `dad5bd8`, then `d75ce35`, `f66897d` |
+
+No check was loosened, no limit changed, no test skipped, and no job was run again by hand. No flaky test was seen.
+
+### The public log
+
+The throwaway password of the CI database shows in clear text in the public log. It is made from the run number, for an empty database that lives a few minutes. Phase 1 listed this pattern as public on purpose.
+
 ## Not proven
 
 - A Dependabot pull request for GitHub Actions: there was nothing to update. Plan 27 looks again.
 - The seven boxes and the check that reads them: no box was ticked.
+- The whole `package` job on GitHub, as `zap` is red: the notices and the content check on Linux, the new part of the database script on the run page, and the upload being skipped on a pull request.
+- "Dependency review" on pull request 11, as `hygiene` stops before it.
+- The docs mode, the weekly run, and Firefox and WebKit.
+- The six trials of Task 3. They have not started.
