@@ -351,7 +351,7 @@ const expected = {
           'if: ${{ needs.mode.outputs.mode == \'full\' }}',
           'permissions:',
           'contents: read',
-          'uses: ./.github/workflows/zap.yml',
+          'uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]',
         ],
         steps: [],
       },
@@ -625,7 +625,7 @@ const expected = {
     ].join('\n'),
     jobs: {
       'full-suite': {
-        settings: ['permissions:', 'contents: read', 'uses: ./.github/workflows/ci.yml', 'with:', 'browsers: all'],
+        settings: ['permissions:', 'contents: read', 'uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]', 'with:', 'browsers: all'],
         steps: [],
       },
     },
@@ -740,6 +740,22 @@ test('every workflow holds exactly the settings and steps on its list', () => {
   for (const name of names) assert.deepEqual(contentOf(read(name)), expected[name], name);
 });
 
+// D-191: zizmor skips one rule for the two calls of our own workflows, and nothing else.
+test('only the two calls of our own workflows are skipped by zizmor', () => {
+  const found = readdirSync(folder)
+    .sort()
+    .flatMap((name) =>
+      read(name)
+        .split('\n')
+        .filter((line) => /zizmor:/i.test(line))
+        .map((line) => `${name}: ${line.trim()}`),
+    );
+  assert.deepEqual(found, [
+    'ci.yml: uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]',
+    'weekly.yml: uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]',
+  ]);
+});
+
 test('no workflow uses a stored secret', () => {
   const names = readdirSync(folder);
   assert.ok(names.length >= 3);
@@ -802,7 +818,7 @@ for (const [what, name, from, to] of [
   ['a gate result without the scan', 'ci.yml', 'browser, published-app, zap, lighthouse, package]', 'browser, published-app, lighthouse, package]'],
   ['a package that does not wait for the scan', 'ci.yml', 'browser, published-app, zap, lighthouse]\n', 'browser, published-app, lighthouse]\n'],
   ['a scan that may write', 'ci.yml', /(\n  zap:\n(?: {4}.*\n)*? {6}contents: )read/, (all, start) => `${start}write`],
-  ['secrets handed to the scan', 'ci.yml', '    uses: ./.github/workflows/zap.yml\n', '    uses: ./.github/workflows/zap.yml\n    secrets: inherit\n'],
+  ['secrets handed to the scan', 'ci.yml', '    uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]\n', '    uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]\n    secrets: inherit\n'],
   ['a scan that may write', 'zap.yml', 'contents: read', 'contents: write'],
   ['another image', 'zap.yml', 'c8f9437c ', 'c8f9437d '],
   ['warnings that are ignored', 'zap.yml', '-J report.json -s', '-J report.json -s -I'],
