@@ -4,7 +4,7 @@ plan: "03"
 subsystem: testing
 tags: [private-fix]
 created: "2026-12-25T09:54:54-06:00"
-updated: "2026-12-25T09:57:02-06:00"
+updated: "2026-12-25T10:28:54-06:00"
 
 requires:
   - phase: 01-core-gates
@@ -16,10 +16,10 @@ affects: [the Phase 2 pull request]
 actuals:
   tokens: 1184
   tasks: 2
-  commits: 2
-commits: 2
+  commits: 4
+commits: 4
 plan_head_before: 6a3cfd58465af181a54c2073f9302b2d4d14acf1
-plan_head_after: 595daf15de59ea1bbd2b12be0e737eb84b7f2845
+plan_head_after: 52f504b338c7ad31a04f57c49211fa8c07d61a12
 
 tech-stack:
   added: []
@@ -52,7 +52,7 @@ status: complete
 
 # Phase 2 Plan 03: One private fix with a test Summary
 
-**One private fix with a test. All tests together: 1301 before, 1302 after.**
+**One private fix with a test. All tests together: 1301 before, 1303 after.**
 
 ## Task Commits
 
@@ -60,10 +60,12 @@ status: complete
 2. **Task 2: One private fix with a test**
    - `4af45d8` (test)
    - `595daf1` (fix)
+   - `bdd2776` (test)
+   - `52f504b` (fix)
 
 ## Deviations from Plan
 
-None - plan executed as written.
+The first version passed on the PC, but `server` failed with it on GitHub at `311beb6`. The second version passes there at `52f504b` (D-196).
 
 ## User Setup Required
 
