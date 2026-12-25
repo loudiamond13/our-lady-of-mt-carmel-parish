@@ -14,7 +14,7 @@ const page = { status: 200, body: '<title>Our Lady of Mt. Carmel Parish</title>'
 const usual = ['published', '--', 'scan', '--fast'];
 
 // The app, the page, the command and the clock are stand-ins. No .NET and no port.
-function fakes({ busy = false, reads = [page], code = 0, endsEarly = false } = {}) {
+function fakes({ busy = false, reads = [page], code = 0, endsEarly = false, endsDuring } = {}) {
   const seen = { events: [], said: [], starts: [], commands: [] };
   let clock = 0;
   let finish;
@@ -47,6 +47,7 @@ function fakes({ busy = false, reads = [page], code = 0, endsEarly = false } = {
     runCommand: async (command, out) => {
       seen.events.push('command runs');
       seen.commands.push({ command, out });
+      endsDuring?.(() => finish({ code: 134 }));
       return code;
     },
     now: () => clock,
@@ -147,6 +148,23 @@ test('the script ends with the code of a command that failed, and still stops th
   assert.equal(seen.events.at(-1), 'app is stopped');
 });
 
+const endedFirst = (code) => [`with-app: the app ended before the command did (the command ended with ${code})`];
+
+for (const code of [0, 1, 3]) {
+  test(`an app that ends while the command runs ends with 70, also when the command ends with ${code}`, async () => {
+    const { seen, parts } = fakes({ code, endsDuring: (end) => end() });
+    assert.equal(await run(usual, parts), 70);
+    assert.deepEqual(seen.said, endedFirst(code));
+    assert.equal(seen.events.at(-1), 'app is stopped');
+  });
+}
+
+test('an end of the app that arrives just after the end of the command counts too', async () => {
+  const { seen, parts } = fakes({ endsDuring: (end) => setImmediate(end) });
+  assert.equal(await run(usual, parts), 70);
+  assert.deepEqual(seen.said, endedFirst(0));
+});
+
 test('a command that cannot start still stops the app', async () => {
   const { seen, parts } = fakes();
   parts.runCommand = async () => {
@@ -174,16 +192,20 @@ test('the published app starts as in the browser tests, with no database and its
   assert.equal(existsSync(seen.temporary), false, 'the temporary folder is removed');
 });
 
+const standIn = '() => ({ done, kill: () => finish({ code: null }) })';
+
 // A real command beside a stand-in app, in a process of its own, so that its console can be read.
-function runBeside(args) {
+function runBeside(args, startApp = standIn) {
   const source = `
+    import { spawn } from 'node:child_process';
+    import { writeFileSync } from 'node:fs';
     import { run, runCommand } from ${JSON.stringify(module.href)};
     let finish;
     const done = new Promise((resolve) => (finish = resolve));
     process.exitCode = await run(${JSON.stringify(args)}, {
       answers: async () => false,
       certificate: () => '',
-      startApp: () => ({ done, kill: () => finish({ code: null }) }),
+      startApp: ${startApp},
       readPage: async () => (${JSON.stringify(page)}),
       runCommand,
     });
@@ -215,6 +237,32 @@ test('a program that does not exist ends with 70', () => {
   const done = runBeside(['published', '--', 'no-such-program-for-this-test']);
   assert.equal(done.status, 70, done.stderr);
   assert.match(done.stderr, /ENOENT/);
+});
+
+test('a real app that ends before a real command does ends with 70', () => {
+  const file = join(scratch, 'app.pid');
+  const startApp = `() => {
+    const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
+    writeFileSync(${JSON.stringify(file)}, String(child.pid));
+    const ended = new Promise((resolve) => child.once('exit', (code) => resolve({ code })));
+    return { done: ended, kill: () => child.kill() };
+  }`;
+  // Ends with 0 when the app is gone, and with 9 if it is still there after 30 seconds.
+  const waits = `
+    const pid = Number(require('node:fs').readFileSync(process.argv[1], 'utf8'));
+    const deadline = Date.now() + 30_000;
+    const timer = setInterval(() => {
+      try {
+        process.kill(pid, 0);
+        if (Date.now() < deadline) return;
+        process.exitCode = 9;
+      } catch {}
+      clearInterval(timer);
+    }, 20);
+  `;
+  const done = runBeside(['published', '--', process.execPath, '-e', waits, file], startApp);
+  assert.equal(done.status, 70, done.stderr);
+  assert.match(done.stderr, /the app ended before the command did \(the command ended with 0\)/);
 });
 
 test('the certificate check is never switched off', () => {
