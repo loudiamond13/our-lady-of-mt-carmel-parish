@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "tool": "zap",
+    "rule": "999999",
+    "where": "/made-up-lantern",
+    "reason": "A made-up finding of a trial. The trial is closed without a merge.",
+    "ruling": "D-199"
+  }
+]

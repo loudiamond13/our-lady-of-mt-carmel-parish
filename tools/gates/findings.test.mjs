@@ -85,8 +85,9 @@ function assertUndecided(actual, why = /^findings check could not run: /) {
   assert.match(actual.errors, why);
 }
 
-test('the list in the repo is empty', async () => {
-  assert.deepEqual(parseAccepted(await readFile(acceptedFile, 'utf8')), []);
+test('the list in the repo holds only the made-up finding of the trial', async () => {
+  const list = parseAccepted(await readFile(acceptedFile, 'utf8'));
+  assert.deepEqual(list.map(({ rule, where }) => [rule, where]), [['999999', '/made-up-lantern']]);
 });
 
 test('a filled entry for each scanner is read', () => {
