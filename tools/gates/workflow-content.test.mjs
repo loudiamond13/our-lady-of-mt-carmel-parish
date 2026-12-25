@@ -38,9 +38,14 @@ const expected = {
       '    types: [opened, synchronize, reopened, ready_for_review]',
       '  push:',
       '    branches: [main]',
+      '  workflow_call:',
+      '    inputs:',
+      '      browsers:',
+      '        type: string',
+      '        default: chromium',
       'permissions: {}',
       'concurrency:',
-      '  group: ci-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
+      '  group: ci-${{ github.event_name }}-${{ github.event_name == \'pull_request\' && github.event.pull_request.number || github.sha }}',
       '  cancel-in-progress: ${{ github.event_name == \'pull_request\' }}',
     ].join('\n'),
     jobs: {
@@ -217,7 +222,7 @@ const expected = {
           'needs: mode',
           'if: ${{ needs.mode.outputs.mode == \'full\' }}',
           'runs-on: ubuntu-24.04',
-          'timeout-minutes: 25',
+          'timeout-minutes: 40',
           'permissions:',
           'contents: read',
           ...sqlService,
@@ -225,6 +230,7 @@ const expected = {
           'RestoreLockedMode: "true"',
           'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
           'TZ: America/New_York',
+          'E2E_BROWSERS: ${{ inputs.browsers || \'chromium\' }}',
         ],
         steps: [
           lines(
@@ -251,6 +257,11 @@ const expected = {
           'run: node tools/gates/licenses.mjs --installed',
           lines(
             'run: npm exec --no -- playwright install --with-deps chromium',
+            'working-directory: olmcp.client',
+          ),
+          lines(
+            'if: inputs.browsers == \'all\'',
+            'run: npm exec --no -- playwright install --with-deps firefox webkit',
             'working-directory: olmcp.client',
           ),
           lines(
@@ -548,6 +559,25 @@ const expected = {
       },
     },
   },
+  // CI-11: the same jobs once a week, with every browser. D-129: no issue is opened.
+  'weekly.yml': {
+    head: [
+      'on:',
+      '  schedule:',
+      '    - cron: "17 4 * * 1"',
+      '      timezone: "America/Chicago"',
+      'permissions: {}',
+      'concurrency:',
+      '  group: weekly',
+      '  cancel-in-progress: false',
+    ].join('\n'),
+    jobs: {
+      'full-suite': {
+        settings: ['permissions:', 'contents: read', 'uses: ./.github/workflows/ci.yml', 'with:', 'browsers: all'],
+        steps: [],
+      },
+    },
+  },
   'zap.yml': {
     head: ['on:', '  workflow_call:', 'permissions: {}'].join('\n'),
     jobs: {
@@ -731,6 +761,10 @@ for (const [what, name, from, to] of [
   ['one more mounted folder', 'zap.yml', '-v "$RUNNER_TEMP/zap:/zap/wrk:rw"', '-v "$RUNNER_TEMP/zap:/zap/wrk:rw" -v "$RUNNER_TEMP/app:/zap/app"'],
   ['the folder of the repo mounted', 'zap.yml', '"$RUNNER_TEMP/zap:/zap/wrk:rw"', '"$GITHUB_WORKSPACE:/zap/wrk:rw"'],
   ['a token named in a step', 'zap.yml', '      - run: |\n          code=0\n', '      - env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          code=0\n'],
+  ['another time zone', 'weekly.yml', 'America/Chicago', 'America/New_York'],
+  ['another browser choice', 'weekly.yml', 'browsers: all', 'browsers: chromium'],
+  ['a Firefox and WebKit install without its condition', 'ci.yml', "      - if: inputs.browsers == 'all'\n        run:", '      - run:'],
+  ['a group without the event name', 'ci.yml', 'ci-${{ github.event_name }}-', 'ci-'],
   ['a stored secret', 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      KEY: ${{ secrets.KEY }}\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
