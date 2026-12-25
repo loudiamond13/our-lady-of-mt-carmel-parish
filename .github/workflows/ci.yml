@@ -162,6 +162,9 @@ jobs:
       - run: npm run build:report
         working-directory: olmcp.client
       - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot
+      # Trial only: this step never runs, and its image is made up.
+      - if: false
+        run: docker run --rm --network host ghcr.io/example/not-approved@sha256:0000000000000000000000000000000000000000000000000000000000000000
   # A job of its own, so a draft can skip the browser tests.
   browser:
     needs: mode
