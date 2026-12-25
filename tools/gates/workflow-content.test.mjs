@@ -230,7 +230,7 @@ const expected = {
           'RestoreLockedMode: "true"',
           'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
           'TZ: America/New_York',
-          'E2E_BROWSERS: ${{ inputs.browsers || \'chromium\' }}',
+          'E2E_BROWSERS: ${{ inputs.browsers || \'all\' }}',
         ],
         steps: [
           lines(
@@ -260,7 +260,7 @@ const expected = {
             'working-directory: olmcp.client',
           ),
           lines(
-            'if: inputs.browsers == \'all\'',
+            'if: (inputs.browsers || \'all\') == \'all\'',
             'run: npm exec --no -- playwright install --with-deps firefox webkit',
             'working-directory: olmcp.client',
           ),
@@ -837,7 +837,7 @@ for (const [what, name, from, to] of [
   ['a token named in a step', 'zap.yml', '      - run: |\n          code=0\n', '      - env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          code=0\n'],
   ['another time zone', 'weekly.yml', 'America/Chicago', 'America/New_York'],
   ['another browser choice', 'weekly.yml', 'browsers: all', 'browsers: chromium'],
-  ['a Firefox and WebKit install without its condition', 'ci.yml', "      - if: inputs.browsers == 'all'\n        run:", '      - run:'],
+  ['a Firefox and WebKit install without its condition', 'ci.yml', "      - if: (inputs.browsers || 'all') == 'all'\n        run:", '      - run:'],
   ['a group without the event name', 'ci.yml', 'ci-${{ github.event_name }}-', 'ci-'],
   ['no score check', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, ''],
   ['an upload of the Lighthouse reports', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/lighthouse\n'],

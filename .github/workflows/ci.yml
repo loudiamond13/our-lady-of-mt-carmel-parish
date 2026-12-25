@@ -194,7 +194,7 @@ jobs:
       RestoreLockedMode: "true"
       PLAYWRIGHT_SKIP_BROWSER_GC: "1"
       TZ: America/New_York
-      E2E_BROWSERS: ${{ inputs.browsers || 'chromium' }}
+      E2E_BROWSERS: ${{ inputs.browsers || 'all' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,7 +213,8 @@ jobs:
       - run: npm exec --no -- playwright install --with-deps chromium
         working-directory: olmcp.client
       # D-137: Firefox and WebKit, on GitHub's machines only.
-      - if: inputs.browsers == 'all'
+      # Trial only: all three engines on a pull request (D-147).
+      - if: (inputs.browsers || 'all') == 'all'
         run: npm exec --no -- playwright install --with-deps firefox webkit
         working-directory: olmcp.client
       - run: npm run build
