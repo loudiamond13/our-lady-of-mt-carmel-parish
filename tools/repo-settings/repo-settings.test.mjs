@@ -1072,7 +1072,11 @@ const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
 `)}`;
 
 test('the command without a terminal shows the rules, changes nothing and ends with 2', async (t) => {
-  const table = tableWith((answered, remote) => checksOf(remote).splice(0, 1));
+  // GitHub lacks one check by name, so this holds when the planned file gets more.
+  const table = tableWith((answered, remote) => {
+    const list = checksOf(remote);
+    list.splice(list.findIndex((entry) => entry.context === 'hygiene'), 1);
+  });
   const result = await command(t, ['--update-rule'], address, standIn(table));
 
   assert.equal(result.code, 2, `${result.out}\n${result.err}`);
