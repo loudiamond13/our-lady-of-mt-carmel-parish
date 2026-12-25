@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: Completed 02-20-PLAN.md. 02-03 and 02-12 still wait for the owner
-last_updated: "2026-12-25T01:51:10.649Z"
+stopped_at: Completed 02-21-PLAN.md. 02-03 and 02-12 still wait for the owner
+last_updated: "2026-12-25T02:02:02.561Z"
 last_activity: "2026-12-24"
-state_head: c53bceef7135ed6bef618b415d8f0bfd4787f758
+state_head: 49c434d9e5c18256ec07715afee3106214913173
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 43
-  completed_plans: 32
+  completed_plans: 33
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T19:51:18-06:00"
-last_activity_desc: Plan 02-20 done, 02-03 and 02-12 wait for the owner
+updated: "2026-12-24T20:02:11-06:00"
+last_activity_desc: Plan 02-21 done, 02-03 and 02-12 wait for the owner
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 21 of 28
+Plan: 22 of 28
 Status: Ready to execute
-Last activity: 2026-12-24: Plan 02-20 done, 02-03 and 02-12 wait for the owner
+Last activity: 2026-12-24: Plan 02-21 done, 02-03 and 02-12 wait for the owner
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -90,6 +90,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P18 | 5 min | 2 tasks | 4 files |
 | Phase 02 P19 | 8 min | 2 tasks | 4 files |
 | Phase 02 P20 | 8 min | 2 tasks | 2 files |
+| Phase 02 P21 | 8 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -171,6 +172,9 @@ Decisions are logged in PROJECT.md, D-01 to D-169. The ones that matter most for
 - [Phase 02]: 02-18: the server job checks the runtime packs after the restore of the test project, which also restores the server project
 - [Phase 02]: 02-19: the browser tests use a database only when TestSql__Server is set, and with CI set the run stops without one
 - [Phase 02]: 02-20: the job package uploads only on a push, and ci.yml starts on a push to main only; whether to name main in the condition too is open, the owner has not ruled
+- [Phase 02]: 02-21: with-app.mjs sends the app's own output where the command's output goes, so with --log nothing of the app reaches the console
+- [Phase 02]: 02-21: with-app.mjs ends with 70 when the command does not start, and only a refused connection shows that port 7218 is free
+- [Phase 02]: 02-21: the scan can pass if the app dies during it; whether with-app.mjs should then end with 70 is open, the owner has not ruled
 
 ### Pending Todos
 
@@ -208,6 +212,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T01:51:09.865Z
-Stopped at: Completed 02-20-PLAN.md. 02-03 and 02-12 still wait for the owner
+Last session: 2026-12-25T02:02:01.952Z
+Stopped at: Completed 02-21-PLAN.md. 02-03 and 02-12 still wait for the owner
 Resume file: None
