@@ -626,7 +626,7 @@ const assertOneLineEach = (result) => {
 test('a title, a commit title and a check name with control characters each stay on one line', async () => {
   const world = dependabot((w) => {
     w.pull.title = rough;
-    w.commits[1].commit.message = rough.replace('\n', ' ').replace('\r', ' ');
+    w.commits[1].commit.message = rough.replaceAll('\n', ' ').replaceAll('\r', ' ');
     w.pages[0][2] = scanCheck({ name: rough });
   });
   const result = await tool(['12'], { worlds: [world] });

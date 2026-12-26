@@ -1,6 +1,7 @@
 // Every decision of the merge script about a pull request. It reads nothing and calls nothing.
 // `pull` and `contexts` hold the fields as GitHub's GraphQL API answers them.
 // Each refusal is one text. A pull request may be merged only when there is none.
+import { withoutComments } from '../gates/comments.mjs';
 
 // The checks that must be there, each from a GitHub Actions run of its workflow file.
 export const requiredChecks = [
@@ -164,7 +165,6 @@ const closingFence = /^([ \t]*)(`{3,}|~{3,})[ \t]*$/;
 const fenceBehindMark = /^[ \t]*(?:(?:>|(?:[-*+]|\d+[.)])[ \t])[ \t]*)+(?:`{3,}[^`]*$|~{3,})/;
 const html = /^ {0,3}<(?:[/?]|!(?!--)|[a-z][a-z\d-]*(?:[\s/>]|$))/i;
 
-const withoutComments = (line) => line.replace(/<!--[\s\S]*?-->/g, '');
 const startsComment = (line) => withoutComments(line).includes('<!--');
 
 // The index of the line that closes the fence, or -1 when that is not sure.
@@ -178,10 +178,15 @@ function fenceEnd(lines, start, indent, mark) {
   return -1;
 }
 
-// What may be an open box in a line that no walk has read. A box behind a comment end is read too.
+// What may be an open box in a line that no walk has read. A comment may end at --> or at --!>,
+// so what follows each of them is read too.
 function behindDoubt(text) {
   const line = withoutComments(text);
-  return openBox.test(line) ? line : line.replace(/^[\s\S]*?-->/, '');
+  const end = line.indexOf('-->');
+  const behind = end === -1 ? line : line.slice(end + 3);
+  // Split before comments are taken out, as that could take such a box away.
+  const others = text.split('--!>').slice(1).map(withoutComments);
+  return [line, behind, ...others].find((part) => openBox.test(part)) ?? behind;
 }
 
 // Where a tick counts and where an open box counts. When it is not sure what GitHub shows,
