@@ -10,6 +10,7 @@ import { parseJson, rulingForm } from './package-age.mjs';
 const acceptedList = 'tools/accepted-findings.json';
 const scanners = { zap: 'ZAP', codeql: 'CodeQL' };
 const fields = ['tool', 'rule', 'where', 'reason', 'ruling'];
+const moreFields = { zap: ['alert'], codeql: ['count'] };
 const usage = 'use: zap <report> <exit code> [--sarif <file>], or codeql <folder>';
 
 // Our own messages hold no detail of a finding. Other errors can, so only their kind is shown.
@@ -22,6 +23,10 @@ function refuse(why) {
 }
 
 const filled = (value) => typeof value === 'string' && value.trim() !== '';
+
+// ZAP numbers each warning of a rule: the rule number, alone or with a dash and a number.
+const warningOf = (alert, rule) =>
+  alert === rule || (filled(alert) && alert.startsWith(`${rule}-`) && /^\d+$/.test(alert.slice(rule.length + 1)));
 
 function json(text, kind) {
   try {
@@ -52,14 +57,18 @@ export function parseAccepted(text) {
     if (entry.tool === 'zap') {
       if (!/^\d+$/.test(entry.rule)) wrong('the rule must be a number');
       if (!entry.where.startsWith('/')) wrong('the where must start with /');
+      if (!filled(entry.alert)) wrong('no alert');
+      if (!warningOf(entry.alert, entry.rule)) {
+        wrong('the alert must be the rule number, alone or with a dash and a number');
+      }
     }
-    const known = entry.tool === 'codeql' ? [...fields, 'count'] : fields;
+    const known = [...fields, ...moreFields[entry.tool]];
     if (Object.keys(entry).some((key) => !known.includes(key))) wrong('unknown key');
     if (entry.tool === 'codeql' && !(Number.isInteger(entry.count) && entry.count >= 1)) {
       wrong('the count must be a whole number from 1');
     }
     if (!rulingForm.test(entry.ruling)) wrong('the ruling must look like D-12 or D-133');
-    const identity = JSON.stringify([entry.tool, entry.rule, entry.where]);
+    const identity = JSON.stringify([entry.tool, entry.alert ?? entry.rule, entry.where]);
     if (seen.has(identity)) wrong('the same as an entry before');
     seen.add(identity);
   });
@@ -73,7 +82,7 @@ function pathOf(uri) {
   return address.pathname;
 }
 
-// One finding for each rule on each path.
+// One finding for each warning on each path.
 export function zapFindings(report) {
   if (!Array.isArray(report?.site)) refuse('the ZAP report has no list of sites');
   // ZAP lists every site it reached, so a list without one is no clean scan.
@@ -86,13 +95,15 @@ export function zapFindings(report) {
       const rule = String(alert?.pluginid);
       if (!/^\d+$/.test(rule)) refuse('the ZAP report has an alert without a rule number');
       if (!filled(alert.name)) refuse('the ZAP report has an alert without a name');
+      const warning = alert.alertRef;
+      if (!warningOf(warning, rule)) refuse('the ZAP report has an alert without a warning number of its rule');
       if (!Array.isArray(alert.instances) || alert.instances.length === 0) {
         refuse('the ZAP report has an alert without an address');
       }
       for (const instance of alert.instances) {
         const where = pathOf(instance?.uri);
-        const key = `${rule} ${where}`;
-        if (!found.has(key)) found.set(key, { tool: 'zap', rule, where, names: new Set() });
+        const key = `${warning} ${where}`;
+        if (!found.has(key)) found.set(key, { tool: 'zap', rule, alert: warning, where, names: new Set() });
         found.get(key).names.add(alert.name);
       }
     }
@@ -125,8 +136,8 @@ const covers = (where, path) => where === path || (where.endsWith('/*') && path.
 // The findings that no entry covers. A CodeQL entry covers as many as its count.
 export function blocking(findings, accepted) {
   const used = new Map();
-  return findings.filter(({ tool, rule, where }) => {
-    const entries = accepted.filter((entry) => entry.tool === tool && entry.rule === rule);
+  return findings.filter(({ tool, rule, alert, where }) => {
+    const entries = accepted.filter((entry) => entry.tool === tool && entry.rule === rule && entry.alert === alert);
     if (tool === 'zap') return !entries.some((entry) => covers(entry.where, where));
     const entry = entries.find((one) => one.where === where);
     if (!entry) return true;
@@ -140,14 +151,14 @@ const place = { physicalLocation: { artifactLocation: { uri: 'LICENSE' }, region
 
 const distinct = (values) => [...new Set(values)].sort();
 
-// One result for each rule, for GitHub's Security tab. It takes only the number, the name and the paths.
+// One result for each warning, for GitHub's Security tab. It takes only the number, the name and the paths.
 export function sarifOf(findings) {
-  const rules = distinct(findings.map(({ rule }) => rule))
-    .sort((a, b) => a - b)
-    .map((rule) => {
-      const own = findings.filter((finding) => finding.rule === rule);
+  const rules = distinct(findings.map(({ alert }) => alert))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .map((warning) => {
+      const own = findings.filter((finding) => finding.alert === warning);
       return {
-        id: `zap-${rule}`,
+        id: `zap-${warning}`,
         name: distinct(own.flatMap(({ names }) => [...names])).join('; '),
         paths: distinct(own.map(({ where }) => where)).join(', '),
       };
