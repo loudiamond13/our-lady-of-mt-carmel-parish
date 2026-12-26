@@ -294,6 +294,21 @@ function runsOnMain(gh, base) {
   }
 }
 
+// A setting of GitHub's rule that the planned one does not name. A change would drop it, so it is shown.
+function showOnlyOnGitHub(wanted, found, log) {
+  const value = (setting) => JSON.stringify(setting, (key, inner) => (/(^|_)ids?$/.test(key) ? '(not shown)' : inner));
+  for (const { type, parameters } of found.rules) {
+    const planned = wanted.rules.find((entry) => entry.type === type);
+    if (!planned) continue;
+    for (const [name, setting] of Object.entries(parameters ?? {})) {
+      if (Object.hasOwn(planned.parameters ?? {}, name)) continue;
+      // A name that is not one plain word is quoted, so it cannot start a line of its own.
+      const shown = /^\w+$/.test(name) ? name : show(name);
+      log(`only on GitHub: rules[${type}].parameters.${shown}: ${value(setting)}`);
+    }
+  }
+}
+
 // Shows the old and the new rule. It gives an exit code, or nothing when the rule may be changed.
 function judgeRule(wanted, { all, found }, { base, gh, log, error }) {
   const refused = (problems) => {
@@ -319,6 +334,7 @@ function judgeRule(wanted, { all, found }, { base, gh, log, error }) {
   for (const entry of before) log(`on GitHub: required check ${checkName(entry)}`);
   for (const entry of after) log(`planned: required check ${checkName(entry)}`);
   for (const line of report.different) log(`different: ${line}`);
+  showOnlyOnGitHub(wanted, found, log);
 
   const problems = before
     .filter((old) => !after.some((entry) => sameCheck(old, entry)))
