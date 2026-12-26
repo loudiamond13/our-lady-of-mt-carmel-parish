@@ -435,7 +435,10 @@ if (process.platform === 'win32') {
 
       assert.ok(area.width > 0 && inside(window, area), seen);
       assert.equal(buttons.length, 2, seen);
-      for (const button of buttons) assert.ok(button.width > 0 && inside(button, { x: 0, y: 0, ...client }), seen);
+      // Side by side in the strip at the bottom.
+      const strip = { x: 0, y: client.height - 44, width: client.width, height: 44 };
+      for (const button of buttons) assert.ok(button.width > 0 && inside(button, strip), seen);
+      assert.ok(buttons[0].x + buttons[0].width <= buttons[1].x, seen);
     }
   });
 
