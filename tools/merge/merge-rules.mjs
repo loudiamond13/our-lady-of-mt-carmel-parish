@@ -293,16 +293,16 @@ export function rulesRefusals(rules) {
 }
 
 // Checks belong to a commit, so those of this one could be from another pull request (D-214).
+// Closing the other one is not enough: its results still count (D-220).
 function sameCommitRefusals(numbers) {
   if (!Array.isArray(numbers)) return ['The other open pull requests were not looked up'];
   if (numbers.length === 0) return [];
   const several = numbers.length > 1;
   const list = [...numbers].sort((one, other) => one - other).map((number) => `#${number}`);
   const who = several ? 'Other open pull requests have' : 'Another open pull request has';
-  const what = several ? 'them' : 'the other one';
   return [
     `${who} the same last commit: ${list.join(', ')}. ` +
-      `Close ${what}, or add a commit to this one, and run this script again`,
+      'Add a commit to this one, and run this script again',
   ];
 }
 
