@@ -1,10 +1,12 @@
 // No Lighthouse and no browser: these tests also run where the client packages are not installed.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { run, runNode } from './run-lighthouse.mjs';
 
@@ -214,7 +216,113 @@ test('run by hand, the script ends with 2 on a wrong call', () => {
 test('a real program is started with Node, and its exit code comes back', async () => {
   const file = join(scratch, 'ran');
   const program = 'require("node:fs").writeFileSync(process.env.PROOF, "yes"); process.exitCode = 3';
+  const signals = new EventEmitter();
 
-  assert.equal(await runNode(['-e', program], { ...process.env, PROOF: file }), 3);
+  assert.equal(await runNode(['-e', program], { ...process.env, PROOF: file }, signals), 3);
   assert.equal(existsSync(file), true);
+  assert.deepEqual(signals.eventNames(), [], 'no listener is left');
+});
+
+// Waits for a file that a real program writes, for at most 30 seconds.
+async function appears(file) {
+  for (let left = 1500; left > 0 && !existsSync(file); left--) await sleep(20);
+  assert.equal(existsSync(file), true, 'the program did not get that far');
+}
+
+// Holds this thread, so nothing else happens in between.
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Ends by itself after 20 seconds, so a failure cannot hang.
+const waits = 'require("node:fs").writeFileSync(process.argv[1], ""); setTimeout(() => {}, 20_000)';
+
+for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  test(`${name} ends a running program, and the answer is null`, { timeout: 60_000 }, async () => {
+    const ready = join(scratch, `waits-${name}`);
+    const signals = new EventEmitter();
+
+    const answer = runNode(['-e', waits, ready], process.env, signals);
+    await appears(ready);
+    signals.emit(name, name);
+
+    assert.equal(await answer, null);
+    assert.deepEqual(signals.eventNames(), [], 'no listener is left');
+  });
+}
+
+test('the answer is null also when the program ends with 0 after the signal', { timeout: 60_000 }, async () => {
+  const [ready, go, done] = ['ready', 'go', 'done'].map((name) => join(scratch, `ends-${name}`));
+  // Ends with 0 when it is told to, and by itself after 20 seconds.
+  const program = `
+    const { existsSync, writeFileSync } = require('node:fs');
+    const [ready, go, done] = process.argv.slice(1);
+    writeFileSync(ready, '');
+    const deadline = Date.now() + 20_000;
+    const timer = setInterval(() => {
+      if (!existsSync(go) && Date.now() < deadline) return;
+      writeFileSync(done, '');
+      clearInterval(timer);
+    }, 20);
+  `;
+  const signals = new EventEmitter();
+  // Heard first: the program is over before anything can ask it to stop.
+  const endsFirst = () => {
+    writeFileSync(go, '');
+    for (let left = 1500; left > 0 && !existsSync(done); left--) pause(20);
+    pause(1000);
+  };
+  signals.on('SIGINT', endsFirst);
+
+  const answer = runNode(['-e', program, ready, go, done], process.env, signals);
+  await appears(ready);
+  signals.emit('SIGINT', 'SIGINT');
+
+  assert.equal(await answer, null);
+  assert.equal(existsSync(done), true);
+  assert.deepEqual(signals.listeners('SIGINT'), [endsFirst], 'no other listener is left');
+});
+
+test('by default the script listens to its own process, and only while the program runs', async () => {
+  const names = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  const count = () => names.map((name) => process.listenerCount(name));
+  const before = count();
+
+  const answer = runNode(['-e', ''], process.env);
+  const during = count();
+
+  assert.equal(await answer, 0);
+  assert.deepEqual(
+    during,
+    before.map((number) => number + 1),
+  );
+  assert.deepEqual(count(), before);
+});
+
+test('a signal during run 2 ends the script with 2, and no third run starts', { timeout: 60_000 }, async () => {
+  const program = join(scratch, 'second-run-waits.cjs');
+  writeFileSync(
+    program,
+    `
+      const { writeFileSync } = require('node:fs');
+      const report = process.argv.find((arg) => arg.startsWith('--output-path=')).slice('--output-path='.length);
+      writeFileSync(report, '{}');
+      if (report.endsWith('2.json')) {
+        writeFileSync(report + '.waits', '');
+        setTimeout(() => {}, 20_000);
+      }
+    `,
+  );
+  const folder = newFolder();
+  const signals = new EventEmitter();
+  const { seen, parts } = fakes({ env: { ...process.env } });
+  parts.commandLine = () => program;
+  parts.runNode = (args, env) => runNode(args, env, signals);
+
+  const ended = run([address, folder], parts);
+  await appears(join(folder, '2.json.waits'));
+  signals.emit('SIGTERM', 'SIGTERM');
+
+  assert.equal(await ended, 2);
+  assert.deepEqual(seen.said, ['run-lighthouse: run 2 ended with a signal']);
+  assert.equal(existsSync(join(folder, '3.json')), false);
+  assert.deepEqual(signals.eventNames(), [], 'no listener is left');
 });
