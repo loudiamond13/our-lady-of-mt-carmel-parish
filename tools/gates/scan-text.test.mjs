@@ -169,7 +169,7 @@ test('a git setting that marks a file as binary does not hide a secret', async (
 test('an allow comment does not hide a secret', async (t) => {
   const repo = await makeRepo(t);
   const secret = fakeSecret();
-  await repo.stage('yarn.lock', secret.line.replace('\n', ' # betterleaks:allow gitleaks:allow\n'));
+  await repo.stage('yarn.lock', secret.line.replaceAll('\n', ' # betterleaks:allow gitleaks:allow\n'));
 
   refused(repo.check(['--staged']), secret, 'yarn.lock');
 });

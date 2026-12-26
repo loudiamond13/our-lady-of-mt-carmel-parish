@@ -414,7 +414,8 @@ test('our own client folders are skipped and another name in the lock file is fo
 
   assert.equal(result.status, 0, result.output);
   assert.match(result.output, /package-lock\.json: 1 package\b/);
-  assert.ok(result.asked.includes('https://registry.npmjs.org/sample-real'), result.asked.join(' '));
+  const askedNpm = result.asked.filter((url) => new URL(url).host === 'registry.npmjs.org');
+  assert.deepEqual(askedNpm, ['https://registry.npmjs.org/sample-real']);
 });
 
 test('a client package that npm would get from somewhere else fails', async (t) => {

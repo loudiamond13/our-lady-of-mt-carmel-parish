@@ -226,7 +226,7 @@ test('an empty or missing package folder is refused', async (t) => {
 
 test('settings that differ from the tracked file are refused', async (t) => {
   const sample = await makePackage(t);
-  await sample.add('app/appsettings.json', settings.replace('*', 'other'));
+  await sample.add('app/appsettings.json', settings.replaceAll('*', 'other'));
 
   const result = check(sample);
 
