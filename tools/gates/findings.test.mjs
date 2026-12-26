@@ -45,7 +45,8 @@ const codeqlEntry = (changes = {}) => ({
   tool: 'codeql',
   rule: 'cs/sample-rule',
   where: 'src/Sample.cs',
-  count: 1,
+  line: 3,
+  column: 1,
   ...why,
   ...changes,
 });
@@ -83,8 +84,12 @@ const line = (tool, count) =>
     ? `${tool}: 0 findings block.`
     : `${tool}: ${count} ${count === 1 ? 'finding blocks' : 'findings block'}. Details are in the Security tab.`;
 
-function assertDecided(actual, tool, count) {
-  assert.deepEqual(actual, { status: count === 0 ? 0 : 1, output: line(tool, count), errors: '' });
+const saysLine = (says) => `CodeQL: every run says whether it succeeded: ${says}`;
+
+// The sample CodeQL reports do not say how their run ended.
+function assertDecided(actual, tool, count, says = 'no') {
+  const output = tool === 'CodeQL' ? `${line(tool, count)}\n${saysLine(says)}` : line(tool, count);
+  assert.deepEqual(actual, { status: count === 0 ? 0 : 1, output, errors: '' });
 }
 
 function assertUndecided(actual, why = /^findings check could not run: /) {
@@ -102,7 +107,7 @@ test('a filled entry for each scanner is read', () => {
     zapEntry(),
     zapEntry({ where: '/sample/*' }),
     zapEntry({ alert: '90001-2' }),
-    codeqlEntry({ count: 3, ruling: 'D-99' }),
+    codeqlEntry({ line: 12, column: 7, ruling: 'D-99' }),
   ];
 
   assert.deepEqual(parseAccepted(JSON.stringify(list)), list);
@@ -120,16 +125,29 @@ test('a list with a wrong entry is refused', () => {
     [[zapEntry({ note: 'x' })], /entry 1: unknown key/],
     [[zapEntry({ count: 1 })], /entry 1: unknown key/],
     [[codeqlEntry({ alert: '90001' })], /entry 1: unknown key/],
-    [[without(codeqlEntry(), 'count')], /entry 1: the count must be a whole number from 1/],
-    ...[0, -1, 1.5, '1', null].map((count) => [[codeqlEntry({ count })], /the count must be a whole number from 1/]),
+    ...['line', 'column'].flatMap((field) => [
+      [[without(codeqlEntry(), field)], new RegExp(`entry 1: the ${field} must be a whole number from 1`)],
+      ...[0, -1, 1.5, '1', null].map((value) => [
+        [codeqlEntry({ [field]: value })],
+        new RegExp(`entry 1: the ${field} must be a whole number from 1`),
+      ]),
+      [[zapEntry({ [field]: 1 })], /entry 1: unknown key/],
+    ]),
+    [[codeqlEntry({ count: 1 })], /entry 1: unknown key/],
     [[zapEntry(), zapEntry({ reason: 'Another reason.', ruling: 'D-99' })], /entry 2: the same as an entry before/],
-    [[codeqlEntry(), codeqlEntry({ count: 2 })], /entry 2: the same as an entry before/],
+    [[codeqlEntry(), codeqlEntry({ reason: 'Another reason.' })], /entry 2: the same as an entry before/],
     ...['D-1', 'D-1234', 'd-99', 'D-99 ', 'owner'].map((ruling) => [[zapEntry({ ruling })], /the ruling must look like/]),
     [[null], /entry 1: no tool/],
     [{}, /must be a list/],
   ];
 
   for (const [list, why] of cases) assert.throws(() => parseAccepted(JSON.stringify(list)), why, JSON.stringify(list));
+});
+
+test('two CodeQL entries of one rule and file may differ in the line or the column', () => {
+  const list = [codeqlEntry(), codeqlEntry({ line: 4 }), codeqlEntry({ column: 2 })];
+
+  assert.deepEqual(parseAccepted(JSON.stringify(list)), list);
 });
 
 test('a wrong list ends with 2, and a broken one is not quoted', async (t) => {
@@ -288,16 +306,53 @@ test('an accepted ZAP entry covers its warning on one path or below one folder',
   assert.equal(blocking(findings, [codeqlEntry({ rule: '90001', where: '/sample/page' })]).length, findings.length);
 });
 
-test('an accepted CodeQL entry covers only the number it names', () => {
-  const two = codeqlFindings([codeqlReport(result(), result())]);
+const atRegion = (region) =>
+  result(undefined, undefined, {
+    locations: [{ physicalLocation: { artifactLocation: { uri: 'src/Sample.cs' }, region } }],
+  });
+const left = (results, ...accepted) => blocking(codeqlFindings([codeqlReport(...results)]), accepted).length;
 
-  assert.equal(blocking(two, []).length, 2);
-  assert.equal(blocking(two, [codeqlEntry()]).length, 1);
-  assert.equal(blocking(two, [codeqlEntry({ count: 2 })]).length, 0);
-  assert.equal(blocking(two, [codeqlEntry({ count: 9 })]).length, 0);
-  assert.equal(blocking(two, [codeqlEntry({ rule: 'cs/other', count: 9 })]).length, 2);
-  assert.equal(blocking(two, [codeqlEntry({ where: 'src/*', count: 9 })]).length, 2);
-  assert.equal(blocking(two, [zapEntry({ rule: 'cs/sample-rule', where: 'src/Sample.cs' })]).length, 2);
+test('an accepted CodeQL entry covers its rule at one file, line and column', () => {
+  const at = [atRegion({ startLine: 3, startColumn: 5 })];
+  const entry = (changes) => codeqlEntry({ column: 5, ...changes });
+
+  assert.equal(left(at), 1);
+  assert.equal(left(at, entry()), 0);
+  assert.equal(left(at, entry({ line: 2 })), 1);
+  assert.equal(left(at, entry({ line: 4 })), 1);
+  assert.equal(left(at, entry({ column: 4 })), 1);
+  assert.equal(left(at, entry({ column: 6 })), 1);
+  assert.equal(left(at, entry({ rule: 'cs/other' })), 1);
+  assert.equal(left(at, entry({ where: 'src/Other.cs' })), 1);
+  assert.equal(left(at, entry({ where: 'src/*' })), 1);
+  assert.equal(left(at, zapEntry({ rule: 'cs/sample-rule', where: 'src/Sample.cs', line: 3, column: 5 })), 1);
+});
+
+test('a CodeQL result without a column is at column 1', () => {
+  const at = [atRegion({ startLine: 3 })];
+
+  assert.equal(left(at, codeqlEntry()), 0);
+  assert.equal(left(at, codeqlEntry({ column: 2 })), 1);
+});
+
+test('a CodeQL result without a usable line or column always blocks', () => {
+  const odd = [
+    atRegion(undefined),
+    atRegion({}),
+    atRegion({ startColumn: 1 }),
+    atRegion({ startLine: '3' }),
+    atRegion({ startLine: 3, startColumn: null }),
+    atRegion({ startLine: 3, startColumn: '1' }),
+  ];
+
+  assert.equal(left(odd, codeqlEntry()), odd.length);
+});
+
+test('an accepted CodeQL entry covers one result', () => {
+  const two = [result(), result()];
+
+  assert.equal(left(two, codeqlEntry()), 1);
+  assert.equal(left([...two, atRegion({ startLine: 9 })], codeqlEntry(), codeqlEntry({ line: 9 })), 1);
 });
 
 test('a CodeQL result without a rule or a file always blocks', () => {
@@ -311,16 +366,12 @@ test('a CodeQL result without a rule or a file always blocks', () => {
     result('cs/sample-rule', ''),
   ];
   const findings = codeqlFindings([codeqlReport(...odd)]);
-  const accepted = [
-    codeqlEntry({ count: 9 }),
-    codeqlEntry({ rule: 'undefined', count: 9 }),
-    codeqlEntry({ where: 'undefined', count: 9 }),
-  ];
+  const accepted = [codeqlEntry(), codeqlEntry({ rule: 'undefined' }), codeqlEntry({ where: 'undefined' })];
 
   assert.equal(findings.length, odd.length);
   // The third one has a rule that is only named like nothing.
   assert.equal(blocking(findings, accepted).length, odd.length - 1);
-  assert.equal(blocking(findings, [codeqlEntry({ count: 9 })]).length, odd.length);
+  assert.equal(blocking(findings, [codeqlEntry()]).length, odd.length);
 });
 
 test('ZAP exit code 0 with no alert passes', async (t) => {
@@ -440,6 +491,23 @@ test('the CodeQL count adds up every SARIF file', async (t) => {
   assertDecided(await judgeCodeql(t, { 'csharp.sarif': codeqlReport(result()) }, { accepted: [codeqlEntry()] }), 'CodeQL', 0);
 });
 
+test('the CodeQL form says whether every run says how it ended', async (t) => {
+  const ran = (executionSuccessful) => ({ invocations: [{ executionSuccessful }], results: [] });
+  const silent = [{}, { invocations: [] }, { invocations: [{}] }, { invocations: [{ executionSuccessful: 'true' }] }];
+  const of = (...runs) => ({ version: '2.1.0', runs });
+  const says = async (files) => judgeCodeql(t, files);
+
+  assertDecided(await says({ 'a.sarif': of(ran(true)), 'b.sarif': of(ran(true), ran(true)) }), 'CodeQL', 0, 'yes');
+  for (const run of silent) {
+    const quiet = { ...run, results: [] };
+
+    assertDecided(await says({ 'a.sarif': of(quiet) }), 'CodeQL', 0, 'no');
+    assertDecided(await says({ 'a.sarif': of(ran(true), quiet) }), 'CodeQL', 0, 'no');
+    assertDecided(await says({ 'a.sarif': of(ran(true)), 'b.sarif': of(quiet) }), 'CodeQL', 0, 'no');
+    assertDecided(await says({ 'a.sarif': of(quiet), 'b.sarif': of(ran(true)) }), 'CodeQL', 0, 'no');
+  }
+});
+
 test('a CodeQL folder without a usable report ends with 2', async (t) => {
   assertUndecided(await judgeCodeql(t, {}), /no CodeQL report in the folder$/);
   assertUndecided(await judgeCodeql(t, { 'report.json': codeqlReport() }), /no CodeQL report in the folder$/);
@@ -513,9 +581,11 @@ test('no detail of a CodeQL finding is printed, for each exit code', async (t) =
   const report = codeqlReport(result(plantedRule, file, { message: { text: plantedMessage } }));
   const files = { [`${plantedFile}.sarif`]: report };
   const accepted = [codeqlEntry({ rule: plantedRule, where: file })];
+  const ended = { runs: [{ ...report.runs[0], invocations: [{ executionSuccessful: true }] }] };
   const cases = [
     [await judgeCodeql(t, files, { accepted }), 0],
     [await judgeCodeql(t, files), 1],
+    [await judgeCodeql(t, { [`${plantedFile}.sarif`]: ended }), 1],
     [await judgeCodeql(t, { [`${plantedFile}.sarif`]: `${JSON.stringify(report)},` }), 2],
     [await judgeCodeql(t, { ...files, [`${plantedFile}-2.sarif`]: { runs: [{ note: plantedMessage }] } }), 2],
     [judge(['codeql', join(await folderOf(t), plantedFolder)], await rootWith(t)), 2],
@@ -560,7 +630,8 @@ test('the command reads the list of the repo and ends with the decision', async 
   assert.deepEqual([zap.status, zap.stdout.trim(), zap.stderr], [1, line('ZAP', 1), '']);
 
   const codeql = command('codeql', folder);
-  assert.deepEqual([codeql.status, codeql.stdout.trim(), codeql.stderr], [0, line('CodeQL', 0), '']);
+  const printed = `${line('CodeQL', 0)}\n${saysLine('no')}`;
+  assert.deepEqual([codeql.status, codeql.stdout.trim(), codeql.stderr], [0, printed, '']);
 
   assert.equal(command().status, 2);
 });
@@ -791,8 +862,9 @@ test('a CodeQL run that succeeded, or does not say, is counted by its results', 
   for (const invocations of [[ran(true)], undefined, [], [{}]]) {
     const report = (...results) => sarifRuns({ invocations, results });
 
-    assertDecided(await judgeCodeql(t, { 'a.sarif': report() }), 'CodeQL', 0);
-    assertDecided(await judgeCodeql(t, { 'a.sarif': report(result()) }), 'CodeQL', 1);
+    const says = invocations?.[0]?.executionSuccessful ? 'yes' : 'no';
+    assertDecided(await judgeCodeql(t, { 'a.sarif': report() }), 'CodeQL', 0, says);
+    assertDecided(await judgeCodeql(t, { 'a.sarif': report(result()) }), 'CodeQL', 1, says);
   }
 });
 
