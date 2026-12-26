@@ -28,7 +28,7 @@ const folders = [
 ];
 const rootFiles = ['App.tsx', 'App.test.tsx', 'main.tsx', 'main.test.tsx', 'index.css'];
 const stylesheet = 'src/index.css';
-const isStyle = (name) => /\.(css|scss|sass|less)$/i.test(name);
+const isStyle = (name) => /\.(css|scss|sass|less|styl|stylus|pcss|postcss|sss)$/i.test(name);
 const otherStylesheet = `${stylesheet} is the only stylesheet`;
 // What installs, builds and tests write. Skipped in the client's top folder only.
 const unread = ['node_modules', 'coverage', 'test-results', 'playwright-report', 'obj'];
@@ -47,6 +47,7 @@ function problems(path, present) {
   }
   if (isStyle(name) && path !== stylesheet) found.push(otherStylesheet);
   if (/\.(js|jsx|mjs|cjs)$/i.test(name)) found.push('the client is TypeScript only');
+  if (/\.(mts|cts)$/i.test(name)) found.push('use .ts or .tsx');
 
   if (/\.spec\.tsx?$/i.test(name)) found.push('unit tests end in .test, .spec is for the browser tests');
   const tested = /^(.+)\.test\.tsx?$/.exec(name)?.[1];

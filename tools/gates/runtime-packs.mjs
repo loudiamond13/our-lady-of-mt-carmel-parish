@@ -38,7 +38,7 @@ function versionOf(text) {
 export function packsOf(assets) {
   const list = assets?.project?.frameworks?.[framework]?.downloadDependencies;
   if (!Array.isArray(list) || list.length === 0) throw new Error(`${assetsFile} names no runtime packs`);
-  return list.map(({ name, version }) => {
+  const packs = list.map(({ name, version }) => {
     if (typeof name !== 'string' || !packName.test(name)) {
       throw new Error(`${assetsFile} has a pack name that is not allowed: ${printable(name)}`);
     }
@@ -48,6 +48,10 @@ export function packsOf(assets) {
     }
     return { system: 'nuget', name, version: low };
   });
+  if (!packs.some(({ name }) => name.startsWith('Microsoft.NETCore.App.Runtime.'))) {
+    throw new Error(`the .NET runtime pack is missing from ${assetsFile}`);
+  }
+  return packs;
 }
 
 function byNumbers(a, b) {
