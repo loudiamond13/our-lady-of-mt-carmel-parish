@@ -30,7 +30,8 @@ const result = (rule = 'cs/sample-rule', file = 'src/Sample.cs', changes = {}) =
   locations: [{ physicalLocation: { artifactLocation: { uri: file }, region: { startLine: 3 } } }],
   ...changes,
 });
-const codeqlReport = (...results) => ({ version: '2.1.0', runs: [{ results }] });
+const ran = (executionSuccessful) => ({ executionSuccessful });
+const codeqlReport = (...results) => ({ version: '2.1.0', runs: [{ invocations: [ran(true)], results }] });
 
 const why = { reason: 'A made-up reason.', ruling: 'D-999' };
 const zapEntry = (changes = {}) => ({
@@ -84,12 +85,8 @@ const line = (tool, count) =>
     ? `${tool}: 0 findings block.`
     : `${tool}: ${count} ${count === 1 ? 'finding blocks' : 'findings block'}. Details are in the Security tab.`;
 
-const saysLine = (says) => `CodeQL: every run says whether it succeeded: ${says}`;
-
-// The sample CodeQL reports do not say how their run ended.
-function assertDecided(actual, tool, count, says = 'no') {
-  const output = tool === 'CodeQL' ? `${line(tool, count)}\n${saysLine(says)}` : line(tool, count);
-  assert.deepEqual(actual, { status: count === 0 ? 0 : 1, output, errors: '' });
+function assertDecided(actual, tool, count) {
+  assert.deepEqual(actual, { status: count === 0 ? 0 : 1, output: line(tool, count), errors: '' });
 }
 
 function assertUndecided(actual, why = /^findings check could not run: /) {
@@ -281,8 +278,9 @@ test('a CodeQL report of an unknown shape is refused', () => {
     { runs: [] },
     { runs: [null] },
     { runs: [{}] },
-    { runs: [{ results: {} }] },
-    { runs: [{ results: [] }, {}] },
+    { runs: [{ invocations: [ran(true)] }] },
+    { runs: [{ invocations: [ran(true)], results: {} }] },
+    { runs: [...codeqlReport().runs, {}] },
     codeqlReport(null),
   ];
 
@@ -492,30 +490,13 @@ test('the CodeQL count adds up every SARIF file', async (t) => {
   assertDecided(await judgeCodeql(t, { 'csharp.sarif': codeqlReport(result()) }, { accepted: [codeqlEntry()] }), 'CodeQL', 0);
 });
 
-test('the CodeQL form says whether every run says how it ended', async (t) => {
-  const ran = (executionSuccessful) => ({ invocations: [{ executionSuccessful }], results: [] });
-  const silent = [{}, { invocations: [] }, { invocations: [{}] }, { invocations: [{ executionSuccessful: 'true' }] }];
-  const of = (...runs) => ({ version: '2.1.0', runs });
-  const says = async (files) => judgeCodeql(t, files);
-
-  assertDecided(await says({ 'a.sarif': of(ran(true)), 'b.sarif': of(ran(true), ran(true)) }), 'CodeQL', 0, 'yes');
-  for (const run of silent) {
-    const quiet = { ...run, results: [] };
-
-    assertDecided(await says({ 'a.sarif': of(quiet) }), 'CodeQL', 0, 'no');
-    assertDecided(await says({ 'a.sarif': of(ran(true), quiet) }), 'CodeQL', 0, 'no');
-    assertDecided(await says({ 'a.sarif': of(ran(true)), 'b.sarif': of(quiet) }), 'CodeQL', 0, 'no');
-    assertDecided(await says({ 'a.sarif': of(quiet), 'b.sarif': of(ran(true)) }), 'CodeQL', 0, 'no');
-  }
-});
-
 test('a CodeQL folder without a usable report ends with 2', async (t) => {
   assertUndecided(await judgeCodeql(t, {}), /no CodeQL report in the folder$/);
   assertUndecided(await judgeCodeql(t, { 'report.json': codeqlReport() }), /no CodeQL report in the folder$/);
   assertUndecided(judge(['codeql', join(await folderOf(t), 'none')], await rootWith(t)), /folder is missing/);
   assertUndecided(await judgeCodeql(t, { 'a.sarif': '{"runs":[' }), /a CodeQL report is not JSON$/);
   assertUndecided(await judgeCodeql(t, { 'a.sarif': {} }), /a CodeQL report has no runs$/);
-  assertUndecided(await judgeCodeql(t, { 'a.sarif': { runs: [{}] } }), /a CodeQL report has a run without results$/);
+  assertUndecided(await judgeCodeql(t, { 'a.sarif': { runs: [{ invocations: [ran(true)] }] } }), /a CodeQL report has a run without results$/);
   assertUndecided(
     await judgeCodeql(t, { 'a.sarif': codeqlReport(result()), 'b.sarif': {} }),
     /a CodeQL report has no runs$/,
@@ -582,11 +563,11 @@ test('no detail of a CodeQL finding is printed, for each exit code', async (t) =
   const report = codeqlReport(result(plantedRule, file, { message: { text: plantedMessage } }));
   const files = { [`${plantedFile}.sarif`]: report };
   const accepted = [codeqlEntry({ rule: plantedRule, where: file })];
-  const ended = { runs: [{ ...report.runs[0], invocations: [{ executionSuccessful: true }] }] };
+  const silent = { runs: [{ ...report.runs[0], invocations: [{ exitCodeDescription: plantedMessage }] }] };
   const cases = [
     [await judgeCodeql(t, files, { accepted }), 0],
     [await judgeCodeql(t, files), 1],
-    [await judgeCodeql(t, { [`${plantedFile}.sarif`]: ended }), 1],
+    [await judgeCodeql(t, { [`${plantedFile}.sarif`]: silent }), 2],
     [await judgeCodeql(t, { [`${plantedFile}.sarif`]: `${JSON.stringify(report)},` }), 2],
     [await judgeCodeql(t, { ...files, [`${plantedFile}-2.sarif`]: { runs: [{ note: plantedMessage }] } }), 2],
     [judge(['codeql', join(await folderOf(t), plantedFolder)], await rootWith(t)), 2],
@@ -631,8 +612,7 @@ test('the command reads the list of the repo and ends with the decision', async 
   assert.deepEqual([zap.status, zap.stdout.trim(), zap.stderr], [1, line('ZAP', 1), '']);
 
   const codeql = command('codeql', folder);
-  const printed = `${line('CodeQL', 0)}\n${saysLine('no')}`;
-  assert.deepEqual([codeql.status, codeql.stdout.trim(), codeql.stderr], [0, printed, '']);
+  assert.deepEqual([codeql.status, codeql.stdout.trim(), codeql.stderr], [0, line('CodeQL', 0), '']);
 
   assert.equal(command().status, 2);
 });
@@ -836,7 +816,6 @@ test('a ZAP report that names no site ends with 2, for each exit code, and write
   }
 });
 
-const ran = (executionSuccessful) => ({ executionSuccessful });
 const sarifRuns = (...runs) => ({ version: '2.1.0', runs });
 const failedRun = (results) => ({ invocations: [ran(false)], results });
 const didNotSucceed = /a CodeQL report says that its run did not succeed$/;
@@ -847,7 +826,7 @@ test('a CodeQL report that says its run did not succeed ends with 2', async (t) 
     ['with a result', { 'a.sarif': sarifRuns(failedRun([result()])) }],
     ['no list of results', { 'a.sarif': sarifRuns(failedRun()) }],
     ['behind a run that succeeded', { 'a.sarif': sarifRuns({ invocations: [ran(true), ran(false)], results: [] }) }],
-    ['in the second run', { 'a.sarif': sarifRuns({ results: [] }, failedRun([])) }],
+    ['in the second run', { 'a.sarif': sarifRuns({ invocations: [ran(true)], results: [] }, failedRun([])) }],
     ['in the second file', { 'a.sarif': codeqlReport(), 'b.sarif': sarifRuns(failedRun([])) }],
   ];
 
@@ -859,13 +838,18 @@ test('a CodeQL report that says its run did not succeed ends with 2', async (t) 
   }
 });
 
-test('a CodeQL run that succeeded, or does not say, is counted by its results', async (t) => {
-  for (const invocations of [[ran(true)], undefined, [], [{}]]) {
-    const report = (...results) => sarifRuns({ invocations, results });
+test('a CodeQL report that does not say whether its run succeeded ends with 2', async (t) => {
+  const why = /^findings check could not run: a CodeQL report does not say whether its run succeeded$/;
+  const good = codeqlReport();
 
-    const says = invocations?.[0]?.executionSuccessful ? 'yes' : 'no';
-    assertDecided(await judgeCodeql(t, { 'a.sarif': report() }), 'CodeQL', 0, says);
-    assertDecided(await judgeCodeql(t, { 'a.sarif': report(result()) }), 'CodeQL', 1, says);
+  for (const invocations of [undefined, null, 'true', [], [null], [{}], [ran('true')], [ran(null)], [ran(1)]]) {
+    for (const results of [[], [result()], undefined]) {
+      const quiet = { invocations, results };
+
+      assertUndecided(await judgeCodeql(t, { 'a.sarif': sarifRuns(quiet) }), why);
+      assertUndecided(await judgeCodeql(t, { 'a.sarif': sarifRuns(good.runs[0], quiet) }), why);
+      assertUndecided(await judgeCodeql(t, { 'a.sarif': good, 'b.sarif': sarifRuns(quiet) }), why);
+    }
   }
 });
 
