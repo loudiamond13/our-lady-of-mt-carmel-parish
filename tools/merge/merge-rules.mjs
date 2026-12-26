@@ -298,7 +298,8 @@ function sameCommitRefusals(numbers) {
   if (numbers.length === 0) return [];
   const several = numbers.length > 1;
   const list = [...numbers].sort((one, other) => one - other).map((number) => `#${number}`);
-  const [who, what] = several ? ['Other open pull requests have', 'them'] : ['Another open pull request has', 'the other one'];
+  const who = several ? 'Other open pull requests have' : 'Another open pull request has';
+  const what = several ? 'them' : 'the other one';
   return [
     `${who} the same last commit: ${list.join(', ')}. ` +
       `Close ${what}, or add a commit to this one, and run this script again`,
