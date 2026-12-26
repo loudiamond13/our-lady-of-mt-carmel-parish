@@ -15,11 +15,17 @@ public sealed class FakeSqlServer : IAsyncDisposable
     private const byte SignIn = 16;
     private const byte Greeting = 18;
 
+    public const string ErrorText = "made-up-error-text";
+    public const string ErrorServer = "made-up-server";
+
     // The version, and "no encryption".
     private static readonly byte[] GreetingAnswer =
         [0, 0, 11, 0, 6, 1, 0, 17, 0, 1, 255, 17, 0, 0, 0, 0, 0, 2];
 
     private static readonly byte[] Done = [0xFD, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    // A "done" marked as failed.
+    private static readonly byte[] Failed = [0xFD, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
     // A "done" marked as the answer to a cancel.
     private static readonly byte[] Cancelled = [0xFD, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -38,6 +44,9 @@ public sealed class FakeSqlServer : IAsyncDisposable
     }
 
     public bool Silent { get; set; }
+
+    // When set, each question is answered with this SQL error number.
+    public int? QuestionError { get; set; }
 
     // Even when silent, it answers the next cancel. False once it has.
     public bool AnswersNextCancel { get; set; }
@@ -105,6 +114,7 @@ public sealed class FakeSqlServer : IAsyncDisposable
                         Greeting => GreetingAnswer,
                         SignIn => [.. SignInAccepted(), .. Done],
                         Cancellation when AnswersNextCancel => Cancelled,
+                        Question when QuestionError is { } number && !Silent => Refusal(number),
                         _ => Silent ? null : Done,
                     };
                     if (kind == Question && answer is null && !unanswered)
@@ -158,6 +168,22 @@ public sealed class FakeSqlServer : IAsyncDisposable
         const string name = "Fake";
         byte[] content = [1, 0x74, 0, 0, 4, (byte)name.Length, .. Encoding.Unicode.GetBytes(name), 17, 0, 0, 0];
         return [0xAD, (byte)content.Length, 0, .. content];
+    }
+
+    // An error message, then the "done". Numbers have the low byte first.
+    private static byte[] Refusal(int number)
+    {
+        var errorNumber = new byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(errorNumber, number);
+        byte[] content =
+        [
+            .. errorNumber, 1, 16, // state and class
+            (byte)ErrorText.Length, 0, .. Encoding.Unicode.GetBytes(ErrorText),
+            (byte)ErrorServer.Length, .. Encoding.Unicode.GetBytes(ErrorServer),
+            0, // no procedure
+            1, 0, 0, 0, // line
+        ];
+        return [0xAA, (byte)content.Length, 0, .. content, .. Failed];
     }
 
     private static byte[] Packet(byte[] content) => [4, 1, 0, (byte)(content.Length + 8), 0, 0, 1, 0, .. content];

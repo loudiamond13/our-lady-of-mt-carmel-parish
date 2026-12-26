@@ -136,6 +136,30 @@ public sealed partial class HealthTests(DatabaseFixture database)
             secrets, secret => Assert.DoesNotContain(secret, entry.Message, StringComparison.OrdinalIgnoreCase)));
     }
 
+    [Theory]
+    [InlineData(233)]
+    [InlineData(5120)]
+    public async Task AnErrorThatComesWithTheAnswerIsLoggedByItsNumber(int number)
+    {
+        await using var server = new FakeSqlServer { QuestionError = number };
+        await using var app = new AppFactory(DatabaseName, server.ConnectionString);
+        using var client = app.CreateClient();
+
+        for (var request = 1; request <= 2; request++)
+        {
+            using var response = await client.GetAsync("/health", Cancel);
+
+            await AssertUnavailable(response);
+            Assert.Equal(request, server.Questions);
+        }
+
+        var logged = string.Create(CultureInfo.InvariantCulture, $"SqlException, number {number}");
+        Assert.Equal(2, app.Logs.Entries.Count(entry => entry.Message.Contains(logged, StringComparison.Ordinal)));
+        string[] secrets = [FakeSqlServer.ErrorText, FakeSqlServer.ErrorServer, "127.0.0.1", DatabaseName];
+        Assert.All(app.Logs.Entries, entry => Assert.All(
+            secrets, secret => Assert.DoesNotContain(secret, $"{entry.Message} {entry.Error}", StringComparison.OrdinalIgnoreCase)));
+    }
+
     [Fact]
     public async Task TenRequestsAtOnceAllGetTheSameAnswer()
     {
@@ -207,9 +231,9 @@ public sealed partial class HealthTests(DatabaseFixture database)
         await using var server = new FakeSqlServer { Silent = true };
         await using var app = new AppFactory(DatabaseName, server.ConnectionString);
         // On a busy machine the question can go out late.
+        var late = new LateQuestion(TimeSpan.FromMilliseconds(lateMilliseconds));
         await using var busy = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-            services.ConfigureDbContext<AppDbContext>(options =>
-                options.AddInterceptors(new LateQuestion(TimeSpan.FromMilliseconds(lateMilliseconds))))));
+            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(late))));
         using var client = busy.CreateClient(app.ClientOptions);
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => client.GetAsync("/health", Cancel)));
@@ -229,6 +253,7 @@ public sealed partial class HealthTests(DatabaseFixture database)
         await Task.Delay(TimeSpan.FromSeconds(2), Cancel);
         Assert.Equal(questions, server.Questions);
         Assert.Equal(10, server.Questions);
+        Assert.Equal(10, late.Calls);
         Assert.Equal(0, server.WaitingConnections);
         Assert.InRange(server.OpenConnections, 0, 1);
         // The given-up calls end late, maybe after the app closed its log, so they log nothing.
@@ -366,10 +391,15 @@ public sealed partial class HealthTests(DatabaseFixture database)
 
     private sealed class LateQuestion(TimeSpan delay) : DbCommandInterceptor
     {
+        private int calls;
+
+        public int Calls => Volatile.Read(ref calls);
+
         public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
+            Interlocked.Increment(ref calls);
             await Task.Delay(delay, CancellationToken.None);
             return result;
         }
