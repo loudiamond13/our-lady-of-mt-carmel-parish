@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { withoutComments } from '../gates/comments.mjs';
 import {
   definitionOfDone,
   dependabotLines,
@@ -611,6 +612,48 @@ test('an open box in code, in HTML or behind comment marks is refused', () => {
     ['behind a comment end, after an indented start', below('  <!--\n--> - [ ] Extra'), openBox(' - [ ] Extra')],
     ['behind a comment end, after a short comment', below('<!-->\n--> - [ ] Extra'), openBox(' - [ ] Extra')],
   ]);
+});
+
+test('an open box behind each comment end is refused', () => {
+  read([
+    ['behind -->', below('<!--\nnote\n--> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['--!>, then -->, then the box', below('a --!> b --> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['-->, then the box, then --!>', below('a --> - [ ] Extra --!>'), openBox(' - [ ] Extra --!>')],
+    ['behind --!>', below('<!--\nnote\n--!> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['-->, then --!>, then the box', below('a --> b --!> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['a start, --!>, the box, then -->', below('<!-- a --!> - [ ] Extra -->'), openBox(' - [ ] Extra -->')],
+    ['--!> twice, then the box', below('a --!> b --!> - [ ] Extra'), openBox(' - [ ] Extra')],
+    ['--!>, a comment, then the box', below('--!> <!-- n --> - [ ] Extra'), openBox('  - [ ] Extra')],
+  ]);
+});
+
+const marks = ['note', '<!--', '-->', '--!>', '- [ ] Extra'];
+const startsWithBox = (text) => text.trimStart().startsWith('- [ ] Extra');
+
+// The box starts the line without its comments, or what follows its first -->.
+function refusedBefore(line) {
+  const rest = withoutComments(line);
+  const end = rest.indexOf('-->');
+  return startsWithBox(rest) || (end !== -1 && startsWithBox(rest.slice(end + 3)));
+}
+
+test('over all mixes of comment marks, nothing that was refused before passes', () => {
+  let longest = [[]];
+  const lines = [];
+  for (let length = 1; length <= 6; length += 1) {
+    longest = longest.flatMap((mix) => marks.map((mark) => [...mix, mark]));
+    lines.push(...longest.map((mix) => mix.join(' ')));
+  }
+  assert.equal(lines.length, 19_530);
+
+  // The line with $$ makes every mix a line that no walk reads.
+  const passes = (line) => textRefusals(person(`${ticked}\n$$\n${line}\n`)).length === 0;
+  const before = lines.filter(refusedBefore);
+  const behind = lines.filter((line) => line.includes('--!> - [ ] Extra'));
+  assert.ok(before.length > 0 && behind.length > 0);
+
+  assert.deepEqual(before.filter(passes).slice(0, 3), [], 'refused before, passes now');
+  assert.deepEqual(behind.filter(passes).slice(0, 3), [], 'a box behind --!> passes');
 });
 
 test('D-180: an open box behind a lone carriage return is refused', () => {
