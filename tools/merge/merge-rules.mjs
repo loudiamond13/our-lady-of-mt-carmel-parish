@@ -52,12 +52,18 @@ export function newestChecks(contexts) {
   return [...unplaced, ...[...groups.values()].flatMap((group) => group.checks)];
 }
 
+const isFile = (resourcePath, workflow) => String(resourcePath ?? '').endsWith(`/actions/workflows/${workflow}`);
+
+// Whether the check stands in a run of one of the workflow files of the required checks.
+const inNeededRun = (context) =>
+  requiredChecks.some(({ workflow }) => isFile(context.checkSuite?.workflowRun?.workflow?.resourcePath, workflow));
+
 function sourceFault(context, workflow) {
   const app = context.checkSuite?.app?.databaseId;
   if (app !== actionsApp) return `is from app ${quoted(app)}, not from GitHub Actions`;
   const run = context.checkSuite.workflowRun;
   const file = run?.workflow?.resourcePath;
-  if (!String(file ?? '').endsWith(`/actions/workflows/${workflow}`)) {
+  if (!isFile(file, workflow)) {
     return `is not from ${workflow}: its workflow is ${quoted(file)}`;
   }
   return run.event === 'pull_request' ? null : `ran on ${quoted(run.event)}, not on "pull_request"`;
@@ -102,14 +108,15 @@ export function stateRefusals({ pull, contexts, behindBy, now }) {
         `The check ${name} has not finished (status ${quoted(context.status)}). ` +
           'Ticking a box starts hygiene again, and it takes about a minute',
       );
-    } else if (required) {
-      if (context.conclusion !== 'SUCCESS') {
+    } else {
+      if (required && context.conclusion !== 'SUCCESS') {
         notSuccess.push(`The required check ${name} ended with ${quoted(context.conclusion)}, and only "SUCCESS" counts`);
+      } else if (!required && !passing.has(context.conclusion)) {
+        red.push(`The check ${name} ended with ${quoted(context.conclusion)}`);
       }
-      const age = ageFault(context.completedAt, now);
-      if (age) old.push(`The required check ${name} ${age}`);
-    } else if (!passing.has(context.conclusion)) {
-      red.push(`The check ${name} ended with ${quoted(context.conclusion)}`);
+      // A run where only one part ran again keeps the old results of the others (D-208).
+      const age = required || inNeededRun(context) ? ageFault(context.completedAt, now) : null;
+      if (age) old.push(`The ${required ? 'required check' : 'check'} ${name} ${age}`);
     }
   }
 
