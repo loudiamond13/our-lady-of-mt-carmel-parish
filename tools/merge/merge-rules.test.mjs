@@ -672,7 +672,7 @@ test('D-210: up to 249 commits of its own pass with three lines, from 250 on the
   const many = (count) => [...Array.from({ length: count - 1 }, () => ownCommit(earlier)), ownCommit()];
 
   assert.deepEqual(merge.commitsByOthers({ pull: bot(), commits: many(249) }), { others: [], sure: true });
-  judged(many(249), '249 commits');
+  assert.deepEqual(textRefusals(bot(), many(249)), []);
   assert.deepEqual(merge.commitsByOthers({ pull: bot(), commits: many(250) }), { others: [], sure: false });
   judged(many(250), '250 commits', ...noneOfTheSeven);
 });
