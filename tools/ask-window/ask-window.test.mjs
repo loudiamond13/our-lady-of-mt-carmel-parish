@@ -174,10 +174,31 @@ test('a long line goes on in marked rows, so no part of it looks like a line of 
 });
 
 test('a character of two halves is not cut in two', () => {
-  const line = `${'x'.repeat(99)}\u{1f600}\u{1f600}`;
+  const line = `${'x'.repeat(98)}\u{1f600}\u{1f600}`;
   const [{ data }] = open(no, asked({ lines: [line] })).starts;
 
-  assert.deepEqual(data.rows, [`${'x'.repeat(99)}\u{1f600}`, '    | \u{1f600}']);
+  assert.deepEqual(data.rows, [`${'x'.repeat(98)}\u{1f600}`, '    | \u{1f600}']);
+});
+
+test('a character outside the Latin ranges can be twice as wide, so a row holds half as many', () => {
+  const wide = '\u6f22';
+  const [{ data }] = open(no, asked({ lines: [wide.repeat(120), `${'x'.repeat(60)}${wide.repeat(30)}`] })).starts;
+
+  assert.deepEqual(data.rows, [
+    wide.repeat(50),
+    `    | ${wide.repeat(50)}`,
+    `    | ${wide.repeat(20)}`,
+    `${'x'.repeat(60)}${wide.repeat(20)}`,
+    `    | ${wide.repeat(10)}`,
+  ]);
+});
+
+test('accented Latin letters count for one, so such a line is not cut early', () => {
+  const line = 'Ni\u00f1o \u0142\u00e9'.repeat(12);
+  const [{ data }] = open(no, asked({ lines: [line] })).starts;
+
+  assert.ok(line.length <= 100);
+  assert.deepEqual(data.rows, [line]);
 });
 
 test('too much text starts nothing and is a no with a clear reason', () => {
@@ -218,15 +239,44 @@ test('every command of the window script is a function of its own or is named wi
   assert.deepEqual(names.filter(([, module, name]) => !module && !own.has(name)).map(([name]) => name), []);
 });
 
+// No test can run the lines behind a shown window, so they are read.
+test('after the window, only the click on the first button gives a yes', () => {
+  assert.match(
+    source,
+    /\[void\]\$form\.ShowDialog\(\)\r?\n +if \(\$script:clicked\) \{ Send-Answer 'yes' 0 \}\r?\n +Send-Answer 'no' 1\r?\n\}/,
+  );
+  assert.equal(source.match(/'yes'/g).length, 1);
+  assert.deepEqual(source.match(/\$(script:)?clicked\s*=\s*\$\w+/g), [
+    '$script:clicked = $false',
+    '$script:clicked = $true',
+    '$script:clicked = $false',
+  ]);
+});
+
+test('the shown window starts both of its timers', () => {
+  const [, onShown = ''] = source.match(/\$form\.add_Shown\(\{([\s\S]*?)\}\)/) ?? [];
+
+  assert.match(onShown, /^\s*\$delay\.Start\(\)\s*$/m);
+  assert.match(onShown, /^\s*\$limit\.Start\(\)\s*$/m);
+});
+
+// A call that would show a window or a box.
+const showsSomething = /(\.|::)Show\(|Application\]::Run/;
+
 // The tests below build the real window. These lines keep them from ever showing one.
 function assertNeverShownWithAnArgument() {
   assert.match(source, /^\$describe = \$args\.Count -gt 0$/m);
   assert.match(source, /if \(-not \$describe\) \{\s+\[void\]\$form\.ShowDialog\(\)/);
   assert.equal(source.match(/ShowDialog/g).length, 1);
-  assert.doesNotMatch(source, /\.Show\(|Application\]::Run/);
+  assert.doesNotMatch(source, showsSomething);
 }
 
-test('the window script shows a window only when it has no argument', () => assertNeverShownWithAnArgument());
+test('the window script shows a window only when it has no argument', () => {
+  for (const call of ['$form.Show()', "[System.Windows.Forms.MessageBox]::Show('x')", '[System.Windows.Forms.Application]::Run($form)']) {
+    assert.match(call, showsSomething);
+  }
+  assertNeverShownWithAnArgument();
+});
 
 if (process.platform === 'win32') {
   // Builds the real window and never shows it.
@@ -315,6 +365,8 @@ if (process.platform === 'win32') {
 
   // The variable is set for this one program only. No setting of the PC changes.
   test('a real PowerShell that may not run the script is a no, with the script policy as the reason', () => {
+    // A policy of the organisation would win over the variable, and the script would run.
+    assertNeverShownWithAnArgument();
     const { clicked, problem } = askWindow((file, args, options) => {
       const env = { ...options.env, PSExecutionPolicyPreference: 'Restricted' };
       return spawnSync(file, [...args, '-Describe'], { ...options, env, timeout: 60_000 });
@@ -366,6 +418,32 @@ if (process.platform === 'win32') {
 
     assert.equal(parts.title, shown);
     assert.equal(parts.text, `${shown}\r\nNi\u00f1o`);
+  });
+
+  const inside = (inner, outer) =>
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height;
+
+  test('the window stays inside the working area, also a small one, so both buttons can be seen', () => {
+    const { places } = built(asked({ button: 'Change the rule' })).parts;
+
+    assert.deepEqual(places.small.area, { x: 100, y: 50, width: 911, height: 512 });
+    for (const { area, window, client, buttons } of [places.screen, places.small]) {
+      const seen = JSON.stringify({ area, window, client, buttons });
+
+      assert.ok(area.width > 0 && inside(window, area), seen);
+      assert.equal(buttons.length, 2, seen);
+      for (const button of buttons) assert.ok(button.width > 0 && inside(button, { x: 0, y: 0, ...client }), seen);
+    }
+  });
+
+  test('a row of wide characters fits in the first view', () => {
+    const lines = ['\u6f22', '\uff37', '\u{1f600}', 'W', '\u0416'].map((char) => char.repeat(120));
+    const { widest, view } = built(asked({ lines })).parts;
+
+    assert.ok(widest > 0 && widest <= view, `widest row ${widest}, view ${view}`);
   });
 
   test('a long text arrives whole', () => {

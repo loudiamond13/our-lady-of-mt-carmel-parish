@@ -1117,6 +1117,8 @@ test('--update-rule changes the rule with one call after a typed yes, and reads 
     get(runsPath),
     get(rulesList),
     get(rulePath),
+    get(commitPath),
+    get(runsPath),
     { method: 'PUT', path: rulePath, body: withThird },
     get(rulesList),
     get(rulePath),
@@ -1378,3 +1380,47 @@ test('D-224: a rule that changed while the window was open is not changed', asyn
   assert.match(result.err, /not changed: .*while the question was open/);
   assert.deepEqual(writes(result.calls), []);
 });
+
+// The two ways to say yes.
+const ways = [
+  ['a typed yes', { typed: 'yes' }],
+  ['a click', { click: clickedChange }],
+];
+// What main shows while the question is open, after a first answer that was fine.
+const laterOnMain = [
+  [
+    'the added check has no run on the newest commit',
+    (table) => (table[runsPath] = [table[runsPath], runsPage([checkRun('gate result')])]),
+    1,
+    /refused: "made-up result" \(app 15368\) has no completed run on the newest commit of main/,
+  ],
+  [
+    'the newest commit cannot be read',
+    (table) => (table[commitPath] = [table[commitPath], { status: 404, body: { message: 'Not Found' } }]),
+    2,
+    /could not run: HTTP 404/,
+  ],
+];
+
+for (const [how, way] of ways) {
+  for (const [label, change, code, message] of laterOnMain) {
+    test(`--update-rule judges again after ${how}, and sends nothing when ${label}`, async () => {
+      const result = await update({ table: tableWith(change), ...way });
+
+      assert.equal(result.code, code, result.all);
+      assert.match(result.err, message);
+      assert.deepEqual(writes(result.calls), []);
+    });
+  }
+
+  test(`--update-rule judges again after ${how} without printing the rules twice`, async () => {
+    const table = ruleInTurn(ok(remoteRuleset()), ok(remoteRuleset()), ok(remoteWithThird()));
+    const result = await update({ table, ...way });
+
+    assert.equal(result.code, 0, result.all);
+    assert.equal(result.calls.filter((call) => call.path === runsPath).length, 2);
+    const lines = result.out.split('\n');
+    assert.equal(lines.filter((line) => line.startsWith('The rule "Protect main"')).length, 1, result.out);
+    assert.equal(lines.filter((line) => line.startsWith('on GitHub: required check "hygiene"')).length, 1, result.out);
+  });
+}
