@@ -705,6 +705,7 @@ const whole = (input, pull = person()) => ({
   pull: { ...input.pull, ...pull },
   commits: ownCommits(),
   rules: sameRules(),
+  sameCommit: [],
 });
 
 test('a good pull request gives no refusal at all', () => {
@@ -766,6 +767,29 @@ test('D-211: the texts about the rule files come before all others', () => {
   const rules = { comparedWithMain: true, different: [ruleFile] };
 
   assert.deepEqual(refusals({ ...whole(faulty()), rules }), [notMain(ruleFile), ...faults]);
+});
+
+const shared = (start, numbers, end) =>
+  `${start} the same last commit: ${numbers}. ${end}, or add a commit to this one, and run this script again`;
+const sharedByOne = shared('Another open pull request has', '#13', 'Close the other one');
+const notLookedUp = 'The other open pull requests were not looked up';
+
+test('D-214: another open pull request with the same last commit is refused by its number', () => {
+  const judged = (sameCommit) => refusals({ ...whole(sample()), sameCommit });
+
+  assert.deepEqual(judged([]), []);
+  assert.deepEqual(judged([13]), [sharedByOne]);
+  assert.deepEqual(judged([104, 13]), [shared('Other open pull requests have', '#13, #104', 'Close them')]);
+});
+
+test('D-214: without the result of the look for other pull requests it is refused', () => {
+  for (const sameCommit of [undefined, null, 13, '', {}]) {
+    assert.deepEqual(refusals({ ...whole(sample()), sameCommit }), [notLookedUp], JSON.stringify(sameCommit));
+  }
+});
+
+test('D-214: its text comes after those about the state', () => {
+  assert.deepEqual(refusals({ ...whole(faulty()), sameCommit: [13] }), [...faults, sharedByOne]);
 });
 
 const fenced = (inner, mark = '```', info = '') => `${mark}${info}\n${inner}\n${mark}`;

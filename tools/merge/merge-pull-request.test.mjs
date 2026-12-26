@@ -82,9 +82,13 @@ const ruleFiles = [
 const ruleTexts = (mark = '') => Object.fromEntries(ruleFiles.map((path) => [path, `// ${path}${mark}\n`.repeat(4)]));
 const localFiles = (texts = ruleTexts()) => (path) => Buffer.from(texts[path]);
 
+// An entry of GitHub's list of open pull requests.
+const openPull = (number, sha, more) => ({ number, title: `Made-up title ${number}`, head: { sha, ref: `made-up-branch-${number}` }, ...more });
+
 // What GitHub would say about a good pull request. All values are made up.
 function sample() {
   return {
+    otherPulls: [openPull(7, 'd'.repeat(40))],
     toolsOnMain: ['gates', 'merge', 'repo-settings'],
     mainFiles: ruleTexts(),
     headFiles: ruleTexts(),
@@ -145,6 +149,7 @@ function fakeGitHub(...worlds) {
     const world = worlds[Math.min(Math.max(read, 0), worlds.length - 1)];
     const commits = new RegExp(`^repos/${repo}/pulls/12/commits\\?per_page=100&page=(\\d+)$`).exec(path);
     const file = new RegExp(`^repos/${repo}/contents/(tools/[\\w./-]+)\\?ref=(\\w+)$`).exec(path);
+    const open = new RegExp(`^repos/${repo}/pulls\\?state=open&per_page=100&page=(\\d+)$`).exec(path);
     if (method === 'POST' && path === 'graphql') {
       events.push('graphql');
       const page = body.variables.after === null ? 0 : Number(body.variables.after.slice('page-'.length));
@@ -170,6 +175,13 @@ function fakeGitHub(...worlds) {
       const files = file[2] === 'main' ? world.mainFiles : world.headFiles;
       if (world.answers?.file) return world.answers.file;
       return Object.hasOwn(files, file[1]) ? fileAnswer(files[file[1]]) : { status: 404, body: { message: 'Not Found' } };
+    }
+    if (method === 'GET' && open) {
+      events.push('open');
+      // Like GitHub, the list holds this pull request only while it is open.
+      const self = world.pull.state === 'OPEN' ? [openPull(world.pull.number, world.pull.headRefOid)] : [];
+      const page = Number(open[1]);
+      return world.answers?.open ?? ok([...self, ...world.otherPulls].slice((page - 1) * 100, page * 100));
     }
     throw new Error(`the fake has no answer for ${method} ${path}`);
   };
@@ -243,6 +255,7 @@ test('a good pull request is read into what the merge rules take, with nothing t
   assert.equal(input.behindBy, 0);
   assert.deepEqual(input.commits, world.commits);
   assert.deepEqual(input.rules, { comparedWithMain: true, different: [] });
+  assert.deepEqual(input.sameCommit, []);
   assert.deepEqual(refusals({ ...input, now }), []);
   assert.deepEqual(refusals(input), refusals({ ...input, now: Date.now() }));
 });
@@ -400,6 +413,12 @@ const unclear = [
   ['a rule file in another encoding', withAnswer('file', ok({ type: 'file', encoding: 'none', content: '' }))],
   ['a rule file with no content', withAnswer('file', ok({ type: 'file', encoding: 'base64' }))],
   ['a rule file that is a list', withAnswer('file', ok([]))],
+  ['a server error for the open pull requests', withAnswer('open', { status: 502, body: { message: 'example problem' } })],
+  ['open pull requests that are no list', withAnswer('open', ok({ message: 'example' }))],
+  ['a list of open pull requests without this one', withAnswer('open', ok([openPull(7, head)]))],
+  ['an open pull request with no number', changed((w) => delete w.otherPulls[0].number)],
+  ['an open pull request with no head', changed((w) => delete w.otherPulls[0].head)],
+  ['an open pull request with no head commit', changed((w) => (w.otherPulls[0].head = { ref: 'example' }))],
 ];
 
 for (const [name, world, why = /could not run/] of unclear) {
@@ -498,7 +517,7 @@ test('a good pull request is shown, asked about and merged once', async () => {
 test('all is read, then asked, then read again, and only then merged', async () => {
   const result = await tool(['12']);
 
-  const reading = ['graphql', 'compare', 'commits', 'folder', 'file', 'file', 'file', 'file'];
+  const reading = ['graphql', 'compare', 'commits', 'folder', 'file', 'file', 'file', 'file', 'open'];
   assert.deepEqual(result.events, [...reading, 'ask', ...reading, 'merge']);
 });
 
@@ -971,4 +990,75 @@ test('D-211: the script reads its own rule files from the top folder of its repo
   for (const path of ruleFiles) {
     assert.deepEqual(mergeScript.ownFile(path), readFileSync(new URL(`../../${path}`, import.meta.url)), path);
   }
+});
+
+const openCalls = (result) => result.calls.filter((call) => call.path.includes('/pulls?'));
+const openPath = (page) => `repos/${repo}/pulls?state=open&per_page=100&page=${page}`;
+const sharing = (...pulls) => changed((w) => w.otherPulls.push(...pulls));
+
+test('D-214: the open pull requests are read with GET at both readings, and this one does not count', async () => {
+  const result = await tool(['12'], { worlds: [changed((w) => (w.otherPulls = []))] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.deepEqual(openCalls(result).map((call) => [call.method, call.path]), [
+    ['GET', openPath(1)],
+    ['GET', openPath(1)],
+  ]);
+});
+
+test('D-214: another open pull request with the same last commit is refused, and only its number is shown', async () => {
+  const others = [
+    openPull(13, head),
+    openPull(13, head, { draft: true }),
+    openPull(13, head, { base: { ref: 'example-branch' } }),
+  ];
+
+  for (const one of others) {
+    const result = await tool(['12'], { worlds: [sharing(one)] });
+
+    assert.equal(result.code, 1, result.err);
+    assert.equal(
+      result.err,
+      'refused: Another open pull request has the same last commit: #13. ' +
+        'Close the other one, or add a commit to this one, and run this script again',
+    );
+    assert.doesNotMatch(result.out, /made-up/i);
+    assert.deepEqual(result.asked, []);
+    assertNoMerge(result);
+  }
+});
+
+test('D-214: several such pull requests are all named', async () => {
+  const result = await tool(['12'], { worlds: [sharing(openPull(104, head), openPull(13, head))] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, /#13, #104\. Close them/);
+  assertNoMerge(result);
+});
+
+test('D-214: every page is read, and one on the second page is found', async () => {
+  const many = Array.from({ length: 100 }, (_, index) => openPull(1000 + index, other));
+  const result = await tool(['12'], { worlds: [changed((w) => (w.otherPulls = [...many, openPull(13, head)]))] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, /#13\./);
+  assert.deepEqual(openCalls(result).map((call) => call.path), [openPath(1), openPath(2)]);
+  assertNoMerge(result);
+});
+
+test('D-214: one that appears while the question is open is refused', async () => {
+  const result = await tool(['12'], { worlds: [sample(), sharing(openPull(13, head))] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, /same last commit: #13/);
+  assert.equal(result.asked.length, 1);
+  assertNoMerge(result);
+});
+
+test('D-214: a pull request that is not open is refused for that, as the list cannot hold it', async () => {
+  const result = await tool(['12'], { worlds: [changed((w) => (w.pull.state = 'CLOSED'))] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.equal(result.err, 'refused: The pull request is "CLOSED", not "OPEN"');
+  assertNoMerge(result);
 });
