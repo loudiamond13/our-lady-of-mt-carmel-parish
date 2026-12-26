@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T14:01:40-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T15:42:16-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-231 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-233 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -359,6 +359,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-229 | The owner accepts the risk that a session can merge a pull request with GitHub's own command. In return, the owner's personal Claude settings now ask the owner before that command runs. The owner said yes in the chat (owner, 2026-12-26) | D-118, D-224, T-02-73 | The settings are on the owner's PC, not in the repo. They do not catch a merge through GitHub's raw API. Check the risk again when the window of D-224 is built |
 | D-230 | The first four pushes in `02-GITHUB-PROOF.md`, up to `5cfae47`, are accepted as they are. They went out while the private details check still named GitHub's public support address (owner, 2026-12-26) | D-192, Plan 02-24 | This is for those four only. All four scans still have to pass before every push |
 | D-231 | Phase 2 does not wait for the first timer run of CodeQL either. The same workflow already ran green on `main` (owner, 2026-12-26) | D-225, CI-09, Plan 02-25 | Both timers are looked at after Monday 2026-12-28. If one did not start, that is a new fix |
+| D-232 | The 75 judged "must not" rules of Phase 2 that had no ruling yet are accepted as kept. The list is in `02-VERIFICATION.md` (owner, 2026-12-26) | D-112, Phase 2 verification | The other three judged rules were not kept as written. D-221 and D-230 cover them |
+| D-233 | One-time exception for the pull request that closes Phase 2 (branch `docs/phase-2-finish`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
 
 ### Follow-on effects to carry into requirements
 
