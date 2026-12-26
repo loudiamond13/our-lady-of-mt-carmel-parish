@@ -276,5 +276,23 @@ export function textRefusals(pull, commits) {
   return onlyDependabot(pull, commits) ? shortListRefusals(text) : checklistRefusals(text);
 }
 
-// Takes { pull, contexts, behindBy, now, commits }. The state refusals come first, then those of the text.
-export const refusals = (input) => [...stateRefusals(input), ...textRefusals(input.pull, input.commits)];
+// The script judges with the rule files on disk, so they have to be those of main (D-211).
+export function rulesRefusals(rules) {
+  const { comparedWithMain, different } = rules ?? {};
+  if (typeof comparedWithMain !== 'boolean' || !Array.isArray(different)) {
+    return ['The merge rules were not compared with those on main'];
+  }
+  const fault = comparedWithMain
+    ? 'differs from the one on main. Switch to main, get its newest state, and run this script again'
+    : 'differs from the one at the commit of this pull request, and main has no merge script yet. ' +
+      'Check out that commit, and run this script again';
+  return different.map((path) => `The rule file ${quoted(path)} ${fault}`);
+}
+
+// Takes { pull, contexts, behindBy, now, commits, rules }. The refusals about the rule files
+// come first, then those about the state, then those about the text.
+export const refusals = (input) => [
+  ...rulesRefusals(input.rules),
+  ...stateRefusals(input),
+  ...textRefusals(input.pull, input.commits),
+];

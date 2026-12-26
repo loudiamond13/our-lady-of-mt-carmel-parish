@@ -1,10 +1,12 @@
 // Merges one pull request into main. Only the owner runs it, never a session (D-118).
 // It shows the pull request, asks for its number, reads everything again and squashes
 // exactly the commit that was checked, under the title that was shown.
+// It compares its rule files with those on main. That finds changed rules and an old checkout,
+// but it cannot stop a branch that changes this script, so run it from an up to date main.
 // Usage, at a terminal: node tools/merge/merge-pull-request.mjs <number>
 // Exit codes: 0 merged, 1 refused, 2 could not run or could not read.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -40,6 +42,17 @@ const query = `query($owner: String!, $name: String!, $number: Int!, $after: Str
     }
   }
 }`;
+
+// Every file of this repo that the script loads. Each has to be the one on main (D-211).
+export const ruleFiles = [
+  'tools/gates/comments.mjs',
+  'tools/merge/merge-pull-request.mjs',
+  'tools/merge/merge-rules.mjs',
+  'tools/repo-settings/repo-settings.mjs',
+];
+
+// A file of the repo that holds this script, by its path from the top folder.
+export const ownFile = (path) => readFileSync(new URL(`../../${path}`, import.meta.url));
 
 // What is not fully understood stops everything, so it can never lead to a merge.
 function known(fits, what) {
@@ -99,14 +112,15 @@ function fields(value, shape, where) {
   for (const [name, fits] of Object.entries(shape)) known(fits(value[name]), `${where}.${name}`);
 }
 
-function answerOf(gh, method, path, body) {
-  const answer = gh(method, path, body);
+function bodyOf(answer) {
   if (answer.status === 401) throw new Error('gh is not signed in to GitHub (HTTP 401)');
   if (answer.status !== 200) {
     throw new Error(`GitHub answered HTTP ${answer.status} ${JSON.stringify(answer.body?.message ?? '')}`);
   }
   return answer.body;
 }
+
+const answerOf = (gh, method, path, body) => bodyOf(gh(method, path, body));
 
 // One page of checks, with the pull request as it was when the page was read.
 function readPage(gh, variables) {
@@ -165,13 +179,34 @@ function readCommits(gh, repo, number) {
   }
 }
 
-// Returns what `refusals` takes, and the commits. It only reads.
-export function readPull(gh, repo, number) {
+// Whether the file on disk is byte for byte the one at `ref`.
+function sameFile(gh, repo, path, ref, localFile) {
+  const answer = gh('GET', `repos/${repo}/contents/${path}?ref=${ref}`);
+  // Only this answer says that the file is not there.
+  if (answer.status === 404) return false;
+  const file = bodyOf(answer);
+  known(file?.encoding === 'base64' && isText(file.content), `the file ${path}`);
+  return Buffer.from(file.content, 'base64').equals(localFile(path));
+}
+
+// A main that has no merge script yet has no rules to compare with, so those of the commit count (D-211).
+function compareRules(gh, repo, commit, localFile) {
+  const tools = answerOf(gh, 'GET', `repos/${repo}/contents/tools?ref=main`);
+  known(Array.isArray(tools) && tools.every((entry) => isText(entry?.name)), 'the folder tools on main');
+  const comparedWithMain = tools.some((entry) => entry.name === 'merge');
+  const ref = comparedWithMain ? 'main' : commit;
+  return { comparedWithMain, different: ruleFiles.filter((path) => !sameFile(gh, repo, path, ref, localFile)) };
+}
+
+// Returns what `refusals` takes. It only reads. `localFile` reads a file by its path in this repo.
+export function readPull(gh, repo, number, localFile) {
   const [owner, name] = repo.split('/');
   const { pull, contexts } = readChecks(gh, { owner, name, number });
   const comparison = answerOf(gh, 'GET', `repos/${repo}/compare/main...${pull.headRefOid}`);
   known(isId(comparison?.behind_by), 'the comparison with main');
-  return { pull, contexts, behindBy: comparison.behind_by, now: Date.now(), commits: readCommits(gh, repo, number) };
+  const commits = readCommits(gh, repo, number);
+  const rules = compareRules(gh, repo, pull.headRefOid, localFile);
+  return { pull, contexts, behindBy: comparison.behind_by, now: Date.now(), commits, rules };
 }
 
 function numberFrom(args) {
@@ -202,7 +237,10 @@ function checkLine(context) {
 // The title of the commit on main, in the form that GitHub uses (D-209).
 const subjectOf = ({ number, title }) => `${title} (#${number})`;
 
-function show({ pull, contexts, commits }, say) {
+function show({ pull, contexts, commits, rules }, say) {
+  if (!rules.comparedWithMain) {
+    say('main has no merge script yet, so the rule files were compared with those at the commit of this pull request.');
+  }
   say(`Pull request #${pull.number}`);
   say(`Title: ${quoted(pull.title)}`);
   say(`Merges as: ${quoted(subjectOf(pull))}`);
@@ -259,7 +297,7 @@ function mergeCommit(merge, what, say, warn) {
 }
 
 // Everything from outside is passed in, so that a test never waits for anyone.
-export async function run(args, { gh, merge, origin, ask, isTerminal, now, log, error }) {
+export async function run(args, { gh, merge, origin, ask, isTerminal, now, localFile, log, error }) {
   const say = (line) => log(oneLine(line));
   const warn = (line) => error(oneLine(line));
   const refused = (problems) => {
@@ -269,7 +307,7 @@ export async function run(args, { gh, merge, origin, ask, isTerminal, now, log, 
   try {
     const number = numberFrom(args);
     const repo = originRepo(origin());
-    const seen = readPull(gh, repo, number);
+    const seen = readPull(gh, repo, number, localFile);
     show(seen, say);
     const blocked = refused(refusals({ ...seen, now: now() }));
     // Without a terminal nothing is asked, so nothing can merge unattended.
@@ -287,7 +325,7 @@ export async function run(args, { gh, merge, origin, ask, isTerminal, now, log, 
     }
 
     // Time has passed, so everything is read and judged again.
-    const again = readPull(gh, repo, number);
+    const again = readPull(gh, repo, number, localFile);
     const commit = seen.pull.headRefOid;
     if (again.pull.headRefOid !== commit) {
       warn(`not merged: the pull request has another commit now: ${again.pull.headRefOid}`);
@@ -328,6 +366,7 @@ if (import.meta.main !== false) {
       }),
     isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     now: Date.now,
+    localFile: ownFile,
     log: console.log,
     error: console.error,
   });
