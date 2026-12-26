@@ -1,0 +1,54 @@
+# CI-10: ZAP's passive scan of the published app, with our own scan plan. ci.yml calls it on every full run.
+name: zap
+on:
+  workflow_call:
+permissions: {}
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # D-149: the write right is for the findings, and the only one.
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm run build
+        working-directory: olmcp.client
+      - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
+      - run: dotnet publish OLMCP.Server/OLMCP.Server.csproj --configuration Release -p:RestoreLockedMode=true --output "$RUNNER_TEMP/app"
+      # For this throwaway machine only, and not trusted.
+      - run: dotnet dev-certs https
+      # ZAP runs as user 1000, so any user of this throwaway machine may write here.
+      - run: mkdir -m 777 "$RUNNER_TEMP/zap"
+      - run: cp tools/zap-plan.yaml "$RUNNER_TEMP/zap/zap-plan.yaml"
+      # ZAP gets that one folder and no variable of this machine (D-149).
+      # -silent stops ZAP from loading newer add-ons.
+      # Both limits of ZAP are off, one in the scan plan and one in the command (D-205).
+      # The log and the report are never printed or uploaded (D-122).
+      - run: |
+          code=0
+          node tools/with-app.mjs "$RUNNER_TEMP/app" --log "$RUNNER_TEMP/zap.log" -- \
+            docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap.sh -cmd -silent -config alert.systemicLimit=0 -autorun /zap/wrk/zap-plan.yaml || code=$?
+          node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code" --sarif "$RUNNER_TEMP/zap.sarif"
+      # D-122: only the small file of findings goes to the Security tab, also after a red scan.
+      - if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/zap.sarif
+          category: zap

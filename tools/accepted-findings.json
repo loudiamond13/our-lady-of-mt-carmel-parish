@@ -1,0 +1,34 @@
+[
+  {
+    "tool": "zap",
+    "rule": "10035",
+    "alert": "10035-1",
+    "where": "/*",
+    "reason": "The scan uses a local address, where .NET leaves this header out. Tests prove that a real address gets it.",
+    "ruling": "D-204"
+  },
+  {
+    "tool": "zap",
+    "rule": "10015",
+    "alert": "10015",
+    "where": "/",
+    "reason": "Both are public and hold nothing private. Browsers must ask for a fresh copy each time.",
+    "ruling": "D-204"
+  },
+  {
+    "tool": "zap",
+    "rule": "10015",
+    "alert": "10015",
+    "where": "/robots.txt",
+    "reason": "Both are public and hold nothing private. Browsers must ask for a fresh copy each time.",
+    "ruling": "D-204"
+  },
+  {
+    "tool": "zap",
+    "rule": "10109",
+    "alert": "10109",
+    "where": "/",
+    "reason": "This only says that the page uses JavaScript.",
+    "ruling": "D-204"
+  }
+]

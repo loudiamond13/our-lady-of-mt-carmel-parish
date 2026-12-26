@@ -1,0 +1,103 @@
+# CI-09: CodeQL scans C# and JavaScript. "codeql result" sums it up.
+# All triggers stay in this file, so GitHub compares a pull request with the same scan of main.
+name: codeql
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "47 4 * * 1"
+      timezone: "America/Chicago"
+permissions: {}
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  # The same job as in ci.yml.
+  mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its parents, to list the changed files.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - id: mode
+        run: node tools/gates/ci-mode.mjs
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
+  # D-121: one finding that is not accepted fails the job. The log shows only a count (D-122).
+  scan:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # D-153: the write right is for the findings, while the restore and our script run.
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, javascript-typescript]
+    env:
+      # D-200: scan the whole code and report everything, also on a pull request.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
+    steps:
+      # D-198: in debug mode the action offers its full results as a download.
+      - if: runner.debug == '1'
+        run: echo "Debug logging is on, so the scan does not run." && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # The scan reads the restored packages. Nothing is built.
+      - if: matrix.language == 'csharp'
+        run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      # The results go to the Security tab. The database is not kept.
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql
+          upload-database: false
+      - run: node tools/gates/findings.mjs codeql "$RUNNER_TEMP/codeql"
+  # It fails a draft, and a run where the scan did not succeed.
+  codeql-result:
+    name: codeql result
+    if: ${{ always() }}
+    needs: [mode, scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/gate-result.mjs
+        env:
+          MODE: ${{ needs.mode.outputs.mode }}
+          RESULTS: ${{ toJSON(needs) }}

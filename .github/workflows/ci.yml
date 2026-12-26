@@ -1,4 +1,6 @@
 # Every build and test check. The branch rule asks for "gate result", which waits for all of them.
+# The job "mode" picks full, draft or docs, and each other job says in which of them it runs.
+# weekly.yml calls this file, so there is one copy of the jobs.
 name: ci
 on:
   pull_request:
@@ -6,12 +8,41 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  workflow_call:
+    inputs:
+      browsers:
+        type: string
+        default: chromium
 permissions: {}
+# The event name keeps a weekly run apart from a push of the same commit.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # Any doubt about the change gives full.
+  mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its parents, to list the changed files.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - id: mode
+        run: node tools/gates/ci-mode.mjs
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
   server:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' || needs.mode.outputs.mode == 'draft' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -50,9 +81,13 @@ jobs:
           node-version: 24.24.0
       - run: node tools/gates/package-age.mjs
       - run: dotnet restore OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --locked-mode
+      # D-90: no lock file lists the runtime packs that ship.
+      - run: node tools/gates/runtime-packs.mjs
       - run: dotnet tool restore
       - run: node tools/gates/nuget-licenses.mjs
       - run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release
+      - run: dotnet format OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --verify-no-changes --no-restore
+      - run: dotnet format OLMCP.Server/OLMCP.Server.csproj --verify-no-changes --no-restore
       # The published app test needs Windows, so its own job runs it.
       # One test reports a test database left in place by skipping. It runs in the next step.
       - name: Tests with coverage, where a skipped test fails
@@ -77,13 +112,13 @@ jobs:
           TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
       - run: node tools/gates/coverage.mjs TestResults/coverage
   web:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' || needs.mode.outputs.mode == 'draft' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
     env:
-      # The end-to-end run publishes the app, and that restore is locked too.
-      RestoreLockedMode: "true"
       PLAYWRIGHT_SKIP_BROWSER_GC: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,7 +132,11 @@ jobs:
           node-version: 24.24.0
       # The hook and scan tests run both scanners.
       - run: bash tools/get-tools.sh betterleaks gitleaks
-      - run: node --test "tools/**/*.test.mjs"
+      # The second reporter fails the run on a skipped script test (D-84).
+      - run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr
+          "tools/**/*.test.mjs"
       - run: node tools/gates/licenses.mjs
       - run: node tools/gates/package-age.mjs
       - run: node tools/gates/client-layout.mjs
@@ -114,17 +153,95 @@ jobs:
         working-directory: olmcp.client
       - run: npm exec --no -- playwright install --with-deps chromium
         working-directory: olmcp.client
-      - run: npm run test:coverage
+      - run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=../TestResults/vitest.json
+        working-directory: olmcp.client
+      - run: node tools/gates/client-reports.mjs vitest TestResults/vitest.json
+      - run: npm run build
+        working-directory: olmcp.client
+      # A second build lists the files of the first load. Their sizes are those of the shipped folder.
+      - run: npm run build:report
+        working-directory: olmcp.client
+      - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot
+  # A job of its own, so a draft can skip the browser tests.
+  browser:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    services:
+      sql:
+        # 2025-CU11-GDR1-ubuntu-24.04
+        image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_MEMORY_LIMIT_MB: "2048"
+          # New on each run, for a database that is empty and gone in minutes. No secret is stored.
+          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SQLCMDPASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - "1433"
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-start-period 10s
+          --health-retries 24
+    env:
+      # The end-to-end run publishes the app, and that restore is locked too.
+      RestoreLockedMode: "true"
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+      TZ: America/New_York
+      E2E_BROWSERS: ${{ inputs.browsers || 'chromium' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm exec --no -- playwright install --with-deps chromium
+        working-directory: olmcp.client
+      # D-137: Firefox and WebKit, on GitHub's machines only.
+      - if: inputs.browsers == 'all'
+        run: npm exec --no -- playwright install --with-deps firefox webkit
         working-directory: olmcp.client
       - run: npm run build
         working-directory: olmcp.client
       - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
       - run: dotnet build OLMCP.Server/OLMCP.Server.csproj --no-restore -c Release
+      # The database is made by the same script that the host gets.
+      - run: dotnet tool restore
+      - run: node tools/gates/migration-script.mjs full TestResults/migrations.sql
+      - run: node tools/gates/apply-migrations.mjs "$SQL_CONTAINER" olmcp_ci TestResults/migrations.sql
+        env:
+          SQL_CONTAINER: ${{ job.services.sql.id }}
       # For this throwaway machine only, and not trusted.
       - run: dotnet dev-certs https
       - run: npm run e2e
         working-directory: olmcp.client
+        env:
+          TestSql__Server: 127.0.0.1,${{ job.services.sql.ports['1433'] }}
+          TestSql__User: sa
+          TestSql__Password: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+          E2E_DATABASE: olmcp_ci
+      # It also names each test that passed only on its second try (D-131).
+      # It runs after a failed step too, so such a test is always named (D-167).
+      - if: ${{ !cancelled() }}
+        run: node tools/gates/client-reports.mjs playwright TestResults/playwright.json
   published-app:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
     permissions:
@@ -160,19 +277,152 @@ jobs:
           --filter-trait "Category=Published" --fail-skips on --minimum-expected-tests 1
         env:
           TestSql__Server: (localdb)\${{ env.LOCALDB_NAME }}
+  # CI-10: the scan and its steps are in zap.yml.
+  zap:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    # A called job gets no more than this.
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/zap.yml # zizmor: ignore[self-repository]
+  # TEST-07: five runs of the published page, as a phone. The reports stay on this machine.
+  lighthouse:
+    needs: mode
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm exec --no -- playwright install --with-deps chromium
+        working-directory: olmcp.client
+      - run: npm run build
+        working-directory: olmcp.client
+      - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
+      - run: dotnet publish OLMCP.Server/OLMCP.Server.csproj --configuration Release -p:RestoreLockedMode=true --output "$RUNNER_TEMP/app"
+      # For this throwaway machine only, and not trusted.
+      - run: dotnet dev-certs https
+      # No database: the page asks for none.
+      - run: node tools/with-app.mjs "$RUNNER_TEMP/app" -- node tools/run-lighthouse.mjs https://127.0.0.1:7218/ "$RUNNER_TEMP/lighthouse"
+      - run: node tools/gates/lighthouse-scores.mjs "$RUNNER_TEMP/lighthouse" https://127.0.0.1:7218/
+  # CI-03: builds and checks the deploy package. GitHub skips it when a needed job did not pass.
+  # Anyone signed in to GitHub can download it, so it holds no setting of ours and no log.
+  package:
+    needs: [mode, server, web, browser, published-app, zap, lighthouse]
+    if: ${{ needs.mode.outputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    services:
+      sql:
+        # 2025-CU11-GDR1-ubuntu-24.04
+        image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_MEMORY_LIMIT_MB: "2048"
+          # New on each run, for a database that is empty and gone in minutes. No secret is stored.
+          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SQLCMDPASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - "1433"
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-start-period 10s
+          --health-retries 24
+    env:
+      RestoreLockedMode: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request also needs its base, for the new part of the database script.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # The package check runs both scanners.
+      - run: bash tools/get-tools.sh betterleaks gitleaks
+      - run: node tools/gates/licenses.mjs
+      - run: node tools/gates/package-age.mjs
+      - run: npm ci
+        working-directory: olmcp.client
+      - run: node tools/gates/licenses.mjs --installed
+      - run: npm run build
+        working-directory: olmcp.client
+      # The notices take the client's license list from this build.
+      - run: npm run build:report
+        working-directory: olmcp.client
+      - run: dotnet restore OLMCP.Server/OLMCP.Server.csproj --locked-mode
+      - run: node tools/gates/runtime-packs.mjs
+      - run: dotnet tool restore
+      # The same options as the published app test.
+      - run: dotnet publish OLMCP.Server/OLMCP.Server.csproj --configuration Release --runtime win-x64 --self-contained -p:RestoreLockedMode=true --output TestResults/package/app
+      - run: node tools/gates/migration-script.mjs full TestResults/package/database/migrations.sql
+      - run: node tools/gates/notices.mjs TestResults/package/app TestResults/client-report/licenses.json TestResults/package/THIRD-PARTY-NOTICES.txt
+      # The script that ships, run twice.
+      - run: node tools/gates/apply-migrations.mjs "$SQL_CONTAINER" olmcp_ci TestResults/package/database/migrations.sql
+        env:
+          SQL_CONTAINER: ${{ job.services.sql.id }}
+      # D-127: the run page shows the new part of the script.
+      - if: github.event_name == 'pull_request'
+        run: node tools/gates/migration-script.mjs new-part
+      # Keep it the last step before the upload.
+      - run: node tools/gates/package-content.mjs TestResults/package
+      - id: upload
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: olmcp-${{ github.sha }}
+          path: TestResults/package
+          if-no-files-found: error
+          retention-days: 90
+      # The deploy checks this digest.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "Package $NAME, digest $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          NAME: olmcp-${{ github.sha }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+  # It fails a draft, and a run where a job that had to succeed did not.
   gate-result:
     name: gate result
     if: ${{ always() }}
-    needs: [server, web, published-app]
+    needs: [mode, server, web, browser, published-app, zap, lighthouse, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     steps:
-      - name: Every job must succeed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: node tools/gates/gate-result.mjs
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "$RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = "success" ] || exit 1
-          done
+          MODE: ${{ needs.mode.outputs.mode }}
+          RESULTS: ${{ toJSON(needs) }}

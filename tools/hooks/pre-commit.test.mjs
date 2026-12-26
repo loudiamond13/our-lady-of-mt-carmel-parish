@@ -89,7 +89,7 @@ test('two fake secrets on touching lines are both reported', async (t) => {
 for (const mark of ['betterleaks:allow', 'gitleaks:allow']) {
   test(`a ${mark} comment does not hide a secret`, async (t) => {
     const repo = await makeRepo(t);
-    await repo.stage('settings.txt', fakeSecret().line.replace('\n', ` # ${mark}\n`));
+    await repo.stage('settings.txt', fakeSecret().line.replaceAll('\n', ` # ${mark}\n`));
 
     const run = repo.commit();
 

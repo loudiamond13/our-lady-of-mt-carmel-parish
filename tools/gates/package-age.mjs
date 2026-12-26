@@ -28,6 +28,7 @@ const kinds = ['license', 'age'];
 const fields = ['system', 'name', 'version', 'kind', 'reason', 'ruling'];
 const exactVersion = /^\d+(\.\d+){2,3}(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
 const exactName = /^(@[\w.~-]+\/)?[\w.~-]+$/;
+export const rulingForm = /^D-\d{2,3}$/;
 
 export function parseExceptions(text) {
   const list = JSON.parse(text);
@@ -43,7 +44,7 @@ export function parseExceptions(text) {
     if (!kinds.includes(entry.kind)) refuse('unknown kind');
     if (!exactName.test(entry.name)) refuse('the name must be one package');
     if (!exactVersion.test(entry.version)) refuse('the version must be one exact version');
-    if (!/^D-\d{2}$/.test(entry.ruling)) refuse('the ruling must look like D-12');
+    if (!rulingForm.test(entry.ruling)) refuse('the ruling must look like D-12 or D-133');
   });
   return list;
 }
@@ -152,31 +153,31 @@ const npmAddress = (name) => `https://registry.npmjs.org/${encodeURIComponent(na
 const nugetAddress = (name, version) =>
   `https://api.nuget.org/v3/registration5-gz-semver2/${encodeURIComponent(name.toLowerCase())}/${encodeURIComponent(version.toLowerCase())}.json`;
 
-export function registryDates({
-  fetch = globalThis.fetch,
-  wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-} = {}) {
-  const npmTimes = new Map();
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-  // Undefined when the registry does not know the address.
-  async function read(url, registry, what) {
-    let reason;
-    for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      try {
-        const response = await fetch(url, {
-          headers: { 'user-agent': clientName, accept: 'application/json' },
-          signal: AbortSignal.timeout(30_000),
-        });
-        if (response.status === 404) return undefined;
-        if (response.ok) return await response.json();
-        reason = `HTTP ${response.status}`;
-      } catch (error) {
-        reason = error.cause?.code ?? error.name;
-      }
-      if (attempt < attempts) await wait(attempt * 1000);
+// Three tries, then an error. Undefined when the registry does not know the address.
+export async function readRegistry(url, { fetch = globalThis.fetch, wait = sleep, registry, what }) {
+  let reason;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { 'user-agent': clientName, accept: 'application/json' },
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (response.status === 404) return undefined;
+      if (response.ok) return await response.json();
+      reason = `HTTP ${response.status}`;
+    } catch (error) {
+      reason = error.cause?.code ?? error.name;
     }
-    throw new Error(`the ${registry} did not answer for ${printable(what)} (${reason})`);
+    if (attempt < attempts) await wait(attempt * 1000);
   }
+  throw new Error(`the ${registry} did not answer for ${printable(what)} (${reason})`);
+}
+
+export function registryDates({ fetch, wait } = {}) {
+  const npmTimes = new Map();
+  const read = (url, registry, what) => readRegistry(url, { fetch, wait, registry, what });
 
   return async ({ system, name, version }) => {
     if (system !== 'npm') {

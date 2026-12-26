@@ -1,21 +1,10 @@
-import { afterEach, beforeEach, expect, test, vi, type MockInstance } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
 // A new query gives a new copy of main.tsx, so its code runs again.
 const runMain = (copy: string): Promise<unknown> => import(/* @vite-ignore */ `./main.tsx?${copy}`);
 
-// The browser console must stay clean.
-let consoleSpies: MockInstance[];
-
-beforeEach(() => {
-  consoleSpies = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
-});
-
 afterEach(() => {
-  for (const spy of consoleSpies) {
-    expect(spy).not.toHaveBeenCalled();
-  }
-  vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 

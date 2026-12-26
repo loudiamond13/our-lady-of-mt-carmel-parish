@@ -169,7 +169,7 @@ test('a git setting that marks a file as binary does not hide a secret', async (
 test('an allow comment does not hide a secret', async (t) => {
   const repo = await makeRepo(t);
   const secret = fakeSecret();
-  await repo.stage('yarn.lock', secret.line.replace('\n', ' # betterleaks:allow gitleaks:allow\n'));
+  await repo.stage('yarn.lock', secret.line.replaceAll('\n', ' # betterleaks:allow gitleaks:allow\n'));
 
   refused(repo.check(['--staged']), secret, 'yarn.lock');
 });
@@ -256,4 +256,19 @@ test('a missing scanner exits 2 and says how to get it', async (t) => {
 
   assert.equal(result.status, 2, result.output);
   assert.match(result.output, /tools\/get-tools\.sh betterleaks/);
+});
+
+test('scan can be imported and finds a value in a folder', async (t) => {
+  const { scan } = await import('./scan-text.mjs');
+  const base = await mkdtemp(join(tmpdir(), 'olmcp-import-'));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const folder = join(base, 'texts');
+  await mkdir(folder);
+  await writeFile(join(folder, 'settings.txt'), fakeSecret().line);
+
+  for (const scanner of ['betterleaks', 'gitleaks']) {
+    const findings = scan(scanner, folder, join(base, `${scanner}.json`));
+    assert.equal(findings.length, 1, scanner);
+    assert.match(findings[0].File, /settings\.txt$/);
+  }
 });

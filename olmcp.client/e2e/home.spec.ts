@@ -91,3 +91,23 @@ test('the tab icon is served', async ({ page, request }) => {
   expect(answer.status()).toBe(200);
   expect(answer.headers()['content-type']).toBe('image/svg+xml');
 });
+
+// D-145: without these two the search score cannot reach its limit.
+test('the page has one description, in the words of the parish', async ({ page }) => {
+  await page.goto('/');
+  const description = page.locator('meta[name="description"]');
+
+  await expect(description).toHaveCount(1);
+  await expect(description).toHaveAttribute(
+    'content',
+    'Mass times, parish news, the weekly bulletin and contact details of Our Lady of Mt. Carmel Parish.',
+  );
+});
+
+test('the robots file is plain text and allows everything', async ({ request }) => {
+  const answer = await request.get('/robots.txt');
+
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()['content-type']).toMatch(/^text\/plain/);
+  expect((await answer.text()).split(/\r?\n/).filter(Boolean)).toEqual(['User-agent: *', 'Allow: /']);
+});

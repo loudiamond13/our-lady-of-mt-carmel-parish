@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- D-157: a local run reads this file, and a publish leaves it out. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The types under Shared/ are internal, and the tests use some of them. -->
     <InternalsVisibleTo Include="OLMCP.Server.Tests" />
   </ItemGroup>

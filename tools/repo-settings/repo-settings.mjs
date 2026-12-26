@@ -1,13 +1,16 @@
 // Shows, sends and checks the GitHub settings in settings.json and ruleset.json.
-// Usage: node tools/repo-settings/repo-settings.mjs [--plan | --apply | --check]
+// Usage: node tools/repo-settings/repo-settings.mjs [--plan | --apply | --check | --update-rule]
 // --plan is what happens with no option, and it changes nothing. The repo is the one
-// the origin address names. --apply and --check use the installed gh program.
+// the origin address names. The other options use the installed gh program.
+// --update-rule changes the rule on main, only after "yes" is typed at a terminal.
 // Exit codes: 0 done or as planned, 1 refused or different, 2 could not run or could not read.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 class NoAnswer extends Error {}
 class Unreadable extends Error {}
@@ -165,6 +168,7 @@ function plan({ repo, steps, log }) {
     log(`   ${method} repos/${repo}${path}${body === undefined ? '' : ` ${show(body)}`}`);
   });
   log('The rule is sent only when no rule of that name exists. --apply sends the calls, --check reads them back.');
+  log('--update-rule changes a rule that exists, after a yes.');
   return 0;
 }
 
@@ -260,27 +264,216 @@ function check({ repo, steps, gh, log, error }) {
   return 0;
 }
 
-const modes = { '--plan': plan, '--apply': apply, '--check': check };
+// The required checks of a rule, as GitHub or the planned file holds it.
+function requiredChecks({ rules }) {
+  const lists =
+    Array.isArray(rules) &&
+    rules.every((entry) => typeof entry?.type === 'string') &&
+    rules.filter((entry) => entry.type === 'required_status_checks').map((entry) => entry.parameters?.required_status_checks);
+  if (!lists || !lists.every((list) => Array.isArray(list) && list.every((entry) => typeof entry?.context === 'string'))) {
+    throw new Unreadable('rules: a shape that is not known');
+  }
+  return lists.flat();
+}
 
-export function run(args, { gh, origin, log, error }) {
+const sameCheck = (one, other) => one.context === other.context && one.integration_id === other.integration_id;
+const checkName = ({ context, integration_id }) => `${show(context)} (app ${show(integration_id)})`;
+
+// Every check run on the newest commit of main, page by page.
+function runsOnMain(gh, base) {
+  const sha = read(gh, `${base}/commits/main`)?.sha;
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Unreadable('the newest commit of main has a shape that is not known');
+  const runs = [];
+  for (let page = 1; ; page += 1) {
+    const body = read(gh, `${base}/commits/${sha}/check-runs?per_page=100${page > 1 ? `&page=${page}` : ''}`);
+    if (!Array.isArray(body?.check_runs) || !Number.isSafeInteger(body.total_count)) {
+      throw new Unreadable('the list of check runs has a shape that is not known');
+    }
+    runs.push(...body.check_runs);
+    if (body.check_runs.length === 0 || runs.length >= body.total_count) return runs;
+  }
+}
+
+// A setting of GitHub's rule that the planned one does not name. A change would drop it, so it is shown.
+function showOnlyOnGitHub(wanted, found, log) {
+  const value = (setting) => JSON.stringify(setting, (key, inner) => (/(^|_)ids?$/.test(key) ? '(not shown)' : inner));
+  for (const { type, parameters } of found.rules) {
+    const planned = wanted.rules.find((entry) => entry.type === type);
+    if (!planned) continue;
+    for (const [name, setting] of Object.entries(parameters ?? {})) {
+      if (Object.hasOwn(planned.parameters ?? {}, name)) continue;
+      // A name that is not one plain word is quoted, so it cannot start a line of its own.
+      const shown = /^\w+$/.test(name) ? name : show(name);
+      log(`only on GitHub: rules[${type}].parameters.${shown}: ${value(setting)}`);
+    }
+  }
+}
+
+// Shows the old and the new rule. It gives an exit code, or nothing when the rule may be changed.
+function judgeRule(wanted, { all, found }, { base, gh, log, error }) {
+  const refused = (problems) => {
+    for (const problem of problems) error(`refused: ${problem}`);
+    if (problems.length > 0) error('nothing was changed.');
+    return problems.length > 0;
+  };
+  if (all.length > 1) {
+    refused([`there is more than one rule set: ${all.map((entry) => show(entry.name)).join(', ')}`]);
+    return 1;
+  }
+  if (!found) {
+    refused(['there is no rule of this name. --apply makes it.']);
+    return 1;
+  }
+
+  const report = { different: [], unknown: [] };
+  compare(wanted, found, '', report);
+  if (report.unknown.length > 0) throw new Unreadable(report.unknown.join(', '));
+  const before = requiredChecks(found);
+  const after = requiredChecks(wanted);
+  log(`The rule ${show(wanted.name)} on GitHub, and the planned one.`);
+  for (const entry of before) log(`on GitHub: required check ${checkName(entry)}`);
+  for (const entry of after) log(`planned: required check ${checkName(entry)}`);
+  for (const line of report.different) log(`different: ${line}`);
+  showOnlyOnGitHub(wanted, found, log);
+
+  const problems = before
+    .filter((old) => !after.some((entry) => sameCheck(old, entry)))
+    .map((old) => `the planned rule takes away the required check ${checkName(old)}`);
+  // D-184: no protection is dropped, and the same branches stay covered.
+  const kept = new Set(wanted.rules.map(({ type }) => type));
+  for (const { type } of found.rules) {
+    if (!kept.has(type)) problems.push(`the planned rule drops the protection ${show(type)}`);
+  }
+  for (const part of ['target', 'conditions']) {
+    if (!isDeepStrictEqual(wanted[part], found[part])) {
+      problems.push(`the planned rule changes the ${part}: GitHub has ${show(found[part])}, planned ${show(wanted[part])}`);
+    }
+  }
+  if (!Array.isArray(wanted.bypass_actors) || wanted.bypass_actors.length > 0) {
+    problems.push('the planned rule names someone who may bypass it, or has no bypass list');
+  }
+  if (wanted.enforcement !== 'active') problems.push('the enforcement of the planned rule is not "active"');
+  if (found.enforcement !== 'active') problems.push('the enforcement of the rule on GitHub is not "active"');
+  if (refused(problems)) return 1;
+  if (report.different.length === 0) {
+    log('already as planned. Nothing to change.');
+    return 0;
+  }
+
+  // A required check that never reports would block every merge.
+  const added = after.filter((entry) => !before.some((old) => sameCheck(old, entry)));
+  const runs = added.length > 0 ? runsOnMain(gh, base) : [];
+  const ran = ({ context, integration_id }) =>
+    runs.some((entry) => entry?.status === 'completed' && entry.name === context && entry.app?.id === integration_id);
+  const missing = added.filter((entry) => !ran(entry));
+  if (refused(missing.map((entry) => `${checkName(entry)} has no completed run on the newest commit of main`))) return 1;
+  return undefined;
+}
+
+// What GitHub holds after the change, compared with the planned rule.
+function readBack(wanted, { base, gh, log, error }) {
+  const report = { different: [], unknown: [] };
+  try {
+    const { found } = readRules(gh, base, wanted.name);
+    if (found) compare(wanted, found, '', report);
+    else report.different.push('there is no rule of this name');
+  } catch (problem) {
+    report.unknown.push(problem.message);
+  }
+  if (report.unknown.length > 0) {
+    error(`the change was sent, but the rule could not be read back: ${report.unknown.join(', ')}. Run --check.`);
+    return 2;
+  }
+  if (report.different.length > 0) {
+    for (const line of report.different) error(`different: ${line}`);
+    error('the change was sent, but the rule on GitHub is not as planned.');
+    return 1;
+  }
+  log('changed: the rule on GitHub is now as planned.');
+  return 0;
+}
+
+async function updateRule({ repo, steps, gh, log, error, question, isTerminal }) {
+  const to = { base: `repos/${repo}`, gh, log, error };
+  const wanted = steps.find((step) => step.isRule).body;
+  const shown = readRules(gh, to.base, wanted.name);
+  const code = judgeRule(wanted, shown, to);
+  if (code !== undefined) return code;
+
+  // Without a terminal nothing is asked, so nothing can change unattended.
+  if (isTerminal !== true) {
+    error('not changed: yes is typed at a terminal, and the input or the output is not one');
+    return 2;
+  }
+  // A closed input is not a yes either.
+  const typed = await question('Type yes to change the rule on main: ').catch(() => null);
+  if (typed !== 'yes') {
+    error('not changed: yes was not typed');
+    return 1;
+  }
+
+  // Time has passed, so the rule is read again.
+  const again = readRules(gh, to.base, wanted.name);
+  if (again.all.length !== 1 || !isDeepStrictEqual(again.found, shown.found)) {
+    error('not changed: the rule on GitHub changed while the question was open. Run this again to see it.');
+    return 1;
+  }
+
+  let answer;
+  try {
+    answer = ask(gh, 'PUT', `${to.base}/rulesets/${shown.all[0].id}`, wanted);
+  } catch (problem) {
+    error(`no answer to the change: ${problem.message}. The rule may have changed. Run --check.`);
+    return 2;
+  }
+  if (answer.status >= 300) {
+    error(`refused: ${said(answer)}`);
+    return 1;
+  }
+  return readBack(wanted, to);
+}
+
+const modes = { '--plan': plan, '--apply': apply, '--check': check, '--update-rule': updateRule };
+
+// Only --update-rule waits for an answer, so only it gives a promise.
+export function run(args, { gh, origin, log, error, steps, ask: question, isTerminal }) {
+  const failed = (problem) => {
+    error(`repository settings could not run: ${problem.message}`);
+    return 2;
+  };
   try {
     const [mode = '--plan', ...rest] = args;
     if (rest.length > 0 || !Object.hasOwn(modes, mode)) {
-      throw new Error('use one of --plan, --apply or --check, or no option');
+      throw new Error('use one of --plan, --apply, --check or --update-rule, or no option');
     }
-    return modes[mode]({ repo: originRepo(origin()), steps: plannedSteps(), gh, log, error });
+    const to = { repo: originRepo(origin()), steps: steps ?? plannedSteps(), gh, log, error, question, isTerminal };
+    const result = modes[mode](to);
+    return result instanceof Promise ? result.catch(failed) : result;
   } catch (problem) {
-    error(`repository settings could not run: ${problem.message}`);
-    return 2;
+    return failed(problem);
   }
 }
 
 // Anything but a plain import runs the tool, so it cannot pass by doing nothing.
 if (import.meta.main !== false) {
   const folder = fileURLToPath(new URL('.', import.meta.url));
-  process.exitCode = run(process.argv.slice(2), {
+  process.exitCode = await run(process.argv.slice(2), {
     gh: ghClient(spawnSync),
     origin: () => readOrigin(folder),
+    // A closed input never answers the question, so the close itself ends the wait.
+    ask: (question) =>
+      new Promise((resolve) => {
+        const lines = createInterface({ input: process.stdin, output: process.stdout });
+        lines.once('close', () => resolve(null));
+        lines.question(question).then(
+          (answer) => {
+            resolve(answer);
+            lines.close();
+          },
+          () => resolve(null),
+        );
+      }),
+    isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     log: console.log,
     error: console.error,
   });

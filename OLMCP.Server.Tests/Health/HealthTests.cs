@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -6,6 +7,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -134,6 +136,30 @@ public sealed partial class HealthTests(DatabaseFixture database)
             secrets, secret => Assert.DoesNotContain(secret, entry.Message, StringComparison.OrdinalIgnoreCase)));
     }
 
+    [Theory]
+    [InlineData(233)]
+    [InlineData(5120)]
+    public async Task AnErrorThatComesWithTheAnswerIsLoggedByItsNumber(int number)
+    {
+        await using var server = new FakeSqlServer { QuestionError = number };
+        await using var app = new AppFactory(DatabaseName, server.ConnectionString);
+        using var client = app.CreateClient();
+
+        for (var request = 1; request <= 2; request++)
+        {
+            using var response = await client.GetAsync("/health", Cancel);
+
+            await AssertUnavailable(response);
+            Assert.Equal(request, server.Questions);
+        }
+
+        var logged = string.Create(CultureInfo.InvariantCulture, $"SqlException, number {number}");
+        Assert.Equal(2, app.Logs.Entries.Count(entry => entry.Message.Contains(logged, StringComparison.Ordinal)));
+        string[] secrets = [FakeSqlServer.ErrorText, FakeSqlServer.ErrorServer, "127.0.0.1", DatabaseName];
+        Assert.All(app.Logs.Entries, entry => Assert.All(
+            secrets, secret => Assert.DoesNotContain(secret, $"{entry.Message} {entry.Error}", StringComparison.OrdinalIgnoreCase)));
+    }
+
     [Fact]
     public async Task TenRequestsAtOnceAllGetTheSameAnswer()
     {
@@ -197,26 +223,61 @@ public sealed partial class HealthTests(DatabaseFixture database)
         });
     }
 
-    [Fact]
-    public async Task ASilentDatabaseDoesNotCollectOpenConnections()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1000)]
+    public async Task ASilentDatabaseDoesNotCollectOpenConnections(int lateMilliseconds)
     {
         await using var server = new FakeSqlServer { Silent = true };
         await using var app = new AppFactory(DatabaseName, server.ConnectionString);
-        using var client = app.CreateClient();
+        // On a busy machine the question can go out late.
+        var late = new LateQuestion(TimeSpan.FromMilliseconds(lateMilliseconds));
+        await using var busy = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(late))));
+        using var client = busy.CreateClient(app.ClientOptions);
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => client.GetAsync("/health", Cancel)));
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode));
         Assert.NotEqual(0, server.Questions);
         var clock = Stopwatch.StartNew();
-        while (server.OpenConnections > 0 && clock.Elapsed < TimeSpan.FromSeconds(20))
+        while (server.WaitingConnections > 0 && clock.Elapsed < TimeSpan.FromSeconds(20))
         {
             await Task.Delay(100, Cancel);
         }
 
-        Assert.Equal(0, server.OpenConnections);
+        // The pool may keep a spare connection that was never asked, so only the asked ones count.
+        Assert.Equal(0, server.WaitingConnections);
+        // A retry starts after a short pause, so no connections once is not proof enough.
+        var questions = server.Questions;
+        await Task.Delay(TimeSpan.FromSeconds(2), Cancel);
+        Assert.Equal(questions, server.Questions);
+        Assert.Equal(10, server.Questions);
+        Assert.Equal(10, late.Calls);
+        Assert.Equal(0, server.WaitingConnections);
+        Assert.InRange(server.OpenConnections, 0, 1);
         // The given-up calls end late, maybe after the app closed its log, so they log nothing.
         Assert.DoesNotContain(app.Logs.Entries, entry => entry.Message.Contains("DbCommand", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ADatabaseThatAnswersTheCancelIsAskedOnce()
+    {
+        // Too slow to answer the question, it answers the cancel and then says nothing more.
+        await using var server = new FakeSqlServer { Silent = true, AnswersNextCancel = true };
+        // Without a pool, a connection that the app lets go of closes at once.
+        var connection = new SqlConnectionStringBuilder(server.ConnectionString) { Pooling = false }.ConnectionString;
+        await using var app = new AppFactory(DatabaseName, connection);
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/health", Cancel);
+
+        await AssertUnavailable(response);
+        // Long enough for any later question and its cancel.
+        await Task.Delay(TimeSpan.FromSeconds(5), Cancel);
+        Assert.False(server.AnswersNextCancel);
+        Assert.Equal(1, server.Questions);
+        Assert.Equal(0, server.OpenConnections);
     }
 
     [Theory]
@@ -236,8 +297,8 @@ public sealed partial class HealthTests(DatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("GET", "/robots.txt")]
-    [InlineData("HEAD", "/robots.txt")]
+    [InlineData("GET", "/no-such-file.txt")]
+    [InlineData("HEAD", "/no-such-file.txt")]
     [InlineData("GET", "/assets/index-old.js")]
     [InlineData("GET", "/openapi/v1.json")]
     public async Task AMissingFileIsNotFound(string method, string path)
@@ -325,6 +386,22 @@ public sealed partial class HealthTests(DatabaseFixture database)
             builder.UseEnvironment(environment);
             builder.UseSetting("ConnectionStrings:AppDb", connectionString);
             builder.UseWebRoot(AppFactory.EmptyWebRoot());
+        }
+    }
+
+    private sealed class LateQuestion(TimeSpan delay) : DbCommandInterceptor
+    {
+        private int calls;
+
+        public int Calls => Volatile.Read(ref calls);
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref calls);
+            await Task.Delay(delay, CancellationToken.None);
+            return result;
         }
     }
 }

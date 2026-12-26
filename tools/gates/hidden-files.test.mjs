@@ -1,9 +1,9 @@
 // Every sample is made up. The files are only ever written to a throwaway repo.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -38,6 +38,7 @@ async function makeRepo(t) {
   git('config', 'user.email', 'test@example.test');
   git('config', 'core.autocrlf', 'false');
   const stage = async (name, content) => {
+    await mkdir(dirname(join(base, name)), { recursive: true });
     await writeFile(join(base, name), content);
     git('add', '--', name);
   };
@@ -142,4 +143,82 @@ test('a missing mode, bad ids or an unknown commit exit 2', async (t) => {
   assert.equal(repo.check('--range').status, 2);
   assert.equal(repo.check('--range', { BASE_SHA: '--all', HEAD_SHA: head }).status, 2);
   assert.equal(repo.check('--range', { BASE_SHA: 'a'.repeat(40), HEAD_SHA: head }).status, 2);
+});
+
+const keyLine = 'a private key file does not belong in the repo: ';
+
+test('a staged key file is refused by its name, also when it holds plain words', async (t) => {
+  for (const name of ['Example.P12', 'keys/Example.P12', 'id_rsa', 'one/two/server.pem']) {
+    const repo = await makeRepo(t);
+    await repo.stage(name, 'made up words\n');
+
+    const result = repo.check('--staged');
+
+    refused(result, name);
+    assert.ok(result.output.includes(`${keyLine}${JSON.stringify(name)}\n`), result.output);
+    assert.ok(!result.output.includes('the scans cannot read'), result.output);
+  }
+});
+
+test('a name that only looks like a key file passes', async (t) => {
+  const repo = await makeRepo(t);
+  for (const name of ['key.ts', 'keys.json', 'id_rsa.pub', 'monkey', 'example.pem.md']) {
+    await repo.stage(name, 'made up words\n');
+  }
+
+  const result = repo.check('--staged');
+
+  assert.equal(result.status, 0, result.output);
+});
+
+test('a range and the history name the commit of a key file', async (t) => {
+  const repo = await makeRepo(t);
+  const first = await repo.commit('a.txt', 'words\n');
+  const second = await repo.commit('keys/example.ppk', 'made up words\n');
+  repo.git('rm', '--quiet', 'keys/example.ppk');
+  repo.git('commit', '--quiet', '-m', 'change');
+  const third = repo.git('rev-parse', 'HEAD');
+  const line = `${keyLine}commit ${second.slice(0, 7)} "keys/example.ppk"\n`;
+
+  for (const result of [repo.check('--history'), repo.check('--range', { BASE_SHA: first, HEAD_SHA: third })]) {
+    assert.equal(result.status, 1, result.output);
+    assert.ok(result.output.includes(line), result.output);
+  }
+  assert.equal(repo.check('--range', { BASE_SHA: second, HEAD_SHA: third }).status, 0);
+});
+
+test('a commit that removes a key file passes', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.commit('example.jks', 'made up words\n');
+  repo.git('rm', '--quiet', 'example.jks');
+
+  const result = repo.check('--staged');
+
+  assert.equal(result.status, 0, result.output);
+});
+
+test('a key file name with a line break cannot start a line of its own', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('a.txt', 'words\n');
+  const blob = repo.git('rev-parse', ':a.txt');
+  const name = 'words\n::error::more words.pem';
+  // Windows has no such file name, so it goes straight into the index.
+  repo.git('config', 'core.protectNTFS', 'false');
+  repo.git('update-index', '--add', '--cacheinfo', `100644,${blob},${name}`);
+
+  const result = repo.check('--staged');
+
+  refused(result, name);
+  assert.doesNotMatch(result.output, /^::error/m);
+});
+
+test('a binary key file is named as a key file and as a file that cannot be read', async (t) => {
+  const repo = await makeRepo(t);
+  await repo.stage('example.pfx', Buffer.from('\0\0\0'));
+
+  const result = repo.check('--staged');
+
+  refused(result, 'example.pfx');
+  assert.ok(result.output.includes(`${keyLine}"example.pfx"\n`), result.output);
+  assert.ok(result.output.includes('the scans cannot read this file: "example.pfx"\n'), result.output);
 });

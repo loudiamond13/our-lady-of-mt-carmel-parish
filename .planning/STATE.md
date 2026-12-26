@@ -1,45 +1,45 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 01
-current_phase_name: Core gates
+current_phase: 02
+current_phase_name: Extra gates
 status: executing
-stopped_at: Phase 1 waits for the owner to merge pull request 1 (B-23)
-last_updated: "2026-12-24T06:16:52.875Z"
-last_activity: 2026-12-24
-last_activity_desc: Phase 01 findings fixed and checked again
-state_head: 9d71312d10711cc557d0cbfa2af57b939e65e11a
+stopped_at: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+last_updated: "2026-12-26T03:19:52.509Z"
+last_activity: "2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+state_head: 28aa0ccaeba379c374b81ff855ffe4c24727222a
 progress:
   total_phases: 12
-  completed_phases: 0
-  total_plans: 15
-  completed_plans: 15
-  percent: 0
+  completed_phases: 1
+  total_plans: 51
+  completed_plans: 49
+  percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-24T08:21:03-06:00"
+updated: "2026-12-26T00:11:32-06:00"
+last_activity_desc: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-22)
+See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 01 — Core gates
+**Current focus:** Phase 02: Extra gates
 
 ## Current Position
 
-Phase: 01 (Core gates) — EXECUTING
-Plan: 15 of 15
-Status: All 15 plans done. The owner accepted the records and the judged rules (D-112). Next: the owner merges (B-23)
-Last activity: 2026-12-24 — Phase 01 findings fixed and checked again
+Phase: 02 (Extra gates) — EXECUTING
+Plan: 34 of 36 done (next: 02-26, then 02-27)
+Status: The fixes from the reviews and from the first full run are built and pushed (D-203 to D-216). Plan 26 is under way
+Last activity: 2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 8%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 15
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -47,7 +47,7 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 1 | 15 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -73,12 +73,45 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P12 | 30min | 3 tasks | 10 files |
 | Phase 01 P13 | 15min | 3 tasks | 15 files |
 | Phase 01 P14 | 35min | 3 tasks | 4 files |
+| Phase 02 P02 | 10 min | 2 tasks | 2 files |
+| Phase 02 P04 | 8 min | 3 tasks | 9 files |
+| Phase 02 P01 | 5 min | 3 tasks | 6 files |
+| Phase 02 P05 | 7 min | 2 tasks | 4 files |
+| Phase 02 P06 | 6 min | 2 tasks | 4 files |
+| Phase 02 P07 | 5 min | 2 tasks | 4 files |
+| Phase 02 P08 | 6 min | 2 tasks | 4 files |
+| Phase 02 P09 | 24 min | 2 tasks | 8 files |
+| Phase 02 P10 | 8 min | 2 tasks | 2 files |
+| Phase 02 P11 | 7 min | 2 tasks | 2 files |
+| Phase 02 P13 | 11 min | 3 tasks | 3 files |
+| Phase 02 P14 | 8 min | 2 tasks | 3 files |
+| Phase 02 P15 | 7 min | 2 tasks | 2 files |
+| Phase 02 P17 | 15 min | 3 tasks | 7 files |
+| Phase 02 P18 | 5 min | 2 tasks | 4 files |
+| Phase 02 P19 | 8 min | 2 tasks | 4 files |
+| Phase 02 P20 | 8 min | 2 tasks | 2 files |
+| Phase 02 P21 | 8 min | 2 tasks | 5 files |
+| Phase 02 P22 | 5 min | 2 tasks | 4 files |
+| Phase 02 P23 | 12 min | 2 tasks | 9 files |
+| Phase 02 P12 | 11 min | 3 tasks | 2 files |
+| Phase 02 P16 | 12 min | 2 tasks | 2 files |
+| Phase 02 P24 | 60 min | 3 tasks | 8 files |
+| Phase 02 P03 | 20 min | 2 tasks | 3 files |
+| Phase 02 P25 | 9min | 2 tasks | 7 files |
+| Phase 02 P29 | 7 min | 3 tasks | 15 files |
+| Phase 02 P32 | 8 min | 3 tasks | 2 files |
+| Phase 02 P35 | 8 min | 2 tasks | 4 files |
+| Phase 02 P30 | 3 min | 3 tasks | 4 files |
+| Phase 02 P33 | 6 min | 2 tasks | 6 files |
+| Phase 02 P34 | 6 min | 3 tasks | 11 files |
+| Phase 02 P31 | 10 min | 4 tasks | 6 files |
+| Phase 02 P36 | 17 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-220. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -128,18 +161,77 @@ Decisions are logged in PROJECT.md, D-01 to D-79. The ones that matter most for 
 - [Phase 01]: 01-14: the dependency review also allows the Microsoft sign-in package of D-38, and a test keeps its list in step with the license exceptions (D-94)
 - [Phase 01]: 01-14: four low OpenSSF scores are accepted and the warnings stay on (D-95)
 - [Phase 01]: 01-14: all six trials failed as expected and the phase pull request is green. CI-01, CI-07 and CI-08 are marked after the first runs on main. One finding about the checks is kept private for the owner (D-45, B-24)
+- [Phase 02]: 02-02: a failed start is tested through the one critical log entry, because the error of the test host depends on timing (D-115)
+- [Phase 02]: 02-04: console.createTask and console.timeStamp are not watched, because they put nothing in the console. The owner has not ruled on this
+- [Phase 02]: 02-01: the readme says pull requests from others are not accepted, and the license and readme texts are approved (D-154)
+- [Phase 02]: 02-05: the CI change list also counts a submodule that git is told to ignore. This is stricter than the plan, and the owner has not ruled on it
+- [Phase 02]: 02-05: the gate ends with 2 when MODE is not set at all, and with 1 when it is empty or unknown
+- [Phase 02]: 02-06: a preview end of an advisory range sorts below the release with the same numbers, and a checked version with a preview label stays an error
+- [Phase 02]: 02-06: the runtime pack gate also ends with 2 for an empty advisory list, a page outside api.nuget.org and a backwards range. This is stricter than the plan, and the owner has not ruled on it
+- [Phase 02]: 02-07: the size check also ends with 2 for a manifest of an unknown shape or a named admin entry that is missing, and a .JSON report in capitals counts too. The owner has not ruled on this
+- [Phase 02]: 02-08: when no migration comes after the start, the run page says so and dotnet ef is not started
+- [Phase 02]: 02-08: the two SQL statements of D-144 are in apply-migrations.mjs only. The sample SQL text that the plan asks for in the other test runs nowhere
+- [Phase 02]: 02-09: the package check scans copies of the files, as scan-text.mjs does, because both scanners skip some names when they read a folder
+- [Phase 02]: 02-09: a failed notices run leaves no output file, so an older one cannot ship
+- [Phase 02]: 02-10: the database image is allowed only as a job or service image, and the ZAP image only with docker run. The owner has not ruled on this split
+- [Phase 02]: 02-10: the workflow gate allows docker run only with --rm, --network host and the scan folder, and refuses every other docker command. This is stricter than the plan, and the owner has not ruled on it
+- [Phase 02]: 02-11: the merge rules refuse what they cannot read, and an old-style status with the name of a required check. The owner has not ruled on this
+- [Phase 02]: 02-13: no formatting commit was made, the committed C# files pass with the LF newline that CI has; the server format check still fails on the owner's PC at SafeSink.cs, and the owner has not ruled on a setting for it
+- [Phase 02]: 02-13: a docs run does not run the merge rules test, which also reads the pull request template; the owner has not ruled on adding it to hygiene
+- [Phase 02]: 02-14: in the accepted list, the rule of a ZAP entry is the plain rule number, without zap- before it
+- [Phase 02]: 02-14: a report that could hide a finding ends with 2, such as a CodeQL file with no runs or a ZAP alert with no usable address
+- [Phase 02]: 02-15: without a terminal the merge command still reads and shows the pull request, then ends with 2 and asks nothing
+- [Phase 02]: 02-17: a browser test passed its second try only when the last try passed; a skip on the second try is a finding, though Playwright calls it flaky
+- [Phase 02]: 02-17: the owner has not ruled on naming a flaky test on the run page when the same run also failed, on an empty still-to-do group in client tests, or on a script test file with no test
+- [Phase 02]: 02-18: the manifest and the license list are on only in the Vite mode report, written to TestResults/client-report
+- [Phase 02]: 02-18: the server job checks the runtime packs after the restore of the test project, which also restores the server project
+- [Phase 02]: 02-19: the browser tests use a database only when TestSql__Server is set, and with CI set the run stops without one
+- [Phase 02]: 02-20: the job package uploads only on a push, and ci.yml starts on a push to main only; whether to name main in the condition too is open, the owner has not ruled
+- [Phase 02]: 02-21: with-app.mjs sends the app's own output where the command's output goes, so with --log nothing of the app reaches the console
+- [Phase 02]: 02-21: with-app.mjs ends with 70 when the command does not start, and only a refused connection shows that port 7218 is free
+- [Phase 02]: 02-21: the scan can pass if the app dies during it; whether with-app.mjs should then end with 70 is open, the owner has not ruled
+- [Phase 02]: 02-22: an empty E2E_BROWSERS stops the run, like any other word
+- [Phase 02]: 02-22: the Firefox phone has no isMobile, as planned, though Playwright 1.65.2 no longer says Firefox lacks it; it stays so (D-194)
+- [Phase 02]: 02-23: the Lighthouse script wants an empty report folder and exactly two arguments; both are stricter than the plan and the owner has not ruled on them
+- [Phase 02]: 02-23: npm wrote the lock file for lighthouse without --allow-remote=all, so .npmrc was not touched
+- [Phase 02]: 02-12: Dependabot opens pull requests with only collaborators allowed (D-130). Its NuGet update misses the test project's lock file, and what to do about it is open for the owner
+- [Phase 02]: 02-12: pull request 8 was merged by the session on the owner's word, with the seven boxes not ticked (D-182)
+- [Phase 02]: 02-16: --update-rule keeps a required check only with the same name and app, and refuses a rule on either side that is not active
+- [Phase 02]: 02-16: --update-rule shows other loosening changes, such as another branch condition, and accepts them on a yes. Whether to refuse them too is open, the owner has not ruled
+- [Phase 02]: 02-24: every push waits for four scans that all end with 0. Four pushes went out before D-192 with a false alarm of one scan
+- [Phase 02]: 02-24: lighthouse keeps --no-sandbox in CI, as the browser does not start without it on GitHub
+- [Phase 02]: 02-25: the CodeQL scan job runs no package check of its own, as D-153 names only the restore and the counting script
+- [Phase 02]: 02-29: comments are taken out by one helper in tools/gates, and two gate tests copy it into their test repo
+- [Phase 02]: 02-32: only a missing CodeQL column counts as column 1, and the ZAP results are sorted by rule and then by warning
+- [Phase 02]: 02-35: after a stop signal the helper names only the signal, and a measurement is asked to stop, never forced
+- [Phase 02]: 02-30: a later page of checks with an empty list stops the merge script too, as the must-have says without any checks
+- [Phase 02]: 02-33: each ZAP exit code but 0 is red, and the scan plan leaves out excludePaths
+- [Phase 02]: 02-34: key files are refused by name, and the new types of the package check also count for folder names
+- [Phase 02]: 02-31: the merge script wants its own pull request in the list of open ones only while it is open, so a closed one is still refused with 1
+- [Phase 02]: 02-31: the rule update hides any id inside a setting that only GitHub has
+- [Phase 02]: 02-36: the console watch runs from load to the last clean-up, and a kept console function still reaches it
 
 ### Pending Todos
 
-None yet.
+- R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
 
 ### Blockers/Concerns
 
-**Before Phase 1 is done:**
-- None from host support. The answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85).
-
-**During Phase 1:**
-- The starter template is not committed. Phase 1 replaces or converts it.
+**Phase 2:**
+- `github/codeql-action` v4.39.7 may be used now (D-136, D-197). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
+- One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
+- A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
+- One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
+- D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
+- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is settled in Plan 02-26: real reports of both languages say whether the run succeeded, so a missing answer now ends with 2.
+- Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
+- Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
+- The two questions of 02-24 are answered: D-193 and D-194. No code changes.
+- Plans 30 to 36 are done. 26 and 27 are next. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
+- D-198 is built. The trial pull requests 18 and 19 of 02-28 are closed without a merge (D-199). The way of an accepted finding is in `02-GITHUB-PROOF.md`.
+- D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. Plan 02-29 fixed the 12 real CodeQL findings in the code (D-203). Plan 02-26 checks it on GitHub.
+- For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
+- For Plan 02-26: since 02-33 ZAP runs our own scan plan, started by `zap.sh` without the virtual display of the old script. Only the first run on GitHub proves it. Exit code 2 of ZAP means a warning about the plan file.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -148,6 +240,17 @@ None yet.
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261224-qxr | Package rules before plan 02-20: D-157, D-158 and D-159 | 2026-12-24 | d67a00d | [261224-qxr-package-rules-before-plan-02-20-d-157-d-](./quick/261224-qxr-package-rules-before-plan-02-20-d-157-d-/) |
+| 261224-s1g | Workflow gate and line endings: D-162 and D-168 | 2026-12-24 | 69fefe6 | [261224-s1g-workflow-gate-and-line-endings-d-162-and](./quick/261224-s1g-workflow-gate-and-line-endings-d-162-and/) |
+| 261224-si4 | Merge check and findings check: D-165 and D-166 | 2026-12-24 | 0a24782 | [261224-si4-merge-check-and-findings-check-d-165-and](./quick/261224-si4-merge-check-and-findings-check-d-165-and/) |
+| 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
+| 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
+| 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
 
 ## Deferred Items
 
@@ -159,6 +262,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T06:16:38.199Z
-Stopped at: Phase 1 waits for the owner to merge pull request 1 (B-23)
+Last session: 2026-12-26T03:19:51.761Z
+Stopped at: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
 Resume file: None

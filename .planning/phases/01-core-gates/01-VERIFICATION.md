@@ -1,9 +1,9 @@
 ---
 phase: 01-core-gates
 created: "2026-12-24T00:53:22-06:00"
-updated: "2026-12-24T08:21:03-06:00"
-verified: "2026-12-24T07:21:18-06:00"
-status: human_needed
+updated: "2026-12-24T09:18:41-06:00"
+verified: "2026-12-24T09:18:41-06:00"
+status: passed
 score: 7/7 must-haves verified
 covered_files:
   - ".config/dotnet-tools.json"
@@ -62,6 +62,7 @@ covered_files:
   - "OLMCP.Server.Tests/Support/CapturedLogs.cs"
   - "OLMCP.Server.Tests/Support/DatabaseFixture.cs"
   - "OLMCP.Server.Tests/Support/DatabaseRecord.cs"
+  - "OLMCP.Server.Tests/Support/FakeSqlServer.cs"
   - "OLMCP.Server.Tests/Support/PlantedEndpoints.cs"
   - "OLMCP.Server.Tests/Support/SampleNotes.cs"
   - "OLMCP.Server.Tests/Support/TestApp.cs"
@@ -145,61 +146,43 @@ covered_files:
   - "tools/repo-settings/settings.json"
   - "tools/server-tests.mjs"
   - "tools/server-tests.test.mjs"
-covered_digest: "v4:sha256:ebc6a92606e92ca6da22666272cd04919283b16c5606f462b60de6607d4c589f"
+covered_digest: "v4:sha256:fe1ce5a6a260a00c64377919b37b0e826453703b3fd244e86a78580d26d09b1e"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: gaps_found
-  previous_score: 6/7
+  previous_status: human_needed
+  previous_score: 7/7
   gaps_closed:
-    - "SAFE-01: every private finding of the earlier checks about it is fixed"
-    - "I-1: the server test script now also runs when it is started through a linked folder"
+    - "The private finding of the fifth check is fixed on the Phase 2 branch (D-114)"
   gaps_remaining: []
-  regressions:
-    - "The health check can say the database is ok while it no longer answers, in one narrow case (W-1, waits for the owner, B-35)"
+  regressions: []
 behavior_unverified_items: []
 coincidental_reliance_items:
   - truth: "When two people save the same item, the second save is refused with a clear message"
     reason: fixture-only
-    harden: "The app only turns a version conflict into the 409 answer. The step that makes the database compare the person's version sits in the test-only sample controller. ROADMAP.md now asks for a shared step or a test with the first item that staff can edit."
-human_verification:
-  - test: "Choose what to do with W-1 (B-35)"
-    expected: "A dated ruling, then the fix or a later phase"
-    why_human: "It changes behavior"
-  - test: "Read 01-PACKAGE-RECORD.md and 01-CWE-REVIEW.md (B-25)"
-    expected: "The owner says they are right"
-    why_human: "It needs the owner's judgment (SUP-04, SEC-01)"
-  - test: "Look over the 18 judged rules (B-34)"
-    expected: "The owner agrees, or names a row to check"
-    why_human: "A verifier's view alone does not settle them"
-  - test: "Answer the question about GitHub's no-reply address (B-33)"
-    expected: "An answer before the first push after the merge"
-    why_human: "It loosens a rule"
-  - test: "Merge pull request 1 (B-23), then read the runs on main"
-    expected: "ci and hygiene pass on main. CI-01, CI-07 and CI-08 can then be marked"
-    why_human: "The merge is the owner's"
+    harden: "The app only turns a version conflict into the 409 answer. The step that makes the database compare the person's version sits in the test-only sample controller. ROADMAP.md asks for a shared step or a test with the first item that staff can edit."
 ---
 
 # Phase 1: Core gates Verification Report
 
-*Created: 2026-12-24T00:53:22-06:00 · Updated: 2026-12-24T07:21:18-06:00*
+*Created: 2026-12-24T00:53:22-06:00 · Updated: 2026-12-24T09:18:41-06:00*
 
 **Phase Goal:** An empty app on the approved stack passes every core check, and `main` is protected from the day the public repo exists.
 
-**Verified:** 2026-12-24, at commit `384ea9c`, which is not pushed yet. GitHub has last run at `fd639b4`
+**Verified:** 2026-12-24T09:18:41-06:00, at `f890dee` on the Phase 2 branch. `main` is at `7cb1cd6`, the merge of Phase 1
 
-**Status:** human_needed
+**Status:** passed
 
-**Re-verification:** Yes, the fourth check. This one looked again at SAFE-01 only. The third looked at the four changes after `fd639b4`. The rest stands as checked there. The first check was at `6ee4ee8`.
+**Re-verification:** Yes, the sixth check. It looked only at the two code files that changed since the fifth check (D-114). The fifth check looked at the first runs on `main`, the owner's rulings and everything outside `.planning` that changed since `384ea9c`. The rest stands as checked before.
 
 ## In short
 
-- All five roadmap success criteria are still met.
-- **SAFE-01** is now met. Every case that was found in the earlier checks is caught, by the commit hook and by the scans of `hygiene`.
-- `/health` can still say "ok" for a database that has stopped answering (W-1). The question waits for the owner as B-35.
-- Three requirements (CI-01, CI-07, CI-08) wait for the first runs on `main`. The merge is the owner's (B-23).
-- Private findings: all earlier ones about the checks are fixed. No new one. Also 1 private finding, waits for its feature, D-101.
-- No gap is left. What remains is for the owner: B-23, B-25, B-33, B-34 and B-35.
+- The phase goal is met. All five roadmap success criteria are met, and all 48 requirements of the phase are satisfied.
+- The first runs of `ci` and `hygiene` on `main` passed and were not cancelled.
+- **W-1** is fixed: `/health` no longer says "ok" for a database that has stopped answering.
+- The owner's items B-23, B-25, B-33, B-34 and B-35 are all answered, with rulings D-110 to D-113.
+- The private finding of the fifth check is fixed and checked again. The fix is on the Phase 2 branch and not on `main` yet. It reaches `main` with Phase 2 (D-114).
+- Private findings still open: 1 of low severity, reported to the owner, and 1 older one that waits for its feature (D-101). Neither affects a requirement of this phase.
 
 ## Goal Achievement
 
@@ -207,87 +190,89 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | Every pull request to `main` runs `gate result` and `hygiene`, and GitHub refuses the merge while either is missing or failing | VERIFIED | Pull request 1 at `fd639b4`: merge state `BLOCKED` while `ci` still ran, `CLEAN` after all checks passed. `repo-settings --check` at the last check: all settings as planned |
-| 2 | Trial pull requests prove the checks: fake secret, license not allowed, package too new, compiler warning, coverage below the limit | VERIFIED | Read back from GitHub at the first check. The trials are closed and did not change |
-| 3 | `/health` says whether the app and database work and reveals nothing. An endpoint with no declared policy fails a test and is refused. A production error shows only a reference ID | VERIFIED, with warning W-1 | The public answer is still one of two fixed texts in `HealthResponse.cs`. The endpoint test now lists each method and route. The tests passed in the `server` job at `fd639b4` |
+| 1 | Every pull request to `main` runs `gate result` and `hygiene`, and GitHub refuses the merge while either is missing or failing | VERIFIED | Pull request 1 was `BLOCKED` while `ci` ran, seen at an earlier check. It was merged at `d12df32` with every check green. Settings read back today: all as planned |
+| 2 | Trial pull requests prove the checks: fake secret, license not allowed, package too new, compiler warning, coverage below the limit | VERIFIED | Read back from GitHub at the first check. The trials are closed |
+| 3 | `/health` says whether the app and database work and reveals nothing. An endpoint with no declared policy fails a test and is refused. A production error shows only a reference ID | VERIFIED | See "The database check" below. Health tests run again at this check, all passed |
 | 4 | "Today" follows `Asia/Manila` with the server in another zone. A second save of the same item is refused with a clear message | VERIFIED (coincidental-reliance) | Not changed since the first check. See the note in the frontmatter |
-| 5 | Starter samples gone. Strict TypeScript in the agreed folders, approved and locked packages, HTTPS only with a strict policy. Host limits and support's answers recorded without server names | VERIFIED | No package or lock file changed since the first check. The client folder check exits 0. The header tests also cover the new 404 answer |
-| 6 | SAFE-01: betterleaks scans every staged change before each commit, and gitleaks scans again in CI | VERIFIED | Seen in throwaway repos through the real hooks and the scan commands of `hygiene.yml`. See "SAFE-01" below |
+| 5 | Starter samples gone. Strict TypeScript in the agreed folders, approved and locked packages, HTTPS only with a strict policy. Host limits and support's answers recorded without server names | VERIFIED | No package, lock file, client file or setting changed since the fourth check |
+| 6 | SAFE-01: betterleaks scans every staged change before each commit, and gitleaks scans again in CI | VERIFIED | Tried out at the second to fourth checks. The hooks and scans did not change since. Both scans passed on `main` |
 | 7 | Two full test runs at the same time both pass and leave no database behind | VERIFIED (by the main session, at the first check) | 201 of 201 in both runs, on `6ee4ee8`. The test database code did not change since. Not repeated |
 
 **Score:** 7/7 truths verified
 
+### The first runs on `main`
+
+Both runs are for `7cb1cd6`, started by a push, first attempt.
+
+| Run | Jobs | Result |
+|-----|------|--------|
+| `ci`, 51604299783 | `server`, `web`, `published-app`, `gate result` | All four passed. No step was skipped |
+| `hygiene`, 51604299780 | `hygiene` | Passed. Only the dependency review was skipped, which is for pull requests |
+
+| Requirement | What the workflow files say | Seen on GitHub |
+|-------------|-----------------------------|----------------|
+| CI-01 | `ci.yml` runs on a pull request to `main` (opened, synchronize, reopened, ready for review) and on a push to `main`. No path filter | Both kinds of run |
+| CI-07 | One group for each pull request, where a newer push cancels. One group for each commit on `main`, where nothing cancels | An older pull request run was cancelled (`098369a`). The runs on `main` finished |
+| CI-08 | gitleaks and betterleaks on the new commits, commit titles, `actionlint`, `zizmor`, and the dependency review with the allowed licenses. The tools have fixed versions and checksums | Every step passed on `main`. The dependency review ran on the pull request |
+
+There has been one push to `main` so far, so two pushes close together were not seen. The group name holds the commit, so they cannot cancel each other.
+
+### The database check (D-111)
+
+| Question | Answer | Evidence |
+|----------|--------|----------|
+| Is the database asked each time? | Yes | Trial: 5 checks on a kept connection asked 5 questions |
+| Does the answer come after 3 seconds? | Yes | Trial: 150 checks at once on a silent database all said unavailable, within 3.3 seconds |
+| Does it recover by itself? | Yes | Trial: it said ok again about 30 seconds after those 150 checks, once the database answered |
+| Are names kept out of the answer and the log? | Yes | The answer is one of two fixed texts. The log gets the kind of error and its number |
+| Does it work after the app has shut down? | Yes | Trial: the app closed during a check. No late log entry and no lost error. Tried again at this check, with eight kinds of misbehaving database |
+| What if the visitor leaves early? | Handled | Trial: logged as a normal 499 line, not as an error |
+
+**The tests are real.** At the fifth check the verifier broke the fix in a scratch copy and ran the two new tests each time.
+
+| Broken version | Caught by |
+|----------------|-----------|
+| The old check from before the fix | Both tests |
+| The connection is opened, but no question is asked | Both tests |
+| The answer waits for the database without a limit of its own | Both tests |
+| The question is cancelled at 3 seconds instead of timing out | The test for open connections |
+| The late call writes to the app's log | The test for open connections |
+
+### The allowed address (D-110)
+
+Only GitHub's exact no-reply address was added, in any letter case. Eight near misses were tried, such as another name at the same domain, a longer domain and a subdomain. All were refused. The test file passes 40 of 40.
+
 ### SAFE-01
 
-The verifier made throwaway repos with made-up values. Each case went through the real commit hooks. It was then committed without the hooks, and the four scan commands of `hygiene.yml` were run on it.
+Tried out at the second to fourth checks, in throwaway repos with made-up values, through the real hooks and the scan commands of `hygiene.yml`. Nothing in it changed since.
 
-| Case | Commit hook | Scans of `hygiene` |
-|------|-------------|--------------------|
-| `package-lock.json`, SVG, text named `.png`, `.ico` or `.woff2` | stopped | stopped |
-| File under `node_modules`, also C#, also a name with spaces, quotes or accents | stopped | stopped |
-| Text or title of a commit message | stopped | stopped |
-| Text that begins like a document, program or archive: 12 kinds, each in a file and in a message | stopped | stopped |
-| A lock file with "allow" comments, a very large SVG | stopped | stopped |
-| UTF-16 text file | stopped | stopped |
-| A secret in a long text, see the next table | stopped | stopped |
-| Clean file | passed | passed |
-
-The 12 kinds were also tried at 10 positions in the text, 120 texts in all. Both scanners caught each one. That row was run at `2c8279f`, the long texts at `384ea9c`, and the other rows at `fd639b4`.
-
-A private word in a text file named `.png`, `.ico` or `.woff2`, and marked as binary, is now stopped by the hook and found in the history.
-
-**Long texts.** Long texts are scanned in overlapping pieces. The verifier moved a made-up secret across the edges of the pieces and across the old cuts. Every single case had to be named by the scan.
-
-| Text | Cases | Missed by the hook | Missed by gitleaks in `hygiene` | Missed by betterleaks in `hygiene` |
-|------|-------|--------------------|---------------------------------|------------------------------------|
-| Lock file with many lines | 250 | 0 | 0 | 0 |
-| SVG with one long line | 250 | 0 | 0 | 0 |
-| Private key block of about 1,700 characters | 250 | 0 | 0 | 0 |
-| Private key block of about 3,300 characters | 250 | 0 | 0 | 0 |
-| Long commit message | 60 | 0 | 0 | 0 |
-
-**No false alarms.** The project's real `package-lock.json` was moved by 260 different amounts, so that the pieces were cut at other places each time. The hook and all four scan commands passed. The whole history, 713 texts, has no finding with either scanner.
-
-**The requirement.** SAFE-01 asks for betterleaks on every staged change before each commit, a manual check, and gitleaks again in CI. The hook does the first. `scan-text.mjs --history` is the manual check, and it was run today. `hygiene.yml` does the third.
+- Every kind of file and message that was tried is stopped by the hook and by the scans. A clean file passes.
+- In long texts, 1,060 cases with a secret across the edges of the scanned pieces were all found.
+- The project's real `package-lock.json` gave no false alarm in 260 positions.
 
 **Limits.** A scan looks for known shapes. It cannot recognise a value that someone encodes or splits on purpose, or a single secret longer than 10,000 bytes. The three file kinds that no scan can read, when they are truly binary, are the owner's choice (D-87).
 
-### Checks on the other changes
-
-| Change | Verdict | Evidence |
-|--------|---------|----------|
-| `workflow-content.test.mjs` | Works, and can fail | 34 of 34 tests. The verifier made 29 changed copies. 27 were refused by this test or by the workflow rules. The other 2 weaken nothing: a comment inside a script, and the display name of a workflow |
-| `private-details.mjs` | Works, and can fail | 39 of 39 tests, with names, tags, branches and home paths. |
-| `EndpointPolicyTests.cs` | Does what D-71 asks, for each method | A planted open POST beside a public GET is reported. Read, and green on GitHub |
-| `SliceRuleTests.cs` | Does what D-100 says | Planted: an area that uses its part, two parts beside each other, and two areas are all reported. A part that uses its own area is not. A type directly in the features folder is reported. Read, and green on GitHub |
-| `DatabaseHealthCheck.cs` | Log and answer as D-103 says | The log gets the kind of error and the number only. The public answer did not change. See W-1 |
-| Missing file route in `Program.cs` | Opens nothing by mistake | GET and HEAD only, last in order, and it answers a plain 404. Another method on such a path is still refused. Both are tested |
-| `client-layout.mjs` | As D-102 says | A `.spec` file under `src` is refused, also beside its file. 15 of 15 tests |
-| Parish name | As D-105 says | Heading, tab title and the client and browser tests use the full name |
-| `tools/server-tests.mjs` | As D-98 says, I-1 is fixed | 3 of 3 tests, one of them through a linked folder. The verifier did not run the server tests with it |
-
 ### Findings
 
-**W-1 (warning, open at this check, B-35): `/health` can say "ok" for a database that has stopped answering.**
-
-> **After this check (main session, 2026-12-24T08:09:39-06:00):** fixed in `7d155b0` (D-111), and B-33 is settled (D-110). A test with a fake server that goes silent failed first and passes now. Another test proves that a silent database does not collect open connections. Server tests 212 of 212, script tests 316 of 316. A late log entry of that fix is removed in `2b8537f`, and the server tests passed 212 of 212 twice after it. The owner accepted both records and the 18 judged rules (D-112). The verifier has not looked at these fixes.
-
-- **Where:** `OLMCP.Server/Shared/Health/DatabaseHealthCheck.cs:20-22`, since `5118779`.
-- **What:** the check now only opens a connection. The database library keeps used connections and hands one back without asking the server. The old call also sent a small question.
-- **How it was confirmed:** a small trial with the app's own database library and a fake server that accepts the sign-in and then stays silent. The new check said healthy after about 40 ms. The old call sent its question, never said healthy, and had not come back after more than two minutes.
-- **When it matters:** the server freezes or the network drops without closing the connection, soon after an earlier use. A server that closes its connections is still reported: also tried.
-- **Smallest fix:** let `CanConnectAsync` decide the answer again, and open a connection only to learn the reason when it says no. Put a firm time limit around both, because the old call did not stop by itself in the trial. Test first, with a fake server that goes silent after sign-in.
-
-**I-1 (info): fixed by `2c8279f`.** The server test script did nothing when it was started through a linked folder. It now runs, and a test proves it.
-
-**I-2 (info): settled.** `01-SECURITY.md` says that no threat is open, and `BACKLOG.md` says that B-24 is fixed. Both agree with this check.
+| ID | Severity | Finding | Outcome |
+|----|----------|---------|---------|
+| W-1 | Warning | `/health` could say "ok" for a database that had stopped answering | Fixed (D-111), checked here |
+| Private | Warning | The private finding of the fifth check | Fixed on the Phase 2 branch, checked here. It reaches `main` with Phase 2 (D-114) |
+| Private | Low | 1 private finding, reported to the owner | Open. It still needs a recorded outcome. Blocks nothing |
+| I-3 | Info | `STATE.md` still says that the merge comes next, and `REQUIREMENTS.md` still shows the Phase 1 rows as open | To be set when the phase is closed |
+| B-36 | Info | One server test can fail on a busy PC | Waits for the owner, in `BACKLOG.md`. It passed here. Blocks nothing |
 
 ### Records and rulings
 
-- `PROJECT.md` holds D-96 to D-109, and `BACKLOG.md` points each answer at its ruling.
-- `01-REVIEW-DISPOSITION.md` agrees with the code: WR-01, IN-02 and IN-03 are fixed, and IN-04 waits (D-104).
-- `ROADMAP.md` carries D-101, D-104, D-107 and D-108 to the later phases.
-- The three accepted risks in `01-SECURITY.md` match D-106.
+| Item | Ruling | Recorded in `PROJECT.md` and `BACKLOG.md` |
+|------|--------|-------------------------------------------|
+| B-33, GitHub's no-reply address | D-110 | Yes |
+| B-35, the database check | D-111 | Yes |
+| B-25 and B-34, two records and 18 judged rules | D-112 | Yes |
+| B-23, the merge | D-113 | Yes. This one merge only |
+| The private finding of the fifth check | D-114 | Yes, in `PROJECT.md` |
+
+`01-VALIDATION.md` names both runs on `main` and the owner's confirmation. `ROADMAP.md` carries D-101, D-104, D-107 and D-108 to the later phases.
 
 ### Deferred Items
 
@@ -295,28 +280,26 @@ None. There is no gap.
 
 ### Advisory (New Scope, Unevidenced)
 
-None. Every new finding was tried out.
+None. Every finding was tried out.
 
 ### Required Artifacts
 
-All 51 files that the 15 plans name were found at the first check. This table covers what changed.
+All 51 files that the 15 plans name were found at the first check. This table covers what changed since the fourth check.
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `tools/gates/scan-text.mjs`, `git-changes.mjs` | Scan every changed file and message | VERIFIED | Used by both hooks and by `hygiene.yml` |
-| `tools/gates/workflow-content.test.mjs` | Pin both workflows | VERIFIED | Run by the `web` job |
-| `tools/gates/private-details.mjs` | Wider private details check | VERIFIED | Used by both hooks |
-| `OLMCP.Server/Program.cs`, `DatabaseHealthCheck.cs` | 404 for a missing file, reason in the log | VERIFIED, with W-1 | Read in full |
-| `tools/server-tests.mjs` | Run the tests by hand with usage reporting off | VERIFIED | Started by hand only |
+| `OLMCP.Server/Shared/Health/DatabaseHealthCheck.cs` | Asks the database, answers in 3 seconds | VERIFIED | Registered in `Program.cs`, used by `/health` |
+| `OLMCP.Server.Tests/Support/FakeSqlServer.cs` | A database that can go silent | VERIFIED | Used by both new health tests |
+| `OLMCP.Server.Tests/Health/HealthTests.cs` | Tests for a silent database | VERIFIED | Both pass, and fail without the fix |
+| `tools/gates/private-details.mjs` | One more allowed address | VERIFIED | Used by both hooks |
 
 ### Key Link Verification
 
 | From | To | Status |
 |------|----|--------|
-| `pre-commit`, `commit-msg` | the text scan and the private details check | WIRED, seen to stop commits |
-| `hygiene.yml` | the text scan with both scanners | WIRED, passed on GitHub |
-| `hidden-files.mjs`, `private-details.mjs`, `scan-text.mjs` | the shared reader in `git-changes.mjs` | WIRED |
-| `Program.cs` | health check, 404 for missing files, page fallback | WIRED |
+| `Program.cs` | the database check and `/health` | WIRED |
+| `pre-commit`, `commit-msg` | the text scan and the private details check | WIRED |
+| `hygiene.yml` | the text scan with both scanners | WIRED, passed on `main` |
 
 The other links did not change since the first check, where all were wired.
 
@@ -324,22 +307,22 @@ The other links did not change since the first check, where all were wired.
 
 | Artifact | Data | Source | Real data | Status |
 |----------|------|--------|-----------|--------|
-| `/health` | database state | opening a connection through the database context | Yes, except in the case of W-1 | FLOWING |
+| `/health` | database state | a question to the database in each check | Yes | FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| The changed script tests | `node --test` on 5 files, one at a time, at `2c8279f` | 127 passed, 0 failed, 0 skipped | PASS |
-| The tests of the text scan | `node --test` on `scan-text.test.mjs`, at `384ea9c` | 32 passed, 0 failed, 0 skipped | PASS |
-| Secrets in the whole history, by content | `scan-text.mjs --history gitleaks betterleaks` | 713 texts, none found | PASS |
-| Hidden files and private details in the whole history, at `2c8279f` | the two gate scripts with `--history` | exit 0 | PASS |
-| Workflow rules, at `2c8279f` | `workflow-rules.mjs` | exit 0 | PASS |
-| Client folders, at `fd639b4` | `client-layout.mjs` | exit 0 | PASS |
-| GitHub settings, at `fd639b4` | `repo-settings.mjs --check` | all as planned, exit 0 | PASS |
-| Checks at `fd639b4` | `gh pr checks 1` | `gate result`, `hygiene`, `server`, `web`, `published-app` pass | PASS |
+| Release build, at the fifth check | `dotnet build OLMCP.slnx -c Release --no-incremental` | 0 warnings, 0 errors | PASS |
+| The health tests in Release, at `f890dee` | `tools/server-tests.mjs`, only `HealthTests` | 22 passed, 0 failed, 0 skipped | PASS |
+| All server tests, once and alone, in Release, at the fifth check | `tools/server-tests.mjs --no-build -c Release` | 212 passed, 0 failed, 0 skipped | PASS |
+| Private details tests | `node --test` on `private-details.test.mjs` | 40 passed, 0 failed | PASS |
+| Workflow rules | `workflow-rules.mjs` | exit 0 | PASS |
+| GitHub settings | `repo-settings.mjs --check` | all as planned | PASS |
 
-**Runs of the main session, not repeated by the verifier:** at `384ea9c`, script tests 315 of 315, 0 skipped. At `fd639b4`: Release build with 0 warnings. Server tests 209 of 210 in the full run. The published app test failed there, because the same session rebuilt the client at that moment. It passed alone right after, 1 of 1. Script tests 293 of 293, client 4 of 4, end to end 14 of 14. Types, lint and format clean. Five history scans exit 0. GitHub's own runs at `fd639b4` are green for the same tests.
+**Run of the main session, not repeated by the verifier:** at the code of `f890dee`, Release build with 0 warnings, and server tests 212 of 212.
+
+The other script tests, the client tests and the end to end tests were not run here. They passed on `main` in the `web` job.
 
 ### Probe Execution
 
@@ -347,31 +330,31 @@ None. No plan declares a probe, and the repo has no probe scripts.
 
 ### Requirements Coverage
 
-All 48 Phase 1 IDs are claimed by a plan. 45 are satisfied and 3 wait for `main`. `REQUIREMENTS.md` shows them as open until the phase passes.
+All 48 Phase 1 IDs are claimed by a plan, and all 48 are satisfied.
 
 | Requirements | Status | Evidence |
 |--------------|--------|----------|
-| SAFE-01 | SATISFIED | See "SAFE-01" above |
-| CI-01, CI-07, CI-08 | NEEDS HUMAN | The pull request half is seen. The runs on `main` start at the merge |
-| API-06 | SATISFIED, with W-1 (B-35) | `HealthTests` |
+| CI-01, CI-07, CI-08 | SATISFIED | See "The first runs on `main`" |
+| API-06 | SATISFIED | See "The database check" |
+| SAFE-01 | SATISFIED | See "SAFE-01" |
+| SUP-04, SEC-01 | SATISFIED | `01-PACKAGE-RECORD.md` and `01-CWE-REVIEW.md`, accepted by the owner (D-112) |
 | API-03, API-08, API-09, SEC-01, SEC-03 | SATISFIED | Ticked with Phase 1 and extended later (D-107) |
-| SUP-04, SEC-01 | SATISFIED (the owner still reads the records, B-25) | `01-PACKAGE-RECORD.md`, `01-CWE-REVIEW.md` |
-| API-01, API-02, API-04, API-05, ROLE-08, WEB-01, WEB-02, WEB-03 | SATISFIED | As at the first check. Tests green at `fd639b4` |
-| CI-04, CI-06, GATE-01, GATE-06, REPO-01 to REPO-05 | SATISFIED | Settings read back at the last check |
+| API-01, API-02, API-04, API-05, ROLE-08, WEB-01, WEB-02, WEB-03 | SATISFIED | As at the first check. Tests green on `main` |
+| CI-04, CI-06, GATE-01, GATE-06, REPO-01 to REPO-05 | SATISFIED | Settings read back today |
 | SUP-01, SUP-02, SUP-03, SUP-05, SUP-06, SUP-07 | SATISFIED | As at the first check. No package changed |
-| SAFE-02, SAFE-03 | SATISFIED | Working rules. Nothing was merged |
-| TEST-01 to TEST-06, TEST-08, CODE-01, CODE-02 | SATISFIED | Tests and warnings green at `fd639b4` |
+| SAFE-02, SAFE-03 | SATISFIED | Working rules. The one merge had the owner's word (D-113) |
+| TEST-01 to TEST-06, TEST-08, CODE-01, CODE-02 | SATISFIED | Tests and warnings green on `main` |
 | SEC-04, SEC-08, HOST-01 | SATISFIED | Header tests, history scans, `01-HOST-QUESTIONS.md` |
 
 ### Prohibitions
 
-**Test-tier (17).** Each holds in the committed code, as far as read. For most, a named test enforces it. Those that depend on SAFE-01 now count too.
+**Test-tier (17).** Each holds in the committed code, as far as read. For most, a named test enforces it.
 
-**Judgment-tier (18).** These verdicts come from the verifier and are not final. Flag on every row below: unverified prohibition, human review recommended (B-34).
+**Judgment-tier (18).** The owner read and accepted all 18 (D-112), so none is open.
 
 | Plan | Must not | Verifier's view |
 |------|----------|-----------------|
-| 01-01 | Send a finding to an outside service | Holds. Scanner validation is off, also in the new scan |
+| 01-01 | Send a finding to an outside service | Holds. Scanner validation is off |
 | 01-02 | Open a database in that plan | Cannot be checked after the fact |
 | 01-04 | Read the private design folder in a build or check | Holds. No tracked code names it |
 | 01-04 | Put pull request title text into a shell command | Holds. It arrives through the environment |
@@ -385,59 +368,25 @@ All 48 Phase 1 IDs are claimed by a plan. 45 are satisfied and 3 wait for `main`
 | 01-12 | Call GitHub's settings API in that plan | Cannot be checked after the fact |
 | 01-13 | Describe an open security hole in a public file | Holds as far as a search showed |
 | 01-13 | Take silence or a general yes as the yes to publish | Holds by the record (D-91) |
-| 01-14 | Merge a pull request | Holds. Pull request 1 is open, the trials were not merged |
+| 01-14 | Merge a pull request | Held during that plan. Pull request 1 was merged later, on the owner's word (D-113) |
 | 01-14 | Weaken a rule to get a green run | Holds by the record. The one change had the owner's yes (D-94) |
 | 01-14 | Skip the commit check except for the one trial commit | Cannot be checked after the fact |
 | 01-14 | Install a trial package, or push one without a yes | Cannot be checked after the fact. The answers are recorded |
 
 ### Anti-Patterns Found
 
-No `TBD`, `FIXME`, `XXX`, `TODO` or `HACK` marker, and no stub, was found in the code changed since the first check. No em dash or en dash was added in code.
-
-| File | Line | Pattern | Severity | Impact |
-|------|------|---------|----------|--------|
-| `OLMCP.Server/Shared/Health/DatabaseHealthCheck.cs` | 20-22 | Opens a connection but asks the database nothing | Warning | W-1 |
+No `TBD`, `FIXME`, `XXX`, `TODO` or `HACK` marker, no stub, no inline SQL, and no em dash or en dash in the code changed since the fourth check.
 
 ### Human Verification Required
 
-**1. Choose what to do with W-1 (B-35)**
-
-**Test:** Fix it before the merge (recommended, it is small), or plan it for Phase 3, when the app first runs on the host.
-**Expected:** A dated ruling.
-**Why human:** It changes behavior.
-
-**2. Read the package and security records (B-25)**
-
-**Test:** Read `01-PACKAGE-RECORD.md` and `01-CWE-REVIEW.md`.
-**Expected:** The owner says they are right.
-**Why human:** It needs the owner's judgment (SUP-04, SEC-01).
-
-**3. Look over the 18 judged rules (B-34)**
-
-**Test:** Read the table above.
-**Expected:** The owner agrees, or names a row to check.
-**Why human:** A verifier's view alone does not settle them.
-
-**4. Merge pull request 1 (B-23)**
-
-**Test:** Squash merge on GitHub, after the points above (D-109). Then have a session read the runs on `main`.
-**Expected:** `ci` and `hygiene` pass on `main`, and are not cancelled. CI-01, CI-07 and CI-08 can then be marked.
-**Why human:** The merge is the owner's.
-
-**5. GitHub's no-reply address (B-33)**
-
-**Test:** Allow that one address, or keep the check as it is.
-**Expected:** An answer before the first push after the merge.
-**Why human:** It loosens a rule.
+None. The owner has answered every item (D-110 to D-114).
 
 ### Gaps Summary
 
-There is no gap. SAFE-01 is met, and the phase goal is met as far as it can be before the merge.
-
-What is left is the owner's: W-1 (B-35), two records and 18 rules to read (B-25, B-34), one question (B-33), and the merge (B-23). CI-01, CI-07 and CI-08 can only be proven on `main` after that. GitHub has not run on `384ea9c` yet, so its checks must be green there before the merge.
+There is no gap, and the phase goal is met. One fix made after the merge is on the Phase 2 branch and reaches `main` with Phase 2, as the owner chose (D-114). GitHub has not run on that branch yet.
 
 ---
 
-_Verified: 2026-12-24T07:21:18-06:00_
+_Verified: 2026-12-24T09:18:41-06:00_
 
 _Verifier: Claude (gsd-verifier)_

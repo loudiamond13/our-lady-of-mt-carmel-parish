@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-24T06:34:20-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-25T21:20:02-06:00*
 
 ## Overview
 
@@ -41,7 +41,7 @@ The PRD and the research files use older phase numbers. This table converts them
 - Whole numbers (1, 2, 3): planned work
 - Decimal numbers (2.1, 2.2): urgent work inserted later, marked INSERTED
 
-- [ ] **Phase 1: Core gates** - An empty app passes every core check, and `main` is protected
+- [x] **Phase 1: Core gates** - An empty app passes every core check, and `main` is protected (completed 2026-12-24)
 - [ ] **Phase 2: Extra gates** - The merge script, full CI, security scans and deploy package are ready
 - [ ] **Phase 3: Design system, shells and early deploy** - Both designed layouts work, and the empty app runs on the real host
 - [ ] **Phase 4: Roles data, audit writer and email** - The three things sign-in depends on are in place
@@ -66,7 +66,7 @@ The PRD and the research files use older phase numbers. This table converts them
   3. `/health` says whether the app and its database work, and reveals no versions or names. An endpoint with no declared policy fails a test and refuses access. A production error shows only a reference ID.
   4. With the server set to another time zone and a controlled clock, tests show that "today" still follows `Asia/Manila`. When two people save the same item, a test shows that the second save is refused with a clear message.
   5. The starter samples are gone. What remains is strict TypeScript in the agreed folders, on approved and locked packages, served only over HTTPS with a strict Content Security Policy. The host's limits and support's answers are recorded without server names.
-**Plans:** 15/15 plans executed
+**Plans:** 15/15 plans complete
 
 Plans:
 **Wave 1**
@@ -119,7 +119,7 @@ Plans:
 **Notes**:
 - The starter template in `OLMCP.Server` and `olmcp.client` is not committed. This phase replaces or converts it. The known gaps are in the Context section of `PROJECT.md`. Do not commit its `package-lock.json` as it stands: it holds packages that are too new.
 - betterleaks is not installed on the owner's machine yet, and SAFE-01 needs it.
-- The build, test, lint and license steps of CI-02 run from this phase. The full ordered job is finished in the next one.
+- The build, test, lint and license steps of CI-02 run from this phase. The full CI run is finished in the next one (D-123).
 - The biggest risk here is endless gate work. Bring package approvals to the owner as one table.
 
 ### Phase 2: Extra gates
@@ -128,24 +128,98 @@ Plans:
 **Requirements**: CI-02, CI-03, CI-05, CI-09, CI-10, CI-11, CI-12, GATE-02, GATE-03, GATE-04, GATE-05, TEST-07
 **Success Criteria** (what must be TRUE):
   1. The merge script squash-merges a good pull request at the exact commit it checked. Tests show that it refuses each bad case: a check that failed, is missing or is still running, a branch that is out of date, or a box that is not ticked.
-  2. A full pull request runs all ten CI steps in order, with Playwright against a SQL Server 2025 container. It fails when a size budget or a Lighthouse score is missed.
+  2. A full pull request runs all ten CI steps, with Playwright against a SQL Server 2025 container. It fails when a size budget or a Lighthouse score is missed.
   3. A green `main` build produces one package named with its commit SHA. It holds the app, the web build and a safe-to-repeat migration script, and it has passed a secret scan.
   4. A draft pull request runs the fast mode, and a docs-only one runs the docs mode. Leaving draft starts the full mode.
   5. CodeQL and the ZAP baseline scan report on a pull request and every week. The weekly run covers every browser engine. Dependabot is set to group its updates and to wait 15 days, except for security fixes.
-**Plans**: TBD
+**Plans:** 34/36 plans executed
+
+Plans:
+**Wave 1**
+- [x] 02-01-PLAN.md: Dependabot settings, the license and the readme, with one new repo setting (wave 1)
+- [x] 02-02-PLAN.md: A steady time zone test, and a ban on the server's own time zone (wave 1)
+- [x] 02-03-PLAN.md: One private fix with a test (wave 1)
+- [x] 02-04-PLAN.md: A console message fails any client test, and no style file outside `src` (wave 1)
+- [x] 02-05-PLAN.md: The mode of a run and its result, as two tested scripts (wave 1)
+- [x] 02-06-PLAN.md: Check of the .NET runtime packs, and rulings with three digits (wave 1)
+- [x] 02-07-PLAN.md: Size limits and Lighthouse limits, as two tested scripts (wave 1)
+- [x] 02-08-PLAN.md: The migration script, its new part and the run-twice check (wave 1)
+- [x] 02-09-PLAN.md: The package content check and the notices file (wave 1)
+- [x] 02-10-PLAN.md: Workflow rules for images, local calls and the final jobs (wave 1)
+- [x] 02-11-PLAN.md: The merge script's refusals (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 02-12-PLAN.md: The small early pull request, merged by the owner (wave 2)
+- [x] 02-13-PLAN.md: Draft, docs and full mode in CI, and a job of its own for the browser tests (wave 2)
+- [x] 02-14-PLAN.md: One script that counts the findings of ZAP and CodeQL (wave 2)
+- [x] 02-15-PLAN.md: The merge script itself (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 02-16-PLAN.md: A safe way to change the rule on `main`, after Plan 12 has used the settings tool (wave 3)
+- [x] 02-17-PLAN.md: A skipped test fails, and one second try is shown (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 02-18-PLAN.md: Size limits and runtime packs checked in CI (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 02-19-PLAN.md: Browser tests against SQL Server in CI (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 02-20-PLAN.md: The package that is ready to deploy (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 02-21-PLAN.md: The ZAP scan of the published app (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 02-22-PLAN.md: The weekly run in every browser (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 02-23-PLAN.md: Lighthouse, after the owner approves the package (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 02-24-PLAN.md: The first full run on GitHub, and trials that show each gate at work (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 02-25-PLAN.md: CodeQL, and ZAP details in the Security tab (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 02-28-PLAN.md: The CodeQL result becomes a required check, and made-up findings show the way of an accepted one (wave 12)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [x] 02-29-PLAN.md: The 12 CodeQL findings are fixed in the code (wave 13)
+- [x] 02-32-PLAN.md: An accepted finding covers only what the owner approved (wave 13)
+- [x] 02-35-PLAN.md: The scripts that start the app stop it on every signal (wave 13)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [x] 02-30-PLAN.md: Fresh checks and the shown title in the merge script (wave 14)
+- [x] 02-33-PLAN.md: ZAP reports everything (wave 14)
+- [x] 02-34-PLAN.md: Files that do not belong are refused in the package and at commit (wave 14)
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [x] 02-31-PLAN.md: Whose commits, and which merge rules (wave 15)
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [x] 02-36-PLAN.md: The console check, the health log and the outcome of every finding (wave 16)
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 02-26-PLAN.md: The real findings, and the owner's merge with the script (wave 17)
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 02-27-PLAN.md: The package, the rule, the docs mode, Dependabot and the weekly run, checked from `main` (wave 18)
 
 **Research**: Already covered. It needs exact version checks, not more research.
 
 **Owner questions before planning**:
-- 18: how the merge script handles Dependabot pull requests, which have no checklist
-- 19: how the Lighthouse speed score blocks a merge, given that it changes from run to run
-- 20: a weekly check that changes the code on purpose to see if tests notice (this one may also wait)
+- 18: answered, a short checklist for Dependabot pull requests (D-117)
+- 19: answered, the middle of five runs blocks (D-120)
+- 20: answered, decided in Phase 5 (D-128)
 
 **Waits for**: nothing from outside.
 
 **Notes**:
 - Lighthouse has only an almost empty site to measure here. Its limits start to matter when the public pages arrive.
 - Do not use `@lhci/cli`. Its licenses do not fit SUP-05.
+- Early tasks: make `TheAppDoesNotStartWithoutTheParishTimeZone` steady (D-115), and fix the private finding of the last Phase 1 check (D-116). Its details are in the owner's private file, not in the repo.
 - A skipped client or script test must fail CI (D-84). Today only skipped server tests do.
 - The .NET runtime packs need a license, age and advisory check (D-90).
 - Small tests to add (D-108): a CSS file outside `src` is refused, and a client test fails on any console message without setup in each file.
@@ -171,6 +245,7 @@ Plans:
 - 23: whether pictures of the design may be saved in the public repo
 - 24: keeping older deploy packages longer than 90 days (at the latest before phase 12)
 - 25 (test only): where the sign-in keys live. Test a private folder on the first deploy. The owner decides before phase 5.
+- R3-IN-03 of Phase 2: when the first page is loaded on demand, do the files of the public home page count as part of its first load, for the size limit of TEST-07?
 
 **Waits for**:
 - Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
@@ -231,6 +306,7 @@ Plans:
 **Owner questions before planning**:
 - 21 (part): React Hook Form and the QR code package
 - 25: where the sign-in keys live, using the test from phase 3
+- 20: a weekly check that changes the code on purpose to see if tests notice, for permissions, dates, sessions and special dates only (D-128)
 - 26: how to stop the only IT Admin from being locked out for good
 - 27: whether strangers' wrong tries may block a person on a browser they already use
 - 28: recovery codes stored only as hashes, and authenticator keys encrypted
@@ -427,7 +503,7 @@ Plans:
 **Research**: **Deeper research needed.** A load test that matches how the host measures memory.
 
 **Owner questions before planning**:
-- 24: keeping older deploy packages longer than 90 days, if phase 3 left it open. A rollback needs a package that still exists.
+- 24: keeping older deploy packages longer than 90 days (D-126). A rollback needs a package that still exists.
 
 **Waits for**:
 - Parish: the real parish details, giving details and photos that replace the bracketed placeholders.
@@ -436,6 +512,7 @@ Plans:
 
 **Notes**:
 - GitHub turns off scheduled runs after 60 days with no repo activity. OPS-05 is there to notice this.
+- Launch checklist: check that the weekly run of Phase 2 is still on, and decide how to notice when GitHub turns it off (D-142).
 - The notice in OPS-05 is a small addition to a designed screen, so it needs the owner's approval first (WEB-05).
 
 ## Requirements That Reach Across Phases
@@ -472,8 +549,8 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core gates | 15/15 | In Progress | - |
-| 2. Extra gates | 0/TBD | Not started | - |
+| 1. Core gates | 15/15 | Complete    | 2026-12-24 |
+| 2. Extra gates | 34/36 | In Progress | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |

@@ -60,6 +60,7 @@ const ruleset = {
         required_status_checks: [
           { context: 'gate result', integration_id: 15368 },
           { context: 'hygiene', integration_id: 15368 },
+          { context: 'codeql result', integration_id: 15368 },
         ],
       },
     },
@@ -175,11 +176,13 @@ function remoteRuleset() {
 }
 
 // Answers reads from a table. A write succeeds unless `refuse` names it.
+// A list in the table is used in turn, and its last answer stays.
 function fakeGitHub(table = answers(), refuse = {}) {
   const calls = [];
   const gh = (method, path, body) => {
     calls.push({ method, path, body });
-    const answer = method === 'GET' ? table[path] : (refuse[`${method} ${path}`] ?? { status: 204 });
+    const next = (entry) => (Array.isArray(entry) && entry.length > 1 ? entry.shift() : [entry].flat()[0]);
+    const answer = method === 'GET' ? next(table[path]) : (refuse[`${method} ${path}`] ?? { status: 204 });
     if (answer === undefined) throw new Error(`the fake has no answer for ${method} ${path}`);
     if (answer instanceof Error) throw answer;
     return answer;
@@ -212,7 +215,7 @@ async function tempRepo(t) {
 }
 
 // Runs a copy of the tool inside a repo of its own, so the real origin plays no part.
-async function command(t, args, origin) {
+async function command(t, args, origin, ...standIns) {
   const { folder, git } = await tempRepo(t);
   if (origin) git('remote', 'add', 'origin', origin);
   const copy = join(folder, 'tools', 'repo-settings');
@@ -220,7 +223,8 @@ async function command(t, args, origin) {
   for (const name of ['repo-settings.mjs', 'ruleset.json', 'settings.json']) {
     await copyFile(join(dirname(script), name), join(copy, name));
   }
-  const result = spawnSync(process.execPath, ['--import', guard, join(copy, 'repo-settings.mjs'), ...args], {
+  const imports = [guard, ...standIns].flatMap((module) => ['--import', module]);
+  const result = spawnSync(process.execPath, [...imports, join(copy, 'repo-settings.mjs'), ...args], {
     cwd: tmpdir(),
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -241,7 +245,7 @@ test('a try to start the real gh ends the test process', () => {
   assert.equal(result.status, 97, result.stderr);
 });
 
-test('the planned rule needs both checks from GitHub Actions, with no bypass, no approval and squash only', () => {
+test('the planned rule needs three checks from GitHub Actions, with no bypass, no approval and squash only', () => {
   const planned = plannedFile('ruleset.json');
   const parameters = (type) => planned.rules.find((rule) => rule.type === type).parameters;
 
@@ -251,6 +255,7 @@ test('the planned rule needs both checks from GitHub Actions, with no bypass, no
   assert.deepEqual(parameters('required_status_checks').required_status_checks, [
     { context: 'gate result', integration_id: 15368 },
     { context: 'hygiene', integration_id: 15368 },
+    { context: 'codeql result', integration_id: 15368 },
   ]);
   assert.equal(parameters('pull_request').required_approving_review_count, 0);
   assert.deepEqual(parameters('pull_request').allowed_merge_methods, ['squash']);
@@ -289,11 +294,22 @@ test('--plan prints every call in order and calls nothing', () => {
 });
 
 test('an option that is not known does nothing', () => {
-  for (const args of [['--aply'], ['apply'], ['--apply', '--check'], ['--plan', '--apply'], ['--apply=true'], ['']]) {
+  for (const args of [
+    ['--aply'],
+    ['apply'],
+    ['--apply', '--check'],
+    ['--plan', '--apply'],
+    ['--apply=true'],
+    [''],
+    ['--update-rule', '--yes'],
+    ['--update-rule', 'yes'],
+    ['--update-rule=yes'],
+    ['--yes'],
+  ]) {
     const result = tool(args);
 
     assert.equal(result.code, 2, args.join(' '));
-    assert.match(result.err, /--plan, --apply or --check/);
+    assert.match(result.err, /--plan, --apply, --check or --update-rule/);
     assert.deepEqual(result.calls, []);
   }
 });
@@ -698,4 +714,527 @@ test('without an answer from GitHub the call fails, and the input file is remove
     assert.throws(() => gh('PATCH', base, { a: 1 }), /gh|the program threw/);
     assert.ok(!existsSync(dirname(seen[0].file)), 'the input file is still there');
   }
+});
+
+const mainCommit = 'a'.repeat(40);
+const commitPath = `${base}/commits/main`;
+const runsPath = `${base}/commits/${mainCommit}/check-runs?per_page=100`;
+const rulePath = `${base}/rulesets/7`;
+
+// A third check that only these tests plan.
+const third = { context: 'made-up result', integration_id: 15368 };
+
+const checksOf = (body) => rule(body, 'required_status_checks').parameters.required_status_checks;
+
+function changedRule(source, change) {
+  const copy = structuredClone(source);
+  change(copy);
+  return copy;
+}
+
+const withThird = changedRule(ruleset, (body) => checksOf(body).push(third));
+
+const checkRun = (name, more) => ({ name, status: 'completed', conclusion: 'success', app: { id: 15368 }, ...more });
+const runsPage = (runs, total = runs.length) => ok({ total_count: total, check_runs: runs });
+
+// The answers above, with the newest commit of main and its check runs.
+function ruleAnswers() {
+  return {
+    ...answers(),
+    [commitPath]: ok({ sha: mainCommit }),
+    [runsPath]: runsPage([checkRun('gate result'), checkRun('hygiene'), checkRun(third.context)]),
+  };
+}
+
+// A table with one change, made to the rule that GitHub holds or to any other answer.
+function tableWith(change = () => {}) {
+  const table = ruleAnswers();
+  change(table, table[rulePath].body);
+  return table;
+}
+
+async function update({ planned = withThird, table = ruleAnswers(), github = fakeGitHub(table), typed = '', isTerminal = true } = {}) {
+  const out = [];
+  const err = [];
+  const asked = [];
+  let askedAt;
+  const code = await run(['--update-rule'], {
+    gh: github.gh,
+    origin: () => address,
+    log: (line) => out.push(line),
+    error: (line) => err.push(line),
+    steps: [{ name: 'Rule "Protect main"', method: 'POST', path: '/rulesets', body: planned, isRule: true }],
+    ask: async (question) => {
+      asked.push(question);
+      askedAt = github.calls.length;
+      if (typed instanceof Error) throw typed;
+      return typed;
+    },
+    isTerminal,
+  });
+  const text = { out: out.join('\n'), err: err.join('\n') };
+  return { code, ...text, all: `${text.out}\n${text.err}`, asked, askedAt, calls: github.calls };
+}
+
+test('--update-rule shows the required checks of both rules and each other difference', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'pull_request').parameters.required_review_thread_resolution = false));
+  const result = await update({ table });
+  const lines = result.out.split('\n');
+
+  for (const side of ['on GitHub', 'planned']) {
+    for (const name of ['gate result', 'hygiene']) assert.ok(lines.includes(`${side}: required check "${name}" (app 15368)`), result.all);
+  }
+  assert.ok(lines.includes('planned: required check "made-up result" (app 15368)'), result.all);
+  assert.ok(!lines.includes('on GitHub: required check "made-up result" (app 15368)'), result.all);
+  assert.match(result.out, /^different: .*required_status_checks: missing "made-up result"$/m);
+  assert.match(result.out, /^different: .*required_review_thread_resolution: planned true, GitHub has false$/m);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('--update-rule asks nothing when the rule is already as planned', async () => {
+  const result = await update({ planned: ruleset });
+
+  assert.equal(result.code, 0, result.all);
+  assert.match(result.out, /already as planned/);
+  assert.deepEqual(result.asked, []);
+  assert.deepEqual(result.calls.map((call) => call.path), [rulesList, rulePath]);
+});
+
+const plannedWith = (change) => ({ planned: changedRule(withThird, change) });
+const without = (type) => plannedWith((body) => (body.rules = body.rules.filter((entry) => entry.type !== type)));
+const otherBranch = 'refs/heads/made-up';
+
+const refusals = [
+  [
+    'a planned rule that takes a required check away',
+    plannedWith((body) => checksOf(body).splice(1, 1)),
+    /refused: .*takes away the required check "hygiene" \(app 15368\)/,
+  ],
+  [
+    'a planned check that moved to another app',
+    plannedWith((body) => (checksOf(body)[0] = { context: 'gate result', integration_id: 1 })),
+    /refused: .*takes away the required check "gate result" \(app 15368\)/,
+  ],
+  [
+    'a planned rule with no required checks at all',
+    plannedWith((body) => (body.rules = body.rules.filter((entry) => entry.type !== 'required_status_checks'))),
+    /takes away the required check "hygiene"/,
+  ],
+  [
+    'a planned rule that names someone who may bypass',
+    plannedWith((body) => body.bypass_actors.push({ actor_type: 'RepositoryRole', actor_id: 5, bypass_mode: 'always' })),
+    /refused: .*may bypass/,
+  ],
+  ['a planned rule with no bypass list', plannedWith((body) => delete body.bypass_actors), /refused: .*may bypass/],
+  [
+    'a planned rule that is not active',
+    plannedWith((body) => (body.enforcement = 'evaluate')),
+    /refused: .*enforcement of the planned rule is not "active"/,
+  ],
+  [
+    'a rule on GitHub that is not active',
+    { table: tableWith((table, remote) => (remote.enforcement = 'disabled')) },
+    /refused: .*enforcement of the rule on GitHub is not "active"/,
+  ],
+  ['no rule of this name', { table: tableWith((table) => (table[rulesList].body = [])) }, /refused: there is no rule of this name/],
+  [
+    'a second rule set',
+    { table: tableWith((table) => table[rulesList].body.push({ id: 8, name: 'Another' })) },
+    /refused: there is more than one rule set: "Protect main", "Another"/,
+  ],
+  ...['deletion', 'non_fast_forward', 'pull_request'].map((type) => [
+    `a planned rule that drops ${type}`,
+    without(type),
+    new RegExp(`refused: the planned rule drops the protection "${type}"`),
+  ]),
+  [
+    'a planned rule that drops a protection only GitHub has',
+    { table: tableWith((table, remote) => remote.rules.push({ type: 'required_signatures' })) },
+    /refused: the planned rule drops the protection "required_signatures"/,
+  ],
+  [
+    'a planned rule with another target',
+    plannedWith((body) => (body.target = 'tag')),
+    /refused: the planned rule changes the target: GitHub has "branch", planned "tag"/,
+  ],
+  [
+    'a planned rule for another branch',
+    plannedWith((body) => (body.conditions.ref_name.include = [otherBranch])),
+    /refused: the planned rule changes the conditions: GitHub has .*refs\/heads\/main.*, planned .*refs\/heads\/made-up/,
+  ],
+  [
+    'a planned rule for one more branch',
+    plannedWith((body) => body.conditions.ref_name.include.push(otherBranch)),
+    /refused: the planned rule changes the conditions/,
+  ],
+  [
+    'a branch that only the rule on GitHub covers',
+    { table: tableWith((table, remote) => remote.conditions.ref_name.include.push(otherBranch)) },
+    /refused: the planned rule changes the conditions/,
+  ],
+  [
+    'a planned rule that excludes a branch',
+    plannedWith((body) => body.conditions.ref_name.exclude.push('refs/heads/main')),
+    /refused: the planned rule changes the conditions/,
+  ],
+  ['a planned rule with no conditions', plannedWith((body) => delete body.conditions), /refused: the planned rule changes the conditions/],
+  [
+    'a rule on GitHub with no conditions',
+    { table: tableWith((table, remote) => delete remote.conditions) },
+    /refused: the planned rule changes the conditions/,
+  ],
+  [
+    'a condition that only GitHub has',
+    { table: tableWith((table, remote) => (remote.conditions.repository_name = { include: ['~ALL'], exclude: [] })) },
+    /refused: the planned rule changes the conditions/,
+  ],
+];
+
+for (const [label, options, expected] of refusals) {
+  test(`--update-rule refuses ${label} and sends nothing`, async () => {
+    const result = await update({ typed: 'yes', ...options });
+
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.err, expected);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('--update-rule only shows a changed setting of a protection, and still asks', async () => {
+  const { planned } = plannedWith((body) => (rule(body, 'pull_request').parameters.allowed_merge_methods = ['merge']));
+  const result = await update({ planned, typed: 'no' });
+
+  assert.match(result.out, /^different: .*allowed_merge_methods/m);
+  assert.doesNotMatch(result.err, /refused/);
+  assert.equal(result.asked.length, 1);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+const onlyOnGitHub = (result) => result.out.split('\n').filter((line) => line.startsWith('only on GitHub:'));
+// The two settings that GitHub adds to the sample of its rule, in the order of its rule.
+const added = [
+  'only on GitHub: rules[required_status_checks].parameters.do_not_enforce_on_create: false',
+  'only on GitHub: rules[pull_request].parameters.required_reviewers: []',
+];
+
+test('--update-rule shows each setting that only GitHub has, one line each, in the order of its rule', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'pull_request').parameters.example_setting = true));
+  const result = await update({ table });
+
+  assert.deepEqual(onlyOnGitHub(result), [
+    ...added,
+    'only on GitHub: rules[pull_request].parameters.example_setting: true',
+  ]);
+  const lines = result.out.split('\n');
+  assert.ok(lines.findLastIndex((line) => line.startsWith('different:')) < lines.indexOf(added[0]), result.out);
+});
+
+test('--update-rule shows a setting of a protection that is planned with none', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'deletion').parameters = { example_name: 'made-up' }));
+  const result = await update({ table });
+
+  assert.deepEqual(onlyOnGitHub(result), [...added, 'only on GitHub: rules[deletion].parameters.example_name: "made-up"']);
+});
+
+test('--update-rule gives no such line for a setting that both have, or for a field outside the settings', async () => {
+  const table = tableWith((answered, remote) => {
+    rule(remote, 'pull_request').parameters.required_review_thread_resolution = false;
+    rule(remote, 'pull_request').example_field = true;
+    remote.example_field = true;
+  });
+  const result = await update({ table });
+
+  assert.match(result.out, /^different: .*required_review_thread_resolution/m);
+  assert.deepEqual(onlyOnGitHub(result), added);
+});
+
+test('--update-rule still asks nothing when only GitHub has a setting more', async () => {
+  const result = await update({ planned: ruleset, typed: 'yes' });
+
+  assert.deepEqual(onlyOnGitHub(result), added);
+  assert.match(result.out, /already as planned/);
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(result.asked, []);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('--update-rule shows no id and no line of its own inside such a setting', async () => {
+  const table = tableWith((answered, remote) => {
+    const { parameters } = rule(remote, 'pull_request');
+    parameters.required_reviewers = [{ minimum_approvals: 1, reviewer: { id: 424242, type: 'Team' } }];
+    parameters['example\n::error::made-up'] = { repository_id: 535353 };
+  });
+  const result = await update({ table });
+
+  assert.doesNotMatch(result.all, /424242|535353|^::/m);
+  assert.ok(
+    onlyOnGitHub(result).includes(
+      'only on GitHub: rules[pull_request].parameters.required_reviewers: ' +
+        '[{"minimum_approvals":1,"reviewer":{"id":"(not shown)","type":"Team"}}]',
+    ),
+    result.out,
+  );
+});
+
+const notRun = [
+  ['no check run of that name', []],
+  ['a run that is not completed', [checkRun(third.context, { status: 'in_progress', conclusion: null })]],
+  ['a run of another app', [checkRun(third.context, { app: { id: 1 } })]],
+  ['a run with no app', [checkRun(third.context, { app: null })]],
+];
+
+for (const [label, runs] of notRun) {
+  test(`--update-rule refuses a new required check with ${label}`, async () => {
+    const table = tableWith((answered) => (answered[runsPath] = runsPage([checkRun('gate result'), ...runs])));
+    const result = await update({ table, typed: 'yes' });
+
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.err, /refused: "made-up result" \(app 15368\) has no completed run on the newest commit of main/);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('--update-rule counts a run that failed, on any page of the list', async () => {
+  const table = tableWith((answered) => {
+    answered[runsPath] = runsPage([checkRun('gate result')], 2);
+    answered[`${runsPath}&page=2`] = runsPage([checkRun(third.context, { conclusion: 'failure' })], 2);
+  });
+  const result = await update({ table });
+
+  assert.ok(result.calls.some((call) => call.path === `${runsPath}&page=2`), result.all);
+  assert.doesNotMatch(result.err, /no completed run/);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+const unreadable = [
+  ['a list of rules that is refused', (table) => (table[rulesList] = { status: 403, body: { message: 'Forbidden' } }), /HTTP 403/],
+  ['a rule whose bypass list is not shown', (table, remote) => delete remote.bypass_actors, /bypass_actors: not shown/],
+  ['rules that are not a list', (table, remote) => (remote.rules = 'all'), /rules: a shape that is not known/],
+  ['a rule with no type', (table, remote) => remote.rules.push({}), /rules: a shape that is not known/],
+  ['a rule whose type is not a text', (table, remote) => remote.rules.push({ type: 5 }), /rules: a shape that is not known/],
+  ['no list of rules inside', (table, remote) => delete remote.rules, /a shape that is not known/],
+  [
+    'a required check with no name',
+    (table, remote) => checksOf(remote).push({ integration_id: 15368 }),
+    /a shape that is not known/,
+  ],
+  ['a newest commit that is refused', (table) => (table[commitPath] = { status: 404, body: { message: 'Not Found' } }), /HTTP 404/],
+  ['a newest commit with a strange id', (table) => (table[commitPath] = ok({ sha: '../../7' })), /newest commit of main/],
+  ['check runs that are not a list', (table) => (table[runsPath] = ok({ total_count: 1, check_runs: 'all' })), /check runs/],
+  ['check runs with no count', (table) => (table[runsPath] = ok({ check_runs: [] })), /check runs/],
+  ['check runs that are refused', (table) => (table[runsPath] = { status: 500, body: undefined }), /HTTP 500/],
+];
+
+for (const [label, change, expected] of unreadable) {
+  test(`--update-rule ends with 2 for ${label}`, async () => {
+    const result = await update({ table: tableWith(change), typed: 'yes' });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, expected);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('--update-rule ends with 2 for a planned rule with no text as type', async () => {
+  for (const entry of [{}, { type: 5 }]) {
+    const result = await update({ ...plannedWith((body) => body.rules.push(entry)), typed: 'yes' });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /rules: a shape that is not known/);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  }
+});
+
+test('--update-rule prints no owner or repo name', async () => {
+  const result = await update();
+
+  assert.match(result.out, /required check/);
+  assert.doesNotMatch(result.all, /example-owner|example-repo/);
+});
+
+// The rule of GitHub with the third check, as it reads after the change.
+const remoteWithThird = () => changedRule(remoteRuleset(), (body) => checksOf(body).push(third));
+
+const ruleInTurn = (...rules) => tableWith((table) => (table[rulePath] = rules));
+const putRefused = (answer) => fakeGitHub(ruleInTurn(ok(remoteRuleset())), { [`PUT ${rulePath}`]: answer });
+
+test('--update-rule changes the rule with one call after a typed yes, and reads it back', async () => {
+  const table = ruleInTurn(ok(remoteRuleset()), ok(remoteRuleset()), ok(remoteWithThird()));
+  const result = await update({ table, typed: 'yes' });
+  const get = (path) => ({ method: 'GET', path, body: undefined });
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(result.asked, ['Type yes to change the rule on main: ']);
+  assert.deepEqual(result.calls, [
+    get(rulesList),
+    get(rulePath),
+    get(commitPath),
+    get(runsPath),
+    get(rulesList),
+    get(rulePath),
+    { method: 'PUT', path: rulePath, body: withThird },
+    get(rulesList),
+    get(rulePath),
+  ]);
+  // The question comes after the rules are shown and before the rule is read again.
+  assert.equal(result.askedAt, 4);
+  assert.match(result.out, /changed/);
+});
+
+const notYes = [
+  ['y', 'y'],
+  ['Yes please', 'Yes please'],
+  ['an empty answer', ''],
+  ['YES', 'YES'],
+  ['yes with a space', 'yes '],
+  ['a closed input', null],
+  ['a question that is aborted', Object.assign(new Error('closed'), { name: 'AbortError' })],
+];
+
+for (const [label, typed] of notYes) {
+  test(`--update-rule takes ${label} as no, and sends nothing`, async () => {
+    const result = await update({ typed });
+
+    assert.equal(result.code, 1, result.all);
+    assert.equal(result.asked.length, 1);
+    assert.match(result.err, /not changed/);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('--update-rule without a terminal ends with 2 before the question', async () => {
+  for (const isTerminal of [false, null, 'yes']) {
+    const result = await update({ typed: 'yes', isTerminal });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.out, /planned: required check "made-up result"/);
+    assert.match(result.err, /not changed: .*terminal/);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  }
+});
+
+test('--update-rule sends nothing when the rule changed while the question was open', async () => {
+  const altered = changedRule(remoteRuleset(), (body) => (rule(body, 'pull_request').parameters.required_approving_review_count = 1));
+  const one = ok([{ id: 7, name: 'Protect main' }]);
+  for (const table of [
+    ruleInTurn(ok(remoteRuleset()), ok(altered)),
+    tableWith((answered) => (answered[rulesList] = [one, ok([...one.body, { id: 8, name: 'Another' }])])),
+    tableWith((answered) => (answered[rulesList] = [one, ok([])])),
+  ]) {
+    const result = await update({ table, typed: 'yes' });
+
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.err, /not changed: .*while the question was open/);
+    assert.deepEqual(writes(result.calls), []);
+  }
+});
+
+test('--update-rule sends nothing when the rule cannot be read again', async () => {
+  const table = ruleInTurn(ok(remoteRuleset()), { status: 403, body: { message: 'Forbidden' } });
+  const result = await update({ table, typed: 'yes' });
+
+  assert.equal(result.code, 2, result.all);
+  assert.match(result.err, /HTTP 403/);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('--update-rule ends with 1 when GitHub refuses the change, and quotes its answer', async () => {
+  const github = putRefused({ status: 422, body: { message: 'Validation Failed', errors: ['no\n::warning::planted'] } });
+  const result = await update({ github, typed: 'yes' });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /refused: HTTP 422 "Validation Failed"/);
+  assert.doesNotMatch(result.all, /^::/m);
+  assert.equal(result.calls.at(-1).method, 'PUT');
+});
+
+test('--update-rule says that the rule may have changed when no answer comes back', async () => {
+  for (const answer of [new Error('gh did not finish its call'), { status: 401, body: { message: 'Bad credentials' } }]) {
+    const result = await update({ github: putRefused(answer), typed: 'yes' });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /may have changed.*--check/);
+    assert.equal(result.calls.at(-1).method, 'PUT');
+  }
+});
+
+test('--update-rule ends with 1 when the rule it reads back is not the planned one', async () => {
+  const result = await update({ table: ruleInTurn(ok(remoteRuleset())), typed: 'yes' });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /different: .*missing "made-up result"/);
+  assert.equal(writes(result.calls).length, 1);
+});
+
+test('--update-rule ends with 2 when the rule cannot be read back', async () => {
+  const table = ruleInTurn(ok(remoteRuleset()), ok(remoteRuleset()), { status: 500, body: undefined });
+  const result = await update({ table, typed: 'yes' });
+
+  assert.equal(result.code, 2, result.all);
+  assert.match(result.err, /could not be read back.*HTTP 500/);
+  assert.equal(writes(result.calls).length, 1);
+});
+
+test('--apply still leaves a rule that exists and lacks a check', () => {
+  const table = answers();
+  checksOf(table[rulePath].body).pop();
+  const result = tool(['--apply'], { github: fakeGitHub(table) });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /a rule of this name exists and differs\. It was not changed/);
+  assert.ok(!writes(result.calls).some((call) => call.path.includes('rulesets')));
+});
+
+test('D-139: while GitHub has only two checks, --check names codeql result and --apply leaves the rule', () => {
+  const table = answers();
+  const remote = table[rulePath].body;
+  const two = checksOf(remote).filter((entry) => entry.context !== 'codeql result');
+  rule(remote, 'required_status_checks').parameters.required_status_checks = two;
+  const check = tool(['--check'], { github: fakeGitHub(table) });
+  const apply = tool(['--apply'], { github: fakeGitHub(table) });
+
+  assert.equal(check.code, 1, check.all);
+  assert.match(check.all, /required_status_checks: missing "codeql result"/);
+  assert.equal(apply.code, 1, apply.all);
+  assert.match(apply.err, /a rule of this name exists and differs\. It was not changed/);
+  assert.ok(!writes(apply.calls).some((call) => call.path.includes('rulesets')));
+});
+
+test('the plan names --update-rule', () => {
+  assert.match(tool([]).out, /--update-rule changes a rule that exists, after a yes/);
+});
+
+// Answers gh from a table, on top of the guard, so the real gh stays out of reach.
+// Any call that writes ends the process with 98.
+const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
+  import childProcess from 'node:child_process';
+  import { syncBuiltinESMExports } from 'node:module';
+  const table = ${JSON.stringify(table)};
+  const guarded = childProcess.spawnSync;
+  childProcess.spawnSync = (command, args, options) => {
+    if (command !== 'gh') return guarded(command, args, options);
+    const [method, path] = [args[5], args[6]];
+    if (method !== 'GET' || !Object.hasOwn(table, path)) process.exit(98);
+    return { status: 0, stdout: 'HTTP/2.0 200 OK\\r\\n\\r\\n' + JSON.stringify(table[path].body), stderr: '' };
+  };
+  syncBuiltinESMExports();
+`)}`;
+
+test('the command without a terminal shows the rules, changes nothing and ends with 2', async (t) => {
+  // GitHub lacks one check by name, so this holds when the planned file gets more.
+  const table = tableWith((answered, remote) => {
+    const list = checksOf(remote);
+    list.splice(list.findIndex((entry) => entry.context === 'hygiene'), 1);
+  });
+  const result = await command(t, ['--update-rule'], address, standIn(table));
+
+  assert.equal(result.code, 2, `${result.out}\n${result.err}`);
+  assert.match(result.out, /planned: required check "hygiene"/);
+  assert.match(result.err, /not changed: .*terminal/);
+  assert.doesNotMatch(result.out, /Type yes/);
 });

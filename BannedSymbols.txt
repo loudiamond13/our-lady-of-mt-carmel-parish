@@ -26,6 +26,7 @@ M:System.DateTime.ToLocalTime;Use ParishClock or TimeProvider.
 M:System.DateTimeOffset.ToLocalTime;Use ParishClock or TimeProvider.
 P:System.DateTimeOffset.LocalDateTime;Use ParishClock or TimeProvider.
 M:System.TimeProvider.GetLocalNow;It uses the server's zone. Use ParishClock.
+P:System.TimeProvider.LocalTimeZone;It is the server's zone. Use ParishClock.
 T:Microsoft.EntityFrameworkCore.Storage.IDatabaseCreator;Only the test database guard may create or drop a database.
 T:Microsoft.EntityFrameworkCore.Storage.IRelationalDatabaseCreator;Only the test database guard may create or drop a database.
 T:Microsoft.EntityFrameworkCore.Storage.RelationalDatabaseCreator;Only the test database guard may create or drop a database.

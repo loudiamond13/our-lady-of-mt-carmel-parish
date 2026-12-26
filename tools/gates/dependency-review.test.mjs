@@ -28,7 +28,7 @@ test('the dependency review allows the license exceptions it can see, and nothin
   const expected = JSON.parse(read('tools/gates/package-exceptions.json'))
     .filter(({ kind }) => kind === 'license')
     .filter(({ system, name }) => system === 'npm' || (system === 'nuget' && named.has(name)))
-    .map(({ system, name }) => `pkg:${system}/${name.replace('@', '%40')}`);
+    .map(({ system, name }) => `pkg:${system}/${name.replaceAll('@', '%40')}`);
 
   assert.deepEqual(listInWorkflow().sort(), expected.sort());
 });
