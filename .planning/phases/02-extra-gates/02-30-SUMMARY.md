@@ -4,7 +4,7 @@ plan: "30"
 subsystem: infra
 tags: [node, merge-script, github, graphql, node-test]
 created: "2026-12-25T20:21:28-06:00"
-updated: "2026-12-25T20:21:28-06:00"
+updated: "2026-12-25T20:22:23-06:00"
 
 requires:
   - phase: 02-extra-gates
