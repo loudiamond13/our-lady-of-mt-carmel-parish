@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { win32 } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { askWindow, oneLine, systemFolder } from './ask-window.mjs';
+
+const script = fileURLToPath(new URL('./ask-window.ps1', import.meta.url));
+const system = () => 'X:\\made-up\\System32';
+
+const asked = (more) => ({
+  title: 'Merge pull request #12',
+  lines: ['Pull request #12', 'Title: "Example change"'],
+  button: 'Merge',
+  ...more,
+});
+const dataOf = (options) => JSON.parse(Buffer.from(options.env.OLMCP_ASK, 'base64').toString('utf8'));
+
+// Stands in for PowerShell. `answer` makes its result from the data it got.
+function open(answer, what = asked()) {
+  const starts = [];
+  const execute = (file, args, options) => {
+    const data = dataOf(options);
+    starts.push({ file, args, options, data });
+    return answer(data);
+  };
+  return { ...askWindow(execute, system)(what), starts };
+}
+
+const ended = (status, stdout, more) => ({ status, signal: null, stdout, stderr: '', ...more });
+const yes = ({ nonce }) => ended(0, `yes:${nonce}`);
+const no = ({ nonce }) => ended(1, `no:${nonce}`);
+
+test('the answer of a click on the first button is a yes', () => {
+  const { clicked, problem, starts } = open(yes);
+
+  assert.equal(clicked, true);
+  assert.equal(problem, null);
+  assert.equal(starts.length, 1);
+});
+
+test('the no of the window, for Cancel, Esc, closing or 10 minutes, is a no with no problem', () => {
+  const { clicked, problem } = open(no);
+
+  assert.equal(clicked, false);
+  assert.equal(problem, null);
+});
+
+const timedOut = Object.assign(new Error('spawnSync powershell.exe ETIMEDOUT'), { code: 'ETIMEDOUT' });
+const notStarted = Object.assign(new Error('spawnSync powershell.exe ENOENT'), { code: 'ENOENT' });
+const blockedText = 'cannot be loaded because running scripts is disabled. For more information, see about_Execution_Policies';
+
+const unknown = [
+  ['a yes with another exit code', ({ nonce }) => ended(1, `yes:${nonce}`)],
+  ['a yes with a line end', ({ nonce }) => ended(0, `yes:${nonce}\r\n`)],
+  ['a yes with more before it', ({ nonce }) => ended(0, `warning\r\nyes:${nonce}`)],
+  ['a yes with another value', () => ended(0, `yes:${'0'.repeat(32)}`)],
+  ['a bare yes', () => ended(0, 'yes')],
+  ['no output', () => ended(0, '')],
+  ['a no with exit code 0', ({ nonce }) => ended(0, `no:${nonce}`)],
+  ['a killed program', ({ nonce }) => ({ status: null, signal: 'SIGTERM', stdout: `yes:${nonce}`, stderr: '' })],
+  ['a program that ran out of time', ({ nonce }) => ({ ...yes({ nonce }), status: null, error: timedOut })],
+  ['a program that could not start', () => ({ status: null, signal: null, stdout: null, stderr: null, error: notStarted })],
+  ['a yes beside an error', (data) => ({ ...yes(data), error: new Error('example') })],
+  ['a failed script', () => ended(2, '', { stderr: 'example problem' })],
+  ['a parse error', () => ended(1, '', { stderr: 'example problem' })],
+  [
+    'an execute that throws',
+    () => {
+      throw new Error('example problem');
+    },
+  ],
+  ['an execute that returns nothing', () => undefined],
+];
+
+for (const [name, answer] of unknown) {
+  test(`${name} is a no with a reason`, () => {
+    const { clicked, problem } = open(answer);
+
+    assert.equal(clicked, false);
+    assert.equal(typeof problem, 'string');
+    assert.ok(problem.length > 0);
+  });
+}
+
+test('a script that the policy of the PC does not let run is named as the reason', () => {
+  const { clicked, problem } = open(() => ended(1, '', { stderr: blockedText }));
+
+  assert.equal(clicked, false);
+  assert.match(problem, /script policy/);
+});
+
+test('each start has a new value in its answer, so an earlier yes is a no', () => {
+  const first = open(yes);
+  const second = open(() => yes(first.starts[0].data));
+
+  assert.match(first.starts[0].data.nonce, /^[0-9a-f]{32}$/);
+  assert.notEqual(second.starts[0].data.nonce, first.starts[0].data.nonce);
+  assert.equal(second.clicked, false);
+});
+
+test('PowerShell is started by its full path in the Windows folder, with no profile, one thread and the file', () => {
+  const [{ file, args, options }] = open(no).starts;
+
+  assert.equal(file, 'X:\\made-up\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
+  assert.deepEqual(args, ['-NoProfile', '-STA', '-File', script]);
+  assert.equal(options.cwd, 'X:\\made-up\\System32\\WindowsPowerShell\\v1.0');
+  assert.deepEqual(options.stdio, ['ignore', 'pipe', 'pipe']);
+  assert.ok(!options.shell);
+  // A second stop behind the 10 minutes of the window.
+  assert.ok(options.timeout > 10 * 60_000 && options.timeout <= 12 * 60_000, String(options.timeout));
+});
+
+// Variables of the caller could swap a module or the policy, so none of them is handed on.
+test('PowerShell gets its data in the variables of its own process, and no other variable of the caller', () => {
+  const [{ options }] = open(no).starts;
+
+  assert.deepEqual(Object.keys(options.env).sort(), ['OLMCP_ASK', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir']);
+  assert.equal(options.env.SystemRoot, 'X:\\made-up');
+  assert.equal(options.env.SystemDrive, 'X:');
+  assert.equal(process.env.OLMCP_ASK, undefined);
+});
+
+// Text that would be code in a command line.
+const rough = 'Say "hi" $(Get-Date) `n %PATH% \'x\'\nCommit: faked';
+const shown = 'Say "hi" $(Get-Date) `n %PATH% \'x\'\\u000aCommit: faked';
+
+test('the title, the lines and the button go as base64 data, and no text of theirs is an argument', () => {
+  const [{ args, options, data }] = open(no, asked({ title: rough, lines: [rough, ''] })).starts;
+
+  assert.match(options.env.OLMCP_ASK, /^[A-Za-z0-9+/]+=*$/);
+  assert.equal(data.title, shown);
+  assert.equal(data.button, 'Merge');
+  assert.deepEqual(data.rows, [shown, '']);
+  assert.doesNotMatch(JSON.stringify(args), /Get-Date|faked/);
+});
+
+test('hidden characters are escaped, also when the caller did not escape them', () => {
+  const unseen = 'a\u202eb\u200bc\u0085d\u2028e\u{e0041}';
+  const escapes = 'a\\u202eb\\u200bc\\u0085d\\u2028e\\udb40\\udc41';
+  const [{ data }] = open(no, asked({ lines: [unseen, 'Ni\u00f1o'] })).starts;
+
+  assert.equal(oneLine(unseen), escapes);
+  assert.deepEqual(data.rows, [escapes, 'Ni\u00f1o']);
+  // Escaped text stays as it is, so the lines are those that were printed.
+  assert.equal(oneLine(escapes), escapes);
+});
+
+test('a long line goes on in marked rows, so no part of it looks like a line of its own', () => {
+  const long = `Title: "${'x'.repeat(92)}Commit: faked${'y'.repeat(100)}"`;
+  const [{ data }] = open(no, asked({ lines: [long] })).starts;
+
+  assert.equal(data.rows.length, 3);
+  assert.ok(data.rows.every((row) => row.length <= 106), data.rows.join('\n'));
+  assert.ok(data.rows.slice(1).every((row) => row.startsWith('    | ')), data.rows.join('\n'));
+  assert.equal(data.rows.map((row, at) => (at === 0 ? row : row.slice(6))).join(''), long);
+});
+
+test('a character of two halves is not cut in two', () => {
+  const line = `${'x'.repeat(99)}\u{1f600}\u{1f600}`;
+  const [{ data }] = open(no, asked({ lines: [line] })).starts;
+
+  assert.deepEqual(data.rows, [`${'x'.repeat(99)}\u{1f600}`, '    | \u{1f600}']);
+});
+
+test('too much text starts nothing and is a no with a clear reason', () => {
+  const { clicked, problem, starts } = open(yes, asked({ lines: Array.from({ length: 400 }, () => 'x'.repeat(100)) }));
+
+  assert.equal(clicked, false);
+  assert.match(problem, /too long/);
+  assert.deepEqual(starts, []);
+});
+
+test('without a Windows folder nothing starts', () => {
+  const starts = [];
+  const window = askWindow(
+    (...start) => starts.push(start),
+    () => {
+      throw new Error('the Windows folder was not found');
+    },
+  );
+  const { clicked, problem } = window(asked());
+
+  assert.equal(clicked, false);
+  assert.match(problem, /Windows folder/);
+  assert.deepEqual(starts, []);
+});
+
+const source = readFileSync(script, 'utf8');
+
+test('the window script is plain ASCII, as a file with no BOM is read as ANSI', () => {
+  assert.match(source, /^[\t\n\r\x20-\x7e]+$/);
+});
+
+// The tests below build the real window. These lines keep them from ever showing one.
+function assertNeverShownWithAnArgument() {
+  assert.match(source, /^\$describe = \$args\.Count -gt 0$/m);
+  assert.match(source, /if \(-not \$describe\) \{\s+\[void\]\$form\.ShowDialog\(\)/);
+  assert.equal(source.match(/ShowDialog/g).length, 1);
+  assert.doesNotMatch(source, /\.Show\(|Application\]::Run/);
+}
+
+test('the window script shows a window only when it has no argument', () => assertNeverShownWithAnArgument());
+
+if (process.platform === 'win32') {
+  // Builds the real window and never shows it.
+  const built = (what = asked()) => {
+    assertNeverShownWithAnArgument();
+    let run;
+    let sent;
+    const result = askWindow((file, args, options) => {
+      sent = dataOf(options);
+      run = spawnSync(file, [...args, '-Describe'], { ...options, timeout: 60_000 });
+      return run;
+    })(what);
+    assert.equal(run.status, 3, run.stderr);
+    const parts = JSON.parse(Buffer.from(run.stdout, 'base64').toString('utf8'));
+    return { result, run, sent, parts };
+  };
+
+  test('the Windows folder is found without any variable', () => {
+    const before = process.env.SystemRoot;
+    try {
+      process.env.SystemRoot = 'X:\\made-up';
+      const found = systemFolder();
+
+      assert.equal(win32.basename(found).toLowerCase(), 'system32');
+      assert.ok(existsSync(win32.join(found, 'WindowsPowerShell', 'v1.0', 'powershell.exe')), found);
+    } finally {
+      process.env.SystemRoot = before;
+    }
+  });
+
+  test('the built window shows the lines in a box that scrolls and cannot be edited', () => {
+    const { parts } = built();
+
+    assert.equal(parts.title, 'Merge pull request #12');
+    assert.equal(parts.text, 'Pull request #12\r\nTitle: "Example change"');
+    assert.deepEqual([parts.multiline, parts.readOnly, parts.scrollBars, parts.wordWrap], [true, true, 'Both', false]);
+    assert.equal(parts.topMost, true);
+  });
+
+  test('the built window starts on Cancel, has no accept button, and its first button is off', () => {
+    const { parts } = built(asked({ button: 'Change the rule' }));
+
+    assert.deepEqual(parts.buttons, ['Change the rule', 'Cancel']);
+    assert.equal(parts.focus, 'Cancel');
+    assert.equal(parts.cancelButton, 'Cancel');
+    assert.equal(parts.hasAcceptButton, false);
+    assert.equal(parts.firstTabStop, false);
+    assert.equal(parts.firstEnabled, false);
+    assert.equal(parts.delayMilliseconds, 1500);
+    assert.equal(parts.limitMilliseconds, 600_000);
+  });
+
+  test('in the built window only a left click of the mouse on the first button counts', () => {
+    const { parts } = built();
+
+    assert.deepEqual(parts.clicked, { atStart: false, afterKey: false, afterRight: false, afterLeft: true, afterLimit: false });
+    assert.equal(parts.enabledAfterDelay, true);
+  });
+
+  test('a built window never gives a yes', () => {
+    const { result, run, sent } = built();
+
+    assert.equal(result.clicked, false);
+    assert.ok(!run.stdout.includes(`yes:${sent.nonce}`));
+    assert.ok(!Buffer.from(run.stdout, 'base64').toString('utf8').includes(sent.nonce));
+  });
+
+  test('a title with quotes, a dollar sign, a backtick and a line break arrives as plain text', () => {
+    const { parts } = built(asked({ title: rough, lines: [rough, 'Ni\u00f1o'] }));
+
+    assert.equal(parts.title, shown);
+    assert.equal(parts.text, `${shown}\r\nNi\u00f1o`);
+  });
+
+  test('a long text arrives whole', () => {
+    const lines = Array.from({ length: 230 }, (_, at) => `${at}: ${'x'.repeat(90)}`);
+    const { parts, sent } = built(asked({ lines }));
+
+    assert.ok(sent.rows.length === 230);
+    assert.equal(parts.text, lines.join('\r\n'));
+  });
+}
