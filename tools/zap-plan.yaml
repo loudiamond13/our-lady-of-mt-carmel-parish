@@ -1,0 +1,29 @@
+# The scan plan of ZAP: what it scans and where the report goes. ZAP reports every example,
+# with no limit per rule (D-205). Only findings.mjs judges the findings.
+env:
+  contexts:
+    - name: baseline
+      urls:
+        - https://127.0.0.1:7218/
+  parameters:
+    failOnError: true
+    progressToStdout: false
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 0
+      enableTags: false
+  - type: spider
+    parameters:
+      url: https://127.0.0.1:7218/
+      maxDuration: 1
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 0
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/
+      reportFile: report.json
+      reportTitle: ZAP Scanning Report
+      reportDescription: ''
