@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { withoutComments } from '../gates/comments.mjs';
+import * as merge from './merge-rules.mjs';
 import {
   definitionOfDone,
   dependabotLines,
@@ -465,7 +466,21 @@ const bot = (body = botText) => ({
   body,
   isCrossRepository: false,
   author: { __typename: 'Bot', login: 'dependabot', databaseId: 49699333 },
+  headRefOid: head,
 });
+
+const head = 'f'.repeat(40);
+const earlier = 'e'.repeat(40);
+// A commit as GitHub lists it: by Dependabot, made and signed by GitHub itself.
+const ownCommit = (sha = head, change = {}) => ({
+  sha,
+  author: { id: 49699333 },
+  committer: { id: 19864447 },
+  commit: { message: 'Bump example-package', verification: { verified: true } },
+  ...change,
+});
+const ownCommits = () => [ownCommit()];
+const unsigned = { commit: { message: 'Bump example-package', verification: { verified: false } } };
 
 const noBox = 'The text has no checklist box';
 const openBox = (line) => `A box is not ticked: "${line}"`;
@@ -477,7 +492,7 @@ const noShortList =
 
 // Each row is a pull request and what its text is refused for.
 function read(rows) {
-  for (const [label, pull, ...expected] of rows) assert.deepEqual(textRefusals(pull), expected, label);
+  for (const [label, pull, ...expected] of rows) assert.deepEqual(textRefusals(pull, ownCommits()), expected, label);
 }
 
 const zero = '- [x] Zero warnings';
@@ -620,15 +635,82 @@ test('Dependabot is a bot with its own id, from a branch of this repo', () => {
     const pull = { ...bot(), ...change };
 
     assert.equal(isDependabot(pull), false, label);
-    assert.deepEqual(textRefusals(pull), noneOfTheSeven, label);
+    assert.deepEqual(textRefusals(pull, ownCommits()), noneOfTheSeven, label);
   }
 });
 
-const whole = (input, pull = person()) => ({ ...input, pull: { ...input.pull, ...pull } });
+// What a Dependabot pull request with these commits is refused for, with three lines and with seven.
+function judged(commits, label, ...withThreeLines) {
+  assert.deepEqual(textRefusals(bot(), commits), withThreeLines, label);
+  assert.deepEqual(textRefusals(bot(ticked), commits), [], `${label}, with seven boxes`);
+}
+
+const notItsOwn = [
+  ['another author', { author: { id: 1001 } }],
+  ['no author', { author: null }],
+  ['another committer', { committer: { id: 1001 } }],
+  ['Dependabot as committer', { committer: { id: 49699333 } }],
+  ['no committer', { committer: null }],
+  ['no valid signature', unsigned],
+  ['only the author fits', { committer: { id: 1001 }, ...unsigned }],
+  ['only the committer fits', { author: { id: 1001 }, ...unsigned }],
+  ['only the signature fits', { author: { id: 1001 }, committer: { id: 1001 } }],
+];
+
+test('D-210: a commit that is not all three of them asks for the seven boxes', () => {
+  for (const [label, change] of notItsOwn) {
+    const foreign = ownCommit(earlier, change);
+    const commits = [foreign, ownCommit()];
+
+    assert.deepEqual(merge.commitsByOthers({ pull: bot(), commits }), { others: [foreign], sure: true }, label);
+    judged(commits, label, ...noneOfTheSeven);
+    judged([ownCommit(head, change)], `${label}, as the head commit`, ...noneOfTheSeven);
+  }
+});
+
+test('D-210: up to 249 commits of its own pass with three lines, from 250 on they ask for seven boxes', () => {
+  const many = (count) => [...Array.from({ length: count - 1 }, () => ownCommit(earlier)), ownCommit()];
+
+  assert.deepEqual(merge.commitsByOthers({ pull: bot(), commits: many(249) }), { others: [], sure: true });
+  judged(many(249), '249 commits');
+  assert.deepEqual(merge.commitsByOthers({ pull: bot(), commits: many(250) }), { others: [], sure: false });
+  judged(many(250), '250 commits', ...noneOfTheSeven);
+});
+
+test('D-210: a list that is missing, empty or ends with another commit asks for the seven boxes', () => {
+  const doubts = [
+    ['no list', undefined],
+    ['an empty list', []],
+    ['another last commit', [ownCommit(earlier)]],
+    ['the head commit not last', [ownCommit(), ownCommit(earlier)]],
+  ];
+
+  for (const [label, commits] of doubts) {
+    assert.equal(merge.commitsByOthers({ pull: bot(), commits }).sure, false, label);
+    judged(commits, label, ...noneOfTheSeven);
+  }
+  assert.equal(merge.commitsByOthers({ pull: { ...bot(), headRefOid: undefined }, commits: [{}] }).sure, false);
+});
+
+test('D-210: the commits of a pull request of a person change nothing', () => {
+  for (const commits of [undefined, [], [ownCommit(earlier, { author: null })], ownCommits()]) {
+    assert.deepEqual(textRefusals(person(), commits), []);
+    assert.deepEqual(textRefusals(person(botText), commits), noneOfTheSeven);
+  }
+});
+
+const whole = (input, pull = person()) => ({ ...input, pull: { ...input.pull, ...pull }, commits: ownCommits() });
 
 test('a good pull request gives no refusal at all', () => {
   assert.deepEqual(refusals(whole(sample())), []);
   assert.deepEqual(refusals(whole(sample(), bot())), []);
+});
+
+test('D-210: all refusals are judged with the commits that were read', () => {
+  const foreign = [ownCommit(head, { author: { id: 1001 } })];
+
+  assert.deepEqual(refusals({ ...whole(sample(), bot()), commits: foreign }), noneOfTheSeven);
+  assert.deepEqual(refusals({ ...whole(sample(), bot()), commits: undefined }), noneOfTheSeven);
 });
 
 test('several faults give the state texts and then the text texts, in a fixed order', () => {

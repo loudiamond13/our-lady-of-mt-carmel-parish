@@ -60,6 +60,17 @@ const scanCheck = (more) => ({
   ...more,
 });
 
+const person = { id: 1001, login: 'example-author', type: 'User' };
+const dependabotAccount = { id: 49699333, login: 'dependabot[bot]', type: 'Bot' };
+// GitHub itself, as the committer of what it makes.
+const gitHubItself = { id: 19864447, login: 'web-flow', type: 'User' };
+
+// A commit as GitHub lists it: of a person, with no signature.
+function commitOf(sha, message, account = person, committer = person, verified = false) {
+  return { sha, commit: { message, verification: { verified } }, author: account, committer };
+}
+const ownCommit = (sha, message) => commitOf(sha, message, dependabotAccount, gitHubItself, true);
+
 // What GitHub would say about a good pull request. All values are made up.
 function sample() {
   return {
@@ -84,7 +95,7 @@ function sample() {
       ],
     ],
     behindBy: 0,
-    commits: [{ sha: head, commit: { message: 'Example commit' }, author: { id: 1001, login: 'example-author', type: 'User' } }],
+    commits: [commitOf(head, 'Example commit')],
   };
 }
 
@@ -347,6 +358,10 @@ const unclear = [
   ['a list of commits that is no list', withAnswer('commits', ok({ message: 'example' }))],
   ['a commit with no message', changed((w) => delete w.commits[0].commit.message)],
   ['a commit with no author field', changed((w) => delete w.commits[0].author)],
+  ['a commit with no committer field', changed((w) => delete w.commits[0].committer)],
+  ['a committer with no id', changed((w) => (w.commits[0].committer = { login: 'example' }))],
+  ['a commit with no word on its signature', changed((w) => delete w.commits[0].commit.verification)],
+  ['a signature mark that is no yes or no', changed((w) => (w.commits[0].commit.verification = { verified: 'true' }))],
 ];
 
 for (const [name, world, why = /could not run/] of unclear) {
@@ -630,35 +645,76 @@ for (const [name, merged] of failedMerges) {
   });
 }
 
+const allSeven = definitionOfDone.map((item) => `- [x] ${item}`).join('\n');
+
 const dependabot = (change) =>
   changed((w) => {
     w.pull.author = { __typename: 'Bot', login: 'dependabot', databaseId: 49699333 };
     w.pull.body = dependabotLines.join('\n');
-    const bot = { id: 49699333, login: 'dependabot[bot]', type: 'Bot' };
     w.commits = [
-      { sha: other, commit: { message: 'Bump example from 1 to 2\n\nRelease notes' }, author: bot },
-      { sha: 'c'.repeat(40), commit: { message: 'Example change by hand\n\nMore words' }, author: w.commits[0].author },
-      { sha: head, commit: { message: 'Example change by no known account' }, author: null },
+      ownCommit(other, 'Bump example from 1 to 2\n\nRelease notes'),
+      commitOf('c'.repeat(40), 'Example change by hand\n\nMore words'),
+      commitOf(head, 'Example change by no known account', null),
     ];
     change?.(w);
   });
+// With commits of others, only all seven boxes are enough (D-210).
+const mixed = (change) =>
+  dependabot((w) => {
+    w.pull.body = allSeven;
+    change?.(w);
+  });
+const itsOwn = (...commits) => dependabot((w) => (w.commits = commits));
 
-test('for Dependabot each commit by someone else is shown with its title in quotes, and it still merges', async () => {
+test('for Dependabot each commit by someone else is shown with its title, and three lines are not enough', async () => {
   const result = await tool(['12'], { worlds: [dependabot()] });
 
-  assert.equal(result.code, 0, result.err);
+  assert.equal(result.code, 1, result.out);
   assert.match(result.out, /^Commits by someone else than Dependabot:$/m);
   assert.ok(result.out.includes(`  ${'c'.repeat(40)} "Example change by hand"`), result.out);
   assert.ok(result.out.includes(`  ${head} "Example change by no known account"`), result.out);
-  assert.doesNotMatch(result.out, /Bump example|Release notes|More words/);
+  assert.match(result.out, /^All seven boxes are needed\.$/m);
+  assert.doesNotMatch(result.out, /Bump example|Release notes|More words|not sure/);
+  assert.match(result.err, /A checklist line is not there and ticked: "Zero warnings"/);
+  assert.deepEqual(result.asked, []);
+  assertNoMerge(result);
+});
+
+test('such a Dependabot pull request merges with all seven boxes ticked', async () => {
+  const result = await tool(['12'], { worlds: [mixed()] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /^Commits by someone else than Dependabot:$/m);
   assert.equal(result.merges.length, 1);
 });
 
-test('a Dependabot pull request with its own commits only shows no such list', async () => {
-  const result = await tool(['12'], { worlds: [dependabot((w) => w.commits.splice(1))] });
+test('a Dependabot pull request with its own commits only shows no such list, and three lines are enough', async () => {
+  const world = itsOwn(ownCommit(other, 'Bump example'), ownCommit(head, 'Bump example again'));
+  const result = await tool(['12'], { worlds: [world] });
 
   assert.equal(result.code, 0, result.err);
+  assert.doesNotMatch(result.out, /someone else|seven boxes/);
+});
+
+const unsure = "It is not sure that all commits are Dependabot's own, so all seven boxes are needed.";
+
+test('when the list of commits does not end with the checked one, it says that it is not sure', async () => {
+  const result = await tool(['12'], { worlds: [itsOwn(ownCommit(other, 'Bump example'))] });
+
+  assert.equal(result.code, 1, result.out);
+  assert.ok(result.out.split('\n').includes(unsure), result.out);
   assert.doesNotMatch(result.out, /someone else/);
+  assertNoMerge(result);
+});
+
+test('from 250 commits on, which are read on three pages, it is not sure', async () => {
+  const many = Array.from({ length: 249 }, () => ownCommit(other, 'Bump example'));
+  const result = await tool(['12'], { worlds: [itsOwn(...many, ownCommit(head, 'Bump example'))] });
+
+  assert.equal(result.code, 1, result.out);
+  assert.ok(result.out.split('\n').includes(unsure), result.out);
+  assert.ok(result.calls.some((call) => call.path.endsWith('commits?per_page=100&page=3')));
+  assertNoMerge(result);
 });
 
 // A line break, a screen clear, control characters that JSON leaves as they are, and line separators.
@@ -673,7 +729,7 @@ const assertOneLineEach = (result) => {
 };
 
 test('a title, a commit title and a check name with control characters each stay on one line', async () => {
-  const world = dependabot((w) => {
+  const world = mixed((w) => {
     w.pull.title = rough;
     w.commits[1].commit.message = rough.replaceAll('\n', ' ').replaceAll('\r', ' ');
     w.pages[0][2] = scanCheck({ name: rough });
@@ -709,7 +765,7 @@ const unseenShown =
 const titled = (title) => changed((w) => (w.pull.title = title));
 
 test('a title, a commit title and a check name show hidden characters as escapes', async () => {
-  const world = dependabot((w) => {
+  const world = mixed((w) => {
     w.pull.title = `title ${unseen} end`;
     w.commits[1].commit.message = `commit ${unseen} end`;
     w.pages[0][2] = scanCheck({ name: `check ${unseen} end` });
