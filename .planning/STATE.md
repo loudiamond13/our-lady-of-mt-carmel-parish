@@ -14,7 +14,7 @@ progress:
   completed_plans: 48
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T20:58:29-06:00"
+updated: "2026-12-25T21:18:10-06:00"
 last_activity_desc: "02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
 ---
 
@@ -211,7 +211,7 @@ Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for
 
 ### Pending Todos
 
-None yet.
+- R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
 
 ### Blockers/Concerns
 
