@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T17:31:02-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T18:59:25-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-202 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-213 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -330,6 +330,17 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-200 | The CodeQL scan always looks at the whole code and reports everything, also on a pull request. It does not limit itself to the changed lines. On the branch `trial/codeql` only, the scan is limited to the planted file, and that change may be pushed there (owner, 2026-12-25) | D-121, D-122, CI-09, Plan 02-28 | GitHub sends no changes for many files of a large pull request. The action then drops their findings, and some rules skip those files. A CodeQL finding on a changed line can show as a public note |
 | D-201 | For Plan 28 only: the session may dismiss the two made-up alerts of the trials on GitHub, number 2 of CodeQL and number 1 of ZAP, with the reason "used in tests" and only this ruling number as the comment, and close the public CodeQL note on trial 2. No other alert (owner, 2026-12-25) | D-199, D-148, Plan 02-28 | It shows how an accepted finding gets past the check of GitHub |
 | D-202 | The Phase 2 branch is pushed now, and its later fixes until all checks are green. The code review and the security check run at the same time. Accepting a finding, dismissing an alert and the merge each still need their own yes (owner, 2026-12-25) | D-121, D-122, D-138, Plan 02-26 | All findings are seen together and fixed in one round. Real CodeQL findings may show as public notes |
+| D-203 | The 12 CodeQL findings of the first full run are fixed in the code. None is accepted. If CodeQL still reports one after the fix, the owner is asked again (owner, 2026-12-25) | D-121, D-202, Plan 02-26 | All are in our own scripts and tests, not in the website. A fix needs no exception |
+| D-204 | Three ZAP warnings are accepted, but only after D-205 is built. The public reasons are: HTTPS header (rule 10035, all pages): "The scan uses a local address, where .NET leaves this header out. Tests prove that a real address gets it." Caching advice (rule 10015, only the home page and `/robots.txt`): "Both are public and hold nothing private. Browsers must ask for a fresh copy each time." Modern web application (rule 10109, only the home page): "This only says that the page uses JavaScript." (owner, 2026-12-25) | D-121, D-122, D-205, Plan 02-26 | They are a false alarm of the local address, general advice and a remark |
+| D-205 | ZAP reports every example of every rule, without a limit. An accepted ZAP finding covers only the exact warning that the owner approved, not another warning of the same rule. The check also confirms that the report is about our site (owner, 2026-12-25) | D-121, D-200 | An accepted finding must never hide a new one |
+| D-206 | An accepted CodeQL finding is tied to its exact place in the code. When that code moves, the owner may have to confirm it again (owner, 2026-12-25) | D-121, D-148 | A new finding in the same file must not pass as the accepted one |
+| D-207 | The package check refuses private key files, database files and backups, archives, source maps and similar files that do not belong in a deploy. Private key files are refused at commit too, also by the ignore list (owner, 2026-12-25) | Plan 02-09 | A wrong file in the package or the repo cannot be called back |
+| D-208 | The 7-day limit of D-132 counts for every check in the runs that the merge needs, not only for the last check (owner, 2026-12-25) | D-132 | Running only the last check again must not make old results look new |
+| D-209 | The merge script always merges under the title that it showed to the owner, and leaves out the separate commit messages (owner, 2026-12-25) | D-131 | What lands on `main` is what the owner saw |
+| D-210 | The merge script looks for commits of someone else in a Dependabot pull request in a way that a changed author email cannot fool, and also when there are more commits than GitHub lists. If it finds one, or cannot tell, the full seven boxes are needed (owner, 2026-12-25) | D-152 | The three short lines are only for pure Dependabot updates |
+| D-211 | The merge script refuses when the merge rules on the checked-out branch differ from the ones on `main`. The only exception is the Phase 2 pull request, because `main` does not have the script yet (owner, 2026-12-25) | D-131, D-148 | A branch must not change the rules that judge it |
+| D-212 | One step is enough for an accepted finding that the check of GitHub does not block: the entry in the list, with its own ruling. That is so for ZAP findings, and by our reading for CodeQL findings of medium or lower severity (owner, 2026-12-25) | D-148, T-02-78 | Every entry still needs the owner's own ruling |
+| D-213 | Three risks on the throwaway machines of GitHub are accepted: ZAP shares the network of the machine, the Lighthouse browser runs without its sandbox there, and new package code in a Dependabot run could change or hide security findings, also those of `main` (owner, 2026-12-25) | D-149, D-153, T-02-59, T-02-62 | The machines are thrown away, and that code can neither change our code nor reach a stored secret |
 
 ### Follow-on effects to carry into requirements
 
