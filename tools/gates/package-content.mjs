@@ -27,8 +27,9 @@ const pageFolder = 'app/wwwroot/';
 const banned = [
   /^\.env(\..*)?$/,
   /\.(log|user)$/,
-  /\.(map|bak|bacpac|dacpac|trn|mdf|ndf|ldf|db|db3|sqlite|sqlite3)$/,
-  /\.(zip|7z|rar|tar|tgz|bz2|xz|zst)$/,
+  /\.(map|bak|bacpac|dacpac|trn|mdf|ndf|ldf|dmp|kdbx|db|db3|sqlite|sqlite3)$/,
+  /\.(db|sqlite)-(wal|shm)$/,
+  /\.(zip|7z|rar|tar|tgz|bz2|xz|zst|lz4|cab|jar|war|nupkg)$/,
   /^\.npmrc$/,
   /^secrets\.json$/,
   /^appsettings\..+\.json$/,
