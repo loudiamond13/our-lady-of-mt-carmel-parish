@@ -1,22 +1,17 @@
 ---
-status: testing
+status: complete
 phase: 02-extra-gates
 source: [02-VERIFICATION.md]
 started: 2026-12-26T14:05:15-06:00
 created: 2026-12-26T14:05:15-06:00
-updated: 2026-12-26T14:05:15-06:00
+updated: 2026-12-26T14:23:41-06:00
 ---
 
 # Phase 2: checks by the owner
 
 ## Current Test
 
-number: 2
-name: The text on the run pages
-expected: |
-  Run 51992561510 names the package olmcp-5b0d33fafd0bc109f0c6370897c0ed1e95a51fc8 and a digest that starts with 8aa6cc03.
-  Run 51757293372 shows the new part of the database script as readable SQL.
-awaiting: user response
+[testing complete]
 
 ## Tests
 
@@ -27,7 +22,8 @@ reason: The owner ruled that Phase 2 does not wait for them (D-225, D-231). They
 
 ### 2. The text on the run pages
 expected: Signed in, run 51992561510 shows the package name and a digest that starts with 8aa6cc03, and run 51757293372 shows the new part of the database script as readable SQL
-result: [pending]
+result: pass
+reported: "Yes, both pages match" (owner, 2026-12-26)
 
 ### 3. Four pushes with a scan that was not clean
 expected: The owner accepts them, or makes a ruling
@@ -37,9 +33,9 @@ reported: "Yes" to accepting them (D-230)
 ## Summary
 
 total: 3
-passed: 1
+passed: 2
 issues: 0
-pending: 1
+pending: 0
 skipped: 1
 blocked: 0
 
