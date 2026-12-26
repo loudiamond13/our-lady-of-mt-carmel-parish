@@ -2,6 +2,7 @@
 // Usage: node tools/run-lighthouse.mjs <address> <report folder>
 // The browser is the Chromium that Playwright installs, so its version is fixed.
 // Ends with 0 after five runs, and with 2 when a run could not be made.
+// A stop signal (SIGINT, SIGTERM or SIGHUP) stops the running measurement and ends with 2.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,18 +10,34 @@ import { join, resolve } from 'node:path';
 
 const runs = 5;
 const notRun = 2;
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const usage = 'use: node tools/run-lighthouse.mjs <address> <report folder>';
 const install = 'npm ci, then npm exec --no -- playwright install chromium, both in olmcp.client';
 
 // Looked up only when asked, so this file loads where the client packages are not installed.
 const installed = createRequire(new URL('../olmcp.client/package.json', import.meta.url));
 
-// The exit code of the program, or null when a signal ended it.
-export function runNode(args, env) {
+// The exit code of the program, or null when a signal ended it or told this script to stop.
+export function runNode(args, env, signals = process) {
   return new Promise((ended, broke) => {
     const child = spawn(process.execPath, args, { env, stdio: ['ignore', 'inherit', 'inherit'] });
-    child.once('error', broke);
-    child.once('exit', ended);
+    let stopped = false;
+    const onSignal = () => {
+      stopped = true;
+      child.kill();
+    };
+    for (const name of stopSignals) signals.on(name, onSignal);
+    const unlisten = () => {
+      for (const name of stopSignals) signals.off(name, onSignal);
+    };
+    child.once('error', (error) => {
+      unlisten();
+      broke(error);
+    });
+    child.once('exit', (code) => {
+      unlisten();
+      ended(stopped ? null : code);
+    });
   });
 }
 
