@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { existsSync, fstatSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -13,15 +14,17 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 const page = { status: 200, body: '<title>Our Lady of Mt. Carmel Parish</title>' };
 const usual = ['published', '--', 'scan', '--fast'];
 
-// The app, the page, the command and the clock are stand-ins. No .NET and no port.
-function fakes({ busy = false, reads = [page], code = 0, endsEarly = false, endsDuring } = {}) {
-  const seen = { events: [], said: [], starts: [], commands: [] };
+// The app, the page, the command, the clock and the stop signals are stand-ins. No .NET and no port.
+function fakes({ answers = [false], reads = [page], code = 0, endsEarly = false, endsDuring } = {}) {
+  const signals = new EventEmitter();
+  const seen = { events: [], said: [], starts: [], commands: [], signals };
   let clock = 0;
   let finish;
   const done = new Promise((resolve) => (finish = resolve));
   if (endsEarly) finish({ code: 134 });
   const parts = {
-    answers: async () => busy,
+    signals,
+    answers: async () => (answers.length > 1 ? answers.shift() : answers[0]),
     certificate: (folder) => {
       seen.temporary = folder;
       return 'a certificate';
@@ -66,8 +69,11 @@ async function refuses(args, options, why) {
   assert.equal(await run(args, parts), 70);
   assert.deepEqual(seen.commands, [], 'the command must not run');
   assert.match(seen.said.join('\n'), why);
+  noListener(seen);
   return seen;
 }
+
+const noListener = (seen) => assert.deepEqual(seen.signals.eventNames(), [], 'no listener is left');
 
 for (const [what, args] of [
   ['nothing', []],
@@ -85,8 +91,28 @@ for (const [what, args] of [
 }
 
 test('an address that already answers ends with 70, and the other program is left alone', async () => {
-  const seen = await refuses(usual, { busy: true }, /already answers/);
+  const seen = await refuses(usual, { answers: [true] }, /already answers/);
   assert.deepEqual(seen.events, []);
+});
+
+test('an address that answers only at the second look ends with 70 and starts nothing', async () => {
+  const seen = await refuses(usual, { answers: [false, true] }, /already answers/);
+  assert.deepEqual(seen.events, []);
+  assert.equal(existsSync(seen.temporary), false, 'the temporary folder is removed');
+});
+
+test('the address is asked first, and again after the certificate and right before the start', async () => {
+  const { parts } = fakes();
+  const order = [];
+  for (const name of ['answers', 'certificate', 'startApp']) {
+    const part = parts[name];
+    parts[name] = (...args) => {
+      order.push(name);
+      return part(...args);
+    };
+  }
+  assert.equal(await run(usual, parts), 0);
+  assert.deepEqual(order, ['answers', 'certificate', 'answers', 'startApp']);
 });
 
 test('no certificate ends with 70 and starts nothing', async () => {
@@ -140,6 +166,7 @@ test('the command runs once while the app is up, and the app is stopped after it
     'app is stopped',
   ]);
   assert.deepEqual(seen.commands, [{ command: ['scan', '--fast'], out: undefined }]);
+  noListener(seen);
 });
 
 test('the script ends with the code of a command that failed, and still stops the app', async () => {
@@ -173,6 +200,138 @@ test('a command that cannot start still stops the app', async () => {
   assert.equal(await run(usual, parts), 70);
   assert.equal(seen.events.at(-1), 'app is stopped');
   assert.match(seen.said.join('\n'), /ENOENT/);
+});
+
+// As process does it: the signal comes with its name.
+const signal = (seen, name) => seen.signals.emit(name, name);
+const stoppedBy = (name) => [`with-app: stopped by ${name}`];
+const log = join(scratch, 'stopped.log');
+const logged = ['published', '--log', log, '--', 'scan'];
+
+function cleanedUp(seen) {
+  assert.equal(existsSync(seen.temporary), false, 'the temporary folder is removed');
+  noListener(seen);
+}
+
+for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  test(`${name} while the command runs stops the app once, lets the command end, and ends with 70`, async () => {
+    const { seen, parts } = fakes();
+    let out;
+    parts.runCommand = async (command, file) => {
+      out = file;
+      seen.events.push('command runs');
+      signal(seen, name);
+      await new Promise((later) => setImmediate(later));
+      seen.events.push('command ends');
+      return 0;
+    };
+
+    assert.equal(await run(logged, parts), 70);
+
+    assert.deepEqual(seen.events, ['app starts', 'page is read', 'command runs', 'app is stopped', 'command ends']);
+    assert.deepEqual(seen.said, stoppedBy(name));
+    assert.throws(() => fstatSync(out), { code: 'EBADF' }, 'the log file is closed');
+    cleanedUp(seen);
+  });
+
+  test(`${name} while the helper waits for the page stops the app, and the command never starts`, async () => {
+    const { seen, parts } = fakes();
+    parts.readPage = async () => {
+      seen.events.push('page is read');
+      if (seen.events.length === 3) signal(seen, name);
+      throw refused();
+    };
+
+    assert.equal(await run(usual, parts), 70);
+
+    assert.deepEqual(seen.events, ['app starts', 'page is read', 'page is read', 'app is stopped']);
+    assert.deepEqual([seen.commands, seen.said], [[], stoppedBy(name)]);
+    cleanedUp(seen);
+  });
+
+  test(`${name} before the app starts ends with 70, and the app never starts`, async () => {
+    const { seen, parts } = fakes();
+    const { certificate } = parts;
+    parts.certificate = (folder) => {
+      signal(seen, name);
+      return certificate(folder);
+    };
+
+    assert.equal(await run(usual, parts), 70);
+
+    assert.deepEqual([seen.events, seen.said], [[], stoppedBy(name)]);
+    cleanedUp(seen);
+  });
+}
+
+for (const [at, look] of [
+  [1, 'first'],
+  [2, 'second'],
+]) {
+  test(`a stop signal during the ${look} look at the address starts no app`, async () => {
+    const { seen, parts } = fakes();
+    let looks = 0;
+    parts.answers = async () => {
+      if (++looks === at) signal(seen, 'SIGTERM');
+      return false;
+    };
+
+    assert.equal(await run(usual, parts), 70);
+
+    assert.deepEqual([seen.events, seen.said], [[], stoppedBy('SIGTERM')]);
+    noListener(seen);
+  });
+}
+
+test('a signal that arrives with the page of the parish still keeps the command from starting', async () => {
+  const { seen, parts } = fakes();
+  parts.readPage = async () => {
+    signal(seen, 'SIGINT');
+    return page;
+  };
+
+  assert.equal(await run(usual, parts), 70);
+
+  assert.deepEqual([seen.commands, seen.said], [[], stoppedBy('SIGINT')]);
+  assert.deepEqual(seen.events, ['app starts', 'app is stopped']);
+  cleanedUp(seen);
+});
+
+test('of two signals the first one is named, and the app is stopped once', async () => {
+  const { seen, parts } = fakes({
+    endsDuring: () => {
+      signal(seen, 'SIGHUP');
+      signal(seen, 'SIGTERM');
+    },
+  });
+
+  assert.equal(await run(usual, parts), 70);
+
+  assert.deepEqual(seen.said, stoppedBy('SIGHUP'));
+  assert.equal(seen.events.filter((event) => event === 'app is stopped').length, 1);
+  cleanedUp(seen);
+});
+
+test('a signal while the app is stopped after a good command still ends with 70', async () => {
+  const { seen, parts } = fakes();
+  const { startApp } = parts;
+  parts.startApp = (...args) => {
+    const app = startApp(...args);
+    return {
+      done: app.done,
+      kill: () =>
+        setImmediate(() => {
+          signal(seen, 'SIGINT');
+          app.kill();
+        }),
+    };
+  };
+
+  assert.equal(await run(usual, parts), 70);
+
+  assert.deepEqual(seen.said, stoppedBy('SIGINT'));
+  assert.equal(seen.events.filter((event) => event === 'app is stopped').length, 1);
+  cleanedUp(seen);
 });
 
 test('the published app starts as in the browser tests, with no database and its own log folder', async () => {
@@ -237,6 +396,16 @@ test('a program that does not exist ends with 70', () => {
   const done = runBeside(['published', '--', 'no-such-program-for-this-test']);
   assert.equal(done.status, 70, done.stderr);
   assert.match(done.stderr, /ENOENT/);
+});
+
+test('by default a stop signal of the process of the helper counts', () => {
+  const startApp = `() => {
+    process.emit('SIGTERM', 'SIGTERM');
+    return (${standIn})();
+  }`;
+  const done = runBeside(['published', '--', process.execPath, '-e', ''], startApp);
+  assert.equal(done.status, 70, done.stderr);
+  assert.match(done.stderr, /stopped by SIGTERM/);
 });
 
 test('a real app that ends before a real command does ends with 70', () => {
