@@ -22,8 +22,7 @@ $data = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject $json
 
 $form = [System.Windows.Forms.Form]::new()
 $form.Text = $data.title
-$form.ClientSize = [System.Drawing.Size]::new(900, 520)
-$form.StartPosition = 'CenterScreen'
+$form.StartPosition = 'Manual'
 $form.TopMost = $true
 $form.MinimizeBox = $false
 
@@ -59,6 +58,19 @@ $form.Controls.Add($panel)
 # Esc is Cancel. There is no accept button, and the focus starts on Cancel.
 $form.CancelButton = $cancel
 $form.ActiveControl = $cancel
+
+# Keeps the whole window inside the working area, so both buttons can be seen on a small screen too.
+function Set-Place($area) {
+  $form.ClientSize = [System.Drawing.Size]::new(900, 520)
+  $width = [System.Math]::Min($form.Width, $area.Width)
+  $height = [System.Math]::Min($form.Height, $area.Height)
+  $left = $area.X + [int](($area.Width - $width) / 2)
+  $top = $area.Y + [int](($area.Height - $height) / 2)
+  $form.Bounds = [System.Drawing.Rectangle]::new($left, $top, $width, $height)
+}
+# The screen with the mouse pointer.
+$area = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).WorkingArea
+Set-Place $area
 
 $script:clicked = $false
 # A key raises Click, but never MouseClick.
@@ -117,6 +129,36 @@ function Invoke-Mouse($button) {
   Invoke-Handler $first 'OnMouseClick' ([System.Windows.Forms.MouseEventArgs]::new($button, 1, 0, 0, 0))
 }
 
+function Get-Box($x, $y, $width, $height) {
+  [ordered]@{ x = $x; y = $y; width = $width; height = $height }
+}
+# Where the window and its buttons are now.
+function Get-Place($within) {
+  $form.PerformLayout()
+  $panel.PerformLayout()
+  [ordered]@{
+    area    = Get-Box $within.X $within.Y $within.Width $within.Height
+    window  = Get-Box $form.Left $form.Top $form.Width $form.Height
+    client  = Get-Box 0 0 $form.ClientSize.Width $form.ClientSize.Height
+    buttons = @(foreach ($button in @($first, $cancel)) {
+        Get-Box ($panel.Left + $button.Left) ($panel.Top + $button.Top) $button.Width $button.Height
+      })
+  }
+}
+
+$places = [ordered]@{ screen = Get-Place $area }
+# The width of the widest row, and the room for it beside the scroll bar.
+$flags = [System.Windows.Forms.TextFormatFlags]'NoPadding, NoPrefix, SingleLine'
+$room = [System.Drawing.Size]::new(100000, 100)
+$widest = 0
+foreach ($row in $data.rows) {
+  $widest = [System.Math]::Max($widest, [System.Windows.Forms.TextRenderer]::MeasureText($row, $text.Font, $room, $flags).Width)
+}
+$view = $text.Width - [System.Windows.Forms.SystemInformation]::VerticalScrollBarWidth - 8
+$small = [System.Drawing.Rectangle]::new(100, 50, 911, 512)
+Set-Place $small
+$places.small = Get-Place $small
+
 $parts = [ordered]@{
   title             = $form.Text
   text              = $text.Text
@@ -146,7 +188,10 @@ $seen.afterLimit = $script:clicked
 Invoke-Handler $delay 'OnTick' ([System.EventArgs]::Empty)
 $parts.clicked = $seen
 $parts.enabledAfterDelay = $first.Enabled
+$parts.places = $places
+$parts.widest = $widest
+$parts.view = $view
 
-$out = Microsoft.PowerShell.Utility\ConvertTo-Json -InputObject $parts -Compress -Depth 4
+$out = Microsoft.PowerShell.Utility\ConvertTo-Json -InputObject $parts -Compress -Depth 6
 [System.Console]::Out.Write([System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($out)))
 exit 3

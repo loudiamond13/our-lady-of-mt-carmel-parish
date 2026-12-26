@@ -15,9 +15,23 @@ const escaped = (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')
 // A character above U+FFFF has two halves, and each is escaped.
 export const oneLine = (line) => line.replace(hidden, (char) => char.split('').map(escaped).join(''));
 
+// A row holds 100 columns. A character outside the Latin ranges can be twice as wide, so it counts for two.
+const columns = (char) => (/[\x20-\x7e\u00a0-\u024f]/u.test(char) ? 1 : 2);
+
 // A long line goes on in marked rows. Wrapping in the window could make a part of it look like a line of its own.
-const rowsOf = (line) =>
-  (oneLine(line).match(/.{1,100}/gu) ?? ['']).map((part, at) => (at === 0 ? part : `    | ${part}`));
+function rowsOf(line) {
+  const rows = [''];
+  let used = 0;
+  for (const char of oneLine(line)) {
+    if (used + columns(char) > 100) {
+      rows.push('    | ');
+      used = 0;
+    }
+    rows[rows.length - 1] += char;
+    used += columns(char);
+  }
+  return rows;
+}
 
 // One variable of a Windows program holds 32,767 characters at most.
 const longest = 32_000;

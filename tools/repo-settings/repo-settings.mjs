@@ -436,12 +436,15 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal, w
   const no = await ownersNo({ lines: [...printed], window, question, isTerminal, error: to.error });
   if (no !== undefined) return no;
 
-  // Time has passed, so the rule is read again.
+  // Time has passed, so the rule is read and judged again.
   const again = readRules(gh, to.base, wanted.name);
   if (again.all.length !== 1 || !isDeepStrictEqual(again.found, shown.found)) {
     to.error('not changed: the rule on GitHub changed while the question was open. Run this again to see it.');
     return 1;
   }
+  // Everything that was judged before the yes, as in the merge script. Only a refusal is printed.
+  const late = judgeRule(wanted, again, { ...to, log: () => {} });
+  if (late !== undefined) return late;
 
   let answer;
   try {
