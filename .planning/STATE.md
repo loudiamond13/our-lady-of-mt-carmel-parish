@@ -14,7 +14,7 @@ progress:
   completed_plans: 49
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T21:20:02-06:00"
+updated: "2026-12-25T21:43:48-06:00"
 last_activity_desc: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 
 Phase: 02 (Extra gates) — EXECUTING
 Plan: 34 of 36 done (next: 02-26, then 02-27)
-Status: The fixes from the reviews and from the first full run are built (D-203 to D-214) and not yet pushed
+Status: The fixes from the reviews and from the first full run are built and pushed (D-203 to D-216). Plan 26 is under way
 Last activity: 2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
 
 Progress: [█░░░░░░░░░] 8%
@@ -223,7 +223,7 @@ Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 - D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
-- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-26: the copy on GitHub does not say whether the run succeeded, and the report that CodeQL writes was not seen. Since 02-32 the CodeQL check prints one yes or no line for it, which 02-26 reads and then removes.
+- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is settled in Plan 02-26: real reports of both languages say whether the run succeeded, so a missing answer now ends with 2.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.

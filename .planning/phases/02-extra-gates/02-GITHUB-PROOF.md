@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T16:39:29-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T21:43:48-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -365,6 +365,15 @@ The session also checked, signed out: the Security list answers 404, the alerts 
 - Pull request 18 at `d2ccc3f`: every check green, also `package`, and GitHub says `CLEAN`. The merge rules still refuse it, only for the seven open boxes.
 - Pull request 19 at `708e951`: `codeql result` stayed red with the 12 other findings. That branch had no D-200 and no limited scan.
 - Both are closed without a merge, and both branches are deleted. No alert is open. The accepted list on the phase branch is empty.
+
+## The first run with the fixes (Plan 26)
+
+Read on 2026-12-25 for commit `9e1c5ac` of pull request 11.
+
+- **D-177 is answered.** In both languages the log said `CodeQL: every run says whether it succeeded: yes`. So a report without that answer now ends with 2 (`193974d`, `1ca0a33`). The line is taken out of the log.
+- **CodeQL:** both languages had 0 findings that block. The 12 earlier ones are gone, and none was accepted (D-203).
+- **ZAP:** 9 findings blocked, as planned while the accepted list was empty. They are the three warnings of D-204 and nothing else: one on 6 pages and files, one on 2, one on 1. The entries came after that (`ac85891`).
+- `gate result` was red and `package` was skipped, only because of ZAP.
 
 ## Not proven
 
