@@ -22,6 +22,15 @@ coverage/
 *.pem
 *.key
 *.pfx
+*.p12
+*.p8
+*.ppk
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
 appsettings.*.local.json
 
 # Database backups
