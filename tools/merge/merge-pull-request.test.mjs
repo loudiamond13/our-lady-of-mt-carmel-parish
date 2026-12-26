@@ -1249,7 +1249,13 @@ test('D-224: the command asks in a window on Windows, and at a terminal elsewher
     assert.equal(git.status, 0, git.stderr);
   }
 
-  const github = fakeGitHub(changed((w) => (w.mainFiles = copied)));
+  // The command reads the real clock, so its checks are an hour old.
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const world = changed((w) => {
+    w.mainFiles = copied;
+    for (const check of w.pages[0]) check.startedAt = check.completedAt = hourAgo;
+  });
+  const github = fakeGitHub(world);
   const table = {};
   const record = (method, path, body) => {
     const answer = github.gh(method, path, body);

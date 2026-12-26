@@ -2,7 +2,8 @@
 // Usage: node tools/repo-settings/repo-settings.mjs [--plan | --apply | --check | --update-rule]
 // --plan is what happens with no option, and it changes nothing. The repo is the one
 // the origin address names. The other options use the installed gh program.
-// --update-rule changes the rule on main, only after "yes" is typed at a terminal.
+// --update-rule changes the rule on main, only after the owner says yes (D-224). On Windows that is a click
+// in a window, so a session may start it, but never clicks. Elsewhere "yes" is typed at a terminal.
 // Exit codes: 0 done or as planned, 1 refused or different, 2 could not run or could not read.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { askWindow, oneLine } from '../ask-window/ask-window.mjs';
 
 class NoAnswer extends Error {}
 class Unreadable extends Error {}
@@ -393,13 +395,19 @@ function readBack(wanted, { base, gh, log, error }) {
   return 0;
 }
 
-async function updateRule({ repo, steps, gh, log, error, question, isTerminal }) {
-  const to = { base: `repos/${repo}`, gh, log, error };
-  const wanted = steps.find((step) => step.isRule).body;
-  const shown = readRules(gh, to.base, wanted.name);
-  const code = judgeRule(wanted, shown, to);
-  if (code !== undefined) return code;
-
+// The owner's yes: a click in the window where there is one, else the typed word. Nothing else counts.
+// Gives the exit code of a no, or nothing after a yes.
+async function ownersNo({ lines, window, question, isTerminal, error }) {
+  if (window) {
+    const { clicked, problem } = window({ title: 'Change the rule on main', lines, button: 'Change the rule' });
+    if (problem) {
+      error(`not changed: the window gave no answer: ${problem}`);
+      return 2;
+    }
+    if (clicked === true) return undefined;
+    error('not changed: Change the rule was not clicked');
+    return 1;
+  }
   // Without a terminal nothing is asked, so nothing can change unattended.
   if (isTerminal !== true) {
     error('not changed: yes is typed at a terminal, and the input or the output is not one');
@@ -407,15 +415,31 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal })
   }
   // A closed input is not a yes either.
   const typed = await question('Type yes to change the rule on main: ').catch(() => null);
-  if (typed !== 'yes') {
-    error('not changed: yes was not typed');
-    return 1;
-  }
+  if (typed === 'yes') return undefined;
+  error('not changed: yes was not typed');
+  return 1;
+}
+
+async function updateRule({ repo, steps, gh, log, error, question, isTerminal, window }) {
+  // What was printed is what the window shows. Hidden characters are escaped in both.
+  const printed = [];
+  const say = (line) => {
+    printed.push(oneLine(line));
+    log(printed.at(-1));
+  };
+  const to = { base: `repos/${repo}`, gh, log: say, error: (line) => error(oneLine(line)) };
+  const wanted = steps.find((step) => step.isRule).body;
+  const shown = readRules(gh, to.base, wanted.name);
+  const code = judgeRule(wanted, shown, to);
+  if (code !== undefined) return code;
+
+  const no = await ownersNo({ lines: [...printed], window, question, isTerminal, error: to.error });
+  if (no !== undefined) return no;
 
   // Time has passed, so the rule is read again.
   const again = readRules(gh, to.base, wanted.name);
   if (again.all.length !== 1 || !isDeepStrictEqual(again.found, shown.found)) {
-    error('not changed: the rule on GitHub changed while the question was open. Run this again to see it.');
+    to.error('not changed: the rule on GitHub changed while the question was open. Run this again to see it.');
     return 1;
   }
 
@@ -423,11 +447,11 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal })
   try {
     answer = ask(gh, 'PUT', `${to.base}/rulesets/${shown.all[0].id}`, wanted);
   } catch (problem) {
-    error(`no answer to the change: ${problem.message}. The rule may have changed. Run --check.`);
+    to.error(`no answer to the change: ${problem.message}. The rule may have changed. Run --check.`);
     return 2;
   }
   if (answer.status >= 300) {
-    error(`refused: ${said(answer)}`);
+    to.error(`refused: ${said(answer)}`);
     return 1;
   }
   return readBack(wanted, to);
@@ -436,7 +460,7 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal })
 const modes = { '--plan': plan, '--apply': apply, '--check': check, '--update-rule': updateRule };
 
 // Only --update-rule waits for an answer, so only it gives a promise.
-export function run(args, { gh, origin, log, error, steps, ask: question, isTerminal }) {
+export function run(args, { gh, origin, log, error, steps, ask: question, isTerminal, window }) {
   const failed = (problem) => {
     error(`repository settings could not run: ${problem.message}`);
     return 2;
@@ -446,7 +470,8 @@ export function run(args, { gh, origin, log, error, steps, ask: question, isTerm
     if (rest.length > 0 || !Object.hasOwn(modes, mode)) {
       throw new Error('use one of --plan, --apply, --check or --update-rule, or no option');
     }
-    const to = { repo: originRepo(origin()), steps: steps ?? plannedSteps(), gh, log, error, question, isTerminal };
+    const asking = { question, isTerminal, window };
+    const to = { repo: originRepo(origin()), steps: steps ?? plannedSteps(), gh, log, error, ...asking };
     const result = modes[mode](to);
     return result instanceof Promise ? result.catch(failed) : result;
   } catch (problem) {
@@ -473,6 +498,7 @@ if (import.meta.main !== false) {
           () => resolve(null),
         );
       }),
+    window: process.platform === 'win32' ? askWindow(spawnSync) : undefined,
     isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     log: console.log,
     error: console.error,
