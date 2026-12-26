@@ -1025,6 +1025,13 @@ test('D-211: the compared rule files are all that the script loads from this rep
   assert.deepEqual([...(mergeScript.ruleFiles ?? [])].sort(), ruleFiles);
 });
 
+test('D-235: the compare code is that of repo-settings, not a copy of it', () => {
+  const source = readFileSync(new URL('./merge-pull-request.mjs', import.meta.url), 'utf8');
+
+  assert.match(source, /^import \{[^}]*\bownFile\b[^}]*\bsameFile\b[^}]*\} from '\.\.\/repo-settings\/repo-settings\.mjs';$/m);
+  assert.doesNotMatch(source, /function sameFile|const ownFile|'base64'/);
+});
+
 test('D-211: the script reads its own rule files from the top folder of its repo', () => {
   assert.equal(typeof mergeScript.ownFile, 'function');
   for (const path of ruleFiles) {

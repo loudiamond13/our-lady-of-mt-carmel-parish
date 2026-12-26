@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ghClient, originRepo, readOrigin, run } from './repo-settings.mjs';
+import * as settingsScript from './repo-settings.mjs';
+
+const { ghClient, originRepo, readOrigin, run } = settingsScript;
 
 // Ends the process at any try to start gh, so no catch block can hide it.
 const guard = `data:text/javascript,${encodeURIComponent(`
@@ -758,10 +760,27 @@ const withThird = changedRule(ruleset, (body) => checksOf(body).push(third));
 const checkRun = (name, more) => ({ name, status: 'completed', conclusion: 'success', app: { id: 15368 }, ...more });
 const runsPage = (runs, total = runs.length) => ok({ total_count: total, check_runs: runs });
 
-// The answers above, with the newest commit of main and its check runs.
+// The files that --update-rule compares with main (D-235).
+const updateFiles = [
+  'tools/ask-window/ask-window.mjs',
+  'tools/ask-window/ask-window.ps1',
+  'tools/repo-settings/repo-settings.mjs',
+  'tools/repo-settings/ruleset.json',
+  'tools/repo-settings/settings.json',
+];
+const fileText = (path) => `// ${path}\n`.repeat(4);
+const onDisk = (path) => Buffer.from(fileText(path));
+const filePath = (path, commit = mainCommit) => `${base}/contents/${path}?ref=${commit}`;
+// GitHub breaks the base64 text into lines.
+const fileAnswer = (content) => ok({ type: 'file', encoding: 'base64', content: `${Buffer.from(content).toString('base64')}\n` });
+const filesOnMain = (read = fileText, commit = mainCommit) =>
+  Object.fromEntries(updateFiles.map((path) => [filePath(path, commit), fileAnswer(read(path))]));
+
+// The answers above, with the newest commit of main, its files and its check runs.
 function ruleAnswers() {
   return {
     ...answers(),
+    ...filesOnMain(),
     [commitPath]: ok({ sha: mainCommit }),
     [runsPath]: runsPage([checkRun('gate result'), checkRun('hygiene'), checkRun(third.context)]),
   };
@@ -806,6 +825,7 @@ async function update(options = {}) {
     },
     isTerminal,
     window: Object.hasOwn(options, 'click') ? window : undefined,
+    localFile: options.localFile ?? onDisk,
   });
   const text = { out: out.join('\n'), err: err.join('\n') };
   const seen = { asked, askedAt, windows, windowAt, shownAtWindow, calls: github.calls };
@@ -833,7 +853,7 @@ test('--update-rule asks nothing when the rule is already as planned', async () 
   assert.equal(result.code, 0, result.all);
   assert.match(result.out, /already as planned/);
   assert.deepEqual(result.asked, []);
-  assert.deepEqual(result.calls.map((call) => call.path), [rulesList, rulePath]);
+  assert.deepEqual(result.calls.map((call) => call.path), [commitPath, ...updateFiles.map((path) => filePath(path)), rulesList, rulePath]);
 });
 
 const plannedWith = (change) => ({ planned: changedRule(withThird, change) });
@@ -1110,11 +1130,14 @@ test('--update-rule changes the rule with one call after a typed yes, and reads 
 
   assert.equal(result.code, 0, result.all);
   assert.deepEqual(result.asked, ['Type yes to change the rule on main: ']);
+  const files = [get(commitPath), ...updateFiles.map((path) => get(filePath(path)))];
   assert.deepEqual(result.calls, [
+    ...files,
     get(rulesList),
     get(rulePath),
     get(commitPath),
     get(runsPath),
+    ...files,
     get(rulesList),
     get(rulePath),
     get(commitPath),
@@ -1123,8 +1146,8 @@ test('--update-rule changes the rule with one call after a typed yes, and reads 
     get(rulesList),
     get(rulePath),
   ]);
-  // The question comes after the rules are shown and before the rule is read again.
-  assert.equal(result.askedAt, 4);
+  // The question comes after the rules are shown and before anything is read again.
+  assert.equal(result.askedAt, 10);
   assert.match(result.out, /changed/);
 });
 
@@ -1268,17 +1291,34 @@ const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
     if (command !== 'gh') return guarded(command, args, options);
     const [method, path] = [args[5], args[6]];
     if (method !== 'GET' || !Object.hasOwn(table, path)) process.exit(98);
+    process.stdout.write(path.includes('/contents/') ? 'A FILE OF MAIN\\n' : '');
     return { status: 0, stdout: 'HTTP/2.0 200 OK\\r\\n\\r\\n' + JSON.stringify(table[path].body), stderr: '' };
   };
   syncBuiltinESMExports();
 `)}`;
 
-test('D-224: the command shows the rules and asks in a window on Windows, and at a terminal elsewhere', async (t) => {
-  // GitHub lacks one check by name, so this holds when the planned file gets more.
-  const table = tableWith((answered, remote) => {
+// A rule table for the copied command: main holds the files of this checkout.
+// GitHub lacks one check by name, so this holds when the planned file gets more.
+const commandTable = (change = () => {}) =>
+  tableWith((table, remote) => {
     const list = checksOf(remote);
     list.splice(list.findIndex((entry) => entry.context === 'hygiene'), 1);
+    Object.assign(table, filesOnMain((path) => readFileSync(new URL(`../../${path}`, import.meta.url))));
+    change(table);
   });
+
+test('D-235: the command refuses a file that is not the one on main, with no window and no question', async (t) => {
+  const changedPath = 'tools/repo-settings/ruleset.json';
+  const table = commandTable((answered) => (answered[filePath(changedPath)] = fileAnswer('{}\n')));
+  const result = await command(t, ['--update-rule'], address, standIn(table));
+
+  assert.equal(result.code, 1, `${result.out}\n${result.err}`);
+  assert.match(result.err, new RegExp(`refused: the file "${changedPath}" differs from the one on main`));
+  assert.doesNotMatch(result.out, /A WINDOW|required check/);
+});
+
+test('D-224: the command shows the rules and asks in a window on Windows, and at a terminal elsewhere', async (t) => {
+  const table = commandTable();
   const result = await command(t, ['--update-rule'], address, standIn(table));
 
   assert.match(result.out, /planned: required check "hygiene"/, result.err);
@@ -1386,6 +1426,8 @@ const ways = [
   ['a typed yes', { typed: 'yes' }],
   ['a click', { click: clickedChange }],
 ];
+// The questions and windows of one run.
+const timesAsked = ({ asked, windows }) => asked.length + windows.length;
 // What main shows while the question is open, after a first answer that was fine.
 const laterOnMain = [
   [
@@ -1394,12 +1436,16 @@ const laterOnMain = [
     1,
     /refused: "made-up result" \(app 15368\) has no completed run on the newest commit of main/,
   ],
-  [
-    'the newest commit cannot be read',
-    (table) => (table[commitPath] = [table[commitPath], { status: 404, body: { message: 'Not Found' } }]),
+  // main is read for the files and for the check runs, before the question and after it.
+  ...[
+    ['the newest commit cannot be read for the files', 2],
+    ['the newest commit cannot be read for the check runs', 3],
+  ].map(([label, fine]) => [
+    label,
+    (table) => (table[commitPath] = [...Array(fine).fill(table[commitPath]), { status: 404, body: { message: 'Not Found' } }]),
     2,
     /could not run: HTTP 404/,
-  ],
+  ]),
 ];
 
 for (const [how, way] of ways) {
@@ -1409,6 +1455,7 @@ for (const [how, way] of ways) {
 
       assert.equal(result.code, code, result.all);
       assert.match(result.err, message);
+      assert.equal(timesAsked(result), 1);
       assert.deepEqual(writes(result.calls), []);
     });
   }
@@ -1424,3 +1471,159 @@ for (const [how, way] of ways) {
     assert.equal(lines.filter((line) => line.startsWith('on GitHub: required check "hygiene"')).length, 1, result.out);
   });
 }
+
+const refusedFile = (path, why) => new RegExp(`^refused: the file "${path}" ${why}`, 'm');
+const differs = 'differs from the one on main, or is not there';
+const notCompared = 'could not be compared with main';
+const nothingChanged = /^nothing was changed\. Switch to main, get its newest state, and run this again\.$/m;
+
+// Refused before anything was shown, asked or read of the rule.
+function assertNothingAsked(result) {
+  assert.equal(timesAsked(result), 0, result.all);
+  assert.equal(result.out, '');
+  assert.match(result.err, nothingChanged);
+  assert.ok(!result.calls.some((call) => call.path.includes('rulesets')), result.all);
+  assert.deepEqual(writes(result.calls), []);
+}
+
+test('D-235: a file that differs from main, or is not there, is refused by name before any question', async () => {
+  for (const path of updateFiles) {
+    for (const answer of [fileAnswer(`${fileText(path)}// newer\n`), { status: 404, body: { message: 'Not Found' } }]) {
+      // With a window, at a terminal, and with neither.
+      for (const way of [{ click: clickedChange }, { typed: 'yes' }, { isTerminal: false }]) {
+        const result = await update({ table: tableWith((table) => (table[filePath(path)] = answer)), ...way });
+
+        assert.equal(result.code, 1, result.all);
+        assert.match(result.err, refusedFile(path, differs));
+        assert.equal(result.err.split('\n').length, 2, result.err);
+        assertNothingAsked(result);
+      }
+    }
+  }
+});
+
+test('D-235: the files are compared byte for byte, and each one that differs is named', async () => {
+  const otherLineEnds = (path) => Buffer.from(fileText(path).replaceAll('\n', '\r\n'));
+  const result = await update({ localFile: otherLineEnds, click: clickedChange });
+
+  assert.equal(result.code, 1, result.all);
+  for (const path of updateFiles) assert.match(result.err, refusedFile(path, differs));
+  assertNothingAsked(result);
+});
+
+test('D-235: a file that cannot be compared is refused by name with 2, before any question', async () => {
+  const path = 'tools/ask-window/ask-window.ps1';
+  const answered = [
+    { status: 500, body: undefined },
+    { status: 403, body: { message: 'Forbidden' } },
+    { status: 401, body: { message: 'Bad credentials' } },
+    new Error('gh did not finish its call'),
+    ok({ type: 'file', encoding: 'none', content: '' }),
+    ok({ type: 'file', encoding: 'base64' }),
+    ok([]),
+    ok(undefined),
+  ];
+  const gone = (name) => {
+    if (name === path) throw Object.assign(new Error('a made-up local path'), { code: 'ENOENT' });
+    return onDisk(name);
+  };
+  const cases = [...answered.map((answer) => ({ table: tableWith((table) => (table[filePath(path)] = answer)) })), { localFile: gone }];
+
+  for (const options of cases) {
+    const result = await update({ ...options, click: clickedChange });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, refusedFile(path, notCompared));
+    assert.doesNotMatch(result.all, /made-up local path/);
+    assertNothingAsked(result);
+  }
+});
+
+test('D-235: a newest commit of main that cannot be read stops the run before any question', async () => {
+  for (const answer of [{ status: 404, body: { message: 'Not Found' } }, ok({ sha: 'main' }), ok({}), ok(undefined)]) {
+    const result = await update({ table: tableWith((table) => (table[commitPath] = answer)), click: clickedChange });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /could not run: /);
+    assert.equal(timesAsked(result), 0, result.all);
+    assert.deepEqual(result.calls.map((call) => call.path), [commitPath]);
+  }
+});
+
+for (const [how, way] of ways) {
+  test(`D-235: the files are compared again after ${how}, on disk and on main`, async () => {
+    const path = 'tools/repo-settings/settings.json';
+    const onMain = tableWith((table) => (table[filePath(path)] = [table[filePath(path)], fileAnswer('[]\n')]));
+    let reads = 0;
+    const onDiskLater = (name) => (name === path && ++reads > 1 ? Buffer.from('[]\n') : onDisk(name));
+
+    for (const options of [{ table: onMain }, { localFile: onDiskLater }]) {
+      const result = await update({ ...options, ...way });
+
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.err, refusedFile(path, differs));
+      assert.match(result.err, nothingChanged);
+      assert.equal(timesAsked(result), 1);
+      assert.deepEqual(writes(result.calls), []);
+    }
+  });
+}
+
+test('D-235: each comparison reads every file at the newest commit of main', async () => {
+  const next = 'b'.repeat(40);
+  // main gets a new commit, with other settings, while the window is open.
+  const table = tableWith((answered) => {
+    answered[commitPath] = [answered[commitPath], answered[commitPath], ok({ sha: next })];
+    Object.assign(answered, filesOnMain((path) => (path.endsWith('settings.json') ? '[]\n' : fileText(path)), next));
+  });
+  const result = await update({ table, click: clickedChange });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, refusedFile('tools/repo-settings/settings.json', differs));
+  assert.deepEqual(
+    result.calls.filter((call) => call.path.includes('/contents/')).map((call) => [call.method, call.path]),
+    [mainCommit, next].flatMap((commit) => updateFiles.map((path) => ['GET', filePath(path, commit)])),
+  );
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('D-235: --plan, --apply and --check read no file of main', () => {
+  for (const args of [[], ['--plan'], ['--apply'], ['--check']]) {
+    const result = tool(args);
+
+    assert.equal(result.code, 0, result.all);
+    assert.ok(!result.calls.some((call) => call.path.includes('/contents/')), result.all);
+  }
+});
+
+// Each file of this repo that a start of the script loads, reads or starts, by the lines that name it.
+function usedFiles(start) {
+  const top = new URL('../../', import.meta.url);
+  const found = new Set([start]);
+  for (const path of found) {
+    if (!path.endsWith('.mjs')) continue;
+    const at = new URL(path, top);
+    const source = readFileSync(at, 'utf8');
+    const named = [
+      ...source.matchAll(/^(?:import|export)\s+(?:[\w*{},\s]+?\s+from\s+)?'(\.[^']*)';/gm),
+      ...source.matchAll(/new URL\('(\.[^']*)', import\.meta\.url\)/g),
+      ...source.matchAll(/\bplanned\('([^']+)'\)/g),
+    ];
+    for (const [, from] of named) if (from !== '.') found.add(new URL(from, at).href.slice(top.href.length));
+    assert.doesNotMatch(source, /\bimport\(|\brequire\(/, path);
+  }
+  return [...found].sort();
+}
+
+test('D-235: the compared files are all that the script loads, reads or starts from this repo', () => {
+  const source = readFileSync(script, 'utf8');
+
+  assert.deepEqual(usedFiles('tools/repo-settings/repo-settings.mjs'), updateFiles);
+  assert.deepEqual([...(settingsScript.updateFiles ?? [])].sort(), updateFiles);
+  // A new way to read a file has to be named in the lines above too.
+  assert.equal(source.match(/readFileSync\(/g).length, 2, 'planned and ownFile');
+  assert.equal(typeof settingsScript.ownFile, 'function');
+  for (const path of updateFiles) {
+    assert.deepEqual(settingsScript.ownFile(path), readFileSync(new URL(`../../${path}`, import.meta.url)), path);
+  }
+});
