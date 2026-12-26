@@ -25,7 +25,8 @@ const needed = [
   'THIRD-PARTY-NOTICES.txt',
 ];
 const script1 = 'app/wwwroot/assets/index-Ab12.js';
-const good = [...needed, script1];
+// The publish step makes both copies itself.
+const good = [...needed, script1, `${script1}.br`, `${script1}.gz`];
 
 async function write(folder, name, content) {
   await mkdir(dirname(join(folder, name)), { recursive: true });
@@ -179,6 +180,108 @@ for (const name of ['app/wwwroot/licenses.json', 'app/wwwroot/assets/LICENSES.js
     refused(check(sample), `"${name}": not allowed in the package`);
   });
 }
+
+// D-207: none of these belongs in a deploy, in any folder and any letter case.
+const notAllowed = [
+  'app/server.p12',
+  'app/server.P8',
+  'app/wwwroot/server.ppk',
+  'app/server.jks',
+  'app/server.KeyStore',
+  'app/id_rsa',
+  'app/keys/ID_DSA',
+  'app/wwwroot/id_ecdsa',
+  'app/id_ed25519',
+  'app/wwwroot/assets/index-Ab12.js.map',
+  'app/site.bak',
+  'app/site.bacpac',
+  'app/site.dacpac',
+  'app/site.trn',
+  'app/site.MDF',
+  'app/site.ndf',
+  'app/site.ldf',
+  'app/wwwroot/site.db',
+  'app/site.db3',
+  'app/site.sqlite',
+  'app/site.sqlite3',
+  'app/wwwroot/site.ZIP',
+  'app/site.7z',
+  'app/site.rar',
+  'app/site.tar',
+  'app/site.tgz',
+  'app/site.bz2',
+  'app/site.xz',
+  'app/site.zst',
+  'app/.npmrc',
+  'app/wwwroot/assets/.NPMRC',
+  'app/dump.sql',
+  'app/wwwroot/data/site.SQL',
+];
+
+for (const name of notAllowed) {
+  test(`${name} has no place in a package`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add(name);
+
+    refused(check(sample), `"${name}": not allowed in the package`);
+  });
+}
+
+test('a folder with the name of a key file is refused', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/old.PEM/words.txt');
+
+  refused(check(sample), '"app/old.PEM": not allowed in the package');
+});
+
+const compressed = 'only the copy of a file beside it in app/wwwroot may be compressed';
+
+for (const [what, name, beside = []] of [
+  ['a dump with no file beside it', 'app/wwwroot/dump.sql.gz'],
+  ['an archive', 'app/wwwroot/site.tar.gz'],
+  ['a copy with no file beside it', 'app/wwwroot/assets/other.js.br'],
+  ['a copy in capitals with no file beside it', 'app/wwwroot/other.css.GZ'],
+  ['a copy of a copy', `${script1}.gz.br`],
+  ['a copy outside the page folder', 'app/tool.js.gz', ['app/tool.js']],
+  ['a copy of the database script', 'database/migrations.sql.br'],
+]) {
+  test(`${what} is refused: ${name}`, async (t) => {
+    const sample = await makePackage(t);
+    for (const file of [...beside, name]) await sample.add(file);
+
+    refused(check(sample), `"${name}": ${compressed}`);
+  });
+}
+
+for (const [name, copy] of [
+  ['app/wwwroot/assets/index-Ab12.js.map', '.br'],
+  ['app/wwwroot/dump.sql', '.gz'],
+  ['app/wwwroot/server.pem', '.gz'],
+]) {
+  test(`${name} is refused by its own name when its copy lies beside it`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add(name);
+    await sample.add(`${name}${copy}`);
+
+    refused(check(sample), `"${name}": not allowed in the package`);
+  });
+}
+
+test('copies in capitals and names that only hold such a word have no findings', () => {
+  const paths = [
+    'app/wwwroot/site.css',
+    'app/wwwroot/site.css.BR',
+    'app/wwwroot/site.css.Gz',
+    'app/wwwroot/assets/map.js',
+    'app/wwwroot/assets/zip-code.js',
+    'app/wwwroot/assets/zip-code.js.br',
+    'app/wwwroot/db',
+    'app/sql.dll',
+    'app/key.json',
+  ];
+
+  assert.deepEqual(checkPaths([...good, ...paths]), []);
+});
 
 test('an empty logs folder is refused', async (t) => {
   const sample = await makePackage(t);
