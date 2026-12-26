@@ -150,12 +150,15 @@ export const isDependabot = (pull) =>
 
 // The author alone proves nothing: GitHub also made and signed the commit itself (D-210).
 const isItsOwn = (entry) =>
-  entry.author?.id === dependabotId && entry.committer?.id === gitHubId && entry.commit?.verification?.verified === true;
+  entry.author?.id === dependabotId &&
+  entry.committer?.id === gitHubId &&
+  entry.commit?.verification?.verified === true;
 
 // The commits of a Dependabot pull request that are not its own, and whether all commits are known.
 export function commitsByOthers({ pull, commits }) {
   const list = Array.isArray(commits) ? commits : [];
-  const sure = list.length > 0 && list.length < commitLimit && Boolean(pull.headRefOid) && list.at(-1).sha === pull.headRefOid;
+  const whole = list.length > 0 && list.length < commitLimit;
+  const sure = whole && Boolean(pull.headRefOid) && list.at(-1).sha === pull.headRefOid;
   return { others: list.filter((entry) => !isItsOwn(entry)), sure };
 }
 
@@ -295,9 +298,10 @@ function sameCommitRefusals(numbers) {
   if (numbers.length === 0) return [];
   const several = numbers.length > 1;
   const list = [...numbers].sort((one, other) => one - other).map((number) => `#${number}`);
+  const [who, what] = several ? ['Other open pull requests have', 'them'] : ['Another open pull request has', 'the other one'];
   return [
-    `${several ? 'Other open pull requests have' : 'Another open pull request has'} the same last commit: ${list.join(', ')}. ` +
-      `Close ${several ? 'them' : 'the other one'}, or add a commit to this one, and run this script again`,
+    `${who} the same last commit: ${list.join(', ')}. ` +
+      `Close ${what}, or add a commit to this one, and run this script again`,
   ];
 }
 
