@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isKeyFile } from './key-files.mjs';
 import { printable } from './package-age.mjs';
 import { piecesOf, scan as scanFolder } from './scan-text.mjs';
 
@@ -25,13 +26,18 @@ const pageFolder = 'app/wwwroot/';
 // Each is compared with one part of a path, in small letters.
 const banned = [
   /^\.env(\..*)?$/,
-  /\.(pfx|pem|key|log|user)$/,
+  /\.(log|user)$/,
+  /\.(map|bak|bacpac|dacpac|trn|mdf|ndf|ldf|db|db3|sqlite|sqlite3)$/,
+  /\.(zip|7z|rar|tar|tgz|bz2|xz|zst)$/,
+  /^\.npmrc$/,
   /^secrets\.json$/,
   /^appsettings\..+\.json$/,
   /msalruntime/,
   /^microsoft\.identity\.client\.nativeinterop\.dll$/,
   /^(\.vite|\.git|logs)$/,
 ];
+// The publish step makes these copies of the files of the web page.
+const compressedCopy = /\.(br|gz)$/i;
 const trackedSettings = 'OLMCP.Server/appsettings.json';
 const connectionStrings = /"connectionstrings(:[^"]*)?"\s*:/i;
 const scanners = ['betterleaks', 'gitleaks'];
@@ -42,12 +48,13 @@ const isPageScript = (path) => path.startsWith(pageFolder) && /\.js$/i.test(path
 export function checkPaths(paths) {
   const findings = new Map();
   const add = (path, message) => findings.set(`${path} ${message}`, { path, message });
+  const present = new Set(paths);
 
   for (const path of paths) {
     const parts = path.replace(/\/$/, '').split('/');
     const first = path.includes('/') ? `${parts[0]}/` : path;
     if (!atTop.includes(first)) add(parts[0], 'only app, database and THIRD-PARTY-NOTICES.txt may be at the top');
-    const bad = parts.findIndex((part) => banned.some((pattern) => pattern.test(part.toLowerCase())));
+    const bad = parts.findIndex((part) => isKeyFile(part) || banned.some((pattern) => pattern.test(part.toLowerCase())));
     if (bad >= 0) add(parts.slice(0, bad + 1).join('/'), 'not allowed in the package');
     if (first === 'database/' && path !== 'database/' && path !== databaseScript) {
       add(`database/${parts[1]}`, 'only migrations.sql may be in database');
@@ -55,8 +62,15 @@ export function checkPaths(paths) {
     if (path.startsWith(pageFolder) && parts.at(-1).toLowerCase() === 'licenses.json') {
       add(path, 'not allowed in the package');
     }
+    // A dump is a database backup.
+    if (/\.sql$/i.test(path) && path !== databaseScript) add(path, 'not allowed in the package');
+    if (compressedCopy.test(path)) {
+      const original = path.replace(compressedCopy, '');
+      if (!path.startsWith(pageFolder) || !present.has(original) || compressedCopy.test(original)) {
+        add(path, 'only the copy of a file beside it in app/wwwroot may be compressed');
+      }
+    }
   }
-  const present = new Set(paths);
   for (const name of needed) if (!present.has(name)) add(name, 'missing');
   if (!paths.some(isPageScript)) add('app/wwwroot', 'no .js file of the web page');
   return [...findings.values()];
