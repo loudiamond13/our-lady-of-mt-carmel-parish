@@ -1,45 +1,45 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 02
-current_phase_name: Extra gates
-status: executing
-stopped_at: "02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
-last_updated: "2026-12-26T03:19:52.509Z"
-last_activity: "2026-12-26: 02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
-state_head: 28aa0ccaeba379c374b81ff855ffe4c24727222a
+current_phase: 3
+current_phase_name: Design system, shells and early deploy
+status: planning
+stopped_at: Phase 02 complete, ready to plan Phase 3
+last_updated: "2026-12-26T21:43:38.503Z"
+last_activity: 2026-12-26
+last_activity_desc: Phase 02 complete, transitioned to Phase 3
+state_head: 3214f94bfc845e57cae491d20d5ff950389b4091
 progress:
   total_phases: 12
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 51
   completed_plans: 51
-  percent: 8
+  percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T15:42:16-06:00"
-last_activity_desc: "02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
+updated: "2026-12-26T15:44:06-06:00"
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-24)
+See: .planning/PROJECT.md (updated 2026-12-26)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 02: Extra gates
+**Current focus:** Phase 3: Design system, shells and early deploy
 
 ## Current Position
 
-Phase: 02 (Extra gates) — EXECUTING
-Plan: 36 of 36 done
-Status: All plans are done. The verification waits for one look by the owner (02-UAT.md, check 2)
-Last activity: 2026-12-26: 02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next
+Phase: 3: Design system, shells and early deploy
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-26: Phase 02 complete, transitioned to Phase 3
 
-Progress: [█░░░░░░░░░] 8%
+Progress: [██░░░░░░░░] 17%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
+- Total plans completed: 51
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -48,6 +48,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1 | 15 | - | - |
+| 02 | 36 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -220,21 +221,12 @@ Decisions are logged in PROJECT.md, D-01 to D-233. The ones that matter most for
 
 ### Blockers/Concerns
 
-**Phase 2:**
-- `github/codeql-action` v4.39.7 may be used now (D-136, D-197). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
-- One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
-- A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
-- One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
-- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is settled in Plan 02-26: real reports of both languages say whether the run succeeded, so a missing answer now ends with 2.
-- Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
-- Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
-- The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 30 to 36 are done. 26 and 27 are next. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
-- D-198 is built. The trial pull requests 18 and 19 of 02-28 are closed without a merge (D-199). The way of an accepted finding is in `02-GITHUB-PROOF.md`.
-- D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. Plan 02-29 fixed the 12 real CodeQL findings in the code (D-203). Plan 02-26 checks it on GitHub.
-- For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
-- For Plan 02-26: since 02-33 ZAP runs our own scan plan, started by `zap.sh` without the virtual display of the old script. Only the first run on GitHub proves it. Exit code 2 of ZAP means a warning about the plan file.
+**After Phase 2:**
+- A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`. D-185: the session makes such an update only when asked.
+- `--update-rule` only shows a looser setting inside a protection, and stays so (D-190).
+- Pull request 20 is stopped by the test of D-188 until the changed Rolldown helper is read.
+- Phase 3: the package waits for `ci` only. The deploy step has to check the `ci` and the `codeql` run of the commit, and the digest of the package.
+- Phase 3: check the memory use of the server's garbage collection against the 200 MB limit.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -265,6 +257,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T03:19:51.761Z
-Stopped at: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
+Last session: 2026-12-26T15:44:06-06:00
+Stopped at: Phase 02 complete, ready to plan Phase 3
 Resume file: None

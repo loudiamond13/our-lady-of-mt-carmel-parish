@@ -42,7 +42,7 @@ The PRD and the research files use older phase numbers. This table converts them
 - Decimal numbers (2.1, 2.2): urgent work inserted later, marked INSERTED
 
 - [x] **Phase 1: Core gates** - An empty app passes every core check, and `main` is protected (completed 2026-12-24)
-- [ ] **Phase 2: Extra gates** - The merge script, full CI, security scans and deploy package are ready
+- [x] **Phase 2: Extra gates** - The merge script, full CI, security scans and deploy package are ready (completed 2026-12-26)
 - [ ] **Phase 3: Design system, shells and early deploy** - Both designed layouts work, and the empty app runs on the real host
 - [ ] **Phase 4: Roles data, audit writer and email** - The three things sign-in depends on are in place
 - [ ] **Phase 5: Sign-in** - Staff sign in safely with a second step, and can recover access
@@ -132,7 +132,7 @@ Plans:
   3. A green `main` build produces one package named with its commit SHA. It holds the app, the web build and a safe-to-repeat migration script, and it has passed a secret scan.
   4. A draft pull request runs the fast mode, and a docs-only one runs the docs mode. Leaving draft starts the full mode.
   5. CodeQL and the ZAP baseline scan report on a pull request and every week. The weekly run covers every browser engine. Dependabot is set to group its updates and to wait 15 days, except for security fixes.
-**Plans:** 36/36 plans executed
+**Plans:** 36/36 plans complete
 
 Plans:
 **Wave 1**
@@ -550,7 +550,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
-| 2. Extra gates | 36/36 | In Progress | - |
+| 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
