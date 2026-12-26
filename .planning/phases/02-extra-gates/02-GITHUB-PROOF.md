@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T07:39:34-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T08:50:59-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -413,6 +413,32 @@ The `ci` run left one package:
 | GitHub keeps it until | 2027-03-26T13:33:51Z, which is 90 days |
 
 The package was downloaded into an empty folder. The download has the same digest. `package-content.mjs` ended with 0: "checked 405 files of the package: 0 findings". The app was not started from it, and the folder was deleted.
+
+## The rule on `main` (Plan 27, D-139)
+
+The owner ran `--update-rule` in the terminal panel, where the session had started it, and typed yes. The script answered: "changed: the rule on GitHub is now as planned." GitHub gives the time of the change as **2026-12-26T08:50:00-06:00**.
+
+- Before: `gate result` and `hygiene`. Now: `gate result`, `hygiene` and `codeql result`, each from GitHub Actions.
+- The only `different:` line was the missing `codeql result`.
+- Three settings that only GitHub has were shown too: `required_reviewers` (empty), `require_extra_approval_for_unattributed_changes` (true) and `do_not_enforce_on_create` (false). They have the same values after the change.
+- The owner had also allowed one direct change without the script (D-222). It was not needed and not used.
+
+`node tools/repo-settings/repo-settings.mjs --check` ended with 0 at 2026-12-26T08:50:59-06:00:
+
+```text
+as planned: Squash merges only, and merged branches are deleted
+as planned: Secret scanning with push protection
+as planned: Private vulnerability reports
+as planned: Dependabot alerts
+as planned: Dependabot security updates
+as planned: Only chosen actions, pinned to full commits
+as planned: The chosen actions are GitHub's own
+as planned: Read-only default token, and no approving of pull requests
+as planned: Approval for all outside contributors
+as planned: Only collaborators open pull requests (D-130)
+as planned: Rule "Protect main"
+All settings are as planned.
+```
 
 ## Not proven
 
