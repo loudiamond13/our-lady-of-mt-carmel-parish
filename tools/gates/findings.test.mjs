@@ -95,8 +95,21 @@ function assertUndecided(actual, why = /^findings check could not run: /) {
   assert.match(actual.errors, why);
 }
 
-test('the list in the repo is empty', async () => {
-  assert.deepEqual(parseAccepted(await readFile(acceptedFile, 'utf8')), []);
+test('the list in the repo holds the three warnings of D-204 and nothing else', async () => {
+  const cache = 'Both are public and hold nothing private. Browsers must ask for a fresh copy each time.';
+  const entry = (rule, alert, where, reason) => ({ tool: 'zap', rule, alert, where, reason, ruling: 'D-204' });
+
+  assert.deepEqual(parseAccepted(await readFile(acceptedFile, 'utf8')), [
+    entry(
+      '10035',
+      '10035-1',
+      '/*',
+      'The scan uses a local address, where .NET leaves this header out. Tests prove that a real address gets it.',
+    ),
+    entry('10015', '10015', '/', cache),
+    entry('10015', '10015', '/robots.txt', cache),
+    entry('10109', '10109', '/', 'This only says that the page uses JavaScript.'),
+  ]);
 });
 
 test('a filled entry for each scanner is read', () => {
