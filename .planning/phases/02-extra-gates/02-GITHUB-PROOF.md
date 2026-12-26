@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T07:34:45-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T07:39:34-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -392,8 +392,30 @@ Pull request [11](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/p
 - **This differs from the plan (D-221).** The owner agreed with the seven boxes in the chat. The session ticked them and started the script in the owner's terminal. The owner typed the number. It was for this pull request only.
 - The owner did not try the script with an open box.
 
+## The runs on `main` and the first package (Plan 27)
+
+All three workflows passed on the merge commit `cde82d8101c855be971dd216276a3542b5ad1fc0`, and code scanning shows no open alert on `main`.
+
+| Workflow | Result | Run |
+|---|---|---|
+| `ci` | every job passed, `package` included | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51955049587 |
+| `codeql` | passed, `codeql result` included | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51955049333 |
+| `hygiene` | passed | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51955049422 |
+
+The `ci` run left one package:
+
+| Item | Value |
+|---|---|
+| Name | `olmcp-cde82d8101c855be971dd216276a3542b5ad1fc0` |
+| Digest (SHA-256) | `691731e115e140723430ba8a71281590528850ce79baaa826d2d1e8d3bdd28c9` |
+| Size | 56,140,349 bytes, 405 files |
+| Start of the run | 2026-12-26T13:33:51Z |
+| GitHub keeps it until | 2027-03-26T13:33:51Z, which is 90 days |
+
+The package was downloaded into an empty folder. The download has the same digest. `package-content.mjs` ended with 0: "checked 405 files of the package: 0 findings". The app was not started from it, and the folder was deleted.
+
 ## Not proven
 
 - A Dependabot pull request for GitHub Actions: there was nothing to update. Plan 27 looks again.
-- The package upload from `main`, and the text on the run page as a reader sees it.
+- The text on the run page as a reader sees it.
 - The docs mode and the weekly run. Plan 27 shows the docs mode.
