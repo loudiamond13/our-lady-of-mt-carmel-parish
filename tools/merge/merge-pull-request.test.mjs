@@ -965,3 +965,10 @@ test('D-211: the compared rule files are all that the script loads from this rep
   assert.deepEqual(loadedFiles('tools/merge/merge-pull-request.mjs'), ruleFiles);
   assert.deepEqual([...(mergeScript.ruleFiles ?? [])].sort(), ruleFiles);
 });
+
+test('D-211: the script reads its own rule files from the top folder of its repo', () => {
+  assert.equal(typeof mergeScript.ownFile, 'function');
+  for (const path of ruleFiles) {
+    assert.deepEqual(mergeScript.ownFile(path), readFileSync(new URL(`../../${path}`, import.meta.url)), path);
+  }
+});
