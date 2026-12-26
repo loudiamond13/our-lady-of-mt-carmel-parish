@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutComments } from './comments.mjs';
 import { licenseAllowed } from './licenses.mjs';
 import { byPackage, exceptionList, findException, parseExceptions, printable, readProjectFile } from './package-age.mjs';
 
@@ -128,7 +129,7 @@ const unescapeXml = (text) =>
   );
 
 function nuspecOf(xml) {
-  const clean = xml.replace(/<!--[\s\S]*?-->/g, '');
+  const clean = withoutComments(xml);
   const field = (tag) => {
     const [, attributes = '', value = ''] = new RegExp(`<${tag}(\\s[^>]*)?>([\\s\\S]*?)</${tag}>`).exec(clean) ?? [];
     const plain = unescapeXml(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'));

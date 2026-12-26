@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutComments } from './comments.mjs';
 import {
   byPackage,
   clientLock,
@@ -100,7 +101,7 @@ function compareInstalled(root, packages) {
 }
 
 function checkClientProject(text, exceptions) {
-  const xml = text.replace(/<!--[\s\S]*?-->/g, '');
+  const xml = withoutComments(text);
   const sdks = /<Project\s[^>]*?\bSdk\s*=\s*"([^"]*)"/.exec(xml)?.[1].split(';') ?? [];
   const problems = [];
   const excepted = [];

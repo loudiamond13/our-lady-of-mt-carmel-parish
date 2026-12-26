@@ -337,7 +337,7 @@ test('workflow commands that name a project, or build nothing, pass', async (t) 
 
 test('the command runs the check on the project it sits in', async (t) => {
   const root = await project(t, { [lockName]: lock({ 'node_modules/bad': { version: '1.0.0' } }) });
-  for (const name of ['licenses.mjs', 'package-age.mjs']) {
+  for (const name of ['comments.mjs', 'licenses.mjs', 'package-age.mjs']) {
     await copyFile(fileURLToPath(new URL(name, import.meta.url)), join(root, 'tools/gates', name));
   }
 

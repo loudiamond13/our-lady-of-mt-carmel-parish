@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutComments } from './comments.mjs';
 import { licenseAllowed } from './licenses.mjs';
 import {
   checkAges,
@@ -104,7 +105,7 @@ function nuspecOf(folders, { name, version }) {
 
 // The license expression of a nuspec, or why it has none.
 function licenseOf(nuspec) {
-  const xml = nuspec.replace(/<!--[\s\S]*?-->/g, '');
+  const xml = withoutComments(nuspec);
   const entries = [...xml.matchAll(/<license\s+type="([^"]*)"\s*>([^<]*)<\/license>/g)];
   if (entries.length !== 1) return { why: entries.length === 0 ? 'no license' : 'more than one license' };
   const [, type, text] = entries[0];

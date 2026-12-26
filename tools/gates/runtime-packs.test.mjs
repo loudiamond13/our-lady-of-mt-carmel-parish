@@ -384,7 +384,7 @@ test('a nuspec that cannot be read exits 2 and no package folder is printed', as
 
 test('the command runs the check on the project it sits in', async (t) => {
   const { root } = await project(t, { dependencies: null });
-  for (const name of ['runtime-packs.mjs', 'licenses.mjs', 'package-age.mjs']) {
+  for (const name of ['runtime-packs.mjs', 'comments.mjs', 'licenses.mjs', 'package-age.mjs']) {
     await copyFile(fileURLToPath(new URL(`./${name}`, import.meta.url)), join(root, 'tools/gates', name));
   }
 
