@@ -117,6 +117,29 @@ test('a style file outside src is refused, with each ending in any letter case',
   for (const { message } of findings) assert.equal(message, 'src/index.css is the only stylesheet');
 });
 
+test('every other common type of stylesheet is refused, inside and outside src', () => {
+  const extra = [
+    'src/ui/theme.styl',
+    'src/ui/theme.STYLUS',
+    'src/components/Card.module.pcss',
+    'src/components/Card.PostCSS',
+    'src/ui/theme.sss',
+    'public/theme.styl',
+    'public/theme.stylus',
+    'extra.pcss',
+    'e2e/x.postcss',
+    'test/z.SSS',
+  ];
+
+  const findings = checkLayout(['src/index.css', ...extra]);
+
+  assert.deepEqual(
+    findings.map((finding) => finding.path),
+    [...extra].sort(),
+  );
+  for (const { message } of findings) assert.equal(message, 'src/index.css is the only stylesheet');
+});
+
 test('a test beside its file passes', () => {
   const paths = [
     'src/components/Card.tsx',
@@ -156,6 +179,21 @@ test('a JavaScript file is refused', () => {
 
     assert.equal(findings.length, 1, path);
     assert.match(findings[0].message, /TypeScript/);
+  }
+});
+
+test('a .mts or .cts file under src is refused, also a test', () => {
+  for (const path of [
+    'src/utils/money.mts',
+    'src/utils/money.cts',
+    'src/utils/example.test.mts',
+    'src/utils/example.test.cts',
+    'src/components/Card.MTS',
+  ]) {
+    const findings = checkLayout([path]);
+
+    assert.equal(findings.length, 1, path);
+    assert.match(findings[0].message, /use \.ts or \.tsx/);
   }
 });
 
@@ -224,6 +262,13 @@ test('the command refuses a style file outside src, also in public and in the to
 
   assert.equal(run.status, 1, run.output);
   assert.deepEqual(firstWords(run.output), ['e2e/x.scss', 'extra.sass', 'public/deep/a.less', 'public/other.css']);
+});
+
+test('the command reads every type of stylesheet outside src', async (t) => {
+  const run = await check(t, ['src/main.tsx', 'public/a.styl', 'b.stylus', 'e2e/c.pcss', 'public/d.postcss', 'e.sss']);
+
+  assert.equal(run.status, 1, run.output);
+  assert.deepEqual(firstWords(run.output), ['b.stylus', 'e.sss', 'e2e/c.pcss', 'public/a.styl', 'public/d.postcss']);
 });
 
 test('the command does not read what installs, builds and tests write', async (t) => {

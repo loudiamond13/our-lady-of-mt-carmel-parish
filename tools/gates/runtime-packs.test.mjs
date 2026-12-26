@@ -67,6 +67,22 @@ test('an empty or missing list of packs is an error', () => {
   }
 });
 
+// A pack of the .NET runtime itself, not of ASP.NET Core and not the app host.
+const withoutRuntime = [dependency(web), dependency('Microsoft.NETCore.App.Host.win-x64')];
+const runtimeMissing = /the \.NET runtime pack is missing/;
+
+test('a list of packs without the .NET runtime pack is an error', () => {
+  assert.throws(() => packsOf(assetsOf(withoutRuntime)), runtimeMissing);
+});
+
+test('a restore without the .NET runtime pack exits 2', async (t) => {
+  const result = await gate(await project(t, { dependencies: [dependency(web)] }));
+
+  assert.equal(result.status, 2, result.output);
+  assert.match(result.output, runtimeMissing);
+  assert.deepEqual(result.requests, []);
+});
+
 // Each range with the versions just inside and just outside its ends.
 const ranges = [
   ['[1.0.0, 2.0.0)', ['1.0.0', '1.9.9'], ['0.9.9', '2.0.0']],
