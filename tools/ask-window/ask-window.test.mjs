@@ -272,6 +272,12 @@ test('D-234: without the focus the first button is off and its delay stops, and 
     assert.ok(activated.includes(line), `${line}\n${handler('Activated')}`);
   }
   assert.ok(activated.indexOf('$delay.Stop()') < activated.indexOf('$delay.Start()'));
+  // A tick without the focus does nothing, and a press from before the switch does not count.
+  const [, tick = ''] = source.match(/\$delay\.add_Tick\(\{([\s\S]*?)\r?\n  \}\)/) ?? [];
+  assert.match(tick, /^\s*if \(-not \$script:focused\) \{ return \}\r?$/m);
+  assert.match(tick, /^\s*if \(-not \(Test-Focus\)\) \{ \$script:away = \$true \}\r?$/m);
+  assert.match(source, /^\s*if \(\$script:pressed -and \$mouse\.Button -eq 'Left'\) \{\r?$/m);
+  assert.match(source, /^\s*\$script:pressed = \$from\.Enabled -and \$mouse\.Button -eq 'Left'\r?$/m);
   // Only the delay switches the button on, and only for the window that Windows says has the focus.
   assert.equal(source.match(/\$first\.Enabled\s*=\s*\$true/g).length, 1);
   assert.match(source, /^function Test-Focus \{ \[System\.Windows\.Forms\.Form\]::ActiveForm -eq \$form \}\r?$/m);

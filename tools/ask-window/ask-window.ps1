@@ -73,22 +73,53 @@ $area = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::
 Set-Place $area
 
 $script:clicked = $false
-# A key raises Click, but never MouseClick.
+# Whether the mouse button went down on the first button, while it was on.
+$script:pressed = $false
+# A key raises Click, but never MouseDown or MouseClick (D-237).
+$first.add_MouseDown({
+    param($from, $mouse)
+    $script:pressed = $from.Enabled -and $mouse.Button -eq 'Left'
+  })
 $first.add_MouseClick({
     param($from, $mouse)
-    if ($mouse.Button -eq 'Left') {
+    if ($script:pressed -and $mouse.Button -eq 'Left') {
       $script:clicked = $true
       $form.Close()
     }
   })
 $cancel.add_Click({ $form.Close() })
 
-# The first button is off for a moment, so a click meant for another program cannot land on it.
+# Whether the window is the one the owner works in. Form.ActiveForm asks Windows.
+function Test-Focus { [System.Windows.Forms.Form]::ActiveForm -eq $form }
+
+# The first button comes on 1.5 seconds after the window got the focus, and goes off when it loses it (D-234).
+$script:focused = $false
+$script:away = $false
 $delay = [System.Windows.Forms.Timer]::new()
 $delay.Interval = 1500
 $delay.add_Tick({
+    if (-not $script:focused) { return }
+    # A window can be its program's active one while another program has the focus.
+    # Once the focus is there, one whole delay is counted again.
+    if (-not (Test-Focus)) { $script:away = $true }
+    elseif ($script:away) { $script:away = $false }
+    else {
+      $delay.Stop()
+      $first.Enabled = $true
+    }
+  })
+$form.add_Activated({
+    $script:focused = $true
+    $script:away = $false
+    $first.Enabled = $false
     $delay.Stop()
-    $first.Enabled = $true
+    $delay.Start()
+  })
+$form.add_Deactivate({
+    $script:focused = $false
+    $script:pressed = $false
+    $delay.Stop()
+    $first.Enabled = $false
   })
 # No answer in 10 minutes is a no.
 $limit = [System.Windows.Forms.Timer]::new()
@@ -101,7 +132,6 @@ $limit.add_Tick({
 $form.add_Shown({
     $form.Activate()
     [void]$cancel.Focus()
-    $delay.Start()
     $limit.Start()
   })
 
@@ -125,9 +155,21 @@ function Invoke-Handler($target, $name, $argument) {
   $flags = [System.Reflection.BindingFlags]'Instance, NonPublic'
   [void]$target.GetType().GetMethod($name, $flags).Invoke($target, [object[]]@($argument))
 }
-function Invoke-Mouse($button) {
-  Invoke-Handler $first 'OnMouseClick' ([System.Windows.Forms.MouseEventArgs]::new($button, 1, 0, 0, 0))
+function Invoke-Mouse($name, $button) {
+  Invoke-Handler $first $name ([System.Windows.Forms.MouseEventArgs]::new($button, 1, 0, 0, 0))
 }
+function Invoke-Click($button) {
+  Invoke-Mouse 'OnMouseDown' $button
+  Invoke-Mouse 'OnMouseClick' $button
+}
+function Invoke-Key($key) {
+  Invoke-Handler $first 'OnKeyDown' ([System.Windows.Forms.KeyEventArgs]::new($key))
+  Invoke-Handler $first 'OnKeyUp' ([System.Windows.Forms.KeyEventArgs]::new($key))
+}
+# The delay timer runs out, or the window gets or loses the focus.
+function Invoke-Tick { Invoke-Handler $delay 'OnTick' ([System.EventArgs]::Empty) }
+function Invoke-Focus($name) { Invoke-Handler $form $name ([System.EventArgs]::Empty) }
+function Get-State { [ordered]@{ on = $first.Enabled; running = $delay.Enabled } }
 
 function Get-Box($x, $y, $width, $height) {
   [ordered]@{ x = $x; y = $y; width = $width; height = $height }
@@ -176,18 +218,59 @@ $parts = [ordered]@{
   delayMilliseconds = $delay.Interval
   limitMilliseconds = $limit.Interval
 }
+$steps = [ordered]@{ realFocus = Test-Focus; opened = Get-State }
+# No window is shown, so from here on the tests say whether it has the focus.
+function Test-Focus { $script:pretend }
+$script:pretend = $true
+Invoke-Tick
+$steps.tickBeforeAnyFocus = Get-State
+Invoke-Focus 'OnActivated'
+$steps.activated = Get-State
+Invoke-Tick
+$steps.afterDelay = Get-State
+Invoke-Focus 'OnDeactivate'
+$steps.deactivated = Get-State
+Invoke-Tick
+$steps.tickAfterDeactivate = Get-State
+Invoke-Focus 'OnActivated'
+$steps.back = Get-State
+Invoke-Click 'Left'
+$steps.clickThatBringsItBack = $script:clicked
+Invoke-Tick
+$steps.backAfterDelay = Get-State
+Invoke-Mouse 'OnMouseDown' 'Left'
+Invoke-Focus 'OnDeactivate'
+Invoke-Focus 'OnActivated'
+Invoke-Tick
+Invoke-Mouse 'OnMouseClick' 'Left'
+$steps.pressedAcrossSwitch = $script:clicked
+$script:pretend = $false
+Invoke-Focus 'OnDeactivate'
+Invoke-Focus 'OnActivated'
+Invoke-Tick
+$steps.elsewhere = Get-State
+$script:pretend = $true
+Invoke-Tick
+$steps.firstTickBack = Get-State
+Invoke-Tick
+$steps.secondTickBack = Get-State
+
+# The button is on now.
 $seen = [ordered]@{ atStart = $script:clicked }
 Invoke-Handler $first 'OnClick' ([System.EventArgs]::Empty)
 $seen.afterKey = $script:clicked
-Invoke-Mouse 'Right'
+Invoke-Key ([System.Windows.Forms.Keys]::Space)
+$seen.afterSpace = $script:clicked
+Invoke-Key ([System.Windows.Forms.Keys]::Enter)
+$seen.afterEnter = $script:clicked
+Invoke-Click 'Right'
 $seen.afterRight = $script:clicked
-Invoke-Mouse 'Left'
+Invoke-Click 'Left'
 $seen.afterLeft = $script:clicked
 Invoke-Handler $limit 'OnTick' ([System.EventArgs]::Empty)
 $seen.afterLimit = $script:clicked
-Invoke-Handler $delay 'OnTick' ([System.EventArgs]::Empty)
 $parts.clicked = $seen
-$parts.enabledAfterDelay = $first.Enabled
+$parts.steps = $steps
 $parts.places = $places
 $parts.widest = $widest
 $parts.view = $view
