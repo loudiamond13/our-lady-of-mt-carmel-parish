@@ -202,7 +202,7 @@ Plans:
 - [x] 02-36-PLAN.md: The console check, the health log and the outcome of every finding (wave 16)
 
 **Wave 17** *(blocked on Wave 16 completion)*
-- [ ] 02-26-PLAN.md: The real findings, and the owner's merge with the script (wave 17)
+- [x] 02-26-PLAN.md: The real findings, and the owner's merge with the script (wave 17)
 
 **Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 02-27-PLAN.md: The package, the rule, the docs mode, Dependabot and the weekly run, checked from `main` (wave 18)

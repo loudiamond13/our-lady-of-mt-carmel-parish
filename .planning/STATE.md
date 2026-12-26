@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+stopped_at: "02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
 last_updated: "2026-12-26T03:19:52.509Z"
-last_activity: "2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+last_activity: "2026-12-26: 02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
 state_head: 28aa0ccaeba379c374b81ff855ffe4c24727222a
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 51
-  completed_plans: 49
+  completed_plans: 50
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T00:11:32-06:00"
-last_activity_desc: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+updated: "2026-12-26T07:34:45-06:00"
+last_activity_desc: "02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 34 of 36 done (next: 02-26, then 02-27)
-Status: The fixes from the reviews and from the first full run are built and pushed (D-203 to D-216). Plan 26 is under way
-Last activity: 2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
+Plan: 35 of 36 done (next: 02-27)
+Status: Phase 2 is merged into `main` (pull request 11). Plan 27 checks it from there
+Last activity: 2026-12-26: 02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -111,7 +111,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-220. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-221. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list

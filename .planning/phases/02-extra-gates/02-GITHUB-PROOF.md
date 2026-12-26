@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T21:43:48-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T07:34:45-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -375,10 +375,25 @@ Read on 2026-12-25 for commit `9e1c5ac` of pull request 11.
 - **ZAP:** 9 findings blocked, as planned while the accepted list was empty. They are the three warnings of D-204 and nothing else: one on 6 pages and files, one on 2, one on 1. The entries came after that (`ac85891`).
 - `gate result` was red and `package` was skipped, only because of ZAP.
 
+## The merge of Phase 2 (Plan 26)
+
+Pull request [11](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/11) was merged into `main` with the merge script at **2026-12-26T13:33:49Z**.
+
+| Item | Value |
+|---|---|
+| Merge commit | `cde82d8101c855be971dd216276a3542b5ad1fc0` |
+| Head that was merged, as the script showed it | `4ff550b962891576b7f1c3941df6a34db59b020d` |
+| Title on `main` | `feat: add the extra gates (#11)` |
+| Text of the commit on `main` | empty, as D-209 asks |
+| Checks that the script showed | 16, all `SUCCESS`, `package` included |
+| Files | the same as those of the merged head |
+
+- The first line of the script said that `main` had no merge script yet, so it compared its rule files with those at the commit of the pull request. That is the one exception of D-211.
+- **This differs from the plan (D-221).** The owner agreed with the seven boxes in the chat. The session ticked them and started the script in the owner's terminal. The owner typed the number. It was for this pull request only.
+- The owner did not try the script with an open box.
+
 ## Not proven
 
 - A Dependabot pull request for GitHub Actions: there was nothing to update. Plan 27 looks again.
-- The seven boxes and the check that reads them: no box was ticked.
-- `package` on the phase pull request itself, as `zap` is red. It passed in `trial/migration` and in the two trials of Plan 28.
 - The package upload from `main`, and the text on the run page as a reader sees it.
 - The docs mode and the weekly run. Plan 27 shows the docs mode.
