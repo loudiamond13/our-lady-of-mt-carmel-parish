@@ -40,7 +40,6 @@ const actionsCheck = (id, name, file, more) => ({
   conclusion: 'SUCCESS',
   startedAt: '2030-01-10T11:00:00Z',
   completedAt: '2030-01-10T11:05:00Z',
-  isRequired: true,
   checkSuite: {
     app: { databaseId: 15368 },
     workflowRun: { databaseId: id, event: 'pull_request', workflow: { resourcePath: `/${repo}/actions/workflows/${file}` } },
@@ -57,7 +56,6 @@ const scanCheck = (more) => ({
   conclusion: 'SUCCESS',
   startedAt: '2030-01-10T11:10:00Z',
   completedAt: '2030-01-10T11:11:00Z',
-  isRequired: false,
   checkSuite: { app: { databaseId: 4242 }, workflowRun: null },
   ...more,
 });
@@ -74,7 +72,6 @@ function sample() {
       baseRefName: 'main',
       headRefOid: head,
       headRefName: 'example-branch',
-      mergeStateStatus: 'CLEAN',
       isCrossRepository: false,
       author: { __typename: 'User', login: 'example-author' },
     },
@@ -217,9 +214,10 @@ test('the reading is one query for the pull request and a comparison of its full
   assert.equal(query.method, 'POST');
   assert.equal(query.path, 'graphql');
   assert.deepEqual(query.body.variables, { owner: 'example-owner', name: 'example-repo', number: 12, after: null });
-  for (const field of ['headRefOid', 'mergeStateStatus', 'isCrossRepository', '__typename', 'on StatusContext', 'resourcePath']) {
+  for (const field of ['headRefOid', 'isCrossRepository', '__typename', 'on StatusContext', 'resourcePath']) {
     assert.ok(query.body.query.includes(field), field);
   }
+  for (const unused of ['mergeStateStatus', 'isRequired']) assert.ok(!query.body.query.includes(unused), unused);
   assert.deepEqual([compare.method, compare.path], ['GET', `repos/${repo}/compare/main...${head}`]);
 });
 
@@ -297,7 +295,6 @@ const unclear = [
   ['no title', withEdit((a) => delete readOf(a).title)],
   ['no body', withEdit((a) => (readOf(a).body = null))],
   ['no draft mark', withEdit((a) => delete readOf(a).isDraft)],
-  ['no merge state', withEdit((a) => delete readOf(a).mergeStateStatus)],
   ['no word on a fork', withEdit((a) => delete readOf(a).isCrossRepository)],
   ['no author field', withEdit((a) => delete readOf(a).author)],
   ['an author with no type', withEdit((a) => delete readOf(a).author.__typename)],
@@ -324,11 +321,26 @@ const unclear = [
   [
     'another commit between two pages',
     changed((w) => {
-      w.pages.push([]);
+      w.pages.push([actionsCheck(400, 'late job', 'ci-extra.yml')]);
       w.edit = (answer, page) => {
         if (page === 1) readOf(answer).headRefOid = readOf(answer).commits.nodes[0].commit.oid = other;
       };
     }),
+  ],
+  [
+    'a second page that says there are no checks',
+    changed((w) => {
+      w.pages.push([]);
+      w.edit = (answer, page) => {
+        if (page === 1) readOf(answer).commits.nodes[0].commit.statusCheckRollup = null;
+      };
+    }),
+    /not known: no checks on a later page/,
+  ],
+  [
+    'a second page with an empty list of checks',
+    changed((w) => w.pages.push([])),
+    /not known: no checks on a later page/,
   ],
   ['a comparison that is not found', withAnswer('compare', { status: 404, body: { message: 'Not Found' } })],
   ['a comparison with no behind_by', withAnswer('compare', ok({ ahead_by: 1 }))],
@@ -337,12 +349,13 @@ const unclear = [
   ['a commit with no author field', changed((w) => delete w.commits[0].author)],
 ];
 
-for (const [name, world] of unclear) {
+for (const [name, world, why = /could not run/] of unclear) {
   test(`15: ${name} ends with 2`, async () => {
     const result = await tool(['12'], { worlds: [world] });
 
     assert.equal(result.code, 2, `${result.out}\n${result.err}`);
     assert.match(result.err, /could not run/);
+    assert.match(result.err, why);
     assert.deepEqual(result.asked, []);
     assertNoMerge(result);
   });
