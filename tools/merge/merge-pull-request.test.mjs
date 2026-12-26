@@ -147,11 +147,13 @@ async function tool(args, options = {}) {
   const err = [];
   const asked = [];
   const merges = [];
+  let shownAtAsk = [];
   const code = await run(args, {
     gh: github.gh,
     origin,
     ask: async (question) => {
       asked.push(question);
+      shownAtAsk = [...out];
       github.events.push('ask');
       if (typed instanceof Error) throw typed;
       return typed;
@@ -168,7 +170,8 @@ async function tool(args, options = {}) {
     error: (line) => err.push(line),
   });
   const lines = [...out, ...err];
-  return { code, out: out.join('\n'), err: err.join('\n'), lines, asked, merges, calls: github.calls, events: github.events };
+  const { calls, events } = github;
+  return { code, out: out.join('\n'), err: err.join('\n'), lines, asked, shownAtAsk, merges, calls, events };
 }
 
 // No merge function was called, and every call to GitHub only reads.
@@ -421,7 +424,7 @@ test('a good pull request is shown, asked about and merged once', async () => {
   assert.match(result.out, /^ {2}"CodeQL": "SUCCESS", finished "2030-01-10T11:11:00Z"$/m);
   assert.doesNotMatch(result.out, /Example commit/);
   assert.deepEqual(result.asked, ['Type the pull request number to merge: ']);
-  assert.deepEqual(result.merges, [{ repo, number: 12, commit: head }]);
+  assert.deepEqual(result.merges, [{ repo, number: 12, commit: head, subject: 'Example change (#12)' }]);
   assert.match(result.out, /Merged pull request #12/);
   assert.equal(result.err, '');
 });
@@ -452,15 +455,48 @@ test('the merge is a squash of exactly the full commit id, from an empty folder 
     return { status: 0 };
   });
 
-  assert.deepEqual(merge({ repo, number: 12, commit: head }), { status: 0 });
+  assert.deepEqual(merge({ repo, number: 12, commit: head, subject: 'Example change (#12)' }), { status: 0 });
   const [{ command, args, options, found }] = runs;
   assert.equal(command, 'gh');
-  assert.deepEqual(args, ['pr', 'merge', '12', '--squash', '--match-head-commit', head, '--repo', repo]);
+  assert.deepEqual(args, [
+    ...['pr', 'merge', '12', '--squash', '--match-head-commit', head, '--repo', repo],
+    ...['--subject', 'Example change (#12)', '--body', ''],
+  ]);
   assert.deepEqual(options.stdio, ['ignore', 'pipe', 'pipe']);
   assert.equal(options.env.GH_HOST, 'github.com');
   assert.ok(options.timeout > 0);
   assert.deepEqual(found, []);
   assert.equal(existsSync(options.cwd), false);
+});
+
+const oddTitles = ['Say "hello" to $HOME', '--admin', '-d "x" `y` %PATH% \\'];
+
+test('D-209: the line of the merge is shown before the question', async () => {
+  const result = await tool(['12']);
+
+  assert.ok(result.shownAtAsk.includes('Merges as: "Example change (#12)"'), result.shownAtAsk.join('\n'));
+});
+
+test('D-209: a title with quotes, a dollar sign or a leading dash is handed on unchanged', async () => {
+  for (const title of oddTitles) {
+    const result = await tool(['12'], { worlds: [changed((w) => (w.pull.title = title))] });
+
+    assert.equal(result.code, 0, result.err);
+    assert.equal(result.merges[0].subject, `${title} (#12)`);
+  }
+});
+
+// A real program in place of gh, which prints the arguments that reach it.
+test('D-209: such a title reaches the program as one argument, and the message stays empty', () => {
+  const echo = 'process.stdout.write(JSON.stringify(process.argv.slice(1)))';
+  const merge = ghMerge((command, args, options) => spawnSync(process.execPath, ['-e', echo, '--', ...args], options));
+
+  for (const title of oddTitles) {
+    const result = merge({ repo, number: 12, commit: head, subject: `${title} (#12)` });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).slice(-4), ['--subject', `${title} (#12)`, '--body', '']);
+  }
 });
 
 test('a session that is not at a terminal is shown the pull request, is not asked and ends with 2', async () => {
@@ -633,6 +669,7 @@ test('a title, a commit title and a check name with control characters each stay
 
   assert.equal(result.code, 0, result.err);
   assert.ok(result.out.includes(`Title: "${shown}"`), result.out);
+  assert.ok(result.out.includes(`Merges as: "${shown} (#12)"`), result.out);
   assert.ok(result.out.includes(`  "${shown}": "SUCCESS"`), result.out);
   assertOneLineEach(result);
 });
@@ -669,6 +706,7 @@ test('a title, a commit title and a check name show hidden characters as escapes
   assert.equal(result.code, 0, result.err);
   assertOneLineEach(result);
   assert.ok(result.out.includes(`Title: "title ${unseenShown} end"`), result.out);
+  assert.ok(result.out.includes(`Merges as: "title ${unseenShown} end (#12)"`), result.out);
   assert.ok(result.out.includes(`  ${'c'.repeat(40)} "commit ${unseenShown} end"`), result.out);
   assert.ok(result.out.includes(`  "check ${unseenShown} end": "SUCCESS"`), result.out);
 });
