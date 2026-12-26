@@ -328,7 +328,7 @@ function blockStep(style, script) {
 }
 
 const mount = '-v "$RUNNER_TEMP/zap:/zap/wrk:rw"';
-const scan = 'zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent"';
+const scan = 'zap.sh -cmd -silent -config alert.systemicLimit=0 -autorun /zap/wrk/zap-plan.yaml';
 const scanRun = `docker run --rm --network host ${mount} ${zapImage} ${scan}`;
 const withOption = (option) => `docker run --rm ${option} ${zapImage} ${scan}`;
 const withImage = (name) => `docker run --rm ${name} ${scan}`;
@@ -435,17 +435,48 @@ test('D-135: a docker run option outside the short list is refused', () => {
   }
 });
 
-test('D-135: only the baseline scan may start in the image', () => {
-  for (const program of [
+const inImage = (command) => oneLine(`docker run --rm ${zapImage} ${command}`);
+const onlyOurPlan = /only ZAP with our scan plan may start in the scan image \(D-135, D-205\)/;
+
+test('D-205: quotes around a word of the scan command change nothing', () => {
+  for (const command of [
+    'zap.sh "-cmd" \'-silent\' -config "alert.systemicLimit=0" -autorun "/zap/wrk/zap-plan.yaml"',
+    scan.split(' ').map((word) => `"${word}"`).join(' '),
+  ]) {
+    assert.deepEqual(checkWorkflow('ci.yml', inImage(command)), [], command);
+  }
+});
+
+test('D-135: only ZAP with our scan plan may start in the image', () => {
+  const words = scan.split(' ');
+  for (const command of [
     '',
+    'zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent"',
     'zap-full-scan.py -t https://127.0.0.1:7218/',
     'zap-webswing.sh',
-    'sh -c zap-baseline.py',
-    '"$PROGRAM"',
-    'zap-baseline.py -t "$TARGET"',
-    'zap-baseline.py $EXTRA',
+    'bash',
+    'sh -c zap.sh',
+    `sh -c "${scan}"`,
+    // One word more, one word less and another order.
+    `${scan} -config view.mode=attack`,
+    ...words.map((_, at) => words.toSpliced(at, 1).join(' ')),
+    ['zap.sh', '-silent', '-cmd', ...words.slice(3)].join(' '),
+    scan.replace('systemicLimit=0', 'systemicLimit=5'),
+    scan.replace('zap-plan.yaml', 'other.yaml'),
+    scan.replace('zap.sh', '/zap/zap-x.sh'),
   ]) {
-    refused(oneLine(`docker run --rm ${zapImage} ${program}`), /D-135/);
+    refused(inImage(command), onlyOurPlan);
+  }
+});
+
+test('D-135: a word of the scan command that cannot be read for sure is refused', () => {
+  for (const command of [
+    '"$PROGRAM"',
+    scan.replace('systemicLimit=0', 'systemicLimit=$LIMIT'),
+    scan.replace('/zap/wrk/zap-plan.yaml', '"$PLAN"'),
+    `${scan} $EXTRA`,
+  ]) {
+    refused(inImage(command), /cannot read this docker command for sure/);
   }
 });
 
