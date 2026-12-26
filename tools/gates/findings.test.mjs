@@ -16,6 +16,7 @@ const acceptedFile = fileURLToPath(new URL('../accepted-findings.json', import.m
 const site = 'https://site.invalid';
 const alert = (id = '90001', paths = ['/sample/page'], changes = {}) => ({
   pluginid: id,
+  alertRef: id,
   name: `Sample rule ${id}`,
   riskcode: '2',
   instances: paths.map((path) => ({ uri: `${site}${path}`, method: 'GET' })),
@@ -31,16 +32,23 @@ const result = (rule = 'cs/sample-rule', file = 'src/Sample.cs', changes = {}) =
 });
 const codeqlReport = (...results) => ({ version: '2.1.0', runs: [{ results }] });
 
+const why = { reason: 'A made-up reason.', ruling: 'D-999' };
 const zapEntry = (changes = {}) => ({
   tool: 'zap',
   rule: '90001',
+  alert: '90001',
   where: '/sample/page',
-  reason: 'A made-up reason.',
-  ruling: 'D-999',
+  ...why,
   ...changes,
 });
-const codeqlEntry = (changes = {}) =>
-  zapEntry({ tool: 'codeql', rule: 'cs/sample-rule', where: 'src/Sample.cs', count: 1, ...changes });
+const codeqlEntry = (changes = {}) => ({
+  tool: 'codeql',
+  rule: 'cs/sample-rule',
+  where: 'src/Sample.cs',
+  count: 1,
+  ...why,
+  ...changes,
+});
 
 // A text is written as it is, anything else as JSON.
 async function folderOf(t, files = {}) {
@@ -90,7 +98,12 @@ test('the list in the repo is empty', async () => {
 });
 
 test('a filled entry for each scanner is read', () => {
-  const list = [zapEntry(), zapEntry({ where: '/sample/*' }), codeqlEntry({ count: 3, ruling: 'D-99' })];
+  const list = [
+    zapEntry(),
+    zapEntry({ where: '/sample/*' }),
+    zapEntry({ alert: '90001-2' }),
+    codeqlEntry({ count: 3, ruling: 'D-99' }),
+  ];
 
   assert.deepEqual(parseAccepted(JSON.stringify(list)), list);
 });
@@ -106,6 +119,7 @@ test('a list with a wrong entry is refused', () => {
     [[zapEntry({ tool: 'other' })], /entry 1: unknown tool/],
     [[zapEntry({ note: 'x' })], /entry 1: unknown key/],
     [[zapEntry({ count: 1 })], /entry 1: unknown key/],
+    [[codeqlEntry({ alert: '90001' })], /entry 1: unknown key/],
     [[without(codeqlEntry(), 'count')], /entry 1: the count must be a whole number from 1/],
     ...[0, -1, 1.5, '1', null].map((count) => [[codeqlEntry({ count })], /the count must be a whole number from 1/]),
     [[zapEntry(), zapEntry({ reason: 'Another reason.', ruling: 'D-99' })], /entry 2: the same as an entry before/],
@@ -128,7 +142,26 @@ test('a wrong list ends with 2, and a broken one is not quoted', async (t) => {
   assertUndecided(judge(args, await folderOf(t)), /accepted-findings\.json is missing$/);
 });
 
-test('a ZAP finding is one rule on one path, without the site and the query', () => {
+test('a ZAP entry names the warning by its rule number, alone or with a dash and a number', () => {
+  // The whole message is compared, so it cannot repeat a value of the entry.
+  const refused = (changes, why) => {
+    const list = JSON.stringify([zapEntry({ where: '/kept' }), zapEntry(changes)]);
+    const message = `tools/accepted-findings.json entry 2: ${why}`;
+
+    assert.throws(() => parseAccepted(list), { message }, list);
+  };
+
+  for (const alert of ['90001', '90001-2', '90001-14']) {
+    const list = [zapEntry({ alert })];
+    assert.deepEqual(parseAccepted(JSON.stringify(list)), list);
+  }
+  for (const alert of [undefined, '', ' ', 90001, null]) refused({ alert }, 'no alert');
+  for (const alert of ['90002-1', '90002', '90001-', '90001-x', '90001-1-2', '900012', '9000', '-1', ' 90001', 'x']) {
+    refused({ alert }, 'the alert must be the rule number, alone or with a dash and a number');
+  }
+});
+
+test('a ZAP finding is one warning on one path, without the site and the query', () => {
   const report = {
     site: [
       { '@name': site, alerts: [alert('90001', ['/sample/page?a=1', '/sample/page?b=2#part', '/sample/other'])] },
@@ -138,9 +171,38 @@ test('a ZAP finding is one rule on one path, without the site and the query', ()
   report.site[1].alerts[0].instances[0].uri = 'http://other.invalid:8080/sample/page';
 
   assert.deepEqual(
-    zapFindings(report).map(({ tool, rule, where }) => `${tool} ${rule} ${where}`),
-    ['zap 90001 /sample/page', 'zap 90001 /sample/other', 'zap 90002 /sample/page'],
+    zapFindings(report).map(({ tool, rule, alert, where }) => `${tool} ${rule} ${alert} ${where}`),
+    ['zap 90001 90001 /sample/page', 'zap 90001 90001 /sample/other', 'zap 90002 90002 /sample/page'],
   );
+});
+
+const twoWarnings = () =>
+  zapReport(alert('90001', ['/a'], { alertRef: '90001-1' }), alert('90001', ['/a'], { alertRef: '90001-2' }));
+
+test('two warnings of one rule on one path are two findings, and an entry covers only its own', async (t) => {
+  const findings = zapFindings(twoWarnings());
+  const left = (...accepted) => blocking(findings, accepted).map((finding) => finding.alert);
+  const entry = (alert) => zapEntry({ alert, where: '/a' });
+
+  assert.deepEqual(left(), ['90001-1', '90001-2']);
+  assert.deepEqual(left(entry('90001-1')), ['90001-2']);
+  assert.deepEqual(left(entry('90001-2')), ['90001-1']);
+  assert.deepEqual(left(entry('90001')), ['90001-1', '90001-2']);
+  assert.deepEqual(left(zapEntry({ alert: '90001-1', where: '/*' })), ['90001-2']);
+  assert.deepEqual(left(entry('90001-1'), entry('90001-2')), []);
+  assertDecided(await judgeZap(t, twoWarnings(), '0', { accepted: [entry('90001-1')] }), 'ZAP', 1);
+});
+
+test('a ZAP alert without a usable warning number ends with 2', async (t) => {
+  const message = 'the ZAP report has an alert without a warning number of its rule';
+  const refs = [undefined, null, '', ' ', 90001, ['90001'], '90002', '90002-1', '90001-', '90001-x', '900012', 'planted'];
+
+  for (const alertRef of refs) {
+    const report = zapReport(alert('90001', ['/a'], { alertRef }));
+
+    assert.throws(() => zapFindings(report), { name: 'Refusal', message }, String(alertRef));
+    assertUndecided(await judgeZap(t, report, '0'), new RegExp(`${message}$`));
+  }
 });
 
 test('a ZAP report of an unknown shape is refused', () => {
@@ -205,7 +267,7 @@ test('a CodeQL report of an unknown shape is refused', () => {
   }
 });
 
-test('an accepted ZAP entry covers its rule on one path or below one folder', () => {
+test('an accepted ZAP entry covers its warning on one path or below one folder', () => {
   const findings = zapFindings(
     zapReport(
       alert('90001', ['/sample/page', '/sample/page/more', '/sample/', '/sample', '/samples/page', '/other']),
@@ -356,6 +418,7 @@ test('no detail of a ZAP finding is printed, for each exit code', async (t) => {
       desc: plantedMessage,
     }),
   );
+  const unfit = zapReport(alert('90001', ['/a'], { alertRef: plantedRule, name: plantedMessage }));
   const accepted = [zapEntry({ where: `/${plantedFolder}/*`, reason: plantedMessage })];
   const cases = [
     [await judgeZap(t, report, '0', { accepted }), 0],
@@ -365,6 +428,7 @@ test('no detail of a ZAP finding is printed, for each exit code', async (t) => {
     [await judgeZap(t, report, plantedMessage), 2],
     [await judgeZap(t, `${JSON.stringify(report)},`, '1'), 2],
     [await judgeZap(t, zapReport(alert('90001', [], { name: plantedRule })), '1'), 2],
+    [await judgeZap(t, unfit, '0'), 2],
   ];
 
   for (const [actual, status] of cases) {
@@ -440,16 +504,17 @@ async function judgeSarif(t, report, code, { accepted } = {}) {
   return { ...actual, written, sarif: written && JSON.parse(written) };
 }
 
-test('the SARIF file holds one result for each rule, at one fixed place', async (t) => {
+test('the SARIF file holds one result for each warning, at one fixed place', async (t) => {
   const report = zapReport(
-    alert('90002', ['/b', '/a?x=1', '/a?x=2']),
+    alert('90002', ['/b', '/a?x=1', '/a?x=2'], { alertRef: '90002-10' }),
     alert('90001', ['/a']),
-    alert('90002', ['/c'], { name: 'Another sample' }),
+    alert('90002', ['/c'], { alertRef: '90002-2', name: 'Another sample' }),
+    alert('90002', ['/d'], { alertRef: '90002-2', name: 'Third sample' }),
   );
 
   const actual = await judgeSarif(t, report, '2');
 
-  assert.deepEqual([actual.status, actual.output], [1, line('ZAP', 4)], actual.errors);
+  assert.deepEqual([actual.status, actual.output], [1, line('ZAP', 5)], actual.errors);
   assert.equal(actual.sarif.version, '2.1.0');
   assert.equal(actual.sarif.runs.length, 1);
   const [{ tool, results }] = actual.sarif.runs;
@@ -458,16 +523,14 @@ test('the SARIF file holds one result for each rule, at one fixed place', async 
     tool.driver.rules.map(({ id, shortDescription }) => [id, shortDescription.text]),
     [
       ['zap-90001', 'Sample rule 90001'],
-      ['zap-90002', 'Another sample; Sample rule 90002'],
+      ['zap-90002-2', 'Another sample; Third sample'],
+      ['zap-90002-10', 'Sample rule 90002'],
     ],
   );
   assert.deepEqual(results, [
     { ruleId: 'zap-90001', message: { text: 'Sample rule 90001. Found on: /a' }, locations: place },
-    {
-      ruleId: 'zap-90002',
-      message: { text: 'Another sample; Sample rule 90002. Found on: /a, /b, /c' },
-      locations: place,
-    },
+    { ruleId: 'zap-90002-2', message: { text: 'Another sample; Third sample. Found on: /c, /d' }, locations: place },
+    { ruleId: 'zap-90002-10', message: { text: 'Sample rule 90002. Found on: /a, /b' }, locations: place },
   ]);
 });
 
@@ -515,7 +578,7 @@ test('the SARIF file holds no request, answer, site, cookie or evidence', async 
 
 test('an accepted finding is not in the SARIF file', async (t) => {
   const report = zapReport(alert('90001', ['/open/a', '/kept/b']), alert('90002', ['/kept/c']));
-  const accepted = [zapEntry({ where: '/kept/*' }), zapEntry({ rule: '90002', where: '/kept/*' })];
+  const accepted = [zapEntry({ where: '/kept/*' }), zapEntry({ rule: '90002', alert: '90002', where: '/kept/*' })];
 
   const actual = await judgeSarif(t, report, '2', { accepted });
 
@@ -582,8 +645,16 @@ test('writing the SARIF file prints only the count', async (t) => {
   assert.match(actual.written, new RegExp(plantedRule));
 });
 
-test('sarifOf gives the same file for any order of the findings', () => {
-  const findings = zapFindings(zapReport(alert('100', ['/b', '/a']), alert('20', ['/c']), alert('100', ['/c'])));
+test('sarifOf gives the same file for any order, sorted by rule and then by warning, as numbers', () => {
+  const findings = zapFindings(
+    zapReport(
+      alert('100', ['/b', '/a'], { alertRef: '100-10' }),
+      alert('20', ['/c'], { alertRef: '20-1' }),
+      alert('100', ['/c'], { alertRef: '100-2' }),
+      alert('100', ['/c']),
+      alert('20', ['/c']),
+    ),
+  );
 
   assert.equal(typeof findingsGate.sarifOf, 'function');
   const first = findingsGate.sarifOf(findings);
@@ -591,7 +662,7 @@ test('sarifOf gives the same file for any order of the findings', () => {
   assert.deepEqual(findingsGate.sarifOf(findings.toReversed()), first);
   assert.deepEqual(
     first.runs[0].results.map(({ ruleId }) => ruleId),
-    ['zap-20', 'zap-100'],
+    ['zap-20', 'zap-20-1', 'zap-100', 'zap-100-2', 'zap-100-10'],
   );
 });
 
