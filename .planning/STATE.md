@@ -14,7 +14,7 @@ progress:
   completed_plans: 50
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T07:34:45-06:00"
+updated: "2026-12-26T08:50:23-06:00"
 last_activity_desc: "02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
 ---
 
@@ -111,7 +111,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-221. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-222. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
