@@ -1,14 +1,17 @@
-import { afterEach, beforeEach } from 'vitest';
+import { afterAll, afterEach, beforeEach } from 'vitest';
 
-import { watchConsole } from './console-rule';
+import { keepWatching } from './console-rule';
 
-// D-108: any console message fails the test. No message is allowed.
-let check: () => void;
+// D-108: any console message fails the tests. No message is allowed.
+const watch = keepWatching();
 
-beforeEach(() => {
-  check = watchConsole();
-});
+// Loaded under the watch, so what React writes while it loads is seen too.
+const { cleanup } = await import('vitest-browser-react');
 
-afterEach(() => {
-  check();
+beforeEach(() => watch.checkAndGoOn());
+afterEach(() => watch.checkAndGoOn());
+afterAll(async () => {
+  // The last component is taken away while the console is still watched.
+  await cleanup();
+  watch.checkAndStop();
 });

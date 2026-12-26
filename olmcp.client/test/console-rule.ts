@@ -26,7 +26,19 @@ export function watchConsole(): () => void {
   };
 }
 
+// Watches from now on. A check starts the next watch, also when it fails. The last check does not.
 export function keepWatching() {
-  const check = watchConsole();
-  return { checkAndGoOn: check, checkAndStop: check };
+  let check = watchConsole();
+  return {
+    checkAndGoOn() {
+      try {
+        check();
+      } finally {
+        check = watchConsole();
+      }
+    },
+    checkAndStop() {
+      check();
+    },
+  };
 }
