@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T11:55:39-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T12:58:59-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -469,6 +469,28 @@ The run was started by hand, not by its timer (D-225).
 | Files left on the run page | None. Only a push to `main` leaves the package |
 
 **The ZAP note (research A9).** On pull request 22 the checks `ZAP` and `CodeQL` both say "No new alerts in code changed by this pull request". Neither has a "configuration not found" note. This was read through GitHub's API, not on the Security tab.
+
+## A Dependabot update, from start to end (Plan 27, CI-12, D-226, D-228)
+
+Pull request [10](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/10) moves `Microsoft.Identity.Client.NativeInterop` from 0.20.6 to 0.20.8. The owner approved the version (D-226).
+
+| Item | Value |
+|---|---|
+| Head | `cd9063d5947939f3a2e30cef7ec14a440108bd20`, one commit, made by Dependabot |
+| Files | `Directory.Packages.props` and both NuGet lock files. The earlier fault with the lock file of the tests is gone (research A4) |
+| Checks | All green, `browser` included |
+| Text | The three lines of D-143 at the top, ticked |
+| Merged | 2026-12-26T18:50:24Z, commit `5b0d33fafd0bc109f0c6370897c0ed1e95a51fc8`, with an empty text. The files on `main` are the ones that were checked |
+
+On that commit `ci` ([run](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51992561510)), `codeql` ([run](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51992561366)) and `hygiene` ([run](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51992561404)) passed. Both CodeQL uploads and the ZAP upload have 0 results and no error (research A5). `main` has no alert. The `ci` run left the package `olmcp-5b0d33fafd0bc109f0c6370897c0ed1e95a51fc8`.
+
+**This differs from the plan (D-228).** The owner said yes in the chat, and the session added the lines and merged it. Right before that, the merge script had judged it and refused nothing but the missing typed number.
+
+Pull request [22](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/22) with the start button was merged in the same way as `121b2189e805b9bb03770f6de73645a30141b9e1` (D-227).
+
+## Tests first (all plans)
+
+The check for test-first commits reads the commits of each plan. On `main` it finds none and reports 16 of 16 plans, because pull request 11 is one commit there. On the original commits of pull request 11 (`4ff550b`) it passes: 16 plans, 0 violations.
 
 ## Not proven
 

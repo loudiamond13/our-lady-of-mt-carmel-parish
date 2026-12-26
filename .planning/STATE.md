@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
+stopped_at: "02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
 last_updated: "2026-12-26T03:19:52.509Z"
-last_activity: "2026-12-26: 02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
+last_activity: "2026-12-26: 02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
 state_head: 28aa0ccaeba379c374b81ff855ffe4c24727222a
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 51
-  completed_plans: 50
+  completed_plans: 51
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T12:51:05-06:00"
-last_activity_desc: "02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next"
+updated: "2026-12-26T12:58:59-06:00"
+last_activity_desc: "02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 35 of 36 done (next: 02-27)
-Status: Phase 2 is merged into `main` (pull request 11). Plan 27 checks it from there
-Last activity: 2026-12-26: 02-26 is done: the owner merged Phase 2 with the merge script. 02-27 is next
+Plan: 36 of 36 done
+Status: All plans are done. The verification is next
+Last activity: 2026-12-26: 02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next
 
 Progress: [█░░░░░░░░░] 8%
 
