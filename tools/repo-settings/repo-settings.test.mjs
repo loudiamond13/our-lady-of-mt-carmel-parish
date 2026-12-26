@@ -911,6 +911,72 @@ test('--update-rule only shows a changed setting of a protection, and still asks
   assert.deepEqual(writes(result.calls), []);
 });
 
+const onlyOnGitHub = (result) => result.out.split('\n').filter((line) => line.startsWith('only on GitHub:'));
+// The two settings that GitHub adds to the sample of its rule, in the order of its rule.
+const added = [
+  'only on GitHub: rules[required_status_checks].parameters.do_not_enforce_on_create: false',
+  'only on GitHub: rules[pull_request].parameters.required_reviewers: []',
+];
+
+test('--update-rule shows each setting that only GitHub has, one line each, in the order of its rule', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'pull_request').parameters.example_setting = true));
+  const result = await update({ table });
+
+  assert.deepEqual(onlyOnGitHub(result), [
+    ...added,
+    'only on GitHub: rules[pull_request].parameters.example_setting: true',
+  ]);
+  const lines = result.out.split('\n');
+  assert.ok(lines.findLastIndex((line) => line.startsWith('different:')) < lines.indexOf(added[0]), result.out);
+});
+
+test('--update-rule shows a setting of a protection that is planned with none', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'deletion').parameters = { example_name: 'made-up' }));
+  const result = await update({ table });
+
+  assert.deepEqual(onlyOnGitHub(result), [...added, 'only on GitHub: rules[deletion].parameters.example_name: "made-up"']);
+});
+
+test('--update-rule gives no such line for a setting that both have, or for a field outside the settings', async () => {
+  const table = tableWith((answered, remote) => {
+    rule(remote, 'pull_request').parameters.required_review_thread_resolution = false;
+    rule(remote, 'pull_request').example_field = true;
+    remote.example_field = true;
+  });
+  const result = await update({ table });
+
+  assert.match(result.out, /^different: .*required_review_thread_resolution/m);
+  assert.deepEqual(onlyOnGitHub(result), added);
+});
+
+test('--update-rule still asks nothing when only GitHub has a setting more', async () => {
+  const result = await update({ planned: ruleset, typed: 'yes' });
+
+  assert.deepEqual(onlyOnGitHub(result), added);
+  assert.match(result.out, /already as planned/);
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(result.asked, []);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('--update-rule shows no id and no line of its own inside such a setting', async () => {
+  const table = tableWith((answered, remote) => {
+    const { parameters } = rule(remote, 'pull_request');
+    parameters.required_reviewers = [{ minimum_approvals: 1, reviewer: { id: 424242, type: 'Team' } }];
+    parameters['example\n::error::made-up'] = { repository_id: 535353 };
+  });
+  const result = await update({ table });
+
+  assert.doesNotMatch(result.all, /424242|535353|^::/m);
+  assert.ok(
+    onlyOnGitHub(result).includes(
+      'only on GitHub: rules[pull_request].parameters.required_reviewers: ' +
+        '[{"minimum_approvals":1,"reviewer":{"id":"(not shown)","type":"Team"}}]',
+    ),
+    result.out,
+  );
+});
+
 const notRun = [
   ['no check run of that name', []],
   ['a run that is not completed', [checkRun(third.context, { status: 'in_progress', conclusion: null })]],
