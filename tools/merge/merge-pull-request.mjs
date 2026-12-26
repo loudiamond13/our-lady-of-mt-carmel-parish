@@ -1,6 +1,6 @@
 // Merges one pull request into main. Only the owner runs it, never a session (D-118).
 // It shows the pull request, asks for its number, reads everything again and squashes
-// exactly the commit that was checked.
+// exactly the commit that was checked, under the title that was shown.
 // Usage, at a terminal: node tools/merge/merge-pull-request.mjs <number>
 // Exit codes: 0 merged, 1 refused, 2 could not run or could not read.
 import { spawnSync } from 'node:child_process';
@@ -194,9 +194,13 @@ function checkLine(context) {
   return `  ${quoted(context.name)}: ${quoted(context.conclusion ?? context.status)}, ${finished}`;
 }
 
+// The title of the commit on main, in the form that GitHub uses (D-209).
+const subjectOf = ({ number, title }) => `${title} (#${number})`;
+
 function show({ pull, contexts, commits }, say) {
   say(`Pull request #${pull.number}`);
   say(`Title: ${quoted(pull.title)}`);
+  say(`Merges as: ${quoted(subjectOf(pull))}`);
   say(`Commit: ${pull.headRefOid}`);
   say('Checks:');
   for (const context of newestChecks(contexts)) say(checkLine(context));
@@ -207,11 +211,13 @@ function show({ pull, contexts, commits }, say) {
 
 // `gh api` cannot do this one, so it has its own function, as careful as ghClient.
 export function ghMerge(execute) {
-  return ({ repo, number, commit }) => {
+  return ({ repo, number, commit, subject }) => {
     // Windows looks for gh in the starting folder first, so that folder is a new one.
     const folder = mkdtempSync(join(tmpdir(), 'olmcp-gh-'));
     try {
       const args = ['pr', 'merge', String(number), '--squash', '--match-head-commit', commit, '--repo', repo];
+      // An empty body leaves out the messages of the single commits.
+      args.push('--subject', subject, '--body', '');
       return execute('gh', args, {
         cwd: folder,
         // The same host that was read.
@@ -283,7 +289,7 @@ export async function run(args, { gh, merge, origin, ask, isTerminal, now, log, 
     }
     if (refused(refusals({ ...again, now: now() }))) return 1;
 
-    return mergeCommit(merge, { repo, number, commit }, say, warn);
+    return mergeCommit(merge, { repo, number, commit, subject: subjectOf(seen.pull) }, say, warn);
   } catch (problem) {
     warn(`the merge script could not run, and nothing was merged: ${problem.message}`);
     return 2;
