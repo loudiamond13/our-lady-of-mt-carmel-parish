@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { ghClient, originRepo, readOrigin } from '../repo-settings/repo-settings.mjs';
-import { isDependabot, newestChecks, refusals } from './merge-rules.mjs';
+import { commitsByOthers, isDependabot, newestChecks, refusals } from './merge-rules.mjs';
 
 const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -85,10 +85,13 @@ const checkShapes = {
   },
   StatusContext: { context: isText, state: isText, createdAt: isText },
 };
+// A commit may belong to no account.
+const isAccount = (value) => value === null || isId(value?.id);
 const commitShape = {
   sha: isCommit,
-  commit: (value) => isText(value?.message),
-  author: (value) => value === null || isId(value?.id),
+  commit: (value) => isText(value?.message) && isFlag(value.verification?.verified),
+  author: isAccount,
+  committer: isAccount,
 };
 
 function fields(value, shape, where) {
@@ -206,9 +209,14 @@ function show({ pull, contexts, commits }, say) {
   say(`Commit: ${pull.headRefOid}`);
   say('Checks:');
   for (const context of newestChecks(contexts)) say(checkLine(context));
-  const others = isDependabot(pull) ? commits.filter((entry) => entry.author?.id !== pull.author.databaseId) : [];
+  if (isDependabot(pull)) showOthers(commitsByOthers({ pull, commits }), say);
+}
+
+function showOthers({ others, sure }, say) {
   if (others.length > 0) say('Commits by someone else than Dependabot:');
   for (const { sha, commit } of others) say(`  ${sha} ${quoted(commit.message.split(/\r?\n/)[0])}`);
+  if (!sure) say("It is not sure that all commits are Dependabot's own, so all seven boxes are needed.");
+  else if (others.length > 0) say('All seven boxes are needed.');
 }
 
 // `gh api` cannot do this one, so it has its own function, as careful as ghClient.

@@ -139,10 +139,25 @@ export const definitionOfDone = [
 export const dependabotLines = ['- [x] Versions checked', '- [x] Licenses are fine', '- [x] I approve'];
 
 const dependabotId = 49699333;
+// GitHub itself, as the committer of what it makes.
+const gitHubId = 19864447;
+// GitHub lists at most this many commits of a pull request.
+const commitLimit = 250;
 
 // Names, titles and branch names prove nothing, as anyone can choose them.
 export const isDependabot = (pull) =>
   pull.author?.__typename === 'Bot' && pull.author.databaseId === dependabotId && pull.isCrossRepository === false;
+
+// The author alone proves nothing: GitHub also made and signed the commit itself (D-210).
+const isItsOwn = (entry) =>
+  entry.author?.id === dependabotId && entry.committer?.id === gitHubId && entry.commit?.verification?.verified === true;
+
+// The commits of a Dependabot pull request that are not its own, and whether all commits are known.
+export function commitsByOthers({ pull, commits }) {
+  const list = Array.isArray(commits) ? commits : [];
+  const sure = list.length > 0 && list.length < commitLimit && Boolean(pull.headRefOid) && list.at(-1).sha === pull.headRefOid;
+  return { others: list.filter((entry) => !isItsOwn(entry)), sure };
+}
 
 // A list item with a box, also when it is nested or quoted.
 const box = /^[\s>]*(?:(?:[-*+]|\d+[.)])[\s>]+)+\[[\sxX]\]/;
@@ -249,10 +264,17 @@ function checklistRefusals(text) {
   ];
 }
 
-export function textRefusals(pull) {
-  const text = String(pull.body ?? '');
-  return isDependabot(pull) ? shortListRefusals(text) : checklistRefusals(text);
+// The short list counts only when every commit is surely Dependabot's own.
+function onlyDependabot(pull, commits) {
+  if (!isDependabot(pull)) return false;
+  const { others, sure } = commitsByOthers({ pull, commits });
+  return sure && others.length === 0;
 }
 
-// Takes { pull, contexts, behindBy, now }. The state refusals come first, then those of the text.
-export const refusals = (input) => [...stateRefusals(input), ...textRefusals(input.pull)];
+export function textRefusals(pull, commits) {
+  const text = String(pull.body ?? '');
+  return onlyDependabot(pull, commits) ? shortListRefusals(text) : checklistRefusals(text);
+}
+
+// Takes { pull, contexts, behindBy, now, commits }. The state refusals come first, then those of the text.
+export const refusals = (input) => [...stateRefusals(input), ...textRefusals(input.pull, input.commits)];
