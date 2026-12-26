@@ -14,7 +14,7 @@ progress:
   completed_plans: 51
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T12:58:59-06:00"
+updated: "2026-12-26T14:01:40-06:00"
 last_activity_desc: "02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
 ---
 
@@ -111,7 +111,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-228. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-231. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list

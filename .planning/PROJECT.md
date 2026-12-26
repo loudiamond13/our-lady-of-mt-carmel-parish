@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T12:51:05-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T14:01:40-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-228 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-231 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -356,6 +356,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-226 | `Microsoft.Identity.Client.NativeInterop` 0.20.8 is approved. It comes with Dependabot pull request 10 (owner, 2026-12-26) | SUP-04, D-38 | No known holes, 17 days old. Its license is now MIT, so it no longer needs the exception of D-38. It still stays out of the published app |
 | D-227 | One-time exception for pull request 22 (the start button and the weekly proof): the owner agreed with the seven boxes and said yes in the chat. The session ticked the boxes and merged it when all checks were green, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
 | D-228 | One-time exception for pull request 10 (the Dependabot update of D-226): the owner agreed with the three approval lines and said yes in the chat. The session added them ticked and merged it when all checks were green, without the typed number (owner, 2026-12-26) | D-118, D-152, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
+| D-229 | The owner accepts the risk that a session can merge a pull request with GitHub's own command. In return, the owner's personal Claude settings now ask the owner before that command runs. The owner said yes in the chat (owner, 2026-12-26) | D-118, D-224, T-02-73 | The settings are on the owner's PC, not in the repo. They do not catch a merge through GitHub's raw API. Check the risk again when the window of D-224 is built |
+| D-230 | The first four pushes in `02-GITHUB-PROOF.md`, up to `5cfae47`, are accepted as they are. They went out while the private details check still named GitHub's public support address (owner, 2026-12-26) | D-192, Plan 02-24 | This is for those four only. All four scans still have to pass before every push |
+| D-231 | Phase 2 does not wait for the first timer run of CodeQL either. The same workflow already ran green on `main` (owner, 2026-12-26) | D-225, CI-09, Plan 02-25 | Both timers are looked at after Monday 2026-12-28. If one did not start, that is a new fix |
 
 ### Follow-on effects to carry into requirements
 
