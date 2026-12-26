@@ -19,6 +19,11 @@ const guard = `data:text/javascript,${encodeURIComponent(`
         process.stderr.write('A TEST TRIED TO START THE REAL GH\\n');
         process.exit(97);
       }
+      // No test may open a window.
+      if (/(^|[\\\\/"])(powershell|pwsh)(\\.exe)?("|\\s|$)/i.test(String(command))) {
+        process.stderr.write('A TEST TRIED TO START POWERSHELL\\n');
+        process.exit(96);
+      }
       return real(command, ...rest);
     };
   }
@@ -223,6 +228,11 @@ async function command(t, args, origin, ...standIns) {
   for (const name of ['repo-settings.mjs', 'ruleset.json', 'settings.json']) {
     await copyFile(join(dirname(script), name), join(copy, name));
   }
+  const window = join(folder, 'tools', 'ask-window');
+  await mkdir(window, { recursive: true });
+  for (const name of ['ask-window.mjs', 'ask-window.ps1']) {
+    await copyFile(join(dirname(script), '..', 'ask-window', name), join(window, name));
+  }
   const imports = [guard, ...standIns].flatMap((module) => ['--import', module]);
   const result = spawnSync(process.execPath, [...imports, join(copy, 'repo-settings.mjs'), ...args], {
     cwd: tmpdir(),
@@ -243,6 +253,17 @@ test('a try to start the real gh ends the test process', () => {
   });
 
   assert.equal(result.status, 97, result.stderr);
+});
+
+test('a try to start PowerShell ends the test process, so no test opens a window', () => {
+  const attempt = "require('node:child_process').spawnSync('./no-such-folder/powershell.exe'); process.exit(0)";
+  const result = spawnSync(process.execPath, ['--import', guard, '-e', attempt], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+
+  assert.equal(result.status, 96, result.stderr);
 });
 
 test('the planned rule needs three checks from GitHub Actions, with no bypass, no approval and squash only', () => {
@@ -753,11 +774,24 @@ function tableWith(change = () => {}) {
   return table;
 }
 
-async function update({ planned = withThird, table = ruleAnswers(), github = fakeGitHub(table), typed = '', isTerminal = true } = {}) {
+async function update(options = {}) {
+  const { planned = withThird, table = ruleAnswers(), github = fakeGitHub(table), typed = '', isTerminal = true } = options;
   const out = [];
   const err = [];
   const asked = [];
   let askedAt;
+  // With `click` there is a window, as on Windows, and it gives this answer.
+  const { click } = options;
+  const windows = [];
+  let windowAt;
+  let shownAtWindow;
+  const window = (what) => {
+    windows.push({ ...what, lines: [...what.lines] });
+    windowAt = github.calls.length;
+    shownAtWindow = [...out];
+    if (click instanceof Error) throw click;
+    return click;
+  };
   const code = await run(['--update-rule'], {
     gh: github.gh,
     origin: () => address,
@@ -771,9 +805,11 @@ async function update({ planned = withThird, table = ruleAnswers(), github = fak
       return typed;
     },
     isTerminal,
+    window: Object.hasOwn(options, 'click') ? window : undefined,
   });
   const text = { out: out.join('\n'), err: err.join('\n') };
-  return { code, ...text, all: `${text.out}\n${text.err}`, asked, askedAt, calls: github.calls };
+  const seen = { asked, askedAt, windows, windowAt, shownAtWindow, calls: github.calls };
+  return { code, ...text, all: `${text.out}\n${text.err}`, ...seen };
 }
 
 test('--update-rule shows the required checks of both rules and each other difference', async () => {
@@ -892,12 +928,17 @@ const refusals = [
 
 for (const [label, options, expected] of refusals) {
   test(`--update-rule refuses ${label} and sends nothing`, async () => {
-    const result = await update({ typed: 'yes', ...options });
+    // A table is used up by one run, so each run gets its own copy.
+    const copy = () => (options.table ? { ...options, table: structuredClone(options.table) } : options);
+    for (const way of [{}, { click: { clicked: true, problem: null } }]) {
+      const result = await update({ typed: 'yes', ...copy(), ...way });
 
-    assert.equal(result.code, 1, result.all);
-    assert.match(result.err, expected);
-    assert.deepEqual(result.asked, []);
-    assert.deepEqual(writes(result.calls), []);
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.err, expected);
+      assert.deepEqual(result.asked, []);
+      assert.deepEqual(result.windows, []);
+      assert.deepEqual(writes(result.calls), []);
+    }
   });
 }
 
@@ -1209,7 +1250,7 @@ test('the plan names --update-rule', () => {
   assert.match(tool([]).out, /--update-rule changes a rule that exists, after a yes/);
 });
 
-// Answers gh from a table, on top of the guard, so the real gh stays out of reach.
+// Answers gh from a table and the window with no, on top of the guard, so neither real program starts.
 // Any call that writes ends the process with 98.
 const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
   import childProcess from 'node:child_process';
@@ -1217,6 +1258,11 @@ const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
   const table = ${JSON.stringify(table)};
   const guarded = childProcess.spawnSync;
   childProcess.spawnSync = (command, args, options) => {
+    if (/powershell\\.exe$/i.test(command)) {
+      const { button, nonce } = JSON.parse(Buffer.from(options.env.OLMCP_ASK, 'base64').toString('utf8'));
+      process.stdout.write('A WINDOW WITH ' + button + '\\n');
+      return { status: 1, signal: null, stdout: 'no:' + nonce, stderr: '' };
+    }
     if (command !== 'gh') return guarded(command, args, options);
     const [method, path] = [args[5], args[6]];
     if (method !== 'GET' || !Object.hasOwn(table, path)) process.exit(98);
@@ -1225,7 +1271,7 @@ const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
   syncBuiltinESMExports();
 `)}`;
 
-test('the command without a terminal shows the rules, changes nothing and ends with 2', async (t) => {
+test('D-224: the command shows the rules and asks in a window on Windows, and at a terminal elsewhere', async (t) => {
   // GitHub lacks one check by name, so this holds when the planned file gets more.
   const table = tableWith((answered, remote) => {
     const list = checksOf(remote);
@@ -1233,8 +1279,102 @@ test('the command without a terminal shows the rules, changes nothing and ends w
   });
   const result = await command(t, ['--update-rule'], address, standIn(table));
 
-  assert.equal(result.code, 2, `${result.out}\n${result.err}`);
-  assert.match(result.out, /planned: required check "hygiene"/);
-  assert.match(result.err, /not changed: .*terminal/);
+  assert.match(result.out, /planned: required check "hygiene"/, result.err);
   assert.doesNotMatch(result.out, /Type yes/);
+  if (process.platform === 'win32') {
+    assert.equal(result.code, 1, `${result.out}\n${result.err}`);
+    assert.match(result.out, /^A WINDOW WITH Change the rule$/m);
+    assert.match(result.err, /not changed: Change the rule was not clicked/);
+  } else {
+    assert.equal(result.code, 2, `${result.out}\n${result.err}`);
+    assert.doesNotMatch(result.out, /A WINDOW/);
+    assert.match(result.err, /not changed: .*terminal/);
+  }
+});
+
+const clickedChange = { clicked: true, problem: null };
+
+test('D-224: with a window, one click changes the rule, with no terminal and nothing typed', async () => {
+  const table = ruleInTurn(ok(remoteRuleset()), ok(remoteRuleset()), ok(remoteWithThird()));
+  const result = await update({ table, click: clickedChange, isTerminal: false });
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(result.asked, []);
+  assert.equal(result.windows.length, 1);
+  // The window comes after the rules are shown and before the rule is read again.
+  assert.equal(result.windowAt, 4);
+  assert.deepEqual(writes(result.calls), [{ method: 'PUT', path: rulePath, body: withThird }]);
+});
+
+test('D-224: the window shows the old and the new rule as printed', async () => {
+  const result = await update({ click: { clicked: false, problem: null } });
+  const [{ title, lines, button }] = result.windows;
+
+  assert.equal(title, 'Change the rule on main');
+  assert.equal(button, 'Change the rule');
+  assert.deepEqual(lines, result.shownAtWindow);
+  assert.ok(lines.includes('on GitHub: required check "hygiene" (app 15368)'), result.out);
+  assert.ok(lines.includes('planned: required check "made-up result" (app 15368)'), result.out);
+  assert.ok(lines.some((line) => line.startsWith('different: ')), result.out);
+  assert.ok(lines.includes(added[0]), result.out);
+});
+
+test('D-224: hidden characters are escaped in the lines, the window and the errors', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'pull_request').parameters.example_setting = 'a\u202eb\u009b'));
+  const shown = await update({ table, click: { clicked: false, problem: null } });
+  const refused = await update({ table: tableWith((answered, remote) => remote.rules.push({ type: 'x\u202ey' })) });
+  const line = 'only on GitHub: rules[pull_request].parameters.example_setting: "a\\u202eb\\u009b"';
+
+  assert.ok(shown.out.split('\n').includes(line), shown.out);
+  assert.ok(shown.windows[0].lines.includes(line), shown.out);
+  assert.match(refused.err, /drops the protection "x\\u202ey"/);
+  assert.doesNotMatch(shown.all + refused.all, /[\u202e\u009b]/);
+});
+
+for (const [label, click] of [
+  ['Cancel', { clicked: false, problem: null }],
+  ['a text in place of true', { clicked: 'yes', problem: null }],
+  ['an answer with nothing in it', {}],
+]) {
+  test(`D-224: --update-rule takes ${label} from the window as no, and sends nothing`, async () => {
+    const result = await update({ click });
+
+    assert.equal(result.code, 1, result.all);
+    assert.equal(result.err, 'not changed: Change the rule was not clicked');
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+for (const [label, click] of [
+  ['a window that could not open', { clicked: false, problem: 'made-up problem' }],
+  ['a problem beside a click', { clicked: true, problem: 'made-up problem' }],
+  ['a window that throws', new Error('made-up problem')],
+]) {
+  test(`D-224: --update-rule ends with 2 for ${label}, and sends nothing`, async () => {
+    const result = await update({ click });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /made-up problem/);
+    assert.equal(result.windows.length, 1);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('D-224: no window opens when the rule is already as planned', async () => {
+  const result = await update({ planned: ruleset, click: clickedChange });
+
+  assert.equal(result.code, 0, result.all);
+  assert.match(result.out, /already as planned/);
+  assert.deepEqual(result.windows, []);
+});
+
+test('D-224: a rule that changed while the window was open is not changed', async () => {
+  const altered = changedRule(remoteRuleset(), (body) => (rule(body, 'pull_request').parameters.required_approving_review_count = 1));
+  const result = await update({ table: ruleInTurn(ok(remoteRuleset()), ok(altered)), click: clickedChange });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /not changed: .*while the question was open/);
+  assert.deepEqual(writes(result.calls), []);
 });

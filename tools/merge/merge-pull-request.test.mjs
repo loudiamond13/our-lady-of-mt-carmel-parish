@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ghClient } from '../repo-settings/repo-settings.mjs';
 import * as mergeScript from './merge-pull-request.mjs';
 import { ghMerge, readPull, run } from './merge-pull-request.mjs';
@@ -18,6 +21,11 @@ const guard = `data:text/javascript,${encodeURIComponent(`
       if (/(^|[\\\\/"])gh(\\.exe|\\.cmd)?("|\\s|$)/i.test(String(command))) {
         process.stderr.write('A TEST TRIED TO START THE REAL GH\\n');
         process.exit(97);
+      }
+      // No test may open a window.
+      if (/(^|[\\\\/"])(powershell|pwsh)(\\.exe)?("|\\s|$)/i.test(String(command))) {
+        process.stderr.write('A TEST TRIED TO START POWERSHELL\\n');
+        process.exit(96);
       }
       return real(command, ...rest);
     };
@@ -73,6 +81,8 @@ function commitOf(sha, message, account = person, committer = person, verified =
 const ownCommit = (sha, message) => commitOf(sha, message, dependabotAccount, gitHubItself, true);
 
 const ruleFiles = [
+  'tools/ask-window/ask-window.mjs',
+  'tools/ask-window/ask-window.ps1',
   'tools/gates/comments.mjs',
   'tools/merge/merge-pull-request.mjs',
   'tools/merge/merge-rules.mjs',
@@ -191,6 +201,17 @@ function fakeGitHub(...worlds) {
 async function tool(args, options = {}) {
   const { worlds = [sample()], github = fakeGitHub(...worlds), origin = () => address } = options;
   const { typed = '12', isTerminal = true, merged = { status: 0 }, at = () => now, local = ruleTexts() } = options;
+  // With `click` there is a window, as on Windows, and it gives this answer.
+  const { click } = options;
+  const windows = [];
+  let shownAtWindow = [];
+  const window = (what) => {
+    windows.push({ ...what, lines: [...what.lines] });
+    shownAtWindow = [...out];
+    github.events.push('window');
+    if (click instanceof Error) throw click;
+    return click;
+  };
   const out = [];
   const err = [];
   const asked = [];
@@ -213,6 +234,7 @@ async function tool(args, options = {}) {
       return merged;
     },
     isTerminal,
+    window: Object.hasOwn(options, 'click') ? window : undefined,
     now: at,
     localFile: localFiles(local),
     log: (line) => out.push(line),
@@ -220,7 +242,8 @@ async function tool(args, options = {}) {
   });
   const lines = [...out, ...err];
   const { calls, events } = github;
-  return { code, out: out.join('\n'), err: err.join('\n'), lines, asked, shownAtAsk, merges, calls, events };
+  const text = { out: out.join('\n'), err: err.join('\n') };
+  return { code, ...text, lines, asked, shownAtAsk, windows, shownAtWindow, merges, calls, events };
 }
 
 // No merge function was called, and every call to GitHub only reads.
@@ -242,6 +265,17 @@ test('a try to start the real gh ends the test process', () => {
   });
 
   assert.equal(result.status, 97, result.stderr);
+});
+
+test('a try to start PowerShell ends the test process, so no test opens a window', () => {
+  const attempt = "require('node:child_process').spawnSync('./no-such-folder/powershell.exe'); process.exit(0)";
+  const result = spawnSync(process.execPath, ['--import', guard, '-e', attempt], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+
+  assert.equal(result.status, 96, result.stderr);
 });
 
 test('a good pull request is read into what the merge rules take, with nothing to refuse', () => {
@@ -514,10 +548,11 @@ test('a good pull request is shown, asked about and merged once', async () => {
   assert.equal(result.err, '');
 });
 
+const reading = ['graphql', 'compare', 'commits', 'folder', ...ruleFiles.map(() => 'file'), 'open'];
+
 test('all is read, then asked, then read again, and only then merged', async () => {
   const result = await tool(['12']);
 
-  const reading = ['graphql', 'compare', 'commits', 'folder', 'file', 'file', 'file', 'file', 'open'];
   assert.deepEqual(result.events, [...reading, 'ask', ...reading, 'merge']);
 });
 
@@ -981,7 +1016,12 @@ function loadedFiles(start) {
 }
 
 test('D-211: the compared rule files are all that the script loads from this repo', () => {
-  assert.deepEqual(loadedFiles('tools/merge/merge-pull-request.mjs'), ruleFiles);
+  // The window script is run, not imported, so no import line names it.
+  const windowScript = 'tools/ask-window/ask-window.ps1';
+  const starter = readFileSync(new URL('../ask-window/ask-window.mjs', import.meta.url), 'utf8');
+
+  assert.ok(starter.includes("new URL('./ask-window.ps1', import.meta.url)"));
+  assert.deepEqual([...loadedFiles('tools/merge/merge-pull-request.mjs'), windowScript].sort(), ruleFiles);
   assert.deepEqual([...(mergeScript.ruleFiles ?? [])].sort(), ruleFiles);
 });
 
@@ -1061,4 +1101,180 @@ test('D-214: a pull request that is not open is refused for that, as the list ca
   assert.equal(result.code, 1, result.err);
   assert.equal(result.err, 'refused: The pull request is "CLOSED", not "OPEN"');
   assertNoMerge(result);
+});
+
+const clickedMerge = { clicked: true, problem: null };
+const clickedCancel = { clicked: false, problem: null };
+
+test('D-224: with a window, one click merges, with no terminal and nothing typed', async () => {
+  const result = await tool(['12'], { click: clickedMerge, isTerminal: false });
+
+  assert.equal(result.code, 0, result.err);
+  assert.deepEqual(result.asked, []);
+  assert.equal(result.windows.length, 1);
+  assert.deepEqual(result.events, [...reading, 'window', ...reading, 'merge']);
+  assert.deepEqual(result.merges, [{ repo, number: 12, commit: head, subject: 'Example change (#12)' }]);
+});
+
+test('D-224: the window shows the lines that were printed, with its title and button', async () => {
+  const world = mixed((w) => (w.toolsOnMain = ['gates', 'repo-settings']));
+  const result = await tool(['12'], { worlds: [world], click: clickedMerge });
+  const [{ title, lines, button }] = result.windows;
+
+  assert.equal(title, 'Merge pull request #12');
+  assert.equal(button, 'Merge');
+  assert.deepEqual(lines, result.shownAtWindow);
+  for (const line of [
+    noScriptOnMain,
+    'Title: "Example change"',
+    'Merges as: "Example change (#12)"',
+    `Commit: ${head}`,
+    'Checks:',
+    '  "gate result": "SUCCESS", finished "2030-01-10T11:05:00Z"',
+    'Commits by someone else than Dependabot:',
+    'All seven boxes are needed.',
+  ]) {
+    assert.ok(lines.includes(line), line);
+  }
+});
+
+test('D-224: hidden characters are escaped in the window too', async () => {
+  const result = await tool(['12'], { worlds: [titled(rough)], click: clickedMerge });
+  const [{ lines }] = result.windows;
+
+  assert.ok(lines.includes(`Title: "${shown}"`), result.out);
+  assertOneLineEach({ lines });
+});
+
+const notClicked = [
+  ['Cancel', clickedCancel],
+  ['a text in place of true', { clicked: 'true', problem: null }],
+  ['a number in place of true', { clicked: 1, problem: null }],
+  ['an answer with nothing in it', {}],
+];
+
+for (const [name, click] of notClicked) {
+  test(`D-224: ${name} from the window ends with 1 and sends nothing`, async () => {
+    const result = await tool(['12'], { click });
+
+    assert.equal(result.code, 1, result.err);
+    assert.equal(result.err, 'not merged: Merge was not clicked');
+    assert.equal(result.events.at(-1), 'window');
+    assert.deepEqual(result.asked, []);
+    assertNoMerge(result);
+  });
+}
+
+const noWindow = [
+  ['a window that could not open', { clicked: false, problem: 'made-up problem\u202e' }, /made-up problem\\u202e/],
+  ['a problem beside a click', { clicked: true, problem: 'made-up problem' }, /made-up problem/],
+  ['a window that throws', new Error('made-up problem'), /made-up problem/],
+  ['a window that gives no answer at all', undefined, /could not run/],
+];
+
+for (const [name, click, why] of noWindow) {
+  test(`D-224: ${name} ends with 2 and sends nothing`, async () => {
+    const result = await tool(['12'], { click });
+
+    assert.equal(result.code, 2, result.err);
+    assert.match(result.err, /not merged|nothing was merged/);
+    assert.match(result.err, why);
+    assert.equal(result.windows.length, 1);
+    assert.deepEqual(result.asked, []);
+    assertNoMerge(result);
+  });
+}
+
+test('D-224: a refusal ends with 1 before any window, with or without a terminal', async () => {
+  for (const isTerminal of [true, false]) {
+    const result = await tool(['12'], { worlds: [changed((w) => (w.pull.isDraft = true))], click: clickedMerge, isTerminal });
+
+    assert.equal(result.code, 1, result.err);
+    assert.match(result.err, /refused: The pull request is a draft/);
+    assert.deepEqual(result.windows, []);
+    assert.deepEqual(result.asked, []);
+    assertNoMerge(result);
+  }
+});
+
+const changedAfterClick = [
+  ...newRefusals,
+  ['the commit changed', (w) => (w.pull.headRefOid = other), /another commit/],
+  ['the title changed', (w) => (w.pull.title = 'Another title'), /another title/],
+];
+
+for (const [name, change, message] of changedAfterClick) {
+  test(`D-224: ${name} while the window was open ends with 1`, async () => {
+    const result = await tool(['12'], { worlds: [sample(), changed(change)], click: clickedMerge });
+
+    assert.equal(result.code, 1, result.err);
+    assert.match(result.err, message);
+    assert.equal(result.windows.length, 1);
+    assertNoMerge(result);
+  });
+}
+
+// Answers gh from a table and the window with no, on top of the guard, so neither real program starts.
+// Any other gh command ends the process with 98.
+const standIn = (table) => `
+  import childProcess from 'node:child_process';
+  import { syncBuiltinESMExports } from 'node:module';
+  const table = ${JSON.stringify(table)};
+  const guarded = childProcess.spawnSync;
+  childProcess.spawnSync = (command, args, options) => {
+    if (/powershell\\.exe$/i.test(command)) {
+      const { button, nonce } = JSON.parse(Buffer.from(options.env.OLMCP_ASK, 'base64').toString('utf8'));
+      process.stdout.write('A WINDOW WITH ' + button + '\\n');
+      return { status: 1, signal: null, stdout: 'no:' + nonce, stderr: '' };
+    }
+    if (command !== 'gh') return guarded(command, args, options);
+    if (args[0] !== 'api' || !Object.hasOwn(table, args[6])) process.exit(98);
+    return { status: 0, stdout: 'HTTP/2.0 200 OK\\r\\n\\r\\n' + JSON.stringify(table[args[6]]), stderr: '' };
+  };
+  syncBuiltinESMExports();
+`;
+
+// Runs a copy of the script, made of its rule files only, in a repo with a made-up origin.
+test('D-224: the command asks in a window on Windows, and at a terminal elsewhere', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'olmcp-merge-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const top = new URL('../../', import.meta.url);
+  const copied = Object.fromEntries(ruleFiles.map((path) => [path, readFileSync(new URL(path, top))]));
+  for (const [path, content] of Object.entries(copied)) {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), content);
+  }
+  for (const args of [['init', '--quiet'], ['remote', 'add', 'origin', address]]) {
+    const git = spawnSync('git', ['-C', folder, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.equal(git.status, 0, git.stderr);
+  }
+
+  const github = fakeGitHub(changed((w) => (w.mainFiles = copied)));
+  const table = {};
+  const record = (method, path, body) => {
+    const answer = github.gh(method, path, body);
+    table[path] = answer.body;
+    return answer;
+  };
+  readPull(record, repo, 12, (path) => copied[path]);
+  await writeFile(join(folder, 'stand-in.mjs'), standIn(table));
+
+  const imports = [guard, pathToFileURL(join(folder, 'stand-in.mjs')).href].flatMap((module) => ['--import', module]);
+  const result = spawnSync(process.execPath, [...imports, join(folder, 'tools/merge/merge-pull-request.mjs'), '12'], {
+    cwd: tmpdir(),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+
+  assert.match(result.stdout, /^Title: "Example change"$/m, result.stderr);
+  if (process.platform === 'win32') {
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^A WINDOW WITH Merge$/m);
+    assert.match(result.stderr, /not merged: Merge was not clicked/);
+  } else {
+    assert.equal(result.status, 2, result.stderr);
+    assert.doesNotMatch(result.stdout, /A WINDOW/);
+    assert.match(result.stderr, /terminal/);
+  }
 });
