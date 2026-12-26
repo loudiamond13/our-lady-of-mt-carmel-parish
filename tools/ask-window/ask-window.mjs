@@ -62,7 +62,7 @@ export function askWindow(execute, findSystem = systemFolder) {
       const home = win32.join(system, 'WindowsPowerShell', 'v1.0');
       const result = execute(win32.join(home, 'powershell.exe'), ['-NoProfile', '-STA', '-File', windowScript], {
         cwd: home,
-        // No other variable of the caller is handed on, so none can swap a module or the script policy.
+        // Node adds a few of Windows, such as PATH. None of the caller's can swap a module or the script policy.
         env: {
           SystemRoot: root,
           windir: root,

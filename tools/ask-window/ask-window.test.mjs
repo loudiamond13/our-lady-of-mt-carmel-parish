@@ -112,8 +112,8 @@ test('PowerShell is started by its full path in the Windows folder, with no prof
   assert.ok(options.timeout > 10 * 60_000 && options.timeout <= 12 * 60_000, String(options.timeout));
 });
 
-// Variables of the caller could swap a module or the policy, so none of them is handed on.
-test('PowerShell gets its data in the variables of its own process, and no other variable of the caller', () => {
+// A variable of the caller could swap a module or the script policy, so they are not handed on.
+test('PowerShell gets its data in the variables of its own process, beside a few of Windows only', () => {
   const [{ options }] = open(no).starts;
 
   assert.deepEqual(Object.keys(options.env).sort(), ['OLMCP_ASK', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir']);
@@ -230,6 +230,28 @@ if (process.platform === 'win32') {
     } finally {
       process.env.SystemRoot = before;
     }
+  });
+
+  test('a script policy variable of the caller does not reach PowerShell', () => {
+    const before = process.env.PSExecutionPolicyPreference;
+    try {
+      process.env.PSExecutionPolicyPreference = 'Restricted';
+      built();
+    } finally {
+      if (before === undefined) delete process.env.PSExecutionPolicyPreference;
+      else process.env.PSExecutionPolicyPreference = before;
+    }
+  });
+
+  // The variable is set for this one program only. No setting of the PC changes.
+  test('a real PowerShell that may not run the script is a no, with the script policy as the reason', () => {
+    const { clicked, problem } = askWindow((file, args, options) => {
+      const env = { ...options.env, PSExecutionPolicyPreference: 'Restricted' };
+      return spawnSync(file, [...args, '-Describe'], { ...options, env, timeout: 60_000 });
+    })(asked());
+
+    assert.equal(clicked, false);
+    assert.match(problem, /script policy/);
   });
 
   test('the built window shows the lines in a box that scrolls and cannot be edited', () => {
