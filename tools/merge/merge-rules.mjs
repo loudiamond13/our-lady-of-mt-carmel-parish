@@ -289,10 +289,23 @@ export function rulesRefusals(rules) {
   return different.map((path) => `The rule file ${quoted(path)} ${fault}`);
 }
 
-// Takes { pull, contexts, behindBy, now, commits, rules }. The refusals about the rule files
-// come first, then those about the state, then those about the text.
+// Checks belong to a commit, so those of this one could be from another pull request (D-214).
+function sameCommitRefusals(numbers) {
+  if (!Array.isArray(numbers)) return ['The other open pull requests were not looked up'];
+  if (numbers.length === 0) return [];
+  const several = numbers.length > 1;
+  const list = [...numbers].sort((one, other) => one - other).map((number) => `#${number}`);
+  return [
+    `${several ? 'Other open pull requests have' : 'Another open pull request has'} the same last commit: ${list.join(', ')}. ` +
+      `Close ${several ? 'them' : 'the other one'}, or add a commit to this one, and run this script again`,
+  ];
+}
+
+// Takes { pull, contexts, behindBy, now, commits, rules, sameCommit }. The refusals about the rule
+// files come first, then those about the state, the shared commit and the text.
 export const refusals = (input) => [
   ...rulesRefusals(input.rules),
   ...stateRefusals(input),
+  ...sameCommitRefusals(input.sameCommit),
   ...textRefusals(input.pull, input.commits),
 ];

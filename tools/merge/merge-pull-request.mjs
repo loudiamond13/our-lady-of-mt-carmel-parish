@@ -167,16 +167,32 @@ function readChecks(gh, variables) {
   return { pull, contexts };
 }
 
-// The REST list is used, because it names the account of a bot.
-function readCommits(gh, repo, number) {
-  const commits = [];
+// Every page of a REST list. `address` ends where the page is named.
+function readList(gh, address, shape, one, many) {
+  const all = [];
   for (let page = 1; ; page += 1) {
-    const list = answerOf(gh, 'GET', `repos/${repo}/pulls/${number}/commits?per_page=100&page=${page}`);
-    known(Array.isArray(list), 'the list of commits');
-    for (const entry of list) fields(entry, commitShape, 'a commit');
-    commits.push(...list);
-    if (list.length < 100) return commits;
+    const list = answerOf(gh, 'GET', `${address}per_page=100&page=${page}`);
+    known(Array.isArray(list), `the list of ${many}`);
+    for (const entry of list) fields(entry, shape, one);
+    all.push(...list);
+    if (list.length < 100) return all;
   }
+}
+
+// The REST list is used, because it names the account of a bot.
+const readCommits = (gh, repo, number) =>
+  readList(gh, `repos/${repo}/pulls/${number}/commits?`, commitShape, 'a commit', 'commits');
+
+const openShape = { number: isId, head: (value) => isCommit(value?.sha) };
+
+// The numbers of the other open pull requests with the same last commit (D-214).
+function readSameCommit(gh, repo, { number, state, headRefOid }) {
+  const address = `repos/${repo}/pulls?state=open&`;
+  const open = readList(gh, address, openShape, 'an open pull request', 'open pull requests');
+  // Without this one the list is not whole. A pull request that is not open is refused for that.
+  known(state !== 'OPEN' || open.some((entry) => entry.number === number), 'open pull requests without this one');
+  const same = open.filter((entry) => entry.number !== number && entry.head.sha === headRefOid);
+  return [...new Set(same.map((entry) => entry.number))];
 }
 
 // Whether the file on disk is byte for byte the one at `ref`.
@@ -206,7 +222,8 @@ export function readPull(gh, repo, number, localFile) {
   known(isId(comparison?.behind_by), 'the comparison with main');
   const commits = readCommits(gh, repo, number);
   const rules = compareRules(gh, repo, pull.headRefOid, localFile);
-  return { pull, contexts, behindBy: comparison.behind_by, now: Date.now(), commits, rules };
+  const sameCommit = readSameCommit(gh, repo, pull);
+  return { pull, contexts, behindBy: comparison.behind_by, now: Date.now(), commits, rules, sameCommit };
 }
 
 function numberFrom(args) {
