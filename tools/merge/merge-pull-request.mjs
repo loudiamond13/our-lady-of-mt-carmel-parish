@@ -15,7 +15,7 @@ import { isDependabot, newestChecks, refusals } from './merge-rules.mjs';
 const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      number title body isDraft state baseRefName headRefOid headRefName mergeStateStatus isCrossRepository
+      number title body isDraft state baseRefName headRefOid headRefName isCrossRepository
       author { __typename login ... on Bot { databaseId } }
       commits(last: 1) {
         nodes {
@@ -28,7 +28,6 @@ const query = `query($owner: String!, $name: String!, $number: Int!, $after: Str
                   __typename
                   ... on CheckRun {
                     databaseId name status conclusion startedAt completedAt
-                    isRequired(pullRequestNumber: $number)
                     checkSuite { app { databaseId } workflowRun { databaseId event workflow { resourcePath } } }
                   }
                   ... on StatusContext { context state createdAt }
@@ -71,7 +70,6 @@ const pullShape = {
   baseRefName: isText,
   headRefOid: isCommit,
   headRefName: isText,
-  mergeStateStatus: isText,
   isCrossRepository: isFlag,
   author: isAuthor,
 };
@@ -83,7 +81,6 @@ const checkShapes = {
     conclusion: isTextOrNull,
     startedAt: isTextOrNull,
     completedAt: isTextOrNull,
-    isRequired: isFlag,
     checkSuite: (value) => isObject(value) && isApp(value.app) && isRun(value.workflowRun),
   },
   StatusContext: { context: isText, state: isText, createdAt: isText },
@@ -119,11 +116,16 @@ function readPage(gh, variables) {
   const { commits, ...pull } = found;
   const last = commits?.nodes?.[0]?.commit;
   known(last?.oid === pull.headRefOid, 'the checks are not those of the head commit');
-  // Null is GitHub's word for a commit with no checks.
-  if (last.statusCheckRollup === null) return { pull, contexts: [], next: null };
+  // Null is GitHub's word for a commit with no checks. A later page without checks means some got lost.
+  const first = variables.after === null;
+  if (last.statusCheckRollup === null) {
+    known(first, 'no checks on a later page');
+    return { pull, contexts: [], next: null };
+  }
   const contexts = last.statusCheckRollup?.contexts;
   const { hasNextPage, endCursor } = contexts?.pageInfo ?? {};
   known(Array.isArray(contexts?.nodes) && isFlag(hasNextPage), 'the list of checks');
+  known(first || contexts.nodes.length > 0, 'no checks on a later page');
   for (const context of contexts.nodes) {
     const type = context?.__typename;
     known(Object.hasOwn(checkShapes, type), `a check of type ${JSON.stringify(type ?? '')}`);
