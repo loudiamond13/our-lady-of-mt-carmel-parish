@@ -88,3 +88,13 @@ test('the last check of the kept watch puts the real console functions back', ()
   expect(during).not.toEqual(before);
   expect(functions()).toEqual(before);
 });
+
+test('a console function kept from before a check still reaches the watch that is on', () => {
+  const watch = keepWatching();
+  const kept = console.warn;
+  watch.checkAndGoOn();
+
+  kept('planted');
+
+  expect(() => watch.checkAndStop()).toThrow('console.warn: planted');
+});
