@@ -201,7 +201,7 @@ test('accented Latin letters count for one, so such a line is not cut early', ()
   assert.deepEqual(data.rows, [line]);
 });
 
-test('too much text starts nothing and is a no with a clear reason', () => {
+test('D-236: too much text starts nothing and is a no with a clear reason', () => {
   const { clicked, problem, starts } = open(yes, asked({ lines: Array.from({ length: 400 }, () => 'x'.repeat(100)) }));
 
   assert.equal(clicked, false);
@@ -253,11 +253,40 @@ test('after the window, only the click on the first button gives a yes', () => {
   ]);
 });
 
-test('the shown window starts both of its timers', () => {
-  const [, onShown = ''] = source.match(/\$form\.add_Shown\(\{([\s\S]*?)\}\)/) ?? [];
+// The lines of one handler of the form.
+const handler = (name) => source.match(new RegExp(`\\$form\\.add_${name}\\(\\{([\\s\\S]*?)\\r?\\n  \\}\\)`))?.[1] ?? '';
+const linesOf = (name) => handler(name).split('\n').map((line) => line.trim());
 
-  assert.match(onShown, /^\s*\$delay\.Start\(\)\s*$/m);
-  assert.match(onShown, /^\s*\$limit\.Start\(\)\s*$/m);
+test('the shown window starts its 10 minute limit, and the focus alone starts the delay', () => {
+  assert.ok(linesOf('Shown').includes('$limit.Start()'), handler('Shown'));
+  assert.ok(!handler('Shown').includes('$delay'), handler('Shown'));
+  assert.equal(source.match(/\$delay\.Start\(\)/g).length, 1);
+});
+
+test('D-234: without the focus the first button is off and its delay stops, and with it the delay starts anew', () => {
+  for (const line of ['$script:focused = $false', '$script:pressed = $false', '$delay.Stop()', '$first.Enabled = $false']) {
+    assert.ok(linesOf('Deactivate').includes(line), `${line}\n${handler('Deactivate')}`);
+  }
+  const activated = linesOf('Activated');
+  for (const line of ['$script:focused = $true', '$first.Enabled = $false', '$delay.Stop()', '$delay.Start()']) {
+    assert.ok(activated.includes(line), `${line}\n${handler('Activated')}`);
+  }
+  assert.ok(activated.indexOf('$delay.Stop()') < activated.indexOf('$delay.Start()'));
+  // Only the delay switches the button on, and only for the window that Windows says has the focus.
+  assert.equal(source.match(/\$first\.Enabled\s*=\s*\$true/g).length, 1);
+  assert.match(source, /^function Test-Focus \{ \[System\.Windows\.Forms\.Form\]::ActiveForm -eq \$form \}\r?$/m);
+  // The tests give themselves the focus only after the lines that can show a window.
+  const shows = source.indexOf('[void]$form.ShowDialog()');
+  assert.equal(source.match(/function Test-Focus/g).length, 2);
+  assert.ok(source.lastIndexOf('function Test-Focus') > shows && source.indexOf('function Test-Focus') < shows);
+});
+
+test('D-237: the first button takes only the mouse, and the keyboard has no way to a yes', () => {
+  const events = [...source.matchAll(/\$first\.add_(\w+)/g)].map(([, name]) => name);
+
+  assert.deepEqual(events, ['MouseDown', 'MouseClick']);
+  assert.match(source, /^\$first\.TabStop = \$false\r?$/m);
+  assert.doesNotMatch(source, /AcceptButton = |KeyPreview|add_Key|add_PreviewKey/);
 });
 
 // A call that would show a window or a box.
@@ -401,8 +430,43 @@ if (process.platform === 'win32') {
   test('in the built window only a left click of the mouse on the first button counts', () => {
     const { parts } = built();
 
-    assert.deepEqual(parts.clicked, { atStart: false, afterKey: false, afterRight: false, afterLeft: true, afterLimit: false });
-    assert.equal(parts.enabledAfterDelay, true);
+    assert.deepEqual(parts.clicked, {
+      atStart: false,
+      // D-237: what the keyboard does to a button.
+      afterKey: false,
+      afterSpace: false,
+      afterEnter: false,
+      afterRight: false,
+      afterLeft: true,
+      afterLimit: false,
+    });
+  });
+
+  // The real handlers of the form are raised, and it is never shown.
+  test('D-234: the first button follows the focus of the window', () => {
+    const { steps } = built().parts;
+    const off = { on: false, running: false };
+    const waiting = { on: false, running: true };
+    const on = { on: true, running: false };
+
+    assert.deepEqual(steps, {
+      // Windows says that a window which was never shown has no focus.
+      realFocus: false,
+      opened: off,
+      tickBeforeAnyFocus: off,
+      activated: waiting,
+      afterDelay: on,
+      deactivated: off,
+      tickAfterDeactivate: off,
+      back: waiting,
+      clickThatBringsItBack: false,
+      backAfterDelay: on,
+      pressedAcrossSwitch: false,
+      // Another program has the focus, though the window was told that it is the active one.
+      elsewhere: waiting,
+      firstTickBack: waiting,
+      secondTickBack: on,
+    });
   });
 
   test('a built window never gives a yes', () => {
