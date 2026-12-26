@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
-last_updated: "2026-12-26T02:58:29.368Z"
-last_activity: "2026-12-25: 02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
-state_head: 786dec687bf0fb3e79268486c3c5f1e34002af26
+stopped_at: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+last_updated: "2026-12-26T03:19:52.509Z"
+last_activity: "2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+state_head: 28aa0ccaeba379c374b81ff855ffe4c24727222a
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 51
-  completed_plans: 48
+  completed_plans: 49
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T21:18:10-06:00"
-last_activity_desc: "02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
+updated: "2026-12-25T21:20:02-06:00"
+last_activity_desc: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 33 of 36 done (next: 02-36, then 02-26 and 02-27)
-Status: The fixes from the reviews and from the first full run are planned (D-203 to D-213)
-Last activity: 2026-12-25: 02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next
+Plan: 34 of 36 done (next: 02-26, then 02-27)
+Status: The fixes from the reviews and from the first full run are built (D-203 to D-214) and not yet pushed
+Last activity: 2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -105,6 +105,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P33 | 6 min | 2 tasks | 6 files |
 | Phase 02 P34 | 6 min | 3 tasks | 11 files |
 | Phase 02 P31 | 10 min | 4 tasks | 6 files |
+| Phase 02 P36 | 17 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -208,6 +209,7 @@ Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for
 - [Phase 02]: 02-34: key files are refused by name, and the new types of the package check also count for folder names
 - [Phase 02]: 02-31: the merge script wants its own pull request in the list of open ones only while it is open, so a closed one is still refused with 1
 - [Phase 02]: 02-31: the rule update hides any id inside a setting that only GitHub has
+- [Phase 02]: 02-36: the console watch runs from load to the last clean-up, and a kept console function still reaches it
 
 ### Pending Todos
 
@@ -225,7 +227,7 @@ Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 30 to 36 come first, then 26 and 27. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
+- Plans 30 to 36 are done. 26 and 27 are next. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
 - D-198 is built. The trial pull requests 18 and 19 of 02-28 are closed without a merge (D-199). The way of an accepted finding is in `02-GITHUB-PROOF.md`.
 - D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. Plan 02-29 fixed the 12 real CodeQL findings in the code (D-203). Plan 02-26 checks it on GitHub.
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
@@ -260,6 +262,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T02:58:19.103Z
-Stopped at: 02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next
+Last session: 2026-12-26T03:19:51.761Z
+Stopped at: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
 Resume file: None

@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-25T21:18:10-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-25T21:20:02-06:00*
 
 ## Overview
 
@@ -132,7 +132,7 @@ Plans:
   3. A green `main` build produces one package named with its commit SHA. It holds the app, the web build and a safe-to-repeat migration script, and it has passed a secret scan.
   4. A draft pull request runs the fast mode, and a docs-only one runs the docs mode. Leaving draft starts the full mode.
   5. CodeQL and the ZAP baseline scan report on a pull request and every week. The weekly run covers every browser engine. Dependabot is set to group its updates and to wait 15 days, except for security fixes.
-**Plans:** 33/36 plans executed
+**Plans:** 34/36 plans executed
 
 Plans:
 **Wave 1**
@@ -199,7 +199,7 @@ Plans:
 - [x] 02-31-PLAN.md: Whose commits, and which merge rules (wave 15)
 
 **Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 02-36-PLAN.md: The console check, the health log and the outcome of every finding (wave 16)
+- [x] 02-36-PLAN.md: The console check, the health log and the outcome of every finding (wave 16)
 
 **Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 02-26-PLAN.md: The real findings, and the owner's merge with the script (wave 17)
@@ -550,7 +550,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
-| 2. Extra gates | 33/36 | In Progress | - |
+| 2. Extra gates | 34/36 | In Progress | - |
 | 3. Design system, shells and early deploy | 0/TBD | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
