@@ -1,5 +1,4 @@
-// Decides for ZAP and CodeQL whether a run passes (D-121). Only a count is printed (D-122),
-// and for CodeQL one yes or no (D-177).
+// Decides for ZAP and CodeQL whether a run passes (D-121). Only a count is printed (D-122).
 // Usage: node tools/gates/findings.mjs zap <report> <exit code> [--sarif <file>]
 //        node tools/gates/findings.mjs codeql <folder>
 // Exit codes: 0 nothing blocks, 1 findings block, 2 it could not be decided.
@@ -128,6 +127,10 @@ export function codeqlFindings(reports) {
       if (run?.invocations?.some?.((invocation) => invocation?.executionSuccessful === false)) {
         refuse('a CodeQL report says that its run did not succeed');
       }
+      // D-177: real reports always say it.
+      if (!run?.invocations?.some?.((invocation) => invocation?.executionSuccessful === true)) {
+        refuse('a CodeQL report does not say whether its run succeeded');
+      }
       if (!Array.isArray(run?.results)) refuse('a CodeQL report has a run without results');
       return run.results.map((result) => {
         if (typeof result !== 'object' || result === null) refuse('a CodeQL report has an empty result');
@@ -221,10 +224,6 @@ function readZap(path, code) {
   return zapFindings(json(readText(path, 'the ZAP report'), 'the ZAP report'));
 }
 
-// D-177: whether a run says how it ended, for one look at the first real answer.
-const saysHowItEnded = (run) =>
-  Boolean(run.invocations?.some?.((invocation) => typeof invocation?.executionSuccessful === 'boolean'));
-
 function readCodeql(folder) {
   let names;
   try {
@@ -235,8 +234,7 @@ function readCodeql(folder) {
   if (names.length === 0) refuse('no CodeQL report in the folder');
   const kind = 'a CodeQL report';
   const reports = names.map((name) => json(readText(join(folder, name), kind), kind));
-  const findings = codeqlFindings(reports);
-  return { findings, everyRunSays: reports.every((report) => report.runs.every(saysHowItEnded)) };
+  return { findings: codeqlFindings(reports) };
 }
 
 // The findings of the run, and where to write them as SARIF.
@@ -261,13 +259,10 @@ const repo = () => fileURLToPath(new URL('../../', import.meta.url));
 export function run(args, { root = repo(), log = console.log, report = console.error } = {}) {
   try {
     const accepted = readAccepted(root);
-    const { findings, sarif, everyRunSays } = findingsOf(args);
+    const { findings, sarif } = findingsOf(args);
     const blocked = blocking(findings, accepted);
     if (sarif) writeSarif(sarif, blocked);
     log(countLine(scanners[args[0]], blocked.length));
-    if (everyRunSays !== undefined) {
-      log(`CodeQL: every run says whether it succeeded: ${everyRunSays ? 'yes' : 'no'}`);
-    }
     return blocked.length > 0 ? 1 : 0;
   } catch (error) {
     const why = error instanceof Refusal ? error.message : (error.code ?? error.name);
