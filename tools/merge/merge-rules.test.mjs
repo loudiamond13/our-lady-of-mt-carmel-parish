@@ -699,7 +699,13 @@ test('D-210: the commits of a pull request of a person change nothing', () => {
   }
 });
 
-const whole = (input, pull = person()) => ({ ...input, pull: { ...input.pull, ...pull }, commits: ownCommits() });
+const sameRules = () => ({ comparedWithMain: true, different: [] });
+const whole = (input, pull = person()) => ({
+  ...input,
+  pull: { ...input.pull, ...pull },
+  commits: ownCommits(),
+  rules: sameRules(),
+});
 
 test('a good pull request gives no refusal at all', () => {
   assert.deepEqual(refusals(whole(sample())), []);
@@ -723,6 +729,43 @@ test('several faults give the state texts and then the text texts, in a fixed or
     noLine('Zero warnings'),
     noLine('No secrets or real data'),
   ]);
+});
+
+const ruleFile = 'tools/merge/merge-rules.mjs';
+const otherRuleFile = 'tools/gates/comments.mjs';
+const notMain = (path) =>
+  `The rule file "${path}" differs from the one on main. ` +
+  'Switch to main, get its newest state, and run this script again';
+const notHead = (path) =>
+  `The rule file "${path}" differs from the one at the commit of this pull request, and main has no merge script yet. ` +
+  'Check out that commit, and run this script again';
+const notCompared = 'The merge rules were not compared with those on main';
+
+test('D-211: each rule file that differs is refused by name', () => {
+  const rows = [
+    ['all the same', sameRules()],
+    ['the same as at the commit', { comparedWithMain: false, different: [] }],
+    ['one differs', { comparedWithMain: true, different: [ruleFile] }, notMain(ruleFile)],
+    ['two differ', { comparedWithMain: true, different: [otherRuleFile, ruleFile] }, notMain(otherRuleFile), notMain(ruleFile)],
+    ['not those of the commit', { comparedWithMain: false, different: [ruleFile] }, notHead(ruleFile)],
+  ];
+
+  for (const [label, rules, ...expected] of rows) assert.deepEqual(merge.rulesRefusals(rules), expected, label);
+});
+
+test('D-211: without a result of the comparison it is refused', () => {
+  const doubts = [undefined, null, {}, { different: [] }, { comparedWithMain: true }, { comparedWithMain: 'yes', different: [] }];
+
+  for (const rules of doubts) {
+    assert.deepEqual(merge.rulesRefusals(rules), [notCompared], JSON.stringify(rules));
+    assert.deepEqual(refusals({ ...whole(sample()), rules }), [notCompared], JSON.stringify(rules));
+  }
+});
+
+test('D-211: the texts about the rule files come before all others', () => {
+  const rules = { comparedWithMain: true, different: [ruleFile] };
+
+  assert.deepEqual(refusals({ ...whole(faulty()), rules }), [notMain(ruleFile), ...faults]);
 });
 
 const fenced = (inner, mark = '```', info = '') => `${mark}${info}\n${inner}\n${mark}`;

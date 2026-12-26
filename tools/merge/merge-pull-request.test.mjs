@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ghClient } from '../repo-settings/repo-settings.mjs';
+import * as mergeScript from './merge-pull-request.mjs';
 import { ghMerge, readPull, run } from './merge-pull-request.mjs';
 import { definitionOfDone, dependabotLines, refusals } from './merge-rules.mjs';
 
@@ -71,9 +72,22 @@ function commitOf(sha, message, account = person, committer = person, verified =
 }
 const ownCommit = (sha, message) => commitOf(sha, message, dependabotAccount, gitHubItself, true);
 
+const ruleFiles = [
+  'tools/gates/comments.mjs',
+  'tools/merge/merge-pull-request.mjs',
+  'tools/merge/merge-rules.mjs',
+  'tools/repo-settings/repo-settings.mjs',
+];
+// Made-up content of the rule files. A mark makes another version of each.
+const ruleTexts = (mark = '') => Object.fromEntries(ruleFiles.map((path) => [path, `// ${path}${mark}\n`.repeat(4)]));
+const localFiles = (texts = ruleTexts()) => (path) => Buffer.from(texts[path]);
+
 // What GitHub would say about a good pull request. All values are made up.
 function sample() {
   return {
+    toolsOnMain: ['gates', 'merge', 'repo-settings'],
+    mainFiles: ruleTexts(),
+    headFiles: ruleTexts(),
     pull: {
       number: 12,
       title: 'Example change',
@@ -106,6 +120,9 @@ function changed(change) {
 }
 
 const ok = (body) => ({ status: 200, body });
+// GitHub breaks the encoded content into lines.
+const fileAnswer = (text) =>
+  ok({ type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64').replace(/.{60}/g, '$&\n') });
 
 function graphqlBody(world, page) {
   const contexts = {
@@ -127,6 +144,7 @@ function fakeGitHub(...worlds) {
     if (method === 'POST' && path === 'graphql' && body.variables.after === null) read += 1;
     const world = worlds[Math.min(Math.max(read, 0), worlds.length - 1)];
     const commits = new RegExp(`^repos/${repo}/pulls/12/commits\\?per_page=100&page=(\\d+)$`).exec(path);
+    const file = new RegExp(`^repos/${repo}/contents/(tools/[\\w./-]+)\\?ref=(\\w+)$`).exec(path);
     if (method === 'POST' && path === 'graphql') {
       events.push('graphql');
       const page = body.variables.after === null ? 0 : Number(body.variables.after.slice('page-'.length));
@@ -143,6 +161,16 @@ function fakeGitHub(...worlds) {
       const page = Number(commits[1]);
       return world.answers?.commits ?? ok(world.commits.slice((page - 1) * 100, page * 100));
     }
+    if (method === 'GET' && path === `repos/${repo}/contents/tools?ref=main`) {
+      events.push('folder');
+      return world.answers?.folder ?? ok(world.toolsOnMain.map((name) => ({ name, type: 'dir' })));
+    }
+    if (method === 'GET' && file && [world.pull.headRefOid, 'main'].includes(file[2])) {
+      events.push('file');
+      const files = file[2] === 'main' ? world.mainFiles : world.headFiles;
+      if (world.answers?.file) return world.answers.file;
+      return Object.hasOwn(files, file[1]) ? fileAnswer(files[file[1]]) : { status: 404, body: { message: 'Not Found' } };
+    }
     throw new Error(`the fake has no answer for ${method} ${path}`);
   };
   return { gh, calls, events };
@@ -150,7 +178,7 @@ function fakeGitHub(...worlds) {
 
 async function tool(args, options = {}) {
   const { worlds = [sample()], github = fakeGitHub(...worlds), origin = () => address } = options;
-  const { typed = '12', isTerminal = true, merged = { status: 0 }, at = () => now } = options;
+  const { typed = '12', isTerminal = true, merged = { status: 0 }, at = () => now, local = ruleTexts() } = options;
   const out = [];
   const err = [];
   const asked = [];
@@ -174,6 +202,7 @@ async function tool(args, options = {}) {
     },
     isTerminal,
     now: at,
+    localFile: localFiles(local),
     log: (line) => out.push(line),
     error: (line) => err.push(line),
   });
@@ -205,7 +234,7 @@ test('a try to start the real gh ends the test process', () => {
 
 test('a good pull request is read into what the merge rules take, with nothing to refuse', () => {
   const world = sample();
-  const input = readPull(fakeGitHub(world).gh, repo, 12);
+  const input = readPull(fakeGitHub(world).gh, repo, 12, localFiles());
 
   assert.equal(input.pull.headRefOid, head);
   assert.equal(input.pull.title, 'Example change');
@@ -213,13 +242,14 @@ test('a good pull request is read into what the merge rules take, with nothing t
   assert.deepEqual(input.contexts, world.pages[0]);
   assert.equal(input.behindBy, 0);
   assert.deepEqual(input.commits, world.commits);
+  assert.deepEqual(input.rules, { comparedWithMain: true, different: [] });
   assert.deepEqual(refusals({ ...input, now }), []);
   assert.deepEqual(refusals(input), refusals({ ...input, now: Date.now() }));
 });
 
 test('the reading is one query for the pull request and a comparison of its full commit id with main', () => {
   const github = fakeGitHub(sample());
-  readPull(github.gh, repo, 12);
+  readPull(github.gh, repo, 12, localFiles());
 
   const [query, compare] = github.calls;
   assert.equal(query.method, 'POST');
@@ -233,7 +263,7 @@ test('the reading is one query for the pull request and a comparison of its full
 });
 
 test("GitHub's own code scanning check is handed on with its app, name, result and id", () => {
-  const input = readPull(fakeGitHub(sample()).gh, repo, 12);
+  const input = readPull(fakeGitHub(sample()).gh, repo, 12, localFiles());
   const scan = input.contexts.find((context) => context.name === 'CodeQL');
 
   assert.deepEqual(
@@ -266,7 +296,7 @@ test('every page of the commits is read', () => {
   const world = changed((w) => (w.commits = Array.from({ length: 101 }, () => w.commits[0])));
   const github = fakeGitHub(world);
 
-  assert.equal(readPull(github.gh, repo, 12).commits.length, 101);
+  assert.equal(readPull(github.gh, repo, 12, localFiles()).commits.length, 101);
   assert.ok(github.calls.some((call) => call.path.endsWith('page=2')));
 });
 
@@ -362,6 +392,14 @@ const unclear = [
   ['a committer with no id', changed((w) => (w.commits[0].committer = { login: 'example' }))],
   ['a commit with no word on its signature', changed((w) => delete w.commits[0].commit.verification)],
   ['a signature mark that is no yes or no', changed((w) => (w.commits[0].commit.verification = { verified: 'true' }))],
+  ['a folder tools that is not found', withAnswer('folder', { status: 404, body: { message: 'Not Found' } })],
+  ['a server error for the folder tools', withAnswer('folder', { status: 502, body: { message: 'example problem' } })],
+  ['a folder tools that is no list', withAnswer('folder', ok({ type: 'file', name: 'tools' }))],
+  ['an entry of the folder tools with no name', withAnswer('folder', ok([{ type: 'dir' }]))],
+  ['a server error for a rule file', withAnswer('file', { status: 500, body: { message: 'example problem' } })],
+  ['a rule file in another encoding', withAnswer('file', ok({ type: 'file', encoding: 'none', content: '' }))],
+  ['a rule file with no content', withAnswer('file', ok({ type: 'file', encoding: 'base64' }))],
+  ['a rule file that is a list', withAnswer('file', ok([]))],
 ];
 
 for (const [name, world, why = /could not run/] of unclear) {
@@ -460,7 +498,7 @@ test('a good pull request is shown, asked about and merged once', async () => {
 test('all is read, then asked, then read again, and only then merged', async () => {
   const result = await tool(['12']);
 
-  const reading = ['graphql', 'compare', 'commits'];
+  const reading = ['graphql', 'compare', 'commits', 'folder', 'file', 'file', 'file', 'file'];
   assert.deepEqual(result.events, [...reading, 'ask', ...reading, 'merge']);
 });
 
@@ -824,3 +862,106 @@ for (const [name, title, shownTitle] of newTitles) {
     assertNoMerge(result);
   });
 }
+
+const contentsCalls = (result) => result.calls.filter((call) => call.path.includes('/contents/'));
+const refusedRule = (path) => new RegExp(`^refused: The rule file "${path}" differs from`, 'm');
+const noScriptOnMain = 'main has no merge script yet, so the rule files were compared with those at the commit of this pull request.';
+
+test('D-211: with the rule files of main nothing is refused, and each is read from main with GET', async () => {
+  const result = await tool(['12']);
+
+  assert.equal(result.code, 0, result.err);
+  assert.doesNotMatch(result.out, /no merge script/);
+  const read = [`repos/${repo}/contents/tools?ref=main`, ...ruleFiles.map((path) => `repos/${repo}/contents/${path}?ref=main`)];
+  assert.deepEqual(contentsCalls(result).map((call) => [call.method, call.path]), [...read, ...read].map((path) => ['GET', path]));
+});
+
+test('D-211: a rule file that differs from main, or is not there, is refused by name with 1', async () => {
+  for (const path of ruleFiles) {
+    const differs = changed((w) => (w.mainFiles[path] += '// newer\n'));
+    const gone = changed((w) => delete w.mainFiles[path]);
+
+    for (const world of [differs, gone]) {
+      const result = await tool(['12'], { worlds: [world] });
+
+      assert.equal(result.code, 1, result.err);
+      assert.match(result.err, refusedRule(path));
+      assert.match(result.err, /Switch to main, get its newest state, and run this script again/);
+      assert.equal(result.err.split('\n').length, 1, result.err);
+      assert.deepEqual(result.asked, []);
+      assertNoMerge(result);
+    }
+  }
+});
+
+test('D-211: the files are compared byte for byte, so other line ends on disk are refused', async () => {
+  const path = 'tools/merge/merge-rules.mjs';
+  const local = { ...ruleTexts(), [path]: ruleTexts()[path].replaceAll('\n', '\r\n') };
+  const result = await tool(['12'], { local });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, refusedRule(path));
+  assertNoMerge(result);
+});
+
+// The state of main before the merge of Phase 2.
+const noMergeFolder = (change) =>
+  changed((w) => {
+    w.toolsOnMain = ['gates', 'repo-settings'];
+    w.mainFiles = ruleTexts(' of main');
+    change?.(w);
+  });
+
+test('D-211: with no merge script on main, the files of the commit count, and it says so', async () => {
+  const result = await tool(['12'], { worlds: [noMergeFolder()] });
+
+  assert.equal(result.code, 0, result.err);
+  assert.ok(result.out.split('\n').includes(noScriptOnMain), result.out);
+  const files = contentsCalls(result).slice(1, 1 + ruleFiles.length).map((call) => call.path);
+  assert.deepEqual(files, ruleFiles.map((path) => `repos/${repo}/contents/${path}?ref=${head}`));
+});
+
+test('D-211: with no merge script on main, other or missing files of the commit are refused with 1', async () => {
+  const worlds = [
+    noMergeFolder((w) => (w.headFiles = ruleTexts(' of the commit'))),
+    noMergeFolder((w) => (w.headFiles = {})),
+  ];
+
+  for (const world of worlds) {
+    const result = await tool(['12'], { worlds: [world] });
+
+    assert.equal(result.code, 1, result.err);
+    for (const path of ruleFiles) assert.match(result.err, refusedRule(path));
+    assert.match(result.err, /main has no merge script yet. Check out that commit/);
+    assertNoMerge(result);
+  }
+});
+
+test('D-211: a difference that appears while the question is open is refused', async () => {
+  const second = changed((w) => (w.mainFiles['tools/gates/comments.mjs'] += '// newer\n'));
+  const result = await tool(['12'], { worlds: [sample(), second] });
+
+  assert.equal(result.code, 1, result.err);
+  assert.match(result.err, refusedRule('tools/gates/comments.mjs'));
+  assert.equal(result.asked.length, 1);
+  assertNoMerge(result);
+});
+
+// Each file of this repo that a start of the script loads, by its static import lines.
+function loadedFiles(start) {
+  const top = new URL('../../', import.meta.url);
+  const found = new Set([start]);
+  for (const path of found) {
+    const at = new URL(path, top);
+    const source = readFileSync(at, 'utf8');
+    for (const [, from] of source.matchAll(/^(?:import|export)\s+(?:[\w*{},\s]+?\s+from\s+)?'(\.[^']*)';/gm)) {
+      found.add(new URL(from, at).href.slice(top.href.length));
+    }
+  }
+  return [...found].sort();
+}
+
+test('D-211: the compared rule files are all that the script loads from this repo', () => {
+  assert.deepEqual(loadedFiles('tools/merge/merge-pull-request.mjs'), ruleFiles);
+  assert.deepEqual([...(mergeScript.ruleFiles ?? [])].sort(), ruleFiles);
+});
