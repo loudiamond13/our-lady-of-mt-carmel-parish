@@ -3,7 +3,7 @@
 // ask-window.ps1 draws the window, in Windows PowerShell, which is part of Windows.
 // The answer is { clicked, problem }. A problem means that the window gave no answer of its own.
 import { randomBytes } from 'node:crypto';
-import { tmpdir } from 'node:os';
+import { userInfo } from 'node:os';
 import { win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,15 +60,26 @@ export function askWindow(execute, findSystem = systemFolder) {
       const system = findSystem();
       const root = win32.dirname(system);
       const home = win32.join(system, 'WindowsPowerShell', 'v1.0');
+      // Windows names the profile folder itself. No variable does.
+      const profile = userInfo().homedir;
+      const temp = win32.join(profile, 'AppData', 'Local', 'Temp');
       const result = execute(win32.join(home, 'powershell.exe'), ['-NoProfile', '-STA', '-File', windowScript], {
         cwd: home,
-        // Node adds a few of Windows, such as PATH. None of the caller's can swap a module or the script policy.
         env: {
           SystemRoot: root,
           windir: root,
           SystemDrive: win32.parse(root).root.slice(0, 2),
-          TEMP: tmpdir(),
-          TMP: tmpdir(),
+          // Commands are looked up in the system folder only.
+          PATH: system,
+          USERPROFILE: profile,
+          TEMP: temp,
+          TMP: temp,
+          // Node copies these from the caller when they are not named. The window needs none of them.
+          HOMEDRIVE: '',
+          HOMEPATH: '',
+          LOGONSERVER: '',
+          USERDOMAIN: '',
+          USERNAME: '',
           OLMCP_ASK: data,
         },
         encoding: 'utf8',

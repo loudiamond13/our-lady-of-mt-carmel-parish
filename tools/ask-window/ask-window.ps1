@@ -9,7 +9,7 @@ trap {
   [System.Console]::Error.WriteLine($_.Exception.Message)
   exit 2
 }
-# Modules are loaded only from the folder of PowerShell itself.
+# Modules are loaded only from the folder of PowerShell itself, and each of their commands is named with its module.
 $env:PSModulePath = [System.IO.Path]::Combine($PSHOME, 'Modules')
 
 [void][System.Reflection.Assembly]::Load('System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089')
@@ -18,7 +18,7 @@ $env:PSModulePath = [System.IO.Path]::Combine($PSHOME, 'Modules')
 
 # Text from outside is only ever data.
 $json = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:OLMCP_ASK))
-$data = ConvertFrom-Json -InputObject $json
+$data = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject $json
 
 $form = [System.Windows.Forms.Form]::new()
 $form.Text = $data.title
@@ -147,6 +147,6 @@ Invoke-Handler $delay 'OnTick' ([System.EventArgs]::Empty)
 $parts.clicked = $seen
 $parts.enabledAfterDelay = $first.Enabled
 
-$out = ConvertTo-Json -InputObject $parts -Compress -Depth 4
+$out = Microsoft.PowerShell.Utility\ConvertTo-Json -InputObject $parts -Compress -Depth 4
 [System.Console]::Out.Write([System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($out)))
 exit 3
