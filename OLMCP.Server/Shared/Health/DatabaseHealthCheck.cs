@@ -30,12 +30,13 @@ internal sealed class DatabaseHealthCheck(DbContextOptions<AppDbContext> options
     private async Task<HealthCheckResult> AskAsync()
     {
         using var timeout = new CancellationTokenSource(Limit);
+        using var stop = new CancellationTokenSource();
+        var question = new StopAfterFailure(stop);
         try
         {
-            using var stop = new CancellationTokenSource();
             var silent = new DbContextOptionsBuilder<AppDbContext>(options)
                 .UseLoggerFactory(NullLoggerFactory.Instance)
-                .AddInterceptors(new StopAfterFailure(stop));
+                .AddInterceptors(question);
             await using var context = new AppDbContext(silent.Options);
             var database = context.Database;
             database.SetCommandTimeout(Limit);
@@ -45,13 +46,19 @@ internal sealed class DatabaseHealthCheck(DbContextOptions<AppDbContext> options
             // An open connection can be an old one, so the database is also asked.
             // Only the command timeout may end the question. Cancelling it would keep the connection.
             // EF Core would ask again for up to a minute, so the stop comes once the question has failed.
-            return await database.CanConnectAsync(stop.Token)
-                ? HealthCheckResult.Healthy()
+            if (await database.CanConnectAsync(stop.Token))
+            {
+                return HealthCheckResult.Healthy();
+            }
+
+            return question.Error is { } refusal
+                ? Failed(refusal)
                 : HealthCheckResult.Unhealthy("The connection opened, but the database did not answer.");
         }
         catch (Exception error)
         {
-            return Failed(error);
+            // After a failed question, the stop can end the call with an error that hides the first one.
+            return Failed(question.Error ?? error);
         }
     }
 
@@ -61,8 +68,13 @@ internal sealed class DatabaseHealthCheck(DbContextOptions<AppDbContext> options
 
     private sealed class StopAfterFailure(CancellationTokenSource stop) : DbCommandInterceptor
     {
+        public Exception? Error { get; private set; }
+
         public override Task CommandFailedAsync(
-            DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken = default) =>
-            stop.CancelAsync();
+            DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken = default)
+        {
+            Error = eventData.Exception;
+            return stop.CancelAsync();
+        }
     }
 }
