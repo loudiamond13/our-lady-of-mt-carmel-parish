@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { win32 } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -112,13 +113,28 @@ test('PowerShell is started by its full path in the Windows folder, with no prof
   assert.ok(options.timeout > 10 * 60_000 && options.timeout <= 12 * 60_000, String(options.timeout));
 });
 
-// A variable of the caller could swap a module or the script policy, so they are not handed on.
-test('PowerShell gets its data in the variables of its own process, beside a few of Windows only', () => {
+test('PowerShell gets its data in the variables of its own process, and Windows names the folders', () => {
   const [{ options }] = open(no).starts;
+  const { OLMCP_ASK, ...env } = options.env;
+  const profile = userInfo().homedir;
+  const temp = win32.join(profile, 'AppData', 'Local', 'Temp');
 
-  assert.deepEqual(Object.keys(options.env).sort(), ['OLMCP_ASK', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir']);
-  assert.equal(options.env.SystemRoot, 'X:\\made-up');
-  assert.equal(options.env.SystemDrive, 'X:');
+  assert.ok(OLMCP_ASK);
+  assert.deepEqual(env, {
+    SystemRoot: 'X:\\made-up',
+    windir: 'X:\\made-up',
+    SystemDrive: 'X:',
+    PATH: 'X:\\made-up\\System32',
+    USERPROFILE: profile,
+    TEMP: temp,
+    TMP: temp,
+    // Not needed, and empty so that none of the caller's is copied in.
+    HOMEDRIVE: '',
+    HOMEPATH: '',
+    LOGONSERVER: '',
+    USERDOMAIN: '',
+    USERNAME: '',
+  });
   assert.equal(process.env.OLMCP_ASK, undefined);
 });
 
@@ -193,6 +209,15 @@ test('the window script is plain ASCII, as a file with no BOM is read as ANSI', 
   assert.match(source, /^[\t\n\r\x20-\x7e]+$/);
 });
 
+test('every command of the window script is a function of its own or is named with its module', () => {
+  const code = source.replace(/^\s*#.*$/gm, '');
+  const own = new Set([...code.matchAll(/^function ([\w-]+)/gm)].map(([, name]) => name));
+  const names = [...code.matchAll(/(Microsoft\.PowerShell\.\w+\\)?\b([A-Z][A-Za-z]+-[A-Z]\w*)/g)];
+
+  assert.ok(names.length > 0);
+  assert.deepEqual(names.filter(([, module, name]) => !module && !own.has(name)).map(([name]) => name), []);
+});
+
 // The tests below build the real window. These lines keep them from ever showing one.
 function assertNeverShownWithAnArgument() {
   assert.match(source, /^\$describe = \$args\.Count -gt 0$/m);
@@ -230,6 +255,51 @@ if (process.platform === 'win32') {
     } finally {
       process.env.SystemRoot = before;
     }
+  });
+
+  const powershell = win32.join(systemFolder(), 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+
+  test("the search path of PowerShell is the system folder only, whatever the caller's is", () => {
+    const before = process.env.Path;
+    let run;
+    try {
+      process.env.Path = `X:\\made-up;${before}`;
+      // The same start, with one line of PowerShell in place of the window script.
+      askWindow((file, args, options) => {
+        run = spawnSync(file, ['-NoProfile', '-NonInteractive', '-Command', '$env:Path'], { ...options, timeout: 60_000 });
+        return run;
+      })(asked());
+    } finally {
+      process.env.Path = before;
+    }
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout.trim().toLowerCase(), systemFolder().toLowerCase());
+  });
+
+  // The parser of PowerShell reads the script and runs nothing of it.
+  test('the parser of PowerShell finds no command that is neither its own nor named with its module', () => {
+    const parse = [
+      '$tokens = $null; $errors = $null',
+      '$tree = [System.Management.Automation.Language.Parser]::ParseFile($env:OLMCP_SCRIPT, [ref]$tokens, [ref]$errors)',
+      "$tree.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { 'command ' + $_.GetCommandName() }",
+      "$tree.FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { 'function ' + $_.Name }",
+      "'errors ' + $errors.Count",
+    ].join('\n');
+    const run = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', parse], {
+      env: { ...process.env, OLMCP_SCRIPT: script },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 60_000,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const lines = run.stdout.split(/\r?\n/).filter(Boolean);
+    const of = (kind) => lines.filter((line) => line.startsWith(`${kind} `)).map((line) => line.slice(kind.length + 1));
+    const own = new Set(of('function'));
+
+    assert.deepEqual(of('errors'), ['0']);
+    assert.ok(of('command').length > 0);
+    assert.deepEqual(of('command').filter((name) => !own.has(name) && !name.startsWith('Microsoft.PowerShell.')), []);
   });
 
   test('a script policy variable of the caller does not reach PowerShell', () => {
