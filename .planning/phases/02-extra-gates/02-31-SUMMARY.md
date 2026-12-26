@@ -4,7 +4,7 @@ plan: "31"
 subsystem: infra
 tags: [merge-script, dependabot, merge-rules, pull-requests, repo-settings, node-test, gh-api]
 created: "2026-12-25T20:57:33-06:00"
-updated: "2026-12-25T20:57:33-06:00"
+updated: "2026-12-25T20:58:37-06:00"
 
 requires:
   - phase: 02-extra-gates

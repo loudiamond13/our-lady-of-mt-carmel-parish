@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next"
-last_updated: "2026-12-26T02:41:58.584Z"
-last_activity: "2026-12-25: 02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next"
-state_head: 9dd84684460f2cf66efd9298d0d56f418a088c35
+stopped_at: "02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
+last_updated: "2026-12-26T02:58:29.368Z"
+last_activity: "2026-12-25: 02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
+state_head: 786dec687bf0fb3e79268486c3c5f1e34002af26
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 51
-  completed_plans: 47
+  completed_plans: 48
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T20:42:06-06:00"
-last_activity_desc: "02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next"
+updated: "2026-12-25T20:58:29-06:00"
+last_activity_desc: "02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 32 of 36 done (next: 02-31, 36, then 02-26 and 02-27)
+Plan: 33 of 36 done (next: 02-36, then 02-26 and 02-27)
 Status: The fixes from the reviews and from the first full run are planned (D-203 to D-213)
-Last activity: 2026-12-25: 02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next
+Last activity: 2026-12-25: 02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -104,6 +104,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P30 | 3 min | 3 tasks | 4 files |
 | Phase 02 P33 | 6 min | 2 tasks | 6 files |
 | Phase 02 P34 | 6 min | 3 tasks | 11 files |
+| Phase 02 P31 | 10 min | 4 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -205,6 +206,8 @@ Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for
 - [Phase 02]: 02-30: a later page of checks with an empty list stops the merge script too, as the must-have says without any checks
 - [Phase 02]: 02-33: each ZAP exit code but 0 is red, and the scan plan leaves out excludePaths
 - [Phase 02]: 02-34: key files are refused by name, and the new types of the package check also count for folder names
+- [Phase 02]: 02-31: the merge script wants its own pull request in the list of open ones only while it is open, so a closed one is still refused with 1
+- [Phase 02]: 02-31: the rule update hides any id inside a setting that only GitHub has
 
 ### Pending Todos
 
@@ -257,6 +260,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T02:41:57.846Z
-Stopped at: 02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next
+Last session: 2026-12-26T02:58:19.103Z
+Stopped at: 02-31 is done: the merge script knows whose commits and which rules it has. 02-36 is next
 Resume file: None
