@@ -8,13 +8,13 @@
 // Usage: node tools/merge/merge-pull-request.mjs <number>
 // Exit codes: 0 merged, 1 refused, 2 could not run or could not read.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { askWindow, oneLine } from '../ask-window/ask-window.mjs';
-import { ghClient, originRepo, readOrigin } from '../repo-settings/repo-settings.mjs';
+import { ghClient, originRepo, ownFile, readOrigin, sameFile } from '../repo-settings/repo-settings.mjs';
 import { commitsByOthers, isDependabot, newestChecks, refusals } from './merge-rules.mjs';
 
 const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
@@ -56,8 +56,7 @@ export const ruleFiles = [
   'tools/repo-settings/repo-settings.mjs',
 ];
 
-// A file of the repo that holds this script, by its path from the top folder.
-export const ownFile = (path) => readFileSync(new URL(`../../${path}`, import.meta.url));
+export { ownFile };
 
 // What is not fully understood stops everything, so it can never lead to a merge.
 function known(fits, what) {
@@ -200,23 +199,13 @@ function readSameCommit(gh, repo, { number, state, headRefOid }) {
   return [...new Set(same.map((entry) => entry.number))];
 }
 
-// Whether the file on disk is byte for byte the one at `ref`.
-function sameFile(gh, repo, path, ref, localFile) {
-  const answer = gh('GET', `repos/${repo}/contents/${path}?ref=${ref}`);
-  // Only this answer says that the file is not there.
-  if (answer.status === 404) return false;
-  const file = bodyOf(answer);
-  known(file?.encoding === 'base64' && isText(file.content), `the file ${path}`);
-  return Buffer.from(file.content, 'base64').equals(localFile(path));
-}
-
 // A main that has no merge script yet has no rules to compare with, so those of the commit count (D-211).
 function compareRules(gh, repo, commit, localFile) {
   const tools = answerOf(gh, 'GET', `repos/${repo}/contents/tools?ref=main`);
   known(Array.isArray(tools) && tools.every((entry) => isText(entry?.name)), 'the folder tools on main');
   const comparedWithMain = tools.some((entry) => entry.name === 'merge');
   const ref = comparedWithMain ? 'main' : commit;
-  return { comparedWithMain, different: ruleFiles.filter((path) => !sameFile(gh, repo, path, ref, localFile)) };
+  return { comparedWithMain, different: ruleFiles.filter((path) => !sameFile(gh, repo, path, ref, localFile, bodyOf)) };
 }
 
 // Returns what `refusals` takes. It only reads. `localFile` reads a file by its path in this repo.

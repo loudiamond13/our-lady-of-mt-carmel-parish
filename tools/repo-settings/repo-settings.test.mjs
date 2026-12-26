@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as settingsScript from './repo-settings.mjs';
 
 const { ghClient, originRepo, readOrigin, run } = settingsScript;
@@ -1277,7 +1277,7 @@ test('the plan names --update-rule', () => {
 
 // Answers gh from a table and the window with no, on top of the guard, so neither real program starts.
 // Any call that writes ends the process with 98.
-const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
+const standInSource = (table) => `
   import childProcess from 'node:child_process';
   import { syncBuiltinESMExports } from 'node:module';
   const table = ${JSON.stringify(table)};
@@ -1291,11 +1291,19 @@ const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
     if (command !== 'gh') return guarded(command, args, options);
     const [method, path] = [args[5], args[6]];
     if (method !== 'GET' || !Object.hasOwn(table, path)) process.exit(98);
-    process.stdout.write(path.includes('/contents/') ? 'A FILE OF MAIN\\n' : '');
     return { status: 0, stdout: 'HTTP/2.0 200 OK\\r\\n\\r\\n' + JSON.stringify(table[path].body), stderr: '' };
   };
   syncBuiltinESMExports();
-`)}`;
+`;
+
+// The table is too long for a command line, so the stand-in is a file.
+async function standIn(t, table) {
+  const folder = await mkdtemp(join(tmpdir(), 'olmcp-stand-in-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const file = join(folder, 'stand-in.mjs');
+  await writeFile(file, standInSource(table));
+  return pathToFileURL(file).href;
+}
 
 // A rule table for the copied command: main holds the files of this checkout.
 // GitHub lacks one check by name, so this holds when the planned file gets more.
@@ -1310,7 +1318,7 @@ const commandTable = (change = () => {}) =>
 test('D-235: the command refuses a file that is not the one on main, with no window and no question', async (t) => {
   const changedPath = 'tools/repo-settings/ruleset.json';
   const table = commandTable((answered) => (answered[filePath(changedPath)] = fileAnswer('{}\n')));
-  const result = await command(t, ['--update-rule'], address, standIn(table));
+  const result = await command(t, ['--update-rule'], address, await standIn(t, table));
 
   assert.equal(result.code, 1, `${result.out}\n${result.err}`);
   assert.match(result.err, new RegExp(`refused: the file "${changedPath}" differs from the one on main`));
@@ -1319,7 +1327,7 @@ test('D-235: the command refuses a file that is not the one on main, with no win
 
 test('D-224: the command shows the rules and asks in a window on Windows, and at a terminal elsewhere', async (t) => {
   const table = commandTable();
-  const result = await command(t, ['--update-rule'], address, standIn(table));
+  const result = await command(t, ['--update-rule'], address, await standIn(t, table));
 
   assert.match(result.out, /planned: required check "hygiene"/, result.err);
   assert.doesNotMatch(result.out, /Type yes/);
@@ -1343,8 +1351,8 @@ test('D-224: with a window, one click changes the rule, with no terminal and not
   assert.equal(result.code, 0, result.all);
   assert.deepEqual(result.asked, []);
   assert.equal(result.windows.length, 1);
-  // The window comes after the rules are shown and before the rule is read again.
-  assert.equal(result.windowAt, 4);
+  // The window comes after the rules are shown and before anything is read again.
+  assert.equal(result.windowAt, 10);
   assert.deepEqual(writes(result.calls), [{ method: 'PUT', path: rulePath, body: withThird }]);
 });
 

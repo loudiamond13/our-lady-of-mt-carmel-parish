@@ -4,6 +4,9 @@
 // the origin address names. The other options use the installed gh program.
 // --update-rule changes the rule on main, only after the owner says yes (D-224). On Windows that is a click
 // in a window, so a session may start it, but never clicks. Elsewhere "yes" is typed at a terminal.
+// Before the question and after the yes it compares its files, with the planned rule and settings, with
+// those on main (D-235). That finds changed files and an old checkout, but it cannot stop a branch that
+// changes this script, so run it from an up to date main.
 // Exit codes: 0 done or as planned, 1 refused or different, 2 could not run or could not read.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -96,11 +99,12 @@ function ask(gh, method, path, body) {
 const said = ({ status, body }) =>
   [`HTTP ${status}`, ...[body?.message, body?.errors].filter((part) => part !== undefined).map((part) => JSON.stringify(part))].join(' ');
 
-function read(gh, path) {
-  const answer = ask(gh, 'GET', path);
+function bodyOf(answer) {
   if (answer.status !== 200) throw new Unreadable(said(answer));
   return answer.body;
 }
+
+const read = (gh, path) => bodyOf(ask(gh, 'GET', path));
 
 const kindOf = (value) => (value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value);
 // What tells two entries of one list apart. Account ids are left out of the output.
@@ -155,6 +159,22 @@ function readRules(gh, base, name) {
 }
 
 const planned = (name) => JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'));
+
+// A file of the repo that holds this script, by its path from the top folder.
+export const ownFile = (path) => readFileSync(new URL(`../../${path}`, import.meta.url));
+
+// Whether the file on disk is byte for byte the one at `ref`. `bodyOf` gives the body of an answer, or
+// throws. The merge script uses this too.
+export function sameFile(gh, repo, path, ref, localFile, bodyOf) {
+  const answer = gh('GET', `repos/${repo}/contents/${path}?ref=${ref}`);
+  // Only this answer says that the file is not there.
+  if (answer.status === 404) return false;
+  const file = bodyOf(answer);
+  if (file?.encoding !== 'base64' || typeof file.content !== 'string') {
+    throw new Unreadable(`GitHub's answer has a shape that is not known: the file ${path}`);
+  }
+  return Buffer.from(file.content, 'base64').equals(localFile(path));
+}
 
 // The rule comes last: if GitHub refuses it, everything else is already on.
 function plannedSteps() {
@@ -281,10 +301,45 @@ function requiredChecks({ rules }) {
 const sameCheck = (one, other) => one.context === other.context && one.integration_id === other.integration_id;
 const checkName = ({ context, integration_id }) => `${show(context)} (app ${show(integration_id)})`;
 
-// Every check run on the newest commit of main, page by page.
-function runsOnMain(gh, base) {
+function newestOfMain(gh, base) {
   const sha = read(gh, `${base}/commits/main`)?.sha;
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Unreadable('the newest commit of main has a shape that is not known');
+  return sha;
+}
+
+// Every file of this repo that --update-rule loads, reads or starts. Each has to be the one on main (D-235).
+export const updateFiles = [
+  'tools/ask-window/ask-window.mjs',
+  'tools/ask-window/ask-window.ps1',
+  'tools/repo-settings/repo-settings.mjs',
+  'tools/repo-settings/ruleset.json',
+  'tools/repo-settings/settings.json',
+];
+
+// Compares each of them with one commit, the newest of main. Gives the exit code of a refusal, or nothing
+// when every file is the same.
+function filesNotOfMain({ repo, gh, localFile, error }) {
+  const commit = newestOfMain(gh, `repos/${repo}`);
+  let code;
+  for (const path of updateFiles) {
+    try {
+      if (sameFile(gh, repo, path, commit, localFile, bodyOf)) continue;
+      error(`refused: the file ${show(path)} differs from the one on main, or is not there`);
+      code ??= 1;
+    } catch (problem) {
+      // The message of a file that cannot be read holds the local path, so only its code is shown.
+      const why = problem.code ? `it cannot be read here (${problem.code})` : problem.message;
+      error(`refused: the file ${show(path)} could not be compared with main: ${why}`);
+      code = 2;
+    }
+  }
+  if (code !== undefined) error('nothing was changed. Switch to main, get its newest state, and run this again.');
+  return code;
+}
+
+// Every check run on the newest commit of main, page by page.
+function runsOnMain(gh, base) {
+  const sha = newestOfMain(gh, base);
   const runs = [];
   for (let page = 1; ; page += 1) {
     const body = read(gh, `${base}/commits/${sha}/check-runs?per_page=100${page > 1 ? `&page=${page}` : ''}`);
@@ -420,7 +475,7 @@ async function ownersNo({ lines, window, question, isTerminal, error }) {
   return 1;
 }
 
-async function updateRule({ repo, steps, gh, log, error, question, isTerminal, window }) {
+async function updateRule({ repo, steps, gh, log, error, question, isTerminal, window, localFile }) {
   // What was printed is what the window shows. Hidden characters are escaped in both.
   const printed = [];
   const say = (line) => {
@@ -428,6 +483,11 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal, w
     log(printed.at(-1));
   };
   const to = { base: `repos/${repo}`, gh, log: say, error: (line) => error(oneLine(line)) };
+  const files = { repo, gh, localFile, error: to.error };
+  // Before anything of the rule is shown or asked.
+  const other = filesNotOfMain(files);
+  if (other !== undefined) return other;
+
   const wanted = steps.find((step) => step.isRule).body;
   const shown = readRules(gh, to.base, wanted.name);
   const code = judgeRule(wanted, shown, to);
@@ -436,7 +496,9 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal, w
   const no = await ownersNo({ lines: [...printed], window, question, isTerminal, error: to.error });
   if (no !== undefined) return no;
 
-  // Time has passed, so the rule is read and judged again.
+  // Time has passed, so the files are compared again, and the rule is read and judged again.
+  const since = filesNotOfMain(files);
+  if (since !== undefined) return since;
   const again = readRules(gh, to.base, wanted.name);
   if (again.all.length !== 1 || !isDeepStrictEqual(again.found, shown.found)) {
     to.error('not changed: the rule on GitHub changed while the question was open. Run this again to see it.');
@@ -463,7 +525,7 @@ async function updateRule({ repo, steps, gh, log, error, question, isTerminal, w
 const modes = { '--plan': plan, '--apply': apply, '--check': check, '--update-rule': updateRule };
 
 // Only --update-rule waits for an answer, so only it gives a promise.
-export function run(args, { gh, origin, log, error, steps, ask: question, isTerminal, window }) {
+export function run(args, { gh, origin, log, error, steps, ask: question, isTerminal, window, localFile }) {
   const failed = (problem) => {
     error(`repository settings could not run: ${problem.message}`);
     return 2;
@@ -473,7 +535,7 @@ export function run(args, { gh, origin, log, error, steps, ask: question, isTerm
     if (rest.length > 0 || !Object.hasOwn(modes, mode)) {
       throw new Error('use one of --plan, --apply, --check or --update-rule, or no option');
     }
-    const asking = { question, isTerminal, window };
+    const asking = { question, isTerminal, window, localFile };
     const to = { repo: originRepo(origin()), steps: steps ?? plannedSteps(), gh, log, error, ...asking };
     const result = modes[mode](to);
     return result instanceof Promise ? result.catch(failed) : result;
@@ -503,6 +565,7 @@ if (import.meta.main !== false) {
       }),
     window: process.platform === 'win32' ? askWindow(spawnSync) : undefined,
     isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    localFile: ownFile,
     log: console.log,
     error: console.error,
   });
