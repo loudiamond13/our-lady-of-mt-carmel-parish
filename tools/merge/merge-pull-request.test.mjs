@@ -1020,7 +1020,7 @@ test('D-214: another open pull request with the same last commit is refused, and
     assert.equal(
       result.err,
       'refused: Another open pull request has the same last commit: #13. ' +
-        'Close the other one, or add a commit to this one, and run this script again',
+        'Add a commit to this one, and run this script again',
     );
     assert.doesNotMatch(result.out, /made-up/i);
     assert.deepEqual(result.asked, []);
@@ -1032,7 +1032,7 @@ test('D-214: several such pull requests are all named', async () => {
   const result = await tool(['12'], { worlds: [sharing(openPull(104, head), openPull(13, head))] });
 
   assert.equal(result.code, 1, result.err);
-  assert.match(result.err, /#13, #104\. Close them/);
+  assert.match(result.err, /#13, #104\. Add a commit/);
   assertNoMerge(result);
 });
 

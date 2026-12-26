@@ -769,9 +769,9 @@ test('D-211: the texts about the rule files come before all others', () => {
   assert.deepEqual(refusals({ ...whole(faulty()), rules }), [notMain(ruleFile), ...faults]);
 });
 
-const shared = (start, numbers, end) =>
-  `${start} the same last commit: ${numbers}. ${end}, or add a commit to this one, and run this script again`;
-const sharedByOne = shared('Another open pull request has', '#13', 'Close the other one');
+const shared = (start, numbers) =>
+  `${start} the same last commit: ${numbers}. Add a commit to this one, and run this script again`;
+const sharedByOne = shared('Another open pull request has', '#13');
 const notLookedUp = 'The other open pull requests were not looked up';
 
 test('D-214: another open pull request with the same last commit is refused by its number', () => {
@@ -779,7 +779,7 @@ test('D-214: another open pull request with the same last commit is refused by i
 
   assert.deepEqual(judged([]), []);
   assert.deepEqual(judged([13]), [sharedByOne]);
-  assert.deepEqual(judged([104, 13]), [shared('Other open pull requests have', '#13, #104', 'Close them')]);
+  assert.deepEqual(judged([104, 13]), [shared('Other open pull requests have', '#13, #104')]);
 });
 
 test('D-214: without the result of the look for other pull requests it is refused', () => {
