@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "02-33 is done: ZAP runs our own scan plan with both limits off. 02-34 is next"
-last_updated: "2026-12-26T02:31:39.603Z"
-last_activity: "2026-12-25: 02-33 is done: ZAP runs our own scan plan with both limits off. 02-34 is next"
-state_head: 3469d3beb2f09d4065752d41107f9e5a451009f0
+stopped_at: "02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next"
+last_updated: "2026-12-26T02:41:58.584Z"
+last_activity: "2026-12-25: 02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next"
+state_head: 9dd84684460f2cf66efd9298d0d56f418a088c35
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 51
-  completed_plans: 46
+  completed_plans: 47
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T20:31:49-06:00"
-last_activity_desc: "02-33 is done: ZAP runs our own scan plan with both limits off. 02-34 is next"
+updated: "2026-12-25T20:42:06-06:00"
+last_activity_desc: "02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 31 of 36 done (next: 02-34, 31, 36, then 02-26 and 02-27)
+Plan: 32 of 36 done (next: 02-31, 36, then 02-26 and 02-27)
 Status: The fixes from the reviews and from the first full run are planned (D-203 to D-213)
-Last activity: 2026-12-25: 02-33 is done: ZAP runs our own scan plan with both limits off. 02-34 is next
+Last activity: 2026-12-25: 02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -103,6 +103,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P35 | 8 min | 2 tasks | 4 files |
 | Phase 02 P30 | 3 min | 3 tasks | 4 files |
 | Phase 02 P33 | 6 min | 2 tasks | 6 files |
+| Phase 02 P34 | 6 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -203,6 +204,7 @@ Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for
 - [Phase 02]: 02-35: after a stop signal the helper names only the signal, and a measurement is asked to stop, never forced
 - [Phase 02]: 02-30: a later page of checks with an empty list stops the merge script too, as the must-have says without any checks
 - [Phase 02]: 02-33: each ZAP exit code but 0 is red, and the scan plan leaves out excludePaths
+- [Phase 02]: 02-34: key files are refused by name, and the new types of the package check also count for folder names
 
 ### Pending Todos
 
@@ -255,6 +257,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T02:31:38.874Z
-Stopped at: 02-33 is done: ZAP runs our own scan plan with both limits off. 02-34 is next
+Last session: 2026-12-26T02:41:57.846Z
+Stopped at: 02-34 is done: key files and files that do not belong in a deploy are refused. 02-31 is next
 Resume file: None
