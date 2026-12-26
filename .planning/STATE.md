@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "Plan 02-28 is done. 02-26 is next"
+stopped_at: "The fix plans 02-29 to 02-36 are checked. 02-29 is next"
 last_updated: "2026-12-25T22:40:25.059Z"
-last_activity: "2026-12-25: Plan 02-28 is done. 02-26 is next"
+last_activity: "2026-12-25: The fix plans 02-29 to 02-36 are checked. 02-29 is next"
 state_head: 3bfb64640deed3b84283f45ed016e7c728d080cf
 progress:
   total_phases: 12
   completed_phases: 1
-  total_plans: 43
+  total_plans: 51
   completed_plans: 41
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T18:59:25-06:00"
-last_activity_desc: "Plan 02-28 is done. 02-26 is next"
+updated: "2026-12-25T19:44:09-06:00"
+last_activity_desc: "The fix plans 02-29 to 02-36 are checked. 02-29 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 26 of 28 done (02-26 is next, then 02-27)
-Status: 02-28 is done. Both trials are closed without a merge
-Last activity: 2026-12-25: Plan 02-28 is done. 02-26 is next
+Plan: 26 of 36 done (next: 02-29, 32, 35, 30, 33, 34, 31, 36, then 02-26 and 02-27)
+Status: The fixes from the reviews and from the first full run are planned (D-203 to D-213)
+Last activity: 2026-12-25: The fix plans 02-29 to 02-36 are checked. 02-29 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -210,7 +210,7 @@ None yet.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 26 and 27 are left, in this order. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
+- Plans 29 to 36 come first, then 26 and 27. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
 - D-198 is built. The trial pull requests 18 and 19 of 02-28 are closed without a merge (D-199). The way of an accepted finding is in `02-GITHUB-PROOF.md`.
 - D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. For Plan 02-26: 12 real CodeQL findings are to be settled, content not read yet.
 - For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
@@ -245,5 +245,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25T22:40:25.060Z
-Stopped at: Plan 02-28 is done. 02-26 is next
+Stopped at: The fix plans 02-29 to 02-36 are checked. 02-29 is next
 Resume file: None
