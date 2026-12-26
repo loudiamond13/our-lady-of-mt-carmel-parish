@@ -218,7 +218,8 @@ test('two warnings of one rule on one path are two findings, and an entry covers
 
 test('a ZAP alert without a usable warning number ends with 2', async (t) => {
   const message = 'the ZAP report has an alert without a warning number of its rule';
-  const refs = [undefined, null, '', ' ', 90001, ['90001'], '90002', '90002-1', '90001-', '90001-x', '900012', 'planted'];
+  const unfit = [undefined, null, '', ' ', 90001, ['90001'], 'planted'];
+  const refs = [...unfit, '90002', '90002-1', '90001-', '90001-x', '900012'];
 
   for (const alertRef of refs) {
     const report = zapReport(alert('90001', ['/a'], { alertRef }));
