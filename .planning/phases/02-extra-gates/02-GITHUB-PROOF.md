@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-25T21:43:48-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T08:50:59-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -375,10 +375,73 @@ Read on 2026-12-25 for commit `9e1c5ac` of pull request 11.
 - **ZAP:** 9 findings blocked, as planned while the accepted list was empty. They are the three warnings of D-204 and nothing else: one on 6 pages and files, one on 2, one on 1. The entries came after that (`ac85891`).
 - `gate result` was red and `package` was skipped, only because of ZAP.
 
+## The merge of Phase 2 (Plan 26)
+
+Pull request [11](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/11) was merged into `main` with the merge script at **2026-12-26T13:33:49Z**.
+
+| Item | Value |
+|---|---|
+| Merge commit | `cde82d8101c855be971dd216276a3542b5ad1fc0` |
+| Head that was merged, as the script showed it | `4ff550b962891576b7f1c3941df6a34db59b020d` |
+| Title on `main` | `feat: add the extra gates (#11)` |
+| Text of the commit on `main` | empty, as D-209 asks |
+| Checks that the script showed | 16, all `SUCCESS`, `package` included |
+| Files | the same as those of the merged head |
+
+- The first line of the script said that `main` had no merge script yet, so it compared its rule files with those at the commit of the pull request. That is the one exception of D-211.
+- **This differs from the plan (D-221).** The owner agreed with the seven boxes in the chat. The session ticked them and started the script in the owner's terminal. The owner typed the number. It was for this pull request only.
+- The owner did not try the script with an open box.
+
+## The runs on `main` and the first package (Plan 27)
+
+All three workflows passed on the merge commit `cde82d8101c855be971dd216276a3542b5ad1fc0`, and code scanning shows no open alert on `main`.
+
+| Workflow | Result | Run |
+|---|---|---|
+| `ci` | every job passed, `package` included | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51955049587 |
+| `codeql` | passed, `codeql result` included | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51955049333 |
+| `hygiene` | passed | https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51955049422 |
+
+The `ci` run left one package:
+
+| Item | Value |
+|---|---|
+| Name | `olmcp-cde82d8101c855be971dd216276a3542b5ad1fc0` |
+| Digest (SHA-256) | `691731e115e140723430ba8a71281590528850ce79baaa826d2d1e8d3bdd28c9` |
+| Size | 56,140,349 bytes, 405 files |
+| Start of the run | 2026-12-26T13:33:51Z |
+| GitHub keeps it until | 2027-03-26T13:33:51Z, which is 90 days |
+
+The package was downloaded into an empty folder. The download has the same digest. `package-content.mjs` ended with 0: "checked 405 files of the package: 0 findings". The app was not started from it, and the folder was deleted.
+
+## The rule on `main` (Plan 27, D-139)
+
+The owner ran `--update-rule` in the terminal panel, where the session had started it, and typed yes. The script answered: "changed: the rule on GitHub is now as planned." GitHub gives the time of the change as **2026-12-26T08:50:00-06:00**.
+
+- Before: `gate result` and `hygiene`. Now: `gate result`, `hygiene` and `codeql result`, each from GitHub Actions.
+- The only `different:` line was the missing `codeql result`.
+- Three settings that only GitHub has were shown too: `required_reviewers` (empty), `require_extra_approval_for_unattributed_changes` (true) and `do_not_enforce_on_create` (false). They have the same values after the change.
+- The owner had also allowed one direct change without the script (D-222). It was not needed and not used.
+
+`node tools/repo-settings/repo-settings.mjs --check` ended with 0 at 2026-12-26T08:50:59-06:00:
+
+```text
+as planned: Squash merges only, and merged branches are deleted
+as planned: Secret scanning with push protection
+as planned: Private vulnerability reports
+as planned: Dependabot alerts
+as planned: Dependabot security updates
+as planned: Only chosen actions, pinned to full commits
+as planned: The chosen actions are GitHub's own
+as planned: Read-only default token, and no approving of pull requests
+as planned: Approval for all outside contributors
+as planned: Only collaborators open pull requests (D-130)
+as planned: Rule "Protect main"
+All settings are as planned.
+```
+
 ## Not proven
 
 - A Dependabot pull request for GitHub Actions: there was nothing to update. Plan 27 looks again.
-- The seven boxes and the check that reads them: no box was ticked.
-- `package` on the phase pull request itself, as `zap` is red. It passed in `trial/migration` and in the two trials of Plan 28.
-- The package upload from `main`, and the text on the run page as a reader sees it.
+- The text on the run page as a reader sees it.
 - The docs mode and the weekly run. Plan 27 shows the docs mode.
