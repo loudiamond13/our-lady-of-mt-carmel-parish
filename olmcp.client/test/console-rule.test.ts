@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { watchConsole } from './console-rule';
+import { keepWatching, watchConsole } from './console-rule';
 
 // Each test runs the check itself, so nothing is left for the shared check.
 const writesNothing = ['createTask', 'timeStamp'];
@@ -66,4 +66,25 @@ test('console.timeStamp and console.createTask write no message, so they are lef
 
   expect(silent()).toEqual(real);
   expect(check).not.toThrow();
+});
+
+test('the kept watch starts again after each check, also after a failed one', () => {
+  const watch = keepWatching();
+  console.log('first');
+
+  expect(() => watch.checkAndGoOn()).toThrow('console.log: first');
+  console.log('second');
+  expect(() => watch.checkAndStop()).toThrow('console.log: second');
+});
+
+test('the last check of the kept watch puts the real console functions back', () => {
+  const before = functions();
+  const watch = keepWatching();
+
+  watch.checkAndGoOn();
+  const during = functions();
+  watch.checkAndStop();
+
+  expect(during).not.toEqual(before);
+  expect(functions()).toEqual(before);
 });

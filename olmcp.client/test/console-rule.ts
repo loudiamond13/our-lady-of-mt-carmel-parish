@@ -25,3 +25,8 @@ export function watchConsole(): () => void {
     throw new Error(`The test wrote to the console.\n${lines.join('\n')}`);
   };
 }
+
+export function keepWatching() {
+  const check = watchConsole();
+  return { checkAndGoOn: check, checkAndStop: check };
+}
