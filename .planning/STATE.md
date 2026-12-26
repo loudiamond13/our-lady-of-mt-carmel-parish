@@ -14,7 +14,7 @@ progress:
   completed_plans: 49
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T21:43:48-06:00"
+updated: "2026-12-26T00:11:32-06:00"
 last_activity_desc: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
 ---
 
@@ -111,7 +111,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-216. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-220. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list

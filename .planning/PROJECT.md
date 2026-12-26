@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-25T20:22:57-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T00:11:32-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-216 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-220 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -344,6 +344,10 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-214 | The merge script refuses when another open pull request has the same last commit (owner, 2026-12-25) | D-131, D-148, Plan 02-31 | Checks belong to a commit. With two pull requests on one commit, a result could come from the other one |
 | D-215 | A stopped Lighthouse run may leave the profile folder of its browser (about 1.4 MB) in the temp folder (owner, 2026-12-25) | Plan 02-35 | It is small, and it happens only when someone stops a run |
 | D-216 | On Linux, closing the terminal during a Lighthouse run might leave its browser running. This is accepted without a fix. It comes from reading the code and was not tried (owner, 2026-12-25) | Plan 02-35 | Our only Linux machines are those of GitHub, and they are thrown away |
+| D-217 | The package check also refuses related names: `.db-wal`, `.db-shm`, `.sqlite-wal`, `.sqlite-shm`, `.dmp`, `.nupkg`, `.jar`, `.war`, `.cab`, `.lz4` and `.kdbx`. `.pk12`, `.pkcs12` and `.pvk` count as private keys, so they are refused at commit too (owner, 2026-12-26) | D-207, Plan 02-26 | The second code review found that these names still passed |
+| D-218 | Two CodeQL findings of one rule at exactly the same spot cannot both be accepted. This stays until it really happens (owner, 2026-12-26) | D-206, Plan 02-26 | It fails on the safe side: the check stays red |
+| D-219 | An older run of the same commit that is started again and turns red is not seen by the merge script when a newer run is green. This is accepted (owner, 2026-12-26) | D-131, D-148, Plan 02-26 | Refusing every old red run would also block good pull requests, for example after a title is corrected |
+| D-220 | When two open pull requests have the same last commit, the merge script only advises to add a commit (owner, 2026-12-26) | D-214, Plan 02-26 | The results of a closed pull request still count for the commit. A new commit always starts fresh checks |
 
 ### Follow-on effects to carry into requirements
 
