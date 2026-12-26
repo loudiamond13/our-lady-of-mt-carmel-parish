@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Extra gates
 status: executing
-stopped_at: "02-29 is done: the CodeQL findings are fixed in the code. 02-32 is next"
-last_updated: "2026-12-26T01:53:08.129Z"
-last_activity: "2026-12-25: 02-29 is done: the CodeQL findings are fixed in the code. 02-32 is next"
-state_head: 87b5cda483e68b6d38636912276ee471d0fe35db
+stopped_at: "02-32 is done: an accepted finding covers only what was approved. 02-35 is next"
+last_updated: "2026-12-26T02:04:28.983Z"
+last_activity: "2026-12-25: 02-32 is done: an accepted finding covers only what was approved. 02-35 is next"
+state_head: a970651a03d588534792d336d2db84d34657699e
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 51
-  completed_plans: 42
+  completed_plans: 43
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-25T19:53:25-06:00"
-last_activity_desc: "02-29 is done: the CodeQL findings are fixed in the code. 02-32 is next"
+updated: "2026-12-25T20:04:38-06:00"
+last_activity_desc: "02-32 is done: an accepted finding covers only what was approved. 02-35 is next"
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 ## Current Position
 
 Phase: 02 (Extra gates) — EXECUTING
-Plan: 27 of 36 done (next: 02-32, 35, 30, 33, 34, 31, 36, then 02-26 and 02-27)
+Plan: 28 of 36 done (next: 02-35, 30, 33, 34, 31, 36, then 02-26 and 02-27)
 Status: The fixes from the reviews and from the first full run are planned (D-203 to D-213)
-Last activity: 2026-12-25: 02-29 is done: the CodeQL findings are fixed in the code. 02-32 is next
+Last activity: 2026-12-25: 02-32 is done: an accepted finding covers only what was approved. 02-35 is next
 
 Progress: [█░░░░░░░░░] 8%
 
@@ -99,6 +99,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase 02 P03 | 20 min | 2 tasks | 3 files |
 | Phase 02 P25 | 9min | 2 tasks | 7 files |
 | Phase 02 P29 | 7 min | 3 tasks | 15 files |
+| Phase 02 P32 | 8 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -195,6 +196,7 @@ Decisions are logged in PROJECT.md, D-01 to D-213. The ones that matter most for
 - [Phase 02]: 02-24: lighthouse keeps --no-sandbox in CI, as the browser does not start without it on GitHub
 - [Phase 02]: 02-25: the CodeQL scan job runs no package check of its own, as D-153 names only the restore and the counting script
 - [Phase 02]: 02-29: comments are taken out by one helper in tools/gates, and two gate tests copy it into their test repo
+- [Phase 02]: 02-32: only a missing CodeQL column counts as column 1, and the ZAP results are sorted by rule and then by warning
 
 ### Pending Todos
 
@@ -208,7 +210,7 @@ None yet.
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
 - One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
 - D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
-- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-26: the copy on GitHub does not say whether the run succeeded, and the report that CodeQL writes was not seen.
+- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is left for Plan 02-26: the copy on GitHub does not say whether the run succeeded, and the report that CodeQL writes was not seen. Since 02-32 the CodeQL check prints one yes or no line for it, which 02-26 reads and then removes.
 - Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
 - Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
 - The two questions of 02-24 are answered: D-193 and D-194. No code changes.
@@ -246,6 +248,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T01:53:07.408Z
-Stopped at: 02-29 is done: the CodeQL findings are fixed in the code. 02-32 is next
+Last session: 2026-12-26T02:04:28.278Z
+Stopped at: 02-32 is done: an accepted finding covers only what was approved. 02-35 is next
 Resume file: None

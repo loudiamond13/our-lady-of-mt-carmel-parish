@@ -4,7 +4,7 @@ plan: "32"
 subsystem: testing
 tags: [zap, codeql, accepted-findings, sarif, node-test]
 created: "2026-12-25T20:03:34-06:00"
-updated: "2026-12-25T20:03:34-06:00"
+updated: "2026-12-25T20:04:46-06:00"
 
 requires:
   - phase: 02-extra-gates
