@@ -2,6 +2,8 @@
 // Usage: node tools/with-app.mjs <published folder> [--log <file>] -- <command> [its options]
 // Ends with the code of the command. Ends with 70 when the app or the command could not be run, and
 // when the app ended before the command did.
+// A stop signal (SIGINT, SIGTERM or SIGHUP) stops the app and ends with 70. A command that already
+// runs is left to run to its own end (D-189).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { get } from 'node:https';
@@ -12,6 +14,7 @@ import { setImmediate as nextTurn, setTimeout as sleep } from 'node:timers/promi
 
 // A code that ZAP and Lighthouse do not use.
 const notRun = 70;
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const host = '127.0.0.1';
 const port = 7218;
 const origin = `https://${host}:${port}`;
@@ -90,6 +93,7 @@ const machine = {
   now: () => performance.now(),
   sleep,
   say: (line) => console.error(line),
+  signals: process,
 };
 
 // Why the command must not run, or nothing when the app answers with the page of the parish.
@@ -134,46 +138,73 @@ async function stop(app) {
 
 export async function run(args, replaced = {}) {
   const parts = { ...machine, ...replaced };
+  let stopped;
+  let app;
+  let down;
+  // Once, whether a stop signal or the end of the run asks first.
+  const takeDown = () => (down ??= app && stop(app));
+  const onSignal = (name) => {
+    stopped ??= name;
+    takeDown();
+  };
+  // After a stop signal, the signal is the only reason that is named.
   const refuse = (why) => {
-    parts.say(`with-app: ${why}`);
+    if (!stopped) parts.say(`with-app: ${why}`);
     return notRun;
   };
-  const asked = parse(args);
-  if (!asked) return refuse(usage);
-  const { folder, log, command } = asked;
 
-  let step = 'the check of the address';
-  let out;
-  let temporary;
-  let app;
+  const whileUp = async () => {
+    const asked = parse(args);
+    if (!asked) return refuse(usage);
+    const { folder, log, command } = asked;
+
+    let step = 'the check of the address';
+    let out;
+    let temporary;
+    try {
+      if (await parts.answers()) return refuse(`${origin} already answers`);
+      step = 'the log file';
+      if (log) out = openSync(log, 'w');
+      step = 'the certificate';
+      temporary = mkdtempSync(join(tmpdir(), 'olmcp-app-'));
+      const ca = parts.certificate(temporary);
+      step = 'the app';
+      const env = {
+        ...process.env,
+        ASPNETCORE_ENVIRONMENT: 'Production',
+        ASPNETCORE_URLS: origin,
+        ConnectionStrings__AppDb: noDatabase,
+        Logs__Folder: join(temporary, 'logs'),
+      };
+      // Again, because another program may have come up during the steps above.
+      step = 'the check of the address';
+      if (await parts.answers()) return refuse(`${origin} already answers`);
+      if (stopped) return notRun;
+      step = 'the app';
+      app = parts.startApp([join(folder, 'OLMCP.Server.dll'), '--contentRoot', folder], env, out);
+      const why = await whyNot(app, ca, parts);
+      if (stopped || why) return refuse(why);
+      step = 'the command';
+      const code = await parts.runCommand(command, out);
+      if (await hasEnded(app)) return refuse(`the app ended before the command did (the command ended with ${code})`);
+      return code;
+    } catch (error) {
+      return refuse(`could not run ${step} (${error.code ?? error.name})`);
+    } finally {
+      await takeDown();
+      if (out !== undefined) closeSync(out);
+      if (temporary) rmSync(temporary, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    }
+  };
+
+  for (const name of stopSignals) parts.signals.on(name, onSignal);
   try {
-    if (await parts.answers()) return refuse(`${origin} already answers`);
-    step = 'the log file';
-    if (log) out = openSync(log, 'w');
-    step = 'the certificate';
-    temporary = mkdtempSync(join(tmpdir(), 'olmcp-app-'));
-    const ca = parts.certificate(temporary);
-    step = 'the app';
-    const env = {
-      ...process.env,
-      ASPNETCORE_ENVIRONMENT: 'Production',
-      ASPNETCORE_URLS: origin,
-      ConnectionStrings__AppDb: noDatabase,
-      Logs__Folder: join(temporary, 'logs'),
-    };
-    app = parts.startApp([join(folder, 'OLMCP.Server.dll'), '--contentRoot', folder], env, out);
-    const why = await whyNot(app, ca, parts);
-    if (why) return refuse(why);
-    step = 'the command';
-    const code = await parts.runCommand(command, out);
-    if (await hasEnded(app)) return refuse(`the app ended before the command did (the command ended with ${code})`);
-    return code;
-  } catch (error) {
-    return refuse(`could not run ${step} (${error.code ?? error.name})`);
+    const code = await whileUp();
+    if (!stopped) return code;
+    parts.say(`with-app: stopped by ${stopped}`);
+    return notRun;
   } finally {
-    if (app) await stop(app);
-    if (out !== undefined) closeSync(out);
-    if (temporary) rmSync(temporary, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    for (const name of stopSignals) parts.signals.off(name, onSignal);
   }
 }
 
