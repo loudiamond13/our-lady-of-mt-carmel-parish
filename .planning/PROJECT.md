@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T15:44:06-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T17:44:04-06:00*
 
 ## What This Is
 
@@ -127,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-233 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-239 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -364,6 +364,12 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-231 | Phase 2 does not wait for the first timer run of CodeQL either. The same workflow already ran green on `main` (owner, 2026-12-26) | D-225, CI-09, Plan 02-25 | Both timers are looked at after Monday 2026-12-28. If one did not start, that is a new fix |
 | D-232 | The 75 judged "must not" rules of Phase 2 that had no ruling yet are accepted as kept. The list is in `02-VERIFICATION.md` (owner, 2026-12-26) | D-112, Phase 2 verification | The other three judged rules were not kept as written. D-221 and D-230 cover them |
 | D-233 | One-time exception for the pull request that closes Phase 2 (branch `docs/phase-2-finish`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
+| D-234 | The first button of the window (Merge, or Change the rule) goes off when the owner switches to another program. It comes back 1.5 seconds after the owner returns to the window (owner, 2026-12-26) | D-224 | A stray click cannot merge or change the rule |
+| D-235 | `--update-rule` refuses when its files differ from the ones on `main`, as the merge script does. This includes the planned rule and settings (owner, 2026-12-26) | D-190, D-211, D-224 | A branch cannot bring its own window or rule script. A new version of the rule is merged first and applied after that |
+| D-236 | Text that is too long for the window opens no window, and nothing is merged or changed (owner, 2026-12-26) | D-224 | The owner never approves text that was not shown |
+| D-237 | Only the mouse can say yes in the window. The keyboard can only say no (owner, 2026-12-26) | D-224 | A key that was held down or pressed by mistake cannot merge |
+| D-238 | The owner keeps accepting the risk that a program or session that sets out to merge can do so without the click, now that the window is built. This includes a file of the script that is swapped while the script runs. The setting that asks before GitHub's merge command stays, and the risk text says this plainly (owner, 2026-12-26) | D-229, T-02-73, R-08 | The window stops accidents and unattended runs. It is not a lock |
+| D-239 | GATE-04 now says "after the owner clicks Merge in a window, or types the PR number where there is no window" (owner, 2026-12-26) | D-118, D-224, GATE-04 | The requirement follows what was built |
 
 ### Follow-on effects to carry into requirements
 
