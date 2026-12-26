@@ -14,7 +14,7 @@ progress:
   completed_plans: 51
   percent: 8
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T14:01:40-06:00"
+updated: "2026-12-26T14:22:20-06:00"
 last_activity_desc: "02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next"
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-24)
 
 Phase: 02 (Extra gates) — EXECUTING
 Plan: 36 of 36 done
-Status: All plans are done. The verification is next
+Status: All plans are done. The verification waits for one look by the owner (02-UAT.md, check 2)
 Last activity: 2026-12-26: 02-27 is done: the parts that work only from main are shown. The verification of Phase 2 is next
 
 Progress: [█░░░░░░░░░] 8%
@@ -214,6 +214,9 @@ Decisions are logged in PROJECT.md, D-01 to D-231. The ones that matter most for
 ### Pending Todos
 
 - R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
+- D-224 (after Phase 2): build the window with Merge and Cancel buttons, quick task 261226-g17. The words of GATE-04 change with it, and the risk T-02-73 is checked again (D-229).
+- D-231 (after Monday 2026-12-28): look whether the timers of `codeql.yml` and `weekly.yml` started a run.
+- Pull request 20 (npm updates): the owner has not decided on it yet.
 
 ### Blockers/Concerns
 
