@@ -1,4 +1,4 @@
-# CI-10: the ZAP baseline scan of the published app. ci.yml calls it on every full run.
+# CI-10: ZAP's passive scan of the published app, with our own scan plan. ci.yml calls it on every full run.
 name: zap
 on:
   workflow_call:
@@ -34,15 +34,17 @@ jobs:
       - run: dotnet dev-certs https
       # ZAP runs as user 1000, so any user of this throwaway machine may write here.
       - run: mkdir -m 777 "$RUNNER_TEMP/zap"
+      - run: cp tools/zap-plan.yaml "$RUNNER_TEMP/zap/zap-plan.yaml"
       # ZAP gets that one folder and no variable of this machine (D-149).
       # -silent stops ZAP from loading newer add-ons.
+      # Both limits of ZAP are off, one in the scan plan and one in the command (D-205).
       # The log and the report are never printed or uploaded (D-122).
       - run: |
           code=0
           node tools/with-app.mjs "$RUNNER_TEMP/app" --log "$RUNNER_TEMP/zap.log" -- \
             docker run --rm --network host -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
-            zap-baseline.py -t https://127.0.0.1:7218/ -J report.json -s -z "-silent" || code=$?
+            zap.sh -cmd -silent -config alert.systemicLimit=0 -autorun /zap/wrk/zap-plan.yaml || code=$?
           node tools/gates/findings.mjs zap "$RUNNER_TEMP/zap/report.json" "$code" --sarif "$RUNNER_TEMP/zap.sarif"
       # D-122: only the small file of findings goes to the Security tab, also after a red scan.
       - if: ${{ !cancelled() }}

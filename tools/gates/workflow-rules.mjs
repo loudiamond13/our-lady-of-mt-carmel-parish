@@ -322,6 +322,9 @@ function readWord(word) {
 // The one mount the scan needs: a folder below the runner's temporary folder.
 const scanMount = /^("?)\$RUNNER_TEMP(?:\/[A-Za-z0-9_-]+)+:\/zap\/wrk(?::r[ow])?\1$/;
 
+// D-135, D-205: the one command that may start in the scan image, word for word.
+const scanCommand = ['zap.sh', '-cmd', '-silent', '-config', 'alert.systemicLimit=0', '-autorun', '/zap/wrk/zap-plan.yaml'];
+
 // What is wrong with one command that names one of these programs. Anything not known here is refused.
 function dockerProblem(words) {
   const unread = `cannot read this docker command for sure (D-135): ${JSON.stringify(words.join(' '))}`;
@@ -336,13 +339,16 @@ function dockerProblem(words) {
     else if (words[next] === '-v' && scanMount.test(words[next + 1] ?? '')) next += 2;
     else break;
   }
-  const [image, program, ...rest] = words.slice(next);
-  if (image?.startsWith('-')) return `docker run does not allow ${JSON.stringify(`${image} ${program ?? ''}`)} (D-135)`;
+  const [image, ...command] = words.slice(next);
+  if (image?.startsWith('-')) return `docker run does not allow ${JSON.stringify(`${image} ${command[0] ?? ''}`)} (D-135)`;
   if (approvedImages.get(readWord(image)) !== 'docker run') {
     return `docker run may start only the approved scan image, by its digest (D-135), not ${JSON.stringify(image ?? '')}`;
   }
-  if (readWord(program) !== 'zap-baseline.py') return 'only zap-baseline.py may start in the scan image (D-135)';
-  if (rest.some((word) => readWord(word) === undefined)) return unread;
+  const values = command.map(readWord);
+  if (values.includes(undefined)) return unread;
+  if (values.length !== scanCommand.length || values.some((value, index) => value !== scanCommand[index])) {
+    return 'only ZAP with our scan plan may start in the scan image (D-135, D-205)';
+  }
   if (words.some((word, index) => index !== at && namesDocker(word))) return unread;
   return undefined;
 }
