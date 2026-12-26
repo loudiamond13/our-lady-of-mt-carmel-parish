@@ -12,6 +12,8 @@ const scanners = { zap: 'ZAP', codeql: 'CodeQL' };
 const fields = ['tool', 'rule', 'where', 'reason', 'ruling'];
 const moreFields = { zap: ['alert'], codeql: ['count'] };
 const usage = 'use: zap <report> <exit code> [--sarif <file>], or codeql <folder>';
+// The published app, as tools/with-app.mjs starts it.
+export const scannedSite = 'https://127.0.0.1:7218';
 
 // Our own messages hold no detail of a finding. Other errors can, so only their kind is shown.
 class Refusal extends Error {
@@ -75,11 +77,11 @@ export function parseAccepted(text) {
   return list;
 }
 
-// Without the site and the query.
-function pathOf(uri) {
+// The path, without the query. Another origin stays in front, so no entry, which starts with /, can cover it.
+function placeOf(uri) {
   const address = URL.parse(uri);
   if (!/^https?:$/.test(address?.protocol)) refuse('the ZAP report has an alert with an unusable address');
-  return address.pathname;
+  return address.origin === scannedSite ? address.pathname : `${address.origin}${address.pathname}`;
 }
 
 // One finding for each warning on each path.
@@ -101,12 +103,15 @@ export function zapFindings(report) {
         refuse('the ZAP report has an alert without an address');
       }
       for (const instance of alert.instances) {
-        const where = pathOf(instance?.uri);
+        const where = placeOf(instance?.uri);
         const key = `${warning} ${where}`;
         if (!found.has(key)) found.set(key, { tool: 'zap', rule, alert: warning, where, names: new Set() });
         found.get(key).names.add(alert.name);
       }
     }
+  }
+  if (!report.site.some((site) => URL.parse(site['@name'])?.origin === scannedSite)) {
+    refuse('the ZAP report is not about our site');
   }
   return [...found.values()];
 }
@@ -199,10 +204,9 @@ function readAccepted(root) {
 
 function readZap(path, code) {
   if (!/^\d+$/.test(code)) refuse('the exit code of ZAP is not a number');
-  if (Number(code) >= 3) refuse('the exit code of ZAP is 3 or more');
-  const findings = zapFindings(json(readText(path, 'the ZAP report'), 'the ZAP report'));
-  if (Number(code) > 0 && findings.length === 0) refuse('the exit code of ZAP does not fit the report');
-  return findings;
+  // Any other code means that the run did not end well.
+  if (Number(code) !== 0) refuse(`the exit code of ZAP is ${code}, not 0`);
+  return zapFindings(json(readText(path, 'the ZAP report'), 'the ZAP report'));
 }
 
 function readCodeql(folder) {
