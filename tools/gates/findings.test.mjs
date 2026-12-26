@@ -13,7 +13,7 @@ const { blocking, codeqlFindings, parseAccepted, run, zapFindings } = findingsGa
 const script = fileURLToPath(new URL('./findings.mjs', import.meta.url));
 const acceptedFile = fileURLToPath(new URL('../accepted-findings.json', import.meta.url));
 
-const site = 'https://site.invalid';
+const site = 'https://127.0.0.1:7218';
 const alert = (id = '90001', paths = ['/sample/page'], changes = {}) => ({
   pluginid: id,
   alertRef: id,
@@ -168,11 +168,16 @@ test('a ZAP finding is one warning on one path, without the site and the query',
       { '@name': site, alerts: [alert('90001', ['/sample/page']), alert('90002', ['/sample/page'], { riskcode: '0' })] },
     ],
   };
-  report.site[1].alerts[0].instances[0].uri = 'http://other.invalid:8080/sample/page';
+  report.site[1].alerts[0].instances[0].uri = 'http://other.invalid:8080/sample/page?c=3';
 
   assert.deepEqual(
     zapFindings(report).map(({ tool, rule, alert, where }) => `${tool} ${rule} ${alert} ${where}`),
-    ['zap 90001 90001 /sample/page', 'zap 90001 90001 /sample/other', 'zap 90002 90002 /sample/page'],
+    [
+      'zap 90001 90001 /sample/page',
+      'zap 90001 90001 /sample/other',
+      'zap 90001 90001 http://other.invalid:8080/sample/page',
+      'zap 90002 90002 /sample/page',
+    ],
   );
 });
 
@@ -322,42 +327,101 @@ test('ZAP exit code 0 with no alert passes', async (t) => {
   assertDecided(await judgeZap(t, zapReport(), '0'), 'ZAP', 0);
 });
 
-test('ZAP exit codes 0, 1 and 2 with alerts give the count', async (t) => {
+test('ZAP exit code 0 with alerts gives the count', async (t) => {
   const report = zapReport(alert('90001', ['/a', '/b']), alert('90002', ['/a']));
 
-  for (const code of ['0', '1', '2']) assertDecided(await judgeZap(t, report, code), 'ZAP', 3);
-  for (const code of ['0', '1', '2']) assertDecided(await judgeZap(t, zapReport(alert()), code), 'ZAP', 1);
+  assertDecided(await judgeZap(t, report, '0'), 'ZAP', 3);
+  assertDecided(await judgeZap(t, zapReport(alert()), '0'), 'ZAP', 1);
 });
 
-test('ZAP exit codes pass when every alert is accepted', async (t) => {
-  for (const code of ['0', '1', '2']) {
-    assertDecided(await judgeZap(t, zapReport(alert()), code, { accepted: [zapEntry()] }), 'ZAP', 0);
-  }
+test('ZAP exit code 0 passes when every alert is accepted', async (t) => {
+  assertDecided(await judgeZap(t, zapReport(alert()), '0', { accepted: [zapEntry()] }), 'ZAP', 0);
 });
 
-test('ZAP exit codes 1 and 2 without an alert end with 2', async (t) => {
-  for (const code of ['1', '2']) {
-    assertUndecided(await judgeZap(t, zapReport(), code), /the exit code of ZAP does not fit the report$/);
-  }
-});
+const badEnd = (code) => new RegExp(`^findings check could not run: the exit code of ZAP is ${code}, not 0$`);
 
-test('ZAP exit code 3 or more, or not a number, ends with 2', async (t) => {
-  for (const code of ['3', '4', '137', '', ' ', '-1', '1.5', '0x1', 'planted', undefined]) {
+test('every exit code of ZAP but 0 ends with 2, with and without alerts', async (t) => {
+  for (const code of ['1', '2', '3', '4', '70', '137']) {
     for (const report of [zapReport(), zapReport(alert())]) {
-      const actual = await judgeZap(t, report, code);
-
-      assertUndecided(actual, /the exit code of ZAP (is 3 or more|is not a number)$/);
+      assertUndecided(await judgeZap(t, report, code, { accepted: [zapEntry()] }), badEnd(code));
     }
   }
 });
 
-test('a missing or broken ZAP report ends with 2', async (t) => {
-  for (const code of ['0', '1', '2']) {
-    assertUndecided(await judgeZap(t, undefined, code), /the ZAP report is missing or cannot be read$/);
-    assertUndecided(await judgeZap(t, '', code), /the ZAP report is not JSON$/);
-    assertUndecided(await judgeZap(t, '{"site":[', code), /the ZAP report is not JSON$/);
-    assertUndecided(await judgeZap(t, {}, code), /the ZAP report has no list of sites$/);
+test('a ZAP exit code that is not a number ends with 2', async (t) => {
+  for (const code of ['', ' ', '-1', '1.5', '0x1', 'planted', undefined]) {
+    for (const report of [zapReport(), zapReport(alert())]) {
+      assertUndecided(await judgeZap(t, report, code), /the exit code of ZAP is not a number$/);
+    }
   }
+});
+
+test('a missing or broken ZAP report ends with 2, and the exit code is checked first', async (t) => {
+  const broken = [
+    [undefined, /the ZAP report is missing or cannot be read$/],
+    ['', /the ZAP report is not JSON$/],
+    ['{"site":[', /the ZAP report is not JSON$/],
+    [{}, /the ZAP report has no list of sites$/],
+  ];
+
+  for (const [report, why] of broken) {
+    assertUndecided(await judgeZap(t, report, '0'), why);
+    for (const code of ['1', '2']) assertUndecided(await judgeZap(t, report, code), badEnd(code));
+  }
+});
+
+const notOurSite = /^findings check could not run: the ZAP report is not about our site$/;
+const emptySite = (name) => ({ '@name': name, alerts: [] });
+
+test('the scanned site is the local address of the app', () => {
+  assert.equal(findingsGate.scannedSite, 'https://127.0.0.1:7218');
+});
+
+test('a ZAP report that is not about our site ends with 2 and writes no SARIF file', async (t) => {
+  const others = [
+    'https://other.invalid',
+    'https://127.0.0.1:7219',
+    'https://127.0.0.1',
+    'http://127.0.0.1:7218',
+    'https://localhost:7218',
+    'https://127.0.0.1.other.invalid:7218',
+    '127.0.0.1:7218',
+    'planted',
+  ];
+
+  for (const name of others) {
+    for (const alerts of [[], [alert()]]) {
+      const sites = [{ '@name': name, alerts }];
+      for (const report of [{ site: sites }, { site: [...sites, emptySite('https://second.invalid')] }]) {
+        const actual = await judgeSarif(t, report, '0', { accepted: [zapEntry()] });
+
+        assertUndecided(actual, notOurSite);
+        assert.equal(actual.written, undefined);
+      }
+    }
+  }
+});
+
+test('our site counts with a slash at the end, and beside another site', async (t) => {
+  assertDecided(await judgeZap(t, { site: [emptySite(`${site}/`)] }, '0'), 'ZAP', 0);
+  assertDecided(await judgeZap(t, { site: [emptySite('https://other.invalid'), emptySite(site)] }, '0'), 'ZAP', 0);
+});
+
+test('a warning on another origin blocks, and no entry covers it', async (t) => {
+  const foreign = [
+    'https://other.invalid/sample/page?q=1',
+    'http://127.0.0.1:7218/sample/page',
+    'https://127.0.0.1:7219/sample/page',
+  ];
+  const instances = [`${site}/sample/page?q=1`, ...foreign].map((uri) => ({ uri, method: 'GET' }));
+  const report = zapReport(alert('90001', [], { instances }));
+  const accepted = [zapEntry({ where: '/*' }), zapEntry()];
+
+  assert.deepEqual(
+    blocking(zapFindings(report), accepted).map(({ where }) => where),
+    ['https://other.invalid/sample/page', 'http://127.0.0.1:7218/sample/page', 'https://127.0.0.1:7219/sample/page'],
+  );
+  assertDecided(await judgeZap(t, report, '0', { accepted }), 'ZAP', 3);
 });
 
 test('a CodeQL report with no results passes', async (t) => {
@@ -400,7 +464,7 @@ test('the count does not depend on the order of the results', async (t) => {
     const codeql = await judgeCodeql(t, { 'a.sarif': codeqlReport(...sarif) }, { accepted: [codeqlEntry()] });
 
     assertDecided(codeql, 'CodeQL', 2);
-    assertDecided(await judgeZap(t, zapReport(...list), '2'), 'ZAP', 3);
+    assertDecided(await judgeZap(t, zapReport(...list), '0'), 'ZAP', 3);
   }
 });
 
@@ -419,15 +483,22 @@ test('no detail of a ZAP finding is printed, for each exit code', async (t) => {
     }),
   );
   const unfit = zapReport(alert('90001', ['/a'], { alertRef: plantedRule, name: plantedMessage }));
+  const elsewhere = { site: [{ '@name': `https://${plantedFolder}.invalid`, alerts: report.site[0].alerts }] };
+  const foreign = alert('90001', [], {
+    name: plantedRule,
+    instances: [{ uri: `https://${plantedFolder}.invalid/${plantedFile}.txt` }],
+  });
   const accepted = [zapEntry({ where: `/${plantedFolder}/*`, reason: plantedMessage })];
   const cases = [
     [await judgeZap(t, report, '0', { accepted }), 0],
-    [await judgeZap(t, report, '1'), 1],
-    [await judgeZap(t, report, '2'), 1],
-    [await judgeZap(t, report, '3'), 2],
+    [await judgeZap(t, report, '0'), 1],
+    [await judgeZap(t, zapReport(foreign), '0', { accepted }), 1],
+    [await judgeZap(t, report, '1'), 2],
+    [await judgeZap(t, report, '70'), 2],
     [await judgeZap(t, report, plantedMessage), 2],
-    [await judgeZap(t, `${JSON.stringify(report)},`, '1'), 2],
-    [await judgeZap(t, zapReport(alert('90001', [], { name: plantedRule })), '1'), 2],
+    [await judgeZap(t, `${JSON.stringify(report)},`, '0'), 2],
+    [await judgeZap(t, elsewhere, '0'), 2],
+    [await judgeZap(t, zapReport(alert('90001', [], { name: plantedRule })), '0'), 2],
     [await judgeZap(t, unfit, '0'), 2],
   ];
 
@@ -485,7 +556,7 @@ test('the command reads the list of the repo and ends with the decision', async 
   const folder = await folderOf(t, { 'report.json': zapReport(alert()), 'a.sarif': codeqlReport() });
   const command = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 
-  const zap = command('zap', join(folder, 'report.json'), '2');
+  const zap = command('zap', join(folder, 'report.json'), '0');
   assert.deepEqual([zap.status, zap.stdout.trim(), zap.stderr], [1, line('ZAP', 1), '']);
 
   const codeql = command('codeql', folder);
@@ -512,7 +583,7 @@ test('the SARIF file holds one result for each warning, at one fixed place', asy
     alert('90002', ['/d'], { alertRef: '90002-2', name: 'Third sample' }),
   );
 
-  const actual = await judgeSarif(t, report, '2');
+  const actual = await judgeSarif(t, report, '0');
 
   assert.deepEqual([actual.status, actual.output], [1, line('ZAP', 5)], actual.errors);
   assert.equal(actual.sarif.version, '2.1.0');
@@ -569,18 +640,18 @@ test('the SARIF file holds no request, answer, site, cookie or evidence', async 
     alert('90001', [], { instances: [instance], desc: description, solution: description, otherinfo: info }),
   );
 
-  const actual = await judgeSarif(t, report, '2');
+  const actual = await judgeSarif(t, report, '0');
 
   assert.equal(actual.status, 1, actual.errors);
   assert.match(actual.written, /\/sample\/page/);
-  for (const word of [...words, 'site.invalid']) assert.equal(actual.written.includes(word), false, word);
+  for (const word of [...words, '127.0.0.1']) assert.equal(actual.written.includes(word), false, word);
 });
 
 test('an accepted finding is not in the SARIF file', async (t) => {
   const report = zapReport(alert('90001', ['/open/a', '/kept/b']), alert('90002', ['/kept/c']));
   const accepted = [zapEntry({ where: '/kept/*' }), zapEntry({ rule: '90002', alert: '90002', where: '/kept/*' })];
 
-  const actual = await judgeSarif(t, report, '2', { accepted });
+  const actual = await judgeSarif(t, report, '0', { accepted });
 
   assert.deepEqual([actual.status, actual.output], [1, line('ZAP', 1)], actual.errors);
   assert.deepEqual(
@@ -596,7 +667,7 @@ test('an accepted finding is not in the SARIF file', async (t) => {
 test('with nothing that blocks, the SARIF file has an empty list', async (t) => {
   for (const [report, code, accepted] of [
     [zapReport(), '0', []],
-    [zapReport(alert()), '2', [zapEntry()]],
+    [zapReport(alert()), '0', [zapEntry()]],
   ]) {
     const actual = await judgeSarif(t, report, code, { accepted });
 
@@ -611,11 +682,14 @@ test('with nothing that blocks, the SARIF file has an empty list', async (t) => 
 test('a run that ends with 2 writes no SARIF file', async (t) => {
   for (const [report, code, accepted] of [
     [zapReport(), '1', []],
+    [zapReport(alert()), '2', []],
     [zapReport(alert()), '3', []],
+    [zapReport(alert()), '70', []],
     [zapReport(alert()), 'x', []],
     [undefined, '0', []],
-    ['{"site":[', '2', []],
-    [zapReport(alert()), '2', [zapEntry({ ruling: 'none' })]],
+    ['{"site":[', '0', []],
+    [{ site: [emptySite('https://other.invalid')] }, '0', []],
+    [zapReport(alert()), '0', [zapEntry({ ruling: 'none' })]],
   ]) {
     const actual = await judgeSarif(t, report, code, { accepted });
 
@@ -628,7 +702,7 @@ test('a SARIF file that cannot be written ends with 2, without its path', async 
   const report = zapReport(alert('90001', ['/a'], { name: plantedRule }));
   const out = join(await folderOf(t), plantedFolder, `${plantedFile}.sarif`);
 
-  const actual = await judgeZap(t, report, '2', { more: ['--sarif', out] });
+  const actual = await judgeZap(t, report, '0', { more: ['--sarif', out] });
 
   assertUndecided(actual, /the SARIF file cannot be written$/);
   assertNoDetail(actual);
@@ -639,7 +713,7 @@ test('writing the SARIF file prints only the count', async (t) => {
     alert('90001', [`/${plantedFolder}/${plantedFile}.txt`], { name: plantedRule, desc: plantedMessage }),
   );
 
-  const actual = await judgeSarif(t, report, '2');
+  const actual = await judgeSarif(t, report, '0');
 
   assert.deepEqual([actual.status, actual.output, actual.errors], [1, line('ZAP', 1), '']);
   assert.match(actual.written, new RegExp(plantedRule));
@@ -670,7 +744,7 @@ test('the command writes the SARIF file before it ends with 1', async (t) => {
   const folder = await folderOf(t, { 'report.json': zapReport(alert()) });
   const out = join(folder, 'zap.sarif');
 
-  const zap = spawnSync(process.execPath, [script, 'zap', join(folder, 'report.json'), '2', '--sarif', out], {
+  const zap = spawnSync(process.execPath, [script, 'zap', join(folder, 'report.json'), '0', '--sarif', out], {
     encoding: 'utf8',
   });
 
@@ -680,11 +754,12 @@ test('the command writes the SARIF file before it ends with 1', async (t) => {
 
 test('a ZAP report that names no site ends with 2, for each exit code, and writes no SARIF file', async (t) => {
   for (const code of ['0', '1', '2']) {
-    assertUndecided(await judgeZap(t, { site: [] }, code), /the ZAP report names no site$/);
+    const why = code === '0' ? /the ZAP report names no site$/ : badEnd(code);
+    assertUndecided(await judgeZap(t, { site: [] }, code), why);
 
     const actual = await judgeSarif(t, { site: [] }, code);
 
-    assertUndecided(actual, /the ZAP report names no site$/);
+    assertUndecided(actual, why);
     assert.equal(actual.written, undefined);
   }
 });
@@ -758,7 +833,7 @@ test('a ZAP report with a site without a name ends with 2, for each exit code, a
         for (const code of ['0', '1', '2']) {
           const actual = await judgeSarif(t, { site: sites }, code);
 
-          assertUndecided(actual, why);
+          assertUndecided(actual, code === '0' ? why : badEnd(code));
           assertNoDetail(actual);
           assert.equal(actual.written, undefined);
         }
