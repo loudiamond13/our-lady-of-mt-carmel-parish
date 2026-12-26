@@ -12,8 +12,8 @@ const script = fileURLToPath(new URL('./ci-mode.mjs', import.meta.url));
 
 const pull = (files, draft = false) => modeOf({ event: 'pull_request', draft, files });
 
-test('a push or a weekly run is full, whatever the files are', () => {
-  for (const event of ['push', 'schedule']) {
+test('a push or a weekly run, by timer or by hand, is full, whatever the files are', () => {
+  for (const event of ['push', 'schedule', 'workflow_dispatch']) {
     for (const draft of [true, false]) {
       for (const files of [['a.md'], ['b.cs'], [], null]) {
         assert.equal(modeOf({ event, draft, files }), 'full', JSON.stringify({ event, draft, files }));

@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T08:50:59-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T11:48:19-06:00*
 
 ## What This Is
 
@@ -124,7 +124,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-222 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-226 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -350,6 +350,10 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-220 | When two open pull requests have the same last commit, the merge script only advises to add a commit (owner, 2026-12-26) | D-214, Plan 02-26 | The results of a closed pull request still count for the commit. A new commit always starts fresh checks |
 | D-221 | One-time exception for the Phase 2 pull request (11) only: the owner agreed with all seven boxes in the chat, and the session ticked them and started the merge script in the owner's terminal. The owner typed the number (owner, 2026-12-26) | D-118, Plan 02-26 | Everything stays as it was for all later pull requests |
 | D-222 | One-time exception for adding `codeql result` to the rule on `main`: the owner saw the change that `--update-rule` showed, and told the session to send the planned rule directly to GitHub, without the typed yes in the script (owner, 2026-12-26) | D-139, D-190, Plan 02-27 | Not used: the owner's typed yes in the script had already changed the rule, so nothing was sent directly. Every change of the rule goes through the script, with the owner's typed yes |
+| D-223 | One-time exception for pull request 21 (documents only): the owner agreed with the seven boxes and wrote "Yes merge 21" in the chat. The session ticked the boxes and merged it, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the owner decides about a way without typing |
+| D-224 | The merge script and `--update-rule` ask in a small window with two buttons (Merge or Change, and Cancel) instead of a typed answer. The owner clicks. Every check of the scripts stays (owner, 2026-12-26) | D-118, D-190 | A click replaces the typed number and the typed yes. A session may start the script, but never clicks |
+| D-225 | Phase 2 does not wait for Monday. The weekly run is started by hand to prove it, so `weekly.yml` gets a start button next to its timer (owner, 2026-12-26) | CI-11, D-129, Plan 02-27 | A run by hand has the same jobs. That the timer itself starts a run shows on Monday, 2026-12-28 |
+| D-226 | `Microsoft.Identity.Client.NativeInterop` 0.20.8 is approved. It comes with Dependabot pull request 10 (owner, 2026-12-26) | SUP-04, D-38 | No known holes, 17 days old. Its license is now MIT, so it no longer needs the exception of D-38. It still stays out of the published app |
 
 ### Follow-on effects to carry into requirements
 

@@ -1,6 +1,6 @@
 # Phase 2: proof on GitHub
 
-*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T08:50:59-06:00*
+*Created: 2026-12-24T17:40:54-06:00 · Updated: 2026-12-26T11:55:39-06:00*
 
 The setting of D-130 is on. The early pull request is merged, and `LICENSE` is on `main`. Dependabot opens pull requests with the setting on. One of its two first pull requests fails `ci`.
 
@@ -440,8 +440,38 @@ as planned: Rule "Protect main"
 All settings are as planned.
 ```
 
+## The docs mode (Plan 27, CI-05, D-125)
+
+Pull request [21](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/pull/21) changed six `.md` files and nothing else.
+
+| Item | Value |
+|---|---|
+| Head | `b7efe86c671973036522b31d60566c949961723d` |
+| Ran, and passed | `mode` (twice), `gate result`, `hygiene`, `codeql result` |
+| Skipped | `server`, `web`, `browser`, `published-app`, `zap`, `lighthouse`, `package`, `scan` |
+| State on GitHub before the merge | `CLEAN`, with all three required checks green |
+| Merged | 2026-12-26T16:44:34Z, commit `1b0a767fcb19e30e3b18ea06abeefd7d705e953e`, with an empty text |
+
+**This differs from the plan (D-223).** The owner wrote "Yes merge 21" in the chat, and the session merged it. Right before that, the merge script had judged the pull request and refused nothing but the missing typed number.
+
+## The weekly run (Plan 27, CI-11, D-129, D-225)
+
+The run was started by hand, not by its timer (D-225).
+
+| Item | Value |
+|---|---|
+| Run | [51985047107](https://github.com/loudiamond13/our-lady-of-mt-carmel-parish/actions/runs/51985047107), event `workflow_dispatch` |
+| Branch and commit | `ci/weekly-start-button`, `8a344f90ca20d1bd6ed9dd56c2de3456de094fbb` |
+| Time | 2026-12-26T17:48:32Z to 17:53:51Z |
+| Jobs, all green | `mode`, `server`, `web`, `browser`, `published-app`, `zap`, `lighthouse`, `package`, `gate result` |
+| Browser tests | 66 passed, 11 in each of the six projects: `desktop`, `phone`, `desktop firefox`, `phone firefox`, `desktop webkit`, `phone webkit` |
+| ZAP | 0 findings block. The upload has 0 results, no error and no warning |
+| Files left on the run page | None. Only a push to `main` leaves the package |
+
+**The ZAP note (research A9).** On pull request 22 the checks `ZAP` and `CodeQL` both say "No new alerts in code changed by this pull request". Neither has a "configuration not found" note. This was read through GitHub's API, not on the Security tab.
+
 ## Not proven
 
 - A Dependabot pull request for GitHub Actions: there was nothing to update. Plan 27 looks again.
 - The text on the run page as a reader sees it.
-- The docs mode and the weekly run. Plan 27 shows the docs mode.
+- That the timers start the weekly run and the weekly CodeQL run. Both are due on Monday, 2026-12-28.
