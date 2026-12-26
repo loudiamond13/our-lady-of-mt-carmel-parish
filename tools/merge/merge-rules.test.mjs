@@ -77,6 +77,9 @@ const notFile = (name, file, path) => `The required check "${name}" is not from 
 const tooOld = (name, time) => `The required check "${name}" finished more than 7 days ago, at "${time}"`;
 const noTime = (name, time) => `The required check "${name}" has no finish time that can be read: "${time}"`;
 const future = (name, time) => `The required check "${name}" has a finish time in the future: "${time}"`;
+const oldCheck = (name, time) => `The check "${name}" finished more than 7 days ago, at "${time}"`;
+const noTimeCheck = (name, time) => `The check "${name}" has no finish time that can be read: "${time}"`;
+const futureCheck = (name, time) => `The check "${name}" has a finish time in the future: "${time}"`;
 const behind = (value) => `The branch is not up to date with main (behind_by: ${value})`;
 
 // Each row changes one thing in the good sample.
@@ -224,7 +227,7 @@ test('7: a required check may have finished exactly 7 days ago, not longer', () 
   passes([
     ['exactly 7 days', set('gate result', { completedAt: '2026-12-17T12:00:00Z' })],
     ['just now', set('hygiene', { completedAt: '2026-12-24T12:00:00Z' })],
-    ['an old check that is not required', set('server', { completedAt: '2026-12-01T12:00:00Z' })],
+    ['exactly 7 days, not required', set('server', { completedAt: '2026-12-17T12:00:00Z' })],
   ]);
   refused(
     ['gate result', 'hygiene', 'codeql result'].map((name) => [
@@ -233,6 +236,79 @@ test('7: a required check may have finished exactly 7 days ago, not longer', () 
       tooOld(name, '2026-12-17T11:59:59Z'),
     ]),
   );
+  refused([
+    [
+      'an old check that is not required',
+      set('server', { completedAt: '2026-12-01T12:00:00Z' }),
+      oldCheck('server', '2026-12-01T12:00:00Z'),
+    ],
+    [
+      'server, one second more',
+      set('server', { completedAt: '2026-12-17T11:59:59Z' }),
+      oldCheck('server', '2026-12-17T11:59:59Z'),
+    ],
+  ]);
+});
+
+const longAgo = '2026-12-01T12:00:00Z';
+const oldJob = (name, file, run) => job(name, file, { id: 40, run, completedAt: longAgo });
+
+test('D-208: every check of the newest run of a needed workflow has to be fresh', () => {
+  const file = (name, path) => (input) => (suite(name)(input).workflowRun.workflow.resourcePath = path);
+
+  refused([
+    ...['SKIPPED', 'NEUTRAL'].map((word) => [
+      `server ${word}`,
+      set('server', { conclusion: word, completedAt: longAgo }),
+      oldCheck('server', longAgo),
+    ]),
+    ['in hygiene.yml', add(oldJob('example hygiene job', 'hygiene.yml', 300)), oldCheck('example hygiene job', longAgo)],
+    ['in codeql.yml', add(oldJob('example scan job', 'codeql.yml', 400)), oldCheck('example scan job', longAgo)],
+    [
+      'red and old',
+      set('server', { conclusion: 'FAILURE', completedAt: longAgo }),
+      red('server', 'FAILURE'),
+      oldCheck('server', longAgo),
+    ],
+    [
+      'a required check from another file',
+      (input) => {
+        file('gate result', workflow('other.yml'))(input);
+        set('gate result', { completedAt: longAgo })(input);
+      },
+      notFile('gate result', 'ci.yml', workflow('other.yml')),
+      tooOld('gate result', longAgo),
+    ],
+  ]);
+});
+
+test('D-208: a check of a needed run without a usable finish time is refused', () => {
+  refused([
+    ['none', set('server', { completedAt: null }), noTimeCheck('server', '')],
+    ['not a time', set('server', { completedAt: 'yesterday' }), noTimeCheck('server', 'yesterday')],
+    [
+      'in the future',
+      set('server', { completedAt: '2026-12-24T12:00:01Z' }),
+      futureCheck('server', '2026-12-24T12:00:01Z'),
+    ],
+  ]);
+});
+
+test('D-208: the age of any other check does not count', () => {
+  passes([
+    ['another workflow file', add(oldJob('example weekly job', 'weekly.yml', 500))],
+    ['a file with a longer name', add(oldJob('example other job', 'not-ci.yml', 500))],
+    ["GitHub's own CodeQL", set('CodeQL', { completedAt: longAgo })],
+    ['an older run of ci.yml', add(oldJob('server', 'ci.yml', 199))],
+    ['a job the newer run no longer has', add(oldJob('gone', 'ci.yml', 199))],
+  ]);
+  refused([
+    [
+      'not finished',
+      set('server', { status: 'IN_PROGRESS', conclusion: null, completedAt: longAgo }),
+      running('server', 'IN_PROGRESS'),
+    ],
+  ]);
 });
 
 test('7: a required check without a usable finish time is refused', () => {
@@ -248,6 +324,7 @@ test('7: a required check without a usable finish time is refused', () => {
     [
       'no time to compare with',
       (input) => delete input.now,
+      futureCheck('server', '2026-12-24T11:00:00Z'),
       future('codeql result', '2026-12-24T11:00:00Z'),
       future('gate result', '2026-12-24T11:00:00Z'),
       future('hygiene', '2026-12-24T11:00:00Z'),
