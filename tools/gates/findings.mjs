@@ -1,4 +1,5 @@
-// Decides for ZAP and CodeQL whether a run passes (D-121). Only a count is printed (D-122).
+// Decides for ZAP and CodeQL whether a run passes (D-121). Only a count is printed (D-122),
+// and for CodeQL one yes or no (D-177).
 // Usage: node tools/gates/findings.mjs zap <report> <exit code> [--sarif <file>]
 //        node tools/gates/findings.mjs codeql <folder>
 // Exit codes: 0 nothing blocks, 1 findings block, 2 it could not be decided.
@@ -10,7 +11,7 @@ import { parseJson, rulingForm } from './package-age.mjs';
 const acceptedList = 'tools/accepted-findings.json';
 const scanners = { zap: 'ZAP', codeql: 'CodeQL' };
 const fields = ['tool', 'rule', 'where', 'reason', 'ruling'];
-const moreFields = { zap: ['alert'], codeql: ['count'] };
+const moreFields = { zap: ['alert'], codeql: ['line', 'column'] };
 const usage = 'use: zap <report> <exit code> [--sarif <file>], or codeql <folder>';
 // The published app, as tools/with-app.mjs starts it.
 export const scannedSite = 'https://127.0.0.1:7218';
@@ -66,11 +67,13 @@ export function parseAccepted(text) {
     }
     const known = [...fields, ...moreFields[entry.tool]];
     if (Object.keys(entry).some((key) => !known.includes(key))) wrong('unknown key');
-    if (entry.tool === 'codeql' && !(Number.isInteger(entry.count) && entry.count >= 1)) {
-      wrong('the count must be a whole number from 1');
+    if (entry.tool === 'codeql') {
+      for (const field of moreFields.codeql) {
+        if (!(Number.isInteger(entry[field]) && entry[field] >= 1)) wrong(`the ${field} must be a whole number from 1`);
+      }
     }
     if (!rulingForm.test(entry.ruling)) wrong('the ruling must look like D-12 or D-133');
-    const identity = JSON.stringify([entry.tool, entry.alert ?? entry.rule, entry.where]);
+    const identity = JSON.stringify([entry.tool, entry.alert ?? entry.rule, entry.where, entry.line, entry.column]);
     if (seen.has(identity)) wrong('the same as an entry before');
     seen.add(identity);
   });
@@ -129,8 +132,17 @@ export function codeqlFindings(reports) {
       return run.results.map((result) => {
         if (typeof result !== 'object' || result === null) refuse('a CodeQL report has an empty result');
         const rule = result.ruleId ?? result.rule?.id;
-        const where = result.locations?.[0]?.physicalLocation?.artifactLocation?.uri;
-        return { tool: 'codeql', rule: filled(rule) ? rule : undefined, where: filled(where) ? where : undefined };
+        const found = result.locations?.[0]?.physicalLocation;
+        const where = found?.artifactLocation?.uri;
+        // SARIF takes a missing column as 1.
+        const { startLine: line, startColumn: column = 1 } = found?.region ?? {};
+        return {
+          tool: 'codeql',
+          rule: filled(rule) ? rule : undefined,
+          where: filled(where) ? where : undefined,
+          line,
+          column,
+        };
       });
     });
   });
@@ -138,16 +150,16 @@ export function codeqlFindings(reports) {
 
 const covers = (where, path) => where === path || (where.endsWith('/*') && path.startsWith(where.slice(0, -1)));
 
-// The findings that no entry covers. A CodeQL entry covers as many as its count.
+// The findings that no entry covers. A CodeQL entry covers one result, at its line and column.
 export function blocking(findings, accepted) {
-  const used = new Map();
-  return findings.filter(({ tool, rule, alert, where }) => {
+  const used = new Set();
+  return findings.filter(({ tool, rule, alert, where, line, column }) => {
     const entries = accepted.filter((entry) => entry.tool === tool && entry.rule === rule && entry.alert === alert);
     if (tool === 'zap') return !entries.some((entry) => covers(entry.where, where));
-    const entry = entries.find((one) => one.where === where);
-    if (!entry) return true;
-    used.set(entry, (used.get(entry) ?? 0) + 1);
-    return used.get(entry) > entry.count;
+    const entry = entries.find((one) => one.where === where && one.line === line && one.column === column);
+    if (!entry || used.has(entry)) return true;
+    used.add(entry);
+    return false;
   });
 }
 
@@ -209,6 +221,10 @@ function readZap(path, code) {
   return zapFindings(json(readText(path, 'the ZAP report'), 'the ZAP report'));
 }
 
+// D-177: whether a run says how it ended, for one look at the first real answer.
+const saysHowItEnded = (run) =>
+  Boolean(run.invocations?.some?.((invocation) => typeof invocation?.executionSuccessful === 'boolean'));
+
 function readCodeql(folder) {
   let names;
   try {
@@ -218,7 +234,9 @@ function readCodeql(folder) {
   }
   if (names.length === 0) refuse('no CodeQL report in the folder');
   const kind = 'a CodeQL report';
-  return codeqlFindings(names.map((name) => json(readText(join(folder, name), kind), kind)));
+  const reports = names.map((name) => json(readText(join(folder, name), kind), kind));
+  const findings = codeqlFindings(reports);
+  return { findings, everyRunSays: reports.every((report) => report.runs.every(saysHowItEnded)) };
 }
 
 // The findings of the run, and where to write them as SARIF.
@@ -228,7 +246,7 @@ function findingsOf(args) {
   if (form === 'zap' && args.length === 5 && option === '--sarif' && sarif) {
     return { findings: readZap(path, code), sarif };
   }
-  if (form === 'codeql' && args.length === 2) return { findings: readCodeql(path) };
+  if (form === 'codeql' && args.length === 2) return readCodeql(path);
   return refuse(usage);
 }
 
@@ -243,10 +261,13 @@ const repo = () => fileURLToPath(new URL('../../', import.meta.url));
 export function run(args, { root = repo(), log = console.log, report = console.error } = {}) {
   try {
     const accepted = readAccepted(root);
-    const { findings, sarif } = findingsOf(args);
+    const { findings, sarif, everyRunSays } = findingsOf(args);
     const blocked = blocking(findings, accepted);
     if (sarif) writeSarif(sarif, blocked);
     log(countLine(scanners[args[0]], blocked.length));
+    if (everyRunSays !== undefined) {
+      log(`CodeQL: every run says whether it succeeded: ${everyRunSays ? 'yes' : 'no'}`);
+    }
     return blocked.length > 0 ? 1 : 0;
   } catch (error) {
     const why = error instanceof Refusal ? error.message : (error.code ?? error.name);
