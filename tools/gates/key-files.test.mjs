@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { isKeyFile, keyNames, keyTypes } from './key-files.mjs';
 
 // Written out again here, so a change to the lists has to be made twice.
-const types = ['pfx', 'p12', 'p8', 'pem', 'key', 'ppk', 'jks', 'keystore'];
+const types = ['pfx', 'p12', 'pk12', 'pkcs12', 'p8', 'pem', 'key', 'ppk', 'pvk', 'jks', 'keystore'];
 const names = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519'];
 
 test('the lists hold every type and name of a private key file', () => {
