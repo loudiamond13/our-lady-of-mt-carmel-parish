@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T18:24:19-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T18:40:53-06:00*
 
 ## What This Is
 
@@ -127,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-240 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-241 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -371,6 +371,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-238 | The owner keeps accepting the risk that a program or session that sets out to merge can do so without the click, now that the window is built. This includes a file of the script that is swapped while the script runs. The setting that asks before GitHub's merge command stays, and the risk text says this plainly (owner, 2026-12-26) | D-229, T-02-73, R-08 | The window stops accidents and unattended runs. It is not a lock |
 | D-239 | GATE-04 now says "after the owner clicks Merge in a window, or types the PR number where there is no window" (owner, 2026-12-26) | D-118, D-224, GATE-04 | The requirement follows what was built |
 | D-240 | Two notes from the second review of the window stay as they are: a line with a few very wide signs may need a sideways scroll, and one line of code repeats a safety check (owner, 2026-12-26) | D-224, D-234 | Neither can cause a wrong merge |
+| D-241 | One-time exception for pull request 24 (branch `feat/merge-window`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number, after the checks of the merge script on `main` (owner, 2026-12-26) | D-118, D-211, D-224 | The window is not on `main` yet, so it cannot merge its own pull request. Later pull requests use the window |
 
 ### Follow-on effects to carry into requirements
 
