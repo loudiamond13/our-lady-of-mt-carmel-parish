@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T15:33:05-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T16:35:10-06:00*
 
 ## What This Is
 
@@ -429,6 +429,18 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-296 | When the site has not started after 15 seconds, or scripts are off, the page itself shows the parish name and "This page could not load. Check your connection and try again." (owner, 2026-12-27) | D-266, D-286 | A visitor never faces an empty page without a reason |
 | D-297 | When the connection drops while the preview code is sent, the browser's own "no connection" page shows (owner, 2026-12-27) | D-244, D-280 | The code page stays simple and works without scripts |
 | D-298 | When the arched picture is slow or does not load, the arch keeps its size and shows the design's plain blue, with no broken picture icon (owner, 2026-12-27) | D-251, D-277 | Nothing jumps |
+| D-299 | The app uses the smaller .NET memory mode from now on. Memory is then measured on the real host (owner, 2026-12-27) | HOST-02, D-03 | It suits a limit of 256 MB and costs nothing |
+| D-300 | The deploy fetches the stored package with GitHub's own command line tool, which is already on the build machine. Our script checks the digest. No new action is added (owner, 2026-12-27) | DEP-02, SUP-04 | Nothing new to approve |
+| D-301 | The preview code and the switch for the "Coming soon" page are app settings in the host's control panel, next to the database connection. That the account offers such settings is still to be confirmed (owner, 2026-12-27) | D-244, DEP-12 | A deploy cannot touch them, and no secret lies in the site folder |
+| D-302 | The Run window of the deploy has a tick box: "I ran the database script of this version". Without it the deploy stops (owner, 2026-12-27) | DEP-07 | The step cannot be forgotten |
+| D-303 | Our settings script creates the `production` environment on GitHub, limited to `main`. The owner types the secrets. Pressing Run is the approval, with no second click (owner, 2026-12-27) | DEP-01, DEP-05 | One place for the settings, and no secret passes through a script |
+| D-304 | The keep list has two folders: `logs` and a new one named `keep`. `keep` holds the test marker and is the folder for the write test of question 25. Where the sign-in keys live is still open (owner, 2026-12-27) | D-257, DEP-09 | A short list that is easy to check |
+| D-305 | The script checks the dry listing. It stops when a kept folder is on the list, or when far more files than usual would go. For the first deploy only, the owner also looks at the folder in the host's file manager (owner, 2026-12-27) | D-257 | No file names in the public log |
+| D-306 | After a deploy the site goes online and is checked for up to 2 minutes. When the check fails, it goes offline again and the run fails (owner, 2026-12-27) | D-255, DEP-03 | The app must run to be checked |
+| D-307 | "Try again" tries once more. When that fails too, it opens the page fresh from the server (owner, 2026-12-27) | D-266 | It helps when a deploy removed a page part. The visitor pressed the button, so it is not a silent retry |
+| D-308 | The count of wrong preview codes is kept in memory. A restart of the app sets it back to zero, and that is accepted (owner, 2026-12-27) | D-244 | The code is far too long to guess |
+| D-309 | The website address for share pictures is a setting on the host, never in the repo. When it is missing, the card has no picture (owner, 2026-12-27) | D-247, PUB-19 | A visitor cannot fake it |
+| D-310 | The fetch client gets the place for sign-in refresh now, tested with a stand-in. Phase 5 adds the real part, and NET-01 is marked done then (owner, 2026-12-27) | NET-01 | The client does not need a rebuild later |
 
 ### Follow-on effects to carry into requirements
 

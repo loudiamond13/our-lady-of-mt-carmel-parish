@@ -1,6 +1,6 @@
 # Phase 3: Design system, shells and early deploy - Research
 
-*Created: 2026-12-27T16:29:00-06:00 · Updated: 2026-12-27T16:32:37-06:00*
+*Created: 2026-12-27T16:29:00-06:00 · Updated: 2026-12-27T16:35:10-06:00*
 
 **Researched:** 2026-12-27
 **Domain:** React shells and design tokens, per-page heads and a preview lock in ASP.NET Core 10, Web Deploy from GitHub Actions to shared IIS hosting
@@ -869,9 +869,9 @@ export function mayLoadEarly(connection = (navigator as { connection?: Connectio
 | A13 | The text font's name in CSS is "Red Hat Text Variable" | Pattern 8 | Fallback font shows. Caught by a font test |
 | A14 | Source repo names in the audit table | Package audit | None for the build |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-Each one is for the owner. The first option is the recommendation. Nothing here is decided.
+The owner answered all 12 on 2026-12-27 and chose option A each time. Question 1 is D-299, question 2 is D-300, and so on up to question 12, which is D-310. The rulings in `.planning/PROJECT.md` win over the text below.
 
 1. **Which memory mode should the app use?**
    - What we know: the package uses the larger one. The smaller one used about a quarter less memory in a small local test, at the same speed.

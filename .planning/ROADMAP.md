@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T15:33:05-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T16:35:10-06:00*
 
 ## Overview
 
@@ -246,6 +246,7 @@ Plans:
 - 24: keeping older deploy packages longer than 90 days (at the latest before phase 12)
 - 25 (test only): where the sign-in keys live. Test a private folder on the first deploy. The owner decides before phase 5.
 - R3-IN-03 of Phase 2: when the first page is loaded on demand, do the files of the public home page count as part of its first load, for the size limit of TEST-07? Answered: yes (D-262)
+- The 12 questions of the Phase 3 research. Answered: D-299 to D-310
 
 **Waits for**:
 - Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).

@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-26T17:44:04-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-27T16:35:10-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -179,7 +179,7 @@
 
 ### API client
 
-- [ ] **NET-01**: No axios. One small client over `fetch` provides a base URL, JSON in and out, interceptors, timeouts, cancellation, typed errors and sign-in refresh.
+- [ ] **NET-01**: No axios. One small client over `fetch` provides a base URL, JSON in and out, interceptors, timeouts, cancellation, typed errors and sign-in refresh. Phase 3 builds the place for sign-in refresh, and Phase 5 adds the real part and ticks this. [D-310]
 - [ ] **NET-02**: Public and admin calls use that one client in `core/api/`, but stay separate in `modules/public/services/` and `modules/admin/services/`. [D-12]
 - [ ] **NET-03** (derived): When several requests fail because the sign-in expired, the client refreshes once and retries each request once.
 - [ ] **NET-04** (derived): The public bundle contains no admin code. A test checks this.
@@ -283,7 +283,7 @@
 - [ ] **DEP-04**: It has offline, online and dry-run options. The dry run checks only the login, port and certificate.
 - [ ] **DEP-05**: The GitHub environment `production` holds the Web Deploy secrets and is limited to `main`. [D-04]
 - [ ] **DEP-06**: The app is always published self-contained for `win-x64`. [D-48]
-- [ ] **DEP-07**: The owner applies the reviewed idempotent migration script by hand before a deploy.
+- [ ] **DEP-07**: The owner applies the reviewed idempotent migration script by hand before a deploy, and ticks a box in the Run window. [D-302]
 - [ ] **DEP-08**: Two deploys never run at once, and a running deploy is never cancelled.
 - [ ] **DEP-09** (derived): A deploy never deletes files the app needs to keep, such as keys and logs.
 - [ ] **DEP-10** (derived): A written, tested rollback exists: redeploy an earlier package. Migrations therefore stay compatible with the previous release.
