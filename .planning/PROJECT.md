@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T17:26:30-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T17:52:45-06:00*
 
 ## What This Is
 
@@ -449,6 +449,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-316 | The code review and the security review of Phase 3 come before its merge to `main`, so before the first deploy (owner, 2026-12-27) | DEP-01 | Problems are fixed before anything reaches the real host |
 | D-317 | The host's control panel offers app settings: the owner has seen the place. The plans still test that a setting really reaches the app, and stop with options for the owner when it does not (owner, 2026-12-27) | D-301 | Seeing the place does not prove that the app gets the value |
 | D-318 | After the deploy parts are built, the plan stops and asks the owner whether the branch may be pushed, so the checks that run only on GitHub run early. Without a yes nothing is pushed (owner, 2026-12-27) | DEP-01 | Problems show up before the first deploy |
+| D-319 | NET-02 stays open after Phase 3. It is marked done when the first real public and admin data calls exist and are proven separate (owner, 2026-12-27) | NET-02 | Phase 3 has the client and the rule, but nothing real to separate yet |
+| D-320 | The small second change after the first deploy also gets a code review and a security review before its own merge (owner, 2026-12-27) | D-316 | It also goes to the real host |
 
 ### Follow-on effects to carry into requirements
 

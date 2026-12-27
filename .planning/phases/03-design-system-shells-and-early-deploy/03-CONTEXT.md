@@ -1,6 +1,6 @@
 # Phase 3: Design system, shells and early deploy - Context
 
-*Created: 2026-12-27T14:38:25-06:00 · Updated: 2026-12-27T17:26:30-06:00*
+*Created: 2026-12-27T14:38:25-06:00 · Updated: 2026-12-27T17:52:45-06:00*
 
 **Gathered:** 2026-12-26 and 2026-12-27
 **Status:** Ready for the UI contracts, then planning
@@ -97,6 +97,8 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. The owner made 
 - **D-316:** The code review and the security review of Phase 3 come before its merge to `main`, so before the first deploy.
 - **D-317:** The host's control panel offers app settings: the owner has seen the place. The plans still test that a setting really reaches the app, and stop with options for the owner when it does not.
 - **D-318:** After the deploy parts are built, the plan stops and asks the owner whether the branch may be pushed, so the checks that run only on GitHub run early. Without a yes nothing is pushed.
+- **D-319:** NET-02 stays open after Phase 3. It is marked done when the first real public and admin data calls exist and are proven separate.
+- **D-320:** The small second change after the first deploy also gets a code review and a security review before its own merge.
 
 ### Still open
 - **Question 24:** keeping packages longer than 90 days waits for the launch phase (D-126).

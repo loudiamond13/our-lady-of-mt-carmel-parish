@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-27T17:26:30-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-27T17:52:45-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -180,7 +180,7 @@
 ### API client
 
 - [ ] **NET-01**: No axios. One small client over `fetch` provides a base URL, JSON in and out, interceptors, timeouts, cancellation, typed errors and sign-in refresh. Phase 3 builds the place for sign-in refresh, and Phase 5 adds the real part and ticks this. [D-310]
-- [ ] **NET-02**: Public and admin calls use that one client in `core/api/`, but stay separate in `modules/public/services/` and `modules/admin/services/`. [D-12]
+- [ ] **NET-02**: Public and admin calls use that one client in `core/api/`, but stay separate in `modules/public/services/` and `modules/admin/services/`. [D-12] Phase 3 builds the client and the rule. This is ticked when the first real public and admin calls are proven separate. [D-319]
 - [ ] **NET-03** (derived): When several requests fail because the sign-in expired, the client refreshes once and retries each request once.
 - [ ] **NET-04** (derived): The public bundle contains no admin code. A test checks this.
 
@@ -495,11 +495,11 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-04 | Phase 3 | Pending |
 | WEB-05 | Phase 3 | Pending |
 | WEB-06 | Phase 3 | Pending |
-| WEB-07 | Phase 3 | Pending |
+| WEB-07 | Phase 3 | Deferred |
 | WEB-08 | Phase 3 | Pending |
 | WEB-09 | Phase 3 | Pending |
-| NET-01 | Phase 3 | Pending |
-| NET-02 | Phase 3 | Pending |
+| NET-01 | Phase 3 | Deferred |
+| NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |
 | NET-04 | Phase 3 | Pending |
 | LOAD-01 | Phase 3 | Pending |
