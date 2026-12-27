@@ -302,7 +302,7 @@ const sameCheck = (one, other) => one.context === other.context && one.integrati
 const checkName = ({ context, integration_id }) => `${show(context)} (app ${show(integration_id)})`;
 
 function newestOfMain(gh, base) {
-  const sha = read(gh, `${base}/commits/main`)?.sha;
+  const sha = read(gh, `${base}/commits/heads/main`)?.sha;
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Unreadable('the newest commit of main has a shape that is not known');
   return sha;
 }

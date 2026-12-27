@@ -110,7 +110,7 @@ $delay.add_Tick({
   })
 $form.add_Activated({
     $script:focused = $true
-    $script:away = $false
+    $script:away = -not (Test-Focus)
     $first.Enabled = $false
     $delay.Stop()
     $delay.Start()
