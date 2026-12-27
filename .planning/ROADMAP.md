@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-26T12:58:59-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T14:38:25-06:00*
 
 ## Overview
 
@@ -241,15 +241,15 @@ Plans:
 **Research**: **Deeper research needed.** Host facts, and Web Deploy rules that keep needed files.
 
 **Owner questions before planning**:
-- 21 (part): React Router and TanStack Query
-- 23: whether pictures of the design may be saved in the public repo
+- 21 (part): React Router and TanStack Query. Answered: approved (D-260)
+- 23: whether pictures of the design may be saved in the public repo. Answered: no (D-261)
 - 24: keeping older deploy packages longer than 90 days (at the latest before phase 12)
 - 25 (test only): where the sign-in keys live. Test a private folder on the first deploy. The owner decides before phase 5.
-- R3-IN-03 of Phase 2: when the first page is loaded on demand, do the files of the public home page count as part of its first load, for the size limit of TEST-07?
+- R3-IN-03 of Phase 2: when the first page is loaded on demand, do the files of the public home page count as part of its first load, for the size limit of TEST-07? Answered: yes (D-262)
 
 **Waits for**:
 - Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
-- Owner: which data center the parish account is in.
+- Owner: which data center the parish account is in. Answered: United States (D-264).
 - Owner: put the Web Deploy secrets in the `production` environment (DEP-05), and apply the migration script by hand (DEP-07).
 - Owner: UI contracts for the skeletons and the "page not found" page, because none has a design (D-25).
 
@@ -513,6 +513,7 @@ Plans:
 **Notes**:
 - GitHub turns off scheduled runs after 60 days with no repo activity. OPS-05 is there to notice this.
 - Launch checklist: check that the weekly run of Phase 2 is still on, and decide how to notice when GitHub turns it off (D-142).
+- Launch checklist: no page still says "This page is not ready yet." (D-248).
 - The notice in OPS-05 is a small addition to a designed screen, so it needs the owner's approval first (WEB-05).
 
 ## Requirements That Reach Across Phases

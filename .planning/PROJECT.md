@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T18:59:43-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T14:38:25-06:00*
 
 ## What This Is
 
@@ -127,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. D-244 to D-271 came from the Phase 3 discussion. Its questions 21 to 48 are still open, except 23, the React Router and TanStack Query part of 21, and the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -374,6 +374,34 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-241 | One-time exception for pull request 24 (branch `feat/merge-window`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number, after the checks of the merge script on `main` (owner, 2026-12-26) | D-118, D-211, D-224 | The window is not on `main` yet, so it cannot merge its own pull request. Later pull requests use the window |
 | D-242 | The npm updates of pull request 20 are approved: `@playwright/test`, `playwright` and `playwright-core` 1.66.0, `@types/node` 24.19.5, `vite` 8.4.2, and with them `rolldown` and its `@rolldown/binding-*` packages 1.4.0 and `@oxc-project/types` 0.161.0. The Blue Oak code inside Playwright is accepted. The session brings the branch up to date and fixes the stop of D-188. The merge needs its own yes (owner, 2026-12-26) | SUP-04, D-188 | No known holes, all at least 15 days old, licenses MIT and Apache-2.0. The Rolldown helper is the same in 1.3.4 and 1.4.0. Playwright is only used in tests, and the older version holds Blue Oak code too |
 | D-243 | One-time exception for pull request 20: the owner said in the chat to tick the boxes and that the session merges it itself when green. The session does both, without the window, after the checks of the merge script on `main` (owner, 2026-12-26) | D-118, D-211, D-224, D-242 | Later pull requests use the window, and a session never clicks it |
+| D-244 | Until launch, the owner gets past the "Coming soon" page by opening a preview address and typing one long code. The code is never in an address, the browser history or a log, tries are limited, and changing the code locks every browser (owner, 2026-12-26) | D-36 | Works on any device, and nothing can be forwarded by mistake |
+| D-245 | A browser stays unlocked for 30 days after the code (owner, 2026-12-26) | D-244 | The owner chose this over 7 days |
+| D-246 | The "Coming soon" page reads "Our Lady of Mt. Carmel Parish" and "Our new website is coming soon.", with no link to the preview address (owner, 2026-12-26) | D-36 | Nothing in it can become outdated |
+| D-247 | Before launch, a shared link shows the parish name, "Our new website is coming soon." and a plain navy picture with the parish name (owner, 2026-12-26) | PUB-19, D-36 | Unfinished pages never show in a card |
+| D-248 | A link to a page that is not built opens a simple page with its real title and "This page is not ready yet." A check before launch makes sure none is left (owner, 2026-12-26) | PUB-11 | The full designed menu can be tested now, with no dead links |
+| D-249 | In Phase 3 the public home page shows only the designed welcome area, inside the real header and footer (owner, 2026-12-26) | Phase 3 discussion | The other sections belong to later phases |
+| D-250 | Office hours, phone and email show the design's own placeholders until staff can enter them (owner, 2026-12-26) | Phase 3 discussion | Nothing real enters the public repo |
+| D-251 | The arched photo space shows a plain drawn picture in the design's colors, made for this project (owner, 2026-12-26) | Phase 3 discussion | No rights questions, and no parish photo in the repo |
+| D-252 | The Mass Intentions link goes in the footer (owner, 2026-12-26) | D-33 | The main menu stays as designed |
+| D-253 | Until Phase 5, anyone with the preview code may open the empty admin layout on the real host (owner, 2026-12-26) | ADM-01, D-244 | It holds no data, and it can be tested on real devices |
+| D-254 | Until they are built, "Staff sign in" and "Sign out" open the simple page of D-248. The admin start page has the title "Dashboard" and the same note, with no made-up names or numbers (owner, 2026-12-26) | D-248 | Nothing pretends to be a sign-in |
+| D-255 | When the health check fails after a deploy, the site stays offline and the run fails. The owner then deploys an earlier package (owner, 2026-12-26) | DEP-04 | Simple, and an old version is never put on a changed database by itself |
+| D-256 | While a deploy has the site offline, visitors read "Our Lady of Mt. Carmel Parish. We are updating our website. Please try again in a few minutes." (owner, 2026-12-26) | DEP-04 | True before and after launch |
+| D-257 | A deploy removes old files on the host, except a named keep list such as logs and keys. A dry listing is checked first, and a marker file proves that kept files survive (owner, 2026-12-26) | DEP-09 | Nothing outdated stays reachable |
+| D-258 | The owner measures the speed to the Philippines with a free online test that has a test point in or near Manila (owner, 2026-12-26) | D-85 | Free, and nobody has to be asked |
+| D-259 | Logs on the host are read only in the host's file manager. The website refuses every request for a log (owner, 2026-12-26) | D-85 | The host offers no private folder |
+| D-260 | Approved for Phase 3: `react-router` 8.5.4, `@tanstack/react-query` 5.108.7, `lucide-react` 1.90.0, `@fontsource-variable/red-hat-display` and `@fontsource-variable/red-hat-text` 5.3.1, and with them `@tanstack/query-core` 5.108.7, `cookie-es` 3.1.1 and `@remix-run/route-pattern` 0.22.1 (owner, 2026-12-27) | Research 21 (part), SUP-04, D-05 | Checked on 2026-12-26: no known holes, none deprecated, all at least 15 days old, licenses MIT, ISC and OFL-1.1 |
+| D-261 | No pictures of the design go in the public repo. The design contract holds words and numbers only (owner, 2026-12-27) | Research 23, D-13 | A public picture cannot be recalled |
+| D-262 | The files of a public home page that loads on demand count toward the 150 KB limit (owner, 2026-12-27) | TEST-07, R3-IN-03 | The number is what a visitor really downloads |
+| D-263 | CI quality checks run with the "Coming soon" lock off. Separate tests prove the lock and that search engines are kept out (owner, 2026-12-27) | TEST-07, D-36, D-145 | The limits stay as they are |
+| D-264 | The parish hosting account is in a United States data center (owner, 2026-12-27) | D-85 | Needed to read the speed results |
+| D-265 | "Page not found" sits inside the normal header and footer. It reads "We could not find that page." and "It may have moved, or the address may be mistyped.", with a "Go to the home page" button and links to Mass Times and News (owner, 2026-12-27) | PUB-13, D-25 | The things people look for most |
+| D-266 | When a page cannot load, the header and menu stay, and the page area reads "This page could not load. Check your connection and try again." with a "Try again" button. The app does not retry silently (owner, 2026-12-27) | Phase 3 discussion | The visitor knows at once what is wrong |
+| D-267 | Skeletons appear after about a fifth of a second and fade softly and slowly. They stand still when the device asks for reduced motion (owner, 2026-12-27) | LOAD-01, A11Y-04 | Fast pages do not flicker |
+| D-268 | Early loading of a page is off when data saver is on or the browser reports a very slow (2G) connection. Where a browser reports neither, it stays on (owner, 2026-12-27) | LOAD-04 | Saves phone data |
+| D-269 | On public pages wider than 1440 px, colored bands reach both edges and the content keeps its 1440 px design width in the middle (owner, 2026-12-27) | WEB-05 | Lines of text stay easy to read |
+| D-270 | In the admin portal wider than 1440 px, the sidebar keeps its fixed width at the left and the work area grows. Forms keep a readable width (owner, 2026-12-27) | ADM-01 | Tables show more |
+| D-271 | On very low screens, such as a phone held sideways, the header scrolls away and only the bottom menu stays fixed (owner, 2026-12-27) | WEB-05 | More room to read |
 
 ### Follow-on effects to carry into requirements
 
