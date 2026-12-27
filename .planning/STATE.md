@@ -15,7 +15,7 @@ progress:
   completed_plans: 51
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T18:40:53-06:00"
+updated: "2026-12-26T18:59:43-06:00"
 ---
 
 # Project State
@@ -112,7 +112,7 @@ Progress: [██░░░░░░░░] 17%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-241. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -217,14 +217,14 @@ Decisions are logged in PROJECT.md, D-01 to D-241. The ones that matter most for
 - R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
 - D-224: the window with Merge and Cancel is built (quick task 261226-g17). The owner clicked Merge in a trial, and it gave a yes. Still to see: the first real merge through it, and that Merge goes off when the owner switches away.
 - D-231 (after Monday 2026-12-28): look whether the timers of `codeql.yml` and `weekly.yml` started a run.
-- Pull request 20 (npm updates): the owner has not decided on it yet.
+- Pull request 20 (npm updates): the versions are approved (D-242), and the session merges it when green (D-243).
 
 ### Blockers/Concerns
 
 **After Phase 2:**
 - A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`. D-185: the session makes such an update only when asked.
 - `--update-rule` only shows a looser setting inside a protection, and stays so (D-190).
-- Pull request 20 is stopped by the test of D-188 until the changed Rolldown helper is read.
+- The Rolldown helper of 1.4.0 was read for pull request 20 (D-188, D-242). It is the same as in 1.3.4.
 - Phase 3: the package waits for `ci` only. The deploy step has to check the `ci` and the `codeql` run of the commit, and the digest of the package.
 - Phase 3: check the memory use of the server's garbage collection against the 200 MB limit.
 

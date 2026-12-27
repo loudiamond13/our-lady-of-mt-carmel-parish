@@ -22,7 +22,7 @@ export const shippedTools = [
 // package is not installed, so its notice is kept in license-texts. `rolldown` is the version whose
 // helper was read: crates/rolldown_plugin_vite_module_preload_polyfill/src/module-preload-polyfill.js
 // in its source. Read that file again before changing this version.
-export const shims = { name: 'es-module-shims', version: '0.12.2', rolldown: '1.3.4' };
+export const shims = { name: 'es-module-shims', version: '0.12.2', rolldown: '1.4.0' };
 // D-186: esbuild is not installed. Rolldown ships its notice, as one part of a file between "---" lines.
 const esbuildLine = 'Copyright (c) 2020 Evan Wallace';
 // The licenses whose standard text stands in for a missing license file.
