@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-24T10:30:54-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-26T17:44:04-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -246,7 +246,7 @@
 - [x] **GATE-01**: A ruleset on `main` is applied as soon as the public repo exists on GitHub. [D-04]
 - [x] **GATE-02**: As a second check beside the ruleset, merges happen only through a script in the repo, for example `tools/scripts/Merge-PullRequest.ps1`. [D-04]
 - [x] **GATE-03**: The script refuses to merge unless the required check passed on the PR's newest commit, no check failed or is still running, the branch is up to date with `main`, and every Definition of Done item in the PR body is ticked. The checks passed at most 7 days ago, and Dependabot PRs have a shorter list. [D-117, D-132]
-- [x] **GATE-04**: The script then does a squash merge, and only of the exact commit it checked, after the owner types the PR number. [D-118]
+- [x] **GATE-04**: The script then does a squash merge, and only of the exact commit it checked, after the owner clicks Merge in a window, or types the PR number where there is no window. [D-118, D-224, D-239]
 - [x] **GATE-05**: The script has tests for every refusal.
 - [x] **GATE-06**: The ruleset requires the `hygiene` check as well as `gate result`. [D-26 (S-05)]
 

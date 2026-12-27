@@ -15,7 +15,7 @@ progress:
   completed_plans: 51
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T15:44:06-06:00"
+updated: "2026-12-26T18:40:53-06:00"
 ---
 
 # Project State
@@ -112,7 +112,7 @@ Progress: [██░░░░░░░░] 17%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-233. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-241. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -215,7 +215,7 @@ Decisions are logged in PROJECT.md, D-01 to D-233. The ones that matter most for
 ### Pending Todos
 
 - R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
-- D-224 (after Phase 2): build the window with Merge and Cancel buttons, quick task 261226-g17. The words of GATE-04 change with it, and the risk T-02-73 is checked again (D-229).
+- D-224: the window with Merge and Cancel is built (quick task 261226-g17). The owner clicked Merge in a trial, and it gave a yes. Still to see: the first real merge through it, and that Merge goes off when the owner switches away.
 - D-231 (after Monday 2026-12-28): look whether the timers of `codeql.yml` and `weekly.yml` started a run.
 - Pull request 20 (npm updates): the owner has not decided on it yet.
 
@@ -246,6 +246,7 @@ Decisions are logged in PROJECT.md, D-01 to D-233. The ones that matter most for
 | 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
 | 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
 | 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
+| 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-240 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
 
 ## Deferred Items
 
