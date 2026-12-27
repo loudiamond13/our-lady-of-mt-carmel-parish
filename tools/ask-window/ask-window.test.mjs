@@ -246,7 +246,7 @@ test('after the window, only the click on the first button gives a yes', () => {
     /\[void\]\$form\.ShowDialog\(\)\r?\n +if \(\$script:clicked\) \{ Send-Answer 'yes' 0 \}\r?\n +Send-Answer 'no' 1\r?\n\}/,
   );
   assert.equal(source.match(/'yes'/g).length, 1);
-  assert.deepEqual(source.match(/\$(script:)?clicked\s*=\s*\$\w+/g), [
+  assert.deepEqual(source.match(/\$(script:)?clicked[ \t]*=[ \t]*[^\s}]+/g), [
     '$script:clicked = $false',
     '$script:clicked = $true',
     '$script:clicked = $false',
@@ -268,7 +268,7 @@ test('D-234: without the focus the first button is off and its delay stops, and 
     assert.ok(linesOf('Deactivate').includes(line), `${line}\n${handler('Deactivate')}`);
   }
   const activated = linesOf('Activated');
-  for (const line of ['$script:focused = $true', '$first.Enabled = $false', '$delay.Stop()', '$delay.Start()']) {
+  for (const line of ['$script:focused = $true', '$script:away = -not (Test-Focus)', '$first.Enabled = $false', '$delay.Stop()', '$delay.Start()']) {
     assert.ok(activated.includes(line), `${line}\n${handler('Activated')}`);
   }
   assert.ok(activated.indexOf('$delay.Stop()') < activated.indexOf('$delay.Start()'));
@@ -472,6 +472,9 @@ if (process.platform === 'win32') {
       elsewhere: waiting,
       firstTickBack: waiting,
       secondTickBack: on,
+      // The focus came while the delay ran, so a whole delay is counted from then on.
+      focusDuringDelay: waiting,
+      fullDelayWithFocus: on,
     });
   });
 

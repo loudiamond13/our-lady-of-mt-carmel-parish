@@ -254,6 +254,14 @@ Invoke-Tick
 $steps.firstTickBack = Get-State
 Invoke-Tick
 $steps.secondTickBack = Get-State
+$script:pretend = $false
+Invoke-Focus 'OnDeactivate'
+Invoke-Focus 'OnActivated'
+$script:pretend = $true
+Invoke-Tick
+$steps.focusDuringDelay = Get-State
+Invoke-Tick
+$steps.fullDelayWithFocus = Get-State
 
 # The button is on now.
 $seen = [ordered]@{ atStart = $script:clicked }

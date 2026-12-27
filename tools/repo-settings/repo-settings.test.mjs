@@ -740,7 +740,7 @@ test('without an answer from GitHub the call fails, and the input file is remove
 });
 
 const mainCommit = 'a'.repeat(40);
-const commitPath = `${base}/commits/main`;
+const commitPath = `${base}/commits/heads/main`;
 const runsPath = `${base}/commits/${mainCommit}/check-runs?per_page=100`;
 const rulePath = `${base}/rulesets/7`;
 
