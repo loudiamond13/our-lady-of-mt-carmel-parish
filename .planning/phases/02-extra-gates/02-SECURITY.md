@@ -6,7 +6,7 @@ status: verified
 threats_open: 0
 asvs_level: 1
 created: "2026-12-26T00:14:47-06:00"
-updated: "2026-12-26T14:01:57-06:00"
+updated: "2026-12-26T18:06:12-06:00"
 ---
 
 # Phase 2: Security
@@ -19,7 +19,7 @@ updated: "2026-12-26T14:01:57-06:00"
 |---|---|---|---|
 | 105 | 105 | 0 | 0 |
 
-The last one, T-02-73, is a session that merges or ticks boxes. The owner accepted that risk (D-229, R-08).
+The last one, T-02-73, is a session that merges or ticks boxes. The owner accepted that risk (D-229, D-238, R-08).
 
 ## Trust Boundaries
 
@@ -111,7 +111,7 @@ Line numbers are from `9e1c5ac` for the parts that the fixes changed, and from `
 | T-02-69 | Spoofing | A skipped scan that counts as passed | high | mitigate | closed | `wf/codeql.yml:85-100` |
 | T-02-70 | Information disclosure | ZAP details in the upload | high | mitigate | closed | `gates/findings.mjs:167,172-201,266`. `findings.test.mjs:686`, `content.test:969-971` |
 | T-02-72 | Information disclosure | Details in reasons, commit messages or dismissal comments | high | mitigate | closed | Read on 2026-12-26: accepted list, commit messages, pull request texts and comments. No detail found. The one dismissal, on a trial, names only its ruling |
-| T-02-73 | Elevation of privilege | A session that merges or ticks boxes | high | accept | closed | The script refuses without a terminal and a typed number (`merge/merge-pull-request.mjs:330-343`), and GitHub asks for three green checks. Neither stops a session that merges with `gh` directly. Sessions merged pull requests 8, 21, 22 and 10, each on a recorded yes (D-182, D-223, D-227, D-228). The owner accepted the rest of the risk (R-08) |
+| T-02-73 | Elevation of privilege | A session that merges or ticks boxes | high | accept | closed | On Windows the merge script merges only after a left click on Merge in its window (`merge/merge-pull-request.mjs:306-322,350`, `ask-window/ask-window.ps1:79-89,147-151`), and a session may start it (D-224). Elsewhere it needs a terminal and the typed number. GitHub asks for three green checks. None of this stops a session that clicks the window with screen control, merges with `gh` or GitHub's API, or changes what the script runs. Sessions merged pull requests 8, 21, 22, 10 and 23, each on a recorded yes (D-182, D-223, D-227, D-228, D-233). The owner accepted the rest of the risk (R-08) |
 | T-02-81 | Repudiation | A dismissal without a ruling | medium | mitigate | closed | `main` has no dismissed alert. The one on a trial names D-201. Each of the four entries names D-204 and matches it. This stays a check by hand |
 | T-02-74 | Tampering | A bad package version through Dependabot | high | mitigate | closed | The only package change since `cde82d8` has the ruling D-226. Its age, advisories, license and files were checked twice |
 | T-02-75 | Denial of service | A required check that `main` never reports | high | mitigate | closed | Built before Plan 27: `repo-settings.mjs:347-353`. `codeql result` is in `ruleset.json` |
@@ -155,7 +155,7 @@ Line numbers are from `9e1c5ac` for the parts that the fixes changed, and from `
 | R-05 | T-02-77 | The CodeQL job may write security findings | Owner (D-153) | 2026-12-24 |
 | R-06 | T-02-78 | One step is enough for accepted findings that GitHub's own check does not block | Owner (D-212) | 2026-12-25 |
 | R-07 | none | New package code in a Dependabot run could change or hide security findings | Owner (D-213) | 2026-12-25 |
-| R-08 | T-02-73 | A session can merge with GitHub's own command, and GitHub shows it as the owner. The owner's Claude settings now ask before that command. A merge through GitHub's raw API is not caught. Check again when the window of D-224 is built | Owner (D-229) | 2026-12-26 |
+| R-08 | T-02-73 | A session can merge without the owner's click: with GitHub's own command (the owner's Claude settings ask first), through GitHub's raw API, by clicking the merge window with screen control, or by changing what the merge script runs. GitHub shows each such merge as the owner's. The window stops accidents and unattended runs, not a program that means to merge. The rule script has the same limit: its compare with `main` finds an old checkout and changed files, but not a branch that changes the compare itself | Owner (D-229, D-238) | 2026-12-26 |
 
 ## Security Audit Trail
 
@@ -165,6 +165,7 @@ Line numbers are from `9e1c5ac` for the parts that the fixes changed, and from `
 | 2026-12-25 | `9e1c5ac` | 23 new, 28 checked again | 51 | 0 | gsd-security-auditor |
 | 2026-12-26 | `a29a488` | 5 checked again | 4 | 1 | gsd-security-auditor |
 | 2026-12-26 | `6bf733b` | 1 decided | 1 | 0 | Owner (D-229), no new audit |
+| 2026-12-26 | `f6338d5` | 1 checked again | 1 | 0 | Two reviews of the merge window, then the owner (D-238) |
 
 ## Sign-Off
 
@@ -173,4 +174,4 @@ Line numbers are from `9e1c5ac` for the parts that the fixes changed, and from `
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in the frontmatter
 
-**Approval:** 2026-12-26, after the owner accepted the last risk (D-229)
+**Approval:** 2026-12-26, after the owner accepted the last risk (D-229, D-238)
