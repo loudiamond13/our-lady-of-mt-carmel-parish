@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T14:38:25-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T15:33:05-06:00*
 
 ## What This Is
 
@@ -402,6 +402,33 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-269 | On public pages wider than 1440 px, colored bands reach both edges and the content keeps its 1440 px design width in the middle (owner, 2026-12-27) | WEB-05 | Lines of text stay easy to read |
 | D-270 | In the admin portal wider than 1440 px, the sidebar keeps its fixed width at the left and the work area grows. Forms keep a readable width (owner, 2026-12-27) | ADM-01 | Tables show more |
 | D-271 | On very low screens, such as a phone held sideways, the header scrolls away and only the bottom menu stays fixed (owner, 2026-12-27) | WEB-05 | More room to read |
+| D-272 | The home page has no "Next Mass" bar until Phase 8 brings real times (owner, 2026-12-27) | UP-01, D-249 | Nothing made up is shown |
+| D-273 | Phones show the same footer as other screens, above the fixed bottom menu (owner, 2026-12-27) | UP-02, D-252 | Mass Intentions, Privacy and Staff sign in stay reachable |
+| D-274 | The public header scrolls away with the page on every screen (owner, 2026-12-27) | UP-05, D-271 | As designed, with the most room to read |
+| D-275 | A screen 768 px wide or more gets the tablet layout, also when it is very low. The fixed bottom menu of D-271 is for screens under 768 px wide only (owner, 2026-12-27) | UP-07, D-271 (narrowed), UI-02 | One simple rule by width |
+| D-276 | The admin sidebar and icon strip stay in view while the page scrolls, and scroll by themselves on low screens. This differs from the drawing (owner, 2026-12-27) | UP-10, ADM-01 | The menu and Sign out are always in reach |
+| D-277 | The arched picture shows a simple church front with a cross, hills behind it and a gold star (owner, 2026-12-27) | UP-16, D-251 | It stands in for the church photo |
+| D-278 | Public pages other than home have the navy header, then a light page with a dark title. No title band and no ridgeline (owner, 2026-12-27) | UP-17, D-25 | Quiet and quick to load |
+| D-279 | "Coming soon" is a full navy page with the logo mark, the two lines of D-246 and the ridgeline at the bottom (owner, 2026-12-27) | UP-36, D-25, D-246 | It looks like the parish site from the first day |
+| D-280 | The code page is a white panel on a light page. The code is hidden, with a "Show code" box. Its words are those in the "Code page" part of the Phase 3 UI contract (owner, 2026-12-27) | UP-37, D-25, D-244 | The code is easy to check and stays private |
+| D-281 | After 20 wrong preview codes in 15 minutes, all new tries wait until the 15 minutes end. The limit is shared by everyone, so a stranger can make the owner wait. Unlocked browsers are not affected (owner, 2026-12-27) | UP-39, D-244, D-85 | Room for typing mistakes |
+| D-282 | Menu links and "See Mass Times" open their own pages, now and later. They do not jump to a part of the home page (owner, 2026-12-27) | UP-46, D-248 | One address for each subject |
+| D-283 | The "1440 px design width" of D-269 means the 1440 px layout with its 1240 px text column. The text stays 1240 px wide on wider screens (owner, 2026-12-27) | D-269 (made exact) | A wide screen looks like the design |
+| D-284 | Skeletons appear after 200 ms, in the design's pale blues, at the exact size of the real text and parts. They fade to 55% and back in 1.8 seconds. Screen readers hear "Loading." once (owner, 2026-12-27) | UP-28, UP-29, UP-30, UP-31, D-267, D-25 | Soft and slow, and nothing jumps |
+| D-285 | The "not ready yet" page has only the title and the sentence. "Page not found" has its text at the left. An unknown admin address shows the same words in the admin layout, in a white panel, with a "Go to the dashboard" button and the tab title "Page not found \| OLMC Admin" (owner, 2026-12-27) | UP-32, UP-33, UP-34, D-248, D-265, D-25 | Same place as every other title, and staff keep their menu |
+| D-286 | The load error shows after 15 seconds, or at once when loading fails. Its first sentence is the heading and the second is normal text, with the button below. In the admin portal the text and button sit in a white panel. On the home page it shows on a light page (owner, 2026-12-27) | UP-35, UP-45, D-266, NET-01, D-25 | Fair to slow phones, and easy to scan |
+| D-287 | The preview code has 20 letters and digits with no look-alikes. It is typed at `/preview`, and then the home page opens (owner, 2026-12-27) | UP-38, UP-40, D-244 | Too long to guess. The code protects the site, not the address |
+| D-288 | The offline page is plain navy with words only, in the device's own font. The parish name is the heading, so its period is dropped (owner, 2026-12-27) | UP-41, D-256, D-25 | One small file with nothing to load |
+| D-289 | The share picture is 1200 by 630 px, navy, with the parish name only. After launch it also serves pages without their own picture (owner, 2026-12-27) | UP-42, UP-43, D-247, PUB-19 | One picture to keep |
+| D-290 | Footer links are in the order Mass Intentions, Privacy, Staff sign in, and the footer shows the current year in the Philippines. The top strip says "Parish office: [OFFICE HOURS]". "Plan a Visit" stays off the phone home page (owner, 2026-12-27) | UP-03, UP-04, UP-08, UP-27, D-250, D-252 | Nothing looks real that is not |
+| D-291 | A "very low" screen is under 500 px high. The ridgeline stretches to both edges. The desktop welcome heading grows from 42 to 76 px with the window. The parish name has normal letter spacing on desktop and tablet (owner, 2026-12-27) | UP-06, UP-18, UP-19, UP-47, D-269, D-271 | As in the designed screens |
+| D-292 | Page addresses, tab titles and descriptions are those in the "Pages and titles" part of the Phase 3 UI contract. Pages not built yet are described as "[Page title] at Our Lady of Mt. Carmel Parish." (owner, 2026-12-27) | UP-23, UP-24, UP-25, PUB-14, D-105 | Short plain words, the same as the menu |
+| D-293 | "Pages and Links" joins the admin menu now, after Parish Information, with the short label "Pages". The phone admin header stays shallow until the dashboard numbers exist. Admin forms are at most 720 px wide. On tablets, screen readers hear "Home, Dashboard" and "View site, public" (owner, 2026-12-27) | UP-09, UP-11, UP-20, UP-44, D-08, D-270, A11Y-01 | The menu is tested once at its final size |
+| D-294 | Hover, pressed and disabled looks are those in the "Control states" table of the Phase 3 UI contract. The current public menu item is gold with a gold line. White secondary buttons keep the border `#B9C5DF`. `#6F86CC` joins the color list (owner, 2026-12-27) | UP-12, UP-13, UP-21, UP-22, WEB-04 | Only the design's own colors |
+| D-295 | Menus open and close at once, one at a time. They close on Escape, a chosen link, a press outside, tabbing out, the button, or a change of size range. Both shells have a "Skip to main content" link. After choosing a link, the page starts at the top with focus on its heading, and Back returns to the old scroll place (owner, 2026-12-27) | UP-14, UP-15, UP-26, A11Y-01 to A11Y-05 | Easy by keyboard and screen reader |
+| D-296 | When the site has not started after 15 seconds, or scripts are off, the page itself shows the parish name and "This page could not load. Check your connection and try again." (owner, 2026-12-27) | D-266, D-286 | A visitor never faces an empty page without a reason |
+| D-297 | When the connection drops while the preview code is sent, the browser's own "no connection" page shows (owner, 2026-12-27) | D-244, D-280 | The code page stays simple and works without scripts |
+| D-298 | When the arched picture is slow or does not load, the arch keeps its size and shows the design's plain blue, with no broken picture icon (owner, 2026-12-27) | D-251, D-277 | Nothing jumps |
 
 ### Follow-on effects to carry into requirements
 

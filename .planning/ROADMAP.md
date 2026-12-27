@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T14:38:25-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T15:33:05-06:00*
 
 ## Overview
 
@@ -251,7 +251,7 @@ Plans:
 - Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
 - Owner: which data center the parish account is in. Answered: United States (D-264).
 - Owner: put the Web Deploy secrets in the `production` environment (DEP-05), and apply the migration script by hand (DEP-07).
-- Owner: UI contracts for the skeletons and the "page not found" page, because none has a design (D-25).
+- Owner: UI contracts for the skeletons and the "page not found" page, because none has a design (D-25). Answered: approved (D-272 to D-298).
 
 **Notes**:
 - Commit one design contract first, with every token, size, label and layout rule, including the changes in D-07, D-09 and D-21.

@@ -1,6 +1,6 @@
 # Phase 3: Design system, shells and early deploy - Context
 
-*Created: 2026-12-27T14:38:25-06:00 · Updated: 2026-12-27T14:38:25-06:00*
+*Created: 2026-12-27T14:38:25-06:00 · Updated: 2026-12-27T15:28:30-06:00*
 
 **Gathered:** 2026-12-26 and 2026-12-27
 **Status:** Ready for the UI contracts, then planning
@@ -77,7 +77,7 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. The owner made 
 ### Still open
 - **Question 24:** keeping packages longer than 90 days waits for the launch phase (D-126).
 - **Question 25:** the first deploy only tests whether the app can write to a private folder. The owner decides where the sign-in keys live before Phase 5.
-- **UI contracts:** the owner approves the look of the skeletons, "page not found", the load error, "Coming soon", the code page, the offline page and the "not ready yet" page before they are built (D-25).
+- **UI contracts:** answered on 2026-12-27. The owner approved the UI contract, `03-UI-SPEC.md`, with rulings D-272 to D-298. D-275 narrows D-271: the fixed bottom menu is for screens under 768 px wide only. D-283 makes D-269 exact: the text column stays 1240 px.
 
 ### Claude's Discretion
 None was given. How to build the above is for planning, inside these rulings. The exact wait, fade speed, the height that counts as "very low", the length of the code and the limit on tries are proposals for the owner to see in the UI contract or the plans.
