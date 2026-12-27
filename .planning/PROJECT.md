@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T16:35:10-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T17:26:30-06:00*
 
 ## What This Is
 
@@ -441,6 +441,14 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-308 | The count of wrong preview codes is kept in memory. A restart of the app sets it back to zero, and that is accepted (owner, 2026-12-27) | D-244 | The code is far too long to guess |
 | D-309 | The website address for share pictures is a setting on the host, never in the repo. When it is missing, the card has no picture (owner, 2026-12-27) | D-247, PUB-19 | A visitor cannot fake it |
 | D-310 | The fetch client gets the place for sign-in refresh now, tested with a stand-in. Phase 5 adds the real part, and NET-01 is marked done then (owner, 2026-12-27) | NET-01 | The client does not need a rebuild later |
+| D-311 | The "Coming soon" page answers with status 200, a normal page (owner, 2026-12-27) | D-244, D-245 | The page works as intended, so no monitoring tool raises an alarm |
+| D-312 | Phase 3 builds the shared parts its pages use. Each later part is built with the first page that needs it, and WEB-07 is marked done when all of them exist (owner, 2026-12-27) | WEB-07 | A part is proven by a real page |
+| D-313 | In Development on a PC the lock is off when nothing is set, and it can be switched on to test it. Everywhere else it is on when nothing is set (owner, 2026-12-27) | D-244, D-263, D-301 | The real site shows right away while building |
+| D-314 | The deploy stops when it would remove more files than half the number of files in the new package (owner, 2026-12-27) | D-305 | A normal update stays well below that |
+| D-315 | After too many wrong preview codes the page answers with status 429 (owner, 2026-12-27) | D-244, D-308 | The standard number, so guessing is easy to see in the logs |
+| D-316 | The code review and the security review of Phase 3 come before its merge to `main`, so before the first deploy (owner, 2026-12-27) | DEP-01 | Problems are fixed before anything reaches the real host |
+| D-317 | The host's control panel offers app settings: the owner has seen the place. The plans still test that a setting really reaches the app, and stop with options for the owner when it does not (owner, 2026-12-27) | D-301 | Seeing the place does not prove that the app gets the value |
+| D-318 | After the deploy parts are built, the plan stops and asks the owner whether the branch may be pushed, so the checks that run only on GitHub run early. Without a yes nothing is pushed (owner, 2026-12-27) | DEP-01 | Problems show up before the first deploy |
 
 ### Follow-on effects to carry into requirements
 

@@ -1,6 +1,6 @@
 # Phase 3: Design system, shells and early deploy - Context
 
-*Created: 2026-12-27T14:38:25-06:00 · Updated: 2026-12-27T16:35:10-06:00*
+*Created: 2026-12-27T14:38:25-06:00 · Updated: 2026-12-27T17:26:30-06:00*
 
 **Gathered:** 2026-12-26 and 2026-12-27
 **Status:** Ready for the UI contracts, then planning
@@ -77,7 +77,7 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. The owner made 
 ### Answers to the research questions
 - **D-299:** The app uses the smaller .NET memory mode from now on. Memory is then measured on the real host.
 - **D-300:** The deploy fetches the stored package with GitHub's own command line tool, which is already on the build machine. Our script checks the digest. No new action is added.
-- **D-301:** The preview code and the switch for the "Coming soon" page are app settings in the host's control panel, next to the database connection. That the account offers such settings is still to be confirmed.
+- **D-301:** The preview code and the switch for the "Coming soon" page are app settings in the host's control panel, next to the database connection. The owner has seen that the account offers such settings (D-317).
 - **D-302:** The Run window of the deploy has a tick box: "I ran the database script of this version". Without it the deploy stops.
 - **D-303:** Our settings script creates the `production` environment on GitHub, limited to `main`. The owner types the secrets. Pressing Run is the approval, with no second click.
 - **D-304:** The keep list has two folders: `logs` and a new one named `keep`. `keep` holds the test marker and is the folder for the write test of question 25. Where the sign-in keys live is still open.
@@ -87,6 +87,16 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. The owner made 
 - **D-308:** The count of wrong preview codes is kept in memory. A restart of the app sets it back to zero, and that is accepted.
 - **D-309:** The website address for share pictures is a setting on the host, never in the repo. When it is missing, the card has no picture.
 - **D-310:** The fetch client gets the place for sign-in refresh now, tested with a stand-in. Phase 5 adds the real part, and NET-01 is marked done then.
+
+### Answers after the plan check
+- **D-311:** The "Coming soon" page answers with status 200, a normal page.
+- **D-312:** Phase 3 builds the shared parts its pages use. Each later part is built with the first page that needs it, and WEB-07 is marked done when all of them exist.
+- **D-313:** In Development on a PC the lock is off when nothing is set, and it can be switched on to test it. Everywhere else it is on when nothing is set.
+- **D-314:** The deploy stops when it would remove more files than half the number of files in the new package.
+- **D-315:** After too many wrong preview codes the page answers with status 429.
+- **D-316:** The code review and the security review of Phase 3 come before its merge to `main`, so before the first deploy.
+- **D-317:** The host's control panel offers app settings: the owner has seen the place. The plans still test that a setting really reaches the app, and stop with options for the owner when it does not.
+- **D-318:** After the deploy parts are built, the plan stops and asks the owner whether the branch may be pushed, so the checks that run only on GitHub run early. Without a yes nothing is pushed.
 
 ### Still open
 - **Question 24:** keeping packages longer than 90 days waits for the launch phase (D-126).

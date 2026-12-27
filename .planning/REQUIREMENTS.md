@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-27T16:35:10-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-27T17:26:30-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -173,7 +173,7 @@
 - [ ] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
 - [ ] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
 - [ ] **WEB-06**: Icons come from `lucide-react` only.
-- [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere.
+- [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
 - [ ] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
 - [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". [D-21]
 
