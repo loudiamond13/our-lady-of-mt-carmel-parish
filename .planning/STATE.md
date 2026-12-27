@@ -15,7 +15,7 @@ progress:
   completed_plans: 51
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T18:53:35-06:00"
+updated: "2026-12-26T18:59:43-06:00"
 ---
 
 # Project State
@@ -112,7 +112,7 @@ Progress: [██░░░░░░░░] 17%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-242. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -217,7 +217,7 @@ Decisions are logged in PROJECT.md, D-01 to D-242. The ones that matter most for
 - R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
 - D-224: the window with Merge and Cancel is built (quick task 261226-g17). The owner clicked Merge in a trial, and it gave a yes. Still to see: the first real merge through it, and that Merge goes off when the owner switches away.
 - D-231 (after Monday 2026-12-28): look whether the timers of `codeql.yml` and `weekly.yml` started a run.
-- Pull request 20 (npm updates): the versions are approved (D-242). The merge waits for the owner.
+- Pull request 20 (npm updates): the versions are approved (D-242), and the session merges it when green (D-243).
 
 ### Blockers/Concerns
 
