@@ -1,17 +1,20 @@
-// Merges one pull request into main. Only the owner runs it, never a session (D-118).
-// It shows the pull request, asks for its number, reads everything again and squashes
+// Merges one pull request into main, only after the owner says yes (D-118, D-224).
+// It shows the pull request, asks, reads everything again and squashes
 // exactly the commit that was checked, under the title that was shown.
+// On Windows it asks in a window with two buttons. A session may start the script, but never clicks.
+// Elsewhere only the owner runs it, at a terminal, and types the pull request number.
 // It compares its rule files with those on main. That finds changed rules and an old checkout,
 // but it cannot stop a branch that changes this script, so run it from an up to date main.
-// Usage, at a terminal: node tools/merge/merge-pull-request.mjs <number>
+// Usage: node tools/merge/merge-pull-request.mjs <number>
 // Exit codes: 0 merged, 1 refused, 2 could not run or could not read.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { ghClient, originRepo, readOrigin } from '../repo-settings/repo-settings.mjs';
+import { askWindow, oneLine } from '../ask-window/ask-window.mjs';
+import { ghClient, originRepo, ownFile, readOrigin, sameFile } from '../repo-settings/repo-settings.mjs';
 import { commitsByOthers, isDependabot, newestChecks, refusals } from './merge-rules.mjs';
 
 const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
@@ -43,16 +46,17 @@ const query = `query($owner: String!, $name: String!, $number: Int!, $after: Str
   }
 }`;
 
-// Every file of this repo that the script loads. Each has to be the one on main (D-211).
+// Every file of this repo that the script loads or starts. Each has to be the one on main (D-211).
 export const ruleFiles = [
+  'tools/ask-window/ask-window.mjs',
+  'tools/ask-window/ask-window.ps1',
   'tools/gates/comments.mjs',
   'tools/merge/merge-pull-request.mjs',
   'tools/merge/merge-rules.mjs',
   'tools/repo-settings/repo-settings.mjs',
 ];
 
-// A file of the repo that holds this script, by its path from the top folder.
-export const ownFile = (path) => readFileSync(new URL(`../../${path}`, import.meta.url));
+export { ownFile };
 
 // What is not fully understood stops everything, so it can never lead to a merge.
 function known(fits, what) {
@@ -195,23 +199,13 @@ function readSameCommit(gh, repo, { number, state, headRefOid }) {
   return [...new Set(same.map((entry) => entry.number))];
 }
 
-// Whether the file on disk is byte for byte the one at `ref`.
-function sameFile(gh, repo, path, ref, localFile) {
-  const answer = gh('GET', `repos/${repo}/contents/${path}?ref=${ref}`);
-  // Only this answer says that the file is not there.
-  if (answer.status === 404) return false;
-  const file = bodyOf(answer);
-  known(file?.encoding === 'base64' && isText(file.content), `the file ${path}`);
-  return Buffer.from(file.content, 'base64').equals(localFile(path));
-}
-
 // A main that has no merge script yet has no rules to compare with, so those of the commit count (D-211).
 function compareRules(gh, repo, commit, localFile) {
   const tools = answerOf(gh, 'GET', `repos/${repo}/contents/tools?ref=main`);
   known(Array.isArray(tools) && tools.every((entry) => isText(entry?.name)), 'the folder tools on main');
   const comparedWithMain = tools.some((entry) => entry.name === 'merge');
   const ref = comparedWithMain ? 'main' : commit;
-  return { comparedWithMain, different: ruleFiles.filter((path) => !sameFile(gh, repo, path, ref, localFile)) };
+  return { comparedWithMain, different: ruleFiles.filter((path) => !sameFile(gh, repo, path, ref, localFile, bodyOf)) };
 }
 
 // Returns what `refusals` takes. It only reads. `localFile` reads a file by its path in this repo.
@@ -236,12 +230,6 @@ function numberFrom(args) {
 
 // Text from GitHub is quoted, so it cannot fake a line of this script.
 const quoted = (value) => JSON.stringify(value);
-
-// Control, format and invisible characters and line separators, which JSON quoting may leave as they are.
-const hidden = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu;
-const escaped = (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`;
-// A character above U+FFFF has two halves, and each is escaped.
-const oneLine = (line) => line.replace(hidden, (char) => char.split('').map(escaped).join(''));
 
 function checkLine(context) {
   if (context.__typename === 'StatusContext') {
@@ -313,9 +301,34 @@ function mergeCommit(merge, what, say, warn) {
   return 0;
 }
 
+// The owner's yes: a click in the window where there is one, else the typed number. Nothing else counts.
+// Gives the exit code of a no, or nothing after a yes.
+async function ownersNo({ number, shown, window, ask, warn }) {
+  if (window) {
+    const { clicked, problem } = window({ title: `Merge pull request #${number}`, lines: shown, button: 'Merge' });
+    if (problem) {
+      warn(`not merged: the window gave no answer: ${problem}`);
+      return 2;
+    }
+    if (clicked === true) return undefined;
+    warn('not merged: Merge was not clicked');
+    return 1;
+  }
+  // A closed input is not the number either.
+  const typed = await ask('Type the pull request number to merge: ').catch(() => null);
+  if (typed === String(number)) return undefined;
+  warn(`not merged: the number ${number} was not typed`);
+  return 1;
+}
+
 // Everything from outside is passed in, so that a test never waits for anyone.
-export async function run(args, { gh, merge, origin, ask, isTerminal, now, localFile, log, error }) {
-  const say = (line) => log(oneLine(line));
+export async function run(args, { gh, merge, origin, ask, window, isTerminal, now, localFile, log, error }) {
+  // What was printed is what the window shows.
+  const shown = [];
+  const say = (line) => {
+    shown.push(oneLine(line));
+    log(shown.at(-1));
+  };
   const warn = (line) => error(oneLine(line));
   const refused = (problems) => {
     for (const problem of problems) warn(`refused: ${problem}`);
@@ -327,19 +340,15 @@ export async function run(args, { gh, merge, origin, ask, isTerminal, now, local
     const seen = readPull(gh, repo, number, localFile);
     show(seen, say);
     const blocked = refused(refusals({ ...seen, now: now() }));
-    // Without a terminal nothing is asked, so nothing can merge unattended.
-    if (isTerminal !== true) {
+    // Without a window and without a terminal nothing is asked, so nothing can merge unattended.
+    if (!window && isTerminal !== true) {
       warn('not merged: the number is typed at a terminal, and the input or the output is not one');
       return 2;
     }
     if (blocked) return 1;
 
-    // A closed input is not the number either.
-    const typed = await ask('Type the pull request number to merge: ').catch(() => null);
-    if (typed !== String(number)) {
-      warn(`not merged: the number ${number} was not typed`);
-      return 1;
-    }
+    const no = await ownersNo({ number, shown: [...shown], window, ask, warn });
+    if (no !== undefined) return no;
 
     // Time has passed, so everything is read and judged again.
     const again = readPull(gh, repo, number, localFile);
@@ -381,6 +390,7 @@ if (import.meta.main !== false) {
           () => resolve(null),
         );
       }),
+    window: process.platform === 'win32' ? askWindow(spawnSync) : undefined,
     isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     now: Date.now,
     localFile: ownFile,

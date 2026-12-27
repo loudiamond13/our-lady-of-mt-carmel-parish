@@ -1,10 +1,12 @@
-# CI-11: every job of ci.yml once a week, with every browser. It starts from main only.
+# CI-11: every job of ci.yml once a week, with every browser. The timer uses main.
+# It can also be started by hand (D-225).
 # GitHub's own email tells of a failure (D-129).
 name: weekly
 on:
   schedule:
     - cron: "17 4 * * 1"
       timezone: "America/Chicago"
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: weekly

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { ghClient, originRepo, readOrigin, run } from './repo-settings.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as settingsScript from './repo-settings.mjs';
+
+const { ghClient, originRepo, readOrigin, run } = settingsScript;
 
 // Ends the process at any try to start gh, so no catch block can hide it.
 const guard = `data:text/javascript,${encodeURIComponent(`
@@ -18,6 +20,11 @@ const guard = `data:text/javascript,${encodeURIComponent(`
       if (/(^|[\\\\/"])gh(\\.exe|\\.cmd)?("|\\s|$)/i.test(String(command))) {
         process.stderr.write('A TEST TRIED TO START THE REAL GH\\n');
         process.exit(97);
+      }
+      // No test may open a window.
+      if (/(^|[\\\\/"])(powershell|pwsh)(\\.exe)?("|\\s|$)/i.test(String(command))) {
+        process.stderr.write('A TEST TRIED TO START POWERSHELL\\n');
+        process.exit(96);
       }
       return real(command, ...rest);
     };
@@ -223,6 +230,11 @@ async function command(t, args, origin, ...standIns) {
   for (const name of ['repo-settings.mjs', 'ruleset.json', 'settings.json']) {
     await copyFile(join(dirname(script), name), join(copy, name));
   }
+  const window = join(folder, 'tools', 'ask-window');
+  await mkdir(window, { recursive: true });
+  for (const name of ['ask-window.mjs', 'ask-window.ps1']) {
+    await copyFile(join(dirname(script), '..', 'ask-window', name), join(window, name));
+  }
   const imports = [guard, ...standIns].flatMap((module) => ['--import', module]);
   const result = spawnSync(process.execPath, [...imports, join(copy, 'repo-settings.mjs'), ...args], {
     cwd: tmpdir(),
@@ -243,6 +255,17 @@ test('a try to start the real gh ends the test process', () => {
   });
 
   assert.equal(result.status, 97, result.stderr);
+});
+
+test('a try to start PowerShell ends the test process, so no test opens a window', () => {
+  const attempt = "require('node:child_process').spawnSync('./no-such-folder/powershell.exe'); process.exit(0)";
+  const result = spawnSync(process.execPath, ['--import', guard, '-e', attempt], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+
+  assert.equal(result.status, 96, result.stderr);
 });
 
 test('the planned rule needs three checks from GitHub Actions, with no bypass, no approval and squash only', () => {
@@ -717,7 +740,7 @@ test('without an answer from GitHub the call fails, and the input file is remove
 });
 
 const mainCommit = 'a'.repeat(40);
-const commitPath = `${base}/commits/main`;
+const commitPath = `${base}/commits/heads/main`;
 const runsPath = `${base}/commits/${mainCommit}/check-runs?per_page=100`;
 const rulePath = `${base}/rulesets/7`;
 
@@ -737,10 +760,27 @@ const withThird = changedRule(ruleset, (body) => checksOf(body).push(third));
 const checkRun = (name, more) => ({ name, status: 'completed', conclusion: 'success', app: { id: 15368 }, ...more });
 const runsPage = (runs, total = runs.length) => ok({ total_count: total, check_runs: runs });
 
-// The answers above, with the newest commit of main and its check runs.
+// The files that --update-rule compares with main (D-235).
+const updateFiles = [
+  'tools/ask-window/ask-window.mjs',
+  'tools/ask-window/ask-window.ps1',
+  'tools/repo-settings/repo-settings.mjs',
+  'tools/repo-settings/ruleset.json',
+  'tools/repo-settings/settings.json',
+];
+const fileText = (path) => `// ${path}\n`.repeat(4);
+const onDisk = (path) => Buffer.from(fileText(path));
+const filePath = (path, commit = mainCommit) => `${base}/contents/${path}?ref=${commit}`;
+// GitHub breaks the base64 text into lines.
+const fileAnswer = (content) => ok({ type: 'file', encoding: 'base64', content: `${Buffer.from(content).toString('base64')}\n` });
+const filesOnMain = (read = fileText, commit = mainCommit) =>
+  Object.fromEntries(updateFiles.map((path) => [filePath(path, commit), fileAnswer(read(path))]));
+
+// The answers above, with the newest commit of main, its files and its check runs.
 function ruleAnswers() {
   return {
     ...answers(),
+    ...filesOnMain(),
     [commitPath]: ok({ sha: mainCommit }),
     [runsPath]: runsPage([checkRun('gate result'), checkRun('hygiene'), checkRun(third.context)]),
   };
@@ -753,11 +793,24 @@ function tableWith(change = () => {}) {
   return table;
 }
 
-async function update({ planned = withThird, table = ruleAnswers(), github = fakeGitHub(table), typed = '', isTerminal = true } = {}) {
+async function update(options = {}) {
+  const { planned = withThird, table = ruleAnswers(), github = fakeGitHub(table), typed = '', isTerminal = true } = options;
   const out = [];
   const err = [];
   const asked = [];
   let askedAt;
+  // With `click` there is a window, as on Windows, and it gives this answer.
+  const { click } = options;
+  const windows = [];
+  let windowAt;
+  let shownAtWindow;
+  const window = (what) => {
+    windows.push({ ...what, lines: [...what.lines] });
+    windowAt = github.calls.length;
+    shownAtWindow = [...out];
+    if (click instanceof Error) throw click;
+    return click;
+  };
   const code = await run(['--update-rule'], {
     gh: github.gh,
     origin: () => address,
@@ -771,9 +824,12 @@ async function update({ planned = withThird, table = ruleAnswers(), github = fak
       return typed;
     },
     isTerminal,
+    window: Object.hasOwn(options, 'click') ? window : undefined,
+    localFile: options.localFile ?? onDisk,
   });
   const text = { out: out.join('\n'), err: err.join('\n') };
-  return { code, ...text, all: `${text.out}\n${text.err}`, asked, askedAt, calls: github.calls };
+  const seen = { asked, askedAt, windows, windowAt, shownAtWindow, calls: github.calls };
+  return { code, ...text, all: `${text.out}\n${text.err}`, ...seen };
 }
 
 test('--update-rule shows the required checks of both rules and each other difference', async () => {
@@ -797,7 +853,7 @@ test('--update-rule asks nothing when the rule is already as planned', async () 
   assert.equal(result.code, 0, result.all);
   assert.match(result.out, /already as planned/);
   assert.deepEqual(result.asked, []);
-  assert.deepEqual(result.calls.map((call) => call.path), [rulesList, rulePath]);
+  assert.deepEqual(result.calls.map((call) => call.path), [commitPath, ...updateFiles.map((path) => filePath(path)), rulesList, rulePath]);
 });
 
 const plannedWith = (change) => ({ planned: changedRule(withThird, change) });
@@ -892,12 +948,17 @@ const refusals = [
 
 for (const [label, options, expected] of refusals) {
   test(`--update-rule refuses ${label} and sends nothing`, async () => {
-    const result = await update({ typed: 'yes', ...options });
+    // A table is used up by one run, so each run gets its own copy.
+    const copy = () => (options.table ? { ...options, table: structuredClone(options.table) } : options);
+    for (const way of [{}, { click: { clicked: true, problem: null } }]) {
+      const result = await update({ typed: 'yes', ...copy(), ...way });
 
-    assert.equal(result.code, 1, result.all);
-    assert.match(result.err, expected);
-    assert.deepEqual(result.asked, []);
-    assert.deepEqual(writes(result.calls), []);
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.err, expected);
+      assert.deepEqual(result.asked, []);
+      assert.deepEqual(result.windows, []);
+      assert.deepEqual(writes(result.calls), []);
+    }
   });
 }
 
@@ -1069,19 +1130,24 @@ test('--update-rule changes the rule with one call after a typed yes, and reads 
 
   assert.equal(result.code, 0, result.all);
   assert.deepEqual(result.asked, ['Type yes to change the rule on main: ']);
+  const files = [get(commitPath), ...updateFiles.map((path) => get(filePath(path)))];
   assert.deepEqual(result.calls, [
+    ...files,
     get(rulesList),
     get(rulePath),
     get(commitPath),
     get(runsPath),
+    ...files,
     get(rulesList),
     get(rulePath),
+    get(commitPath),
+    get(runsPath),
     { method: 'PUT', path: rulePath, body: withThird },
     get(rulesList),
     get(rulePath),
   ]);
-  // The question comes after the rules are shown and before the rule is read again.
-  assert.equal(result.askedAt, 4);
+  // The question comes after the rules are shown and before anything is read again.
+  assert.equal(result.askedAt, 10);
   assert.match(result.out, /changed/);
 });
 
@@ -1209,32 +1275,363 @@ test('the plan names --update-rule', () => {
   assert.match(tool([]).out, /--update-rule changes a rule that exists, after a yes/);
 });
 
-// Answers gh from a table, on top of the guard, so the real gh stays out of reach.
+// Answers gh from a table and the window with no, on top of the guard, so neither real program starts.
 // Any call that writes ends the process with 98.
-const standIn = (table) => `data:text/javascript,${encodeURIComponent(`
+const standInSource = (table) => `
   import childProcess from 'node:child_process';
   import { syncBuiltinESMExports } from 'node:module';
   const table = ${JSON.stringify(table)};
   const guarded = childProcess.spawnSync;
   childProcess.spawnSync = (command, args, options) => {
+    if (/powershell\\.exe$/i.test(command)) {
+      const { button, nonce } = JSON.parse(Buffer.from(options.env.OLMCP_ASK, 'base64').toString('utf8'));
+      process.stdout.write('A WINDOW WITH ' + button + '\\n');
+      return { status: 1, signal: null, stdout: 'no:' + nonce, stderr: '' };
+    }
     if (command !== 'gh') return guarded(command, args, options);
     const [method, path] = [args[5], args[6]];
     if (method !== 'GET' || !Object.hasOwn(table, path)) process.exit(98);
     return { status: 0, stdout: 'HTTP/2.0 200 OK\\r\\n\\r\\n' + JSON.stringify(table[path].body), stderr: '' };
   };
   syncBuiltinESMExports();
-`)}`;
+`;
 
-test('the command without a terminal shows the rules, changes nothing and ends with 2', async (t) => {
-  // GitHub lacks one check by name, so this holds when the planned file gets more.
-  const table = tableWith((answered, remote) => {
+// The table is too long for a command line, so the stand-in is a file.
+async function standIn(t, table) {
+  const folder = await mkdtemp(join(tmpdir(), 'olmcp-stand-in-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const file = join(folder, 'stand-in.mjs');
+  await writeFile(file, standInSource(table));
+  return pathToFileURL(file).href;
+}
+
+// A rule table for the copied command: main holds the files of this checkout.
+// GitHub lacks one check by name, so this holds when the planned file gets more.
+const commandTable = (change = () => {}) =>
+  tableWith((table, remote) => {
     const list = checksOf(remote);
     list.splice(list.findIndex((entry) => entry.context === 'hygiene'), 1);
+    Object.assign(table, filesOnMain((path) => readFileSync(new URL(`../../${path}`, import.meta.url))));
+    change(table);
   });
-  const result = await command(t, ['--update-rule'], address, standIn(table));
 
-  assert.equal(result.code, 2, `${result.out}\n${result.err}`);
-  assert.match(result.out, /planned: required check "hygiene"/);
-  assert.match(result.err, /not changed: .*terminal/);
+test('D-235: the command refuses a file that is not the one on main, with no window and no question', async (t) => {
+  const changedPath = 'tools/repo-settings/ruleset.json';
+  const table = commandTable((answered) => (answered[filePath(changedPath)] = fileAnswer('{}\n')));
+  const result = await command(t, ['--update-rule'], address, await standIn(t, table));
+
+  assert.equal(result.code, 1, `${result.out}\n${result.err}`);
+  assert.match(result.err, new RegExp(`refused: the file "${changedPath}" differs from the one on main`));
+  assert.doesNotMatch(result.out, /A WINDOW|required check/);
+});
+
+test('D-224: the command shows the rules and asks in a window on Windows, and at a terminal elsewhere', async (t) => {
+  const table = commandTable();
+  const result = await command(t, ['--update-rule'], address, await standIn(t, table));
+
+  assert.match(result.out, /planned: required check "hygiene"/, result.err);
   assert.doesNotMatch(result.out, /Type yes/);
+  if (process.platform === 'win32') {
+    assert.equal(result.code, 1, `${result.out}\n${result.err}`);
+    assert.match(result.out, /^A WINDOW WITH Change the rule$/m);
+    assert.match(result.err, /not changed: Change the rule was not clicked/);
+  } else {
+    assert.equal(result.code, 2, `${result.out}\n${result.err}`);
+    assert.doesNotMatch(result.out, /A WINDOW/);
+    assert.match(result.err, /not changed: .*terminal/);
+  }
+});
+
+const clickedChange = { clicked: true, problem: null };
+
+test('D-224: with a window, one click changes the rule, with no terminal and nothing typed', async () => {
+  const table = ruleInTurn(ok(remoteRuleset()), ok(remoteRuleset()), ok(remoteWithThird()));
+  const result = await update({ table, click: clickedChange, isTerminal: false });
+
+  assert.equal(result.code, 0, result.all);
+  assert.deepEqual(result.asked, []);
+  assert.equal(result.windows.length, 1);
+  // The window comes after the rules are shown and before anything is read again.
+  assert.equal(result.windowAt, 10);
+  assert.deepEqual(writes(result.calls), [{ method: 'PUT', path: rulePath, body: withThird }]);
+});
+
+test('D-224: the window shows the old and the new rule as printed', async () => {
+  const result = await update({ click: { clicked: false, problem: null } });
+  const [{ title, lines, button }] = result.windows;
+
+  assert.equal(title, 'Change the rule on main');
+  assert.equal(button, 'Change the rule');
+  assert.deepEqual(lines, result.shownAtWindow);
+  assert.ok(lines.includes('on GitHub: required check "hygiene" (app 15368)'), result.out);
+  assert.ok(lines.includes('planned: required check "made-up result" (app 15368)'), result.out);
+  assert.ok(lines.some((line) => line.startsWith('different: ')), result.out);
+  assert.ok(lines.includes(added[0]), result.out);
+});
+
+test('D-224: hidden characters are escaped in the lines, the window and the errors', async () => {
+  const table = tableWith((answered, remote) => (rule(remote, 'pull_request').parameters.example_setting = 'a\u202eb\u009b'));
+  const shown = await update({ table, click: { clicked: false, problem: null } });
+  const refused = await update({ table: tableWith((answered, remote) => remote.rules.push({ type: 'x\u202ey' })) });
+  const line = 'only on GitHub: rules[pull_request].parameters.example_setting: "a\\u202eb\\u009b"';
+
+  assert.ok(shown.out.split('\n').includes(line), shown.out);
+  assert.ok(shown.windows[0].lines.includes(line), shown.out);
+  assert.match(refused.err, /drops the protection "x\\u202ey"/);
+  assert.doesNotMatch(shown.all + refused.all, /[\u202e\u009b]/);
+});
+
+for (const [label, click] of [
+  ['Cancel', { clicked: false, problem: null }],
+  ['a text in place of true', { clicked: 'yes', problem: null }],
+  ['an answer with nothing in it', {}],
+]) {
+  test(`D-224: --update-rule takes ${label} from the window as no, and sends nothing`, async () => {
+    const result = await update({ click });
+
+    assert.equal(result.code, 1, result.all);
+    assert.equal(result.err, 'not changed: Change the rule was not clicked');
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+for (const [label, click] of [
+  ['a window that could not open', { clicked: false, problem: 'made-up problem' }],
+  ['a problem beside a click', { clicked: true, problem: 'made-up problem' }],
+  ['a window that throws', new Error('made-up problem')],
+]) {
+  test(`D-224: --update-rule ends with 2 for ${label}, and sends nothing`, async () => {
+    const result = await update({ click });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /made-up problem/);
+    assert.equal(result.windows.length, 1);
+    assert.deepEqual(result.asked, []);
+    assert.deepEqual(writes(result.calls), []);
+  });
+}
+
+test('D-224: no window opens when the rule is already as planned', async () => {
+  const result = await update({ planned: ruleset, click: clickedChange });
+
+  assert.equal(result.code, 0, result.all);
+  assert.match(result.out, /already as planned/);
+  assert.deepEqual(result.windows, []);
+});
+
+test('D-224: a rule that changed while the window was open is not changed', async () => {
+  const altered = changedRule(remoteRuleset(), (body) => (rule(body, 'pull_request').parameters.required_approving_review_count = 1));
+  const result = await update({ table: ruleInTurn(ok(remoteRuleset()), ok(altered)), click: clickedChange });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /not changed: .*while the question was open/);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+// The two ways to say yes.
+const ways = [
+  ['a typed yes', { typed: 'yes' }],
+  ['a click', { click: clickedChange }],
+];
+// The questions and windows of one run.
+const timesAsked = ({ asked, windows }) => asked.length + windows.length;
+// What main shows while the question is open, after a first answer that was fine.
+const laterOnMain = [
+  [
+    'the added check has no run on the newest commit',
+    (table) => (table[runsPath] = [table[runsPath], runsPage([checkRun('gate result')])]),
+    1,
+    /refused: "made-up result" \(app 15368\) has no completed run on the newest commit of main/,
+  ],
+  // main is read for the files and for the check runs, before the question and after it.
+  ...[
+    ['the newest commit cannot be read for the files', 2],
+    ['the newest commit cannot be read for the check runs', 3],
+  ].map(([label, fine]) => [
+    label,
+    (table) => (table[commitPath] = [...Array(fine).fill(table[commitPath]), { status: 404, body: { message: 'Not Found' } }]),
+    2,
+    /could not run: HTTP 404/,
+  ]),
+];
+
+for (const [how, way] of ways) {
+  for (const [label, change, code, message] of laterOnMain) {
+    test(`--update-rule judges again after ${how}, and sends nothing when ${label}`, async () => {
+      const result = await update({ table: tableWith(change), ...way });
+
+      assert.equal(result.code, code, result.all);
+      assert.match(result.err, message);
+      assert.equal(timesAsked(result), 1);
+      assert.deepEqual(writes(result.calls), []);
+    });
+  }
+
+  test(`--update-rule judges again after ${how} without printing the rules twice`, async () => {
+    const table = ruleInTurn(ok(remoteRuleset()), ok(remoteRuleset()), ok(remoteWithThird()));
+    const result = await update({ table, ...way });
+
+    assert.equal(result.code, 0, result.all);
+    assert.equal(result.calls.filter((call) => call.path === runsPath).length, 2);
+    const lines = result.out.split('\n');
+    assert.equal(lines.filter((line) => line.startsWith('The rule "Protect main"')).length, 1, result.out);
+    assert.equal(lines.filter((line) => line.startsWith('on GitHub: required check "hygiene"')).length, 1, result.out);
+  });
+}
+
+const refusedFile = (path, why) => new RegExp(`^refused: the file "${path}" ${why}`, 'm');
+const differs = 'differs from the one on main, or is not there';
+const notCompared = 'could not be compared with main';
+const nothingChanged = /^nothing was changed\. Switch to main, get its newest state, and run this again\.$/m;
+
+// Refused before anything was shown, asked or read of the rule.
+function assertNothingAsked(result) {
+  assert.equal(timesAsked(result), 0, result.all);
+  assert.equal(result.out, '');
+  assert.match(result.err, nothingChanged);
+  assert.ok(!result.calls.some((call) => call.path.includes('rulesets')), result.all);
+  assert.deepEqual(writes(result.calls), []);
+}
+
+test('D-235: a file that differs from main, or is not there, is refused by name before any question', async () => {
+  for (const path of updateFiles) {
+    for (const answer of [fileAnswer(`${fileText(path)}// newer\n`), { status: 404, body: { message: 'Not Found' } }]) {
+      // With a window, at a terminal, and with neither.
+      for (const way of [{ click: clickedChange }, { typed: 'yes' }, { isTerminal: false }]) {
+        const result = await update({ table: tableWith((table) => (table[filePath(path)] = answer)), ...way });
+
+        assert.equal(result.code, 1, result.all);
+        assert.match(result.err, refusedFile(path, differs));
+        assert.equal(result.err.split('\n').length, 2, result.err);
+        assertNothingAsked(result);
+      }
+    }
+  }
+});
+
+test('D-235: the files are compared byte for byte, and each one that differs is named', async () => {
+  const otherLineEnds = (path) => Buffer.from(fileText(path).replaceAll('\n', '\r\n'));
+  const result = await update({ localFile: otherLineEnds, click: clickedChange });
+
+  assert.equal(result.code, 1, result.all);
+  for (const path of updateFiles) assert.match(result.err, refusedFile(path, differs));
+  assertNothingAsked(result);
+});
+
+test('D-235: a file that cannot be compared is refused by name with 2, before any question', async () => {
+  const path = 'tools/ask-window/ask-window.ps1';
+  const answered = [
+    { status: 500, body: undefined },
+    { status: 403, body: { message: 'Forbidden' } },
+    { status: 401, body: { message: 'Bad credentials' } },
+    new Error('gh did not finish its call'),
+    ok({ type: 'file', encoding: 'none', content: '' }),
+    ok({ type: 'file', encoding: 'base64' }),
+    ok([]),
+    ok(undefined),
+  ];
+  const gone = (name) => {
+    if (name === path) throw Object.assign(new Error('a made-up local path'), { code: 'ENOENT' });
+    return onDisk(name);
+  };
+  const cases = [...answered.map((answer) => ({ table: tableWith((table) => (table[filePath(path)] = answer)) })), { localFile: gone }];
+
+  for (const options of cases) {
+    const result = await update({ ...options, click: clickedChange });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, refusedFile(path, notCompared));
+    assert.doesNotMatch(result.all, /made-up local path/);
+    assertNothingAsked(result);
+  }
+});
+
+test('D-235: a newest commit of main that cannot be read stops the run before any question', async () => {
+  for (const answer of [{ status: 404, body: { message: 'Not Found' } }, ok({ sha: 'main' }), ok({}), ok(undefined)]) {
+    const result = await update({ table: tableWith((table) => (table[commitPath] = answer)), click: clickedChange });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /could not run: /);
+    assert.equal(timesAsked(result), 0, result.all);
+    assert.deepEqual(result.calls.map((call) => call.path), [commitPath]);
+  }
+});
+
+for (const [how, way] of ways) {
+  test(`D-235: the files are compared again after ${how}, on disk and on main`, async () => {
+    const path = 'tools/repo-settings/settings.json';
+    const onMain = tableWith((table) => (table[filePath(path)] = [table[filePath(path)], fileAnswer('[]\n')]));
+    let reads = 0;
+    const onDiskLater = (name) => (name === path && ++reads > 1 ? Buffer.from('[]\n') : onDisk(name));
+
+    for (const options of [{ table: onMain }, { localFile: onDiskLater }]) {
+      const result = await update({ ...options, ...way });
+
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.err, refusedFile(path, differs));
+      assert.match(result.err, nothingChanged);
+      assert.equal(timesAsked(result), 1);
+      assert.deepEqual(writes(result.calls), []);
+    }
+  });
+}
+
+test('D-235: each comparison reads every file at the newest commit of main', async () => {
+  const next = 'b'.repeat(40);
+  // main gets a new commit, with other settings, while the window is open.
+  const table = tableWith((answered) => {
+    answered[commitPath] = [answered[commitPath], answered[commitPath], ok({ sha: next })];
+    Object.assign(answered, filesOnMain((path) => (path.endsWith('settings.json') ? '[]\n' : fileText(path)), next));
+  });
+  const result = await update({ table, click: clickedChange });
+
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, refusedFile('tools/repo-settings/settings.json', differs));
+  assert.deepEqual(
+    result.calls.filter((call) => call.path.includes('/contents/')).map((call) => [call.method, call.path]),
+    [mainCommit, next].flatMap((commit) => updateFiles.map((path) => ['GET', filePath(path, commit)])),
+  );
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('D-235: --plan, --apply and --check read no file of main', () => {
+  for (const args of [[], ['--plan'], ['--apply'], ['--check']]) {
+    const result = tool(args);
+
+    assert.equal(result.code, 0, result.all);
+    assert.ok(!result.calls.some((call) => call.path.includes('/contents/')), result.all);
+  }
+});
+
+// Each file of this repo that a start of the script loads, reads or starts, by the lines that name it.
+function usedFiles(start) {
+  const top = new URL('../../', import.meta.url);
+  const found = new Set([start]);
+  for (const path of found) {
+    if (!path.endsWith('.mjs')) continue;
+    const at = new URL(path, top);
+    const source = readFileSync(at, 'utf8');
+    const named = [
+      ...source.matchAll(/^(?:import|export)\s+(?:[\w*{},\s]+?\s+from\s+)?'(\.[^']*)';/gm),
+      ...source.matchAll(/new URL\('(\.[^']*)', import\.meta\.url\)/g),
+      ...source.matchAll(/\bplanned\('([^']+)'\)/g),
+    ];
+    for (const [, from] of named) if (from !== '.') found.add(new URL(from, at).href.slice(top.href.length));
+    assert.doesNotMatch(source, /\bimport\(|\brequire\(/, path);
+  }
+  return [...found].sort();
+}
+
+test('D-235: the compared files are all that the script loads, reads or starts from this repo', () => {
+  const source = readFileSync(script, 'utf8');
+
+  assert.deepEqual(usedFiles('tools/repo-settings/repo-settings.mjs'), updateFiles);
+  assert.deepEqual([...(settingsScript.updateFiles ?? [])].sort(), updateFiles);
+  // A new way to read a file has to be named in the lines above too.
+  assert.equal(source.match(/readFileSync\(/g).length, 2, 'planned and ownFile');
+  assert.equal(typeof settingsScript.ownFile, 'function');
+  for (const path of updateFiles) {
+    assert.deepEqual(settingsScript.ownFile(path), readFileSync(new URL(`../../${path}`, import.meta.url)), path);
+  }
 });

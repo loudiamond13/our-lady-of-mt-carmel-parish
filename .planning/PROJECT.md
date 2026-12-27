@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T00:11:32-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T18:40:53-06:00*
 
 ## What This Is
 
@@ -42,7 +42,10 @@ The full wording is in `OLMCP-PRD.md`. The groups below are hypotheses until shi
 
 ### Validated
 
-- ✓ The core checks, the empty app they run on, and a protected `main`: Phase 1. The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active until all their IDs are done.
+- ✓ The core checks, the empty app they run on, and a protected `main`: Phase 1.
+- ✓ The merge script, the full CI, the CodeQL and ZAP scans, the weekly run and the deploy package: Phase 2. The two Monday timers have not been seen yet (D-225, D-231).
+
+The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active until all their IDs are done.
 
 ### Active
 
@@ -124,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-220 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-241 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -348,6 +351,27 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-218 | Two CodeQL findings of one rule at exactly the same spot cannot both be accepted. This stays until it really happens (owner, 2026-12-26) | D-206, Plan 02-26 | It fails on the safe side: the check stays red |
 | D-219 | An older run of the same commit that is started again and turns red is not seen by the merge script when a newer run is green. This is accepted (owner, 2026-12-26) | D-131, D-148, Plan 02-26 | Refusing every old red run would also block good pull requests, for example after a title is corrected |
 | D-220 | When two open pull requests have the same last commit, the merge script only advises to add a commit (owner, 2026-12-26) | D-214, Plan 02-26 | The results of a closed pull request still count for the commit. A new commit always starts fresh checks |
+| D-221 | One-time exception for the Phase 2 pull request (11) only: the owner agreed with all seven boxes in the chat, and the session ticked them and started the merge script in the owner's terminal. The owner typed the number (owner, 2026-12-26) | D-118, Plan 02-26 | Everything stays as it was for all later pull requests |
+| D-222 | One-time exception for adding `codeql result` to the rule on `main`: the owner saw the change that `--update-rule` showed, and told the session to send the planned rule directly to GitHub, without the typed yes in the script (owner, 2026-12-26) | D-139, D-190, Plan 02-27 | Not used: the owner's typed yes in the script had already changed the rule, so nothing was sent directly. Every change of the rule goes through the script, with the owner's typed yes |
+| D-223 | One-time exception for pull request 21 (documents only): the owner agreed with the seven boxes and wrote "Yes merge 21" in the chat. The session ticked the boxes and merged it, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the owner decides about a way without typing |
+| D-224 | The merge script and `--update-rule` ask in a small window with two buttons (Merge or Change, and Cancel) instead of a typed answer. The owner clicks. Every check of the scripts stays (owner, 2026-12-26) | D-118, D-190 | A click replaces the typed number and the typed yes. A session may start the script, but never clicks |
+| D-225 | Phase 2 does not wait for Monday. The weekly run is started by hand to prove it, so `weekly.yml` gets a start button next to its timer (owner, 2026-12-26) | CI-11, D-129, Plan 02-27 | A run by hand has the same jobs. That the timer itself starts a run shows on Monday, 2026-12-28 |
+| D-226 | `Microsoft.Identity.Client.NativeInterop` 0.20.8 is approved. It comes with Dependabot pull request 10 (owner, 2026-12-26) | SUP-04, D-38 | No known holes, 17 days old. Its license is now MIT, so it no longer needs the exception of D-38. It still stays out of the published app |
+| D-227 | One-time exception for pull request 22 (the start button and the weekly proof): the owner agreed with the seven boxes and said yes in the chat. The session ticked the boxes and merged it when all checks were green, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
+| D-228 | One-time exception for pull request 10 (the Dependabot update of D-226): the owner agreed with the three approval lines and said yes in the chat. The session added them ticked and merged it when all checks were green, without the typed number (owner, 2026-12-26) | D-118, D-152, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
+| D-229 | The owner accepts the risk that a session can merge a pull request with GitHub's own command. In return, the owner's personal Claude settings now ask the owner before that command runs. The owner said yes in the chat (owner, 2026-12-26) | D-118, D-224, T-02-73 | The settings are on the owner's PC, not in the repo. They do not catch a merge through GitHub's raw API. Check the risk again when the window of D-224 is built |
+| D-230 | The first four pushes in `02-GITHUB-PROOF.md`, up to `5cfae47`, are accepted as they are. They went out while the private details check still named GitHub's public support address (owner, 2026-12-26) | D-192, Plan 02-24 | This is for those four only. All four scans still have to pass before every push |
+| D-231 | Phase 2 does not wait for the first timer run of CodeQL either. The same workflow already ran green on `main` (owner, 2026-12-26) | D-225, CI-09, Plan 02-25 | Both timers are looked at after Monday 2026-12-28. If one did not start, that is a new fix |
+| D-232 | The 75 judged "must not" rules of Phase 2 that had no ruling yet are accepted as kept. The list is in `02-VERIFICATION.md` (owner, 2026-12-26) | D-112, Phase 2 verification | The other three judged rules were not kept as written. D-221 and D-230 cover them |
+| D-233 | One-time exception for the pull request that closes Phase 2 (branch `docs/phase-2-finish`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number (owner, 2026-12-26) | D-118, Plan 02-27 | D-118 stays as it is for later pull requests, until the window of D-224 is built |
+| D-234 | The first button of the window (Merge, or Change the rule) goes off when the owner switches to another program. It comes back 1.5 seconds after the owner returns to the window (owner, 2026-12-26) | D-224 | A stray click cannot merge or change the rule |
+| D-235 | `--update-rule` refuses when its files differ from the ones on `main`, as the merge script does. This includes the planned rule and settings (owner, 2026-12-26) | D-190, D-211, D-224 | A branch cannot bring its own window or rule script. A new version of the rule is merged first and applied after that |
+| D-236 | Text that is too long for the window opens no window, and nothing is merged or changed (owner, 2026-12-26) | D-224 | The owner never approves text that was not shown |
+| D-237 | Only the mouse can say yes in the window. The keyboard can only say no (owner, 2026-12-26) | D-224 | A key that was held down or pressed by mistake cannot merge |
+| D-238 | The owner keeps accepting the risk that a program or session that sets out to merge can do so without the click, now that the window is built. This includes a file of the script that is swapped while the script runs. The setting that asks before GitHub's merge command stays, and the risk text says this plainly (owner, 2026-12-26) | D-229, T-02-73, R-08 | The window stops accidents and unattended runs. It is not a lock |
+| D-239 | GATE-04 now says "after the owner clicks Merge in a window, or types the PR number where there is no window" (owner, 2026-12-26) | D-118, D-224, GATE-04 | The requirement follows what was built |
+| D-240 | Two notes from the second review of the window stay as they are: a line with a few very wide signs may need a sideways scroll, and one line of code repeats a safety check (owner, 2026-12-26) | D-224, D-234 | Neither can cause a wrong merge |
+| D-241 | One-time exception for pull request 24 (branch `feat/merge-window`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number, after the checks of the merge script on `main` (owner, 2026-12-26) | D-118, D-211, D-224 | The window is not on `main` yet, so it cannot merge its own pull request. Later pull requests use the window |
 
 ### Follow-on effects to carry into requirements
 
@@ -382,4 +406,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-24 after Phase 1*
+*Last updated: 2026-12-26 after Phase 2*

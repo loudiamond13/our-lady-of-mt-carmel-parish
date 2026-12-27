@@ -1,11 +1,11 @@
 ---
 phase: "02"
 slug: "extra-gates"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-24T10:58:00-06:00"
-updated: "2026-12-24T12:23:03-06:00"
+updated: "2026-12-26T14:05:15-06:00"
 ---
 
 # Phase 2: Extra gates - Validation Strategy
@@ -22,7 +22,7 @@ How each part of the phase is checked while it is built. The source is `02-RESEA
 | **Config file** | None for scripts. `olmcp.client/vite.config.ts`, `olmcp.client/playwright.config.ts`, `OLMCP.Server.Tests/testconfig.json` |
 | **Quick run command** | `node --test "tools/**/*.test.mjs"` |
 | **Full suite command** | The quick command, then `dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj`, `npm --prefix olmcp.client run test:coverage` and `npm --prefix olmcp.client run e2e` |
-| **Estimated runtime** | Not measured yet. The first plan records it |
+| **Estimated runtime** | The quick command: 115 seconds for 1261 tests on the owner's PC (2026-12-26, all passed). The other parts are timed on GitHub |
 
 ---
 
@@ -81,7 +81,7 @@ T1 is the first task of a plan. "Wave 0" means that the task writes this test fi
 | 02-26 T1, T2 | CI-09, CI-10, GATE-02 to GATE-05 | Each real finding is settled, and the owner merges | live, by the owner | `gh pr checks gsd/phase-02-extra-gates` | Live |
 | 02-27 T1 | CI-03 | One package from `main` with the right name | live on GitHub | The command in the plan, then `package-content.mjs` on the download | Live |
 | 02-27 T2 | CI-05, CI-09, CI-12 | The rule, one docs-only pull request and one Dependabot pull request. None of them waits for the weekly run | live on GitHub | `node tools/repo-settings/repo-settings.mjs --check`, `gh pr checks docs/phase-2-proof --required` and the links in the proof file | Live |
-| 02-27 T3 | CI-11 | One weekly run that started by itself | live on GitHub | The link in the proof file, with the event `schedule` | Live |
+| 02-27 T3 | CI-11 | One weekly run. Started by hand, as D-225 allows. The timer itself is looked at after 2026-12-28 | live on GitHub | The run 51985047107 in the proof file | Live |
 
 Tasks without a row are questions to the owner: 02-01 T3, 02-03 T1, 02-12 T1, 02-23 T1 and 02-24 T1. The last two tasks of 02-28 and the two tasks of 02-26 are owner steps in a row. Each of them is checked by what GitHub answers.
 
@@ -89,10 +89,12 @@ Tasks without a row are questions to the owner: 02-01 T3, 02-03 T1, 02-12 T1, 02
 
 ## Wave 0 Requirements
 
-- [ ] The new script tests marked "Wave 0" above. Each is written first and seen to fail
-- [ ] Sample files with fake data: Lighthouse reports, a ZAP report, a SARIF file, a Vite manifest, check results from GitHub
-- [ ] A sample with a real migration, because the only one today is empty
-- [ ] A Vitest setup file for the console rule
+- [x] The new script tests marked "Wave 0" above. Each is written first and seen to fail
+- [x] Sample files with fake data: Lighthouse reports, a ZAP report, a SARIF file, a Vite manifest, check results from GitHub
+- [x] A sample with a real migration, because the only one today is empty
+- [x] A Vitest setup file for the console rule
+
+Evidence: all 16 test files marked "Wave 0" exist. The test-first check on the original commits of pull request 11 looked at 16 plans and found no violation. The samples are written inside the tests.
 
 No new test framework is needed.
 
@@ -113,11 +115,11 @@ No new test framework is needed.
 
 ## Validation Sign-Off
 
-- [ ] All tasks have an automated check or a Wave 0 dependency
-- [ ] No three tasks in a row without an automated check
-- [ ] Wave 0 covers every missing file
-- [ ] No watch-mode flags
-- [ ] The time of the quick command is recorded
-- [ ] `nyquist_compliant: true` is set in the frontmatter
+- [x] All tasks have an automated check or a Wave 0 dependency
+- [x] No three tasks in a row without an automated check
+- [x] Wave 0 covers every missing file
+- [x] No watch-mode flags
+- [x] The time of the quick command is recorded
+- [x] `nyquist_compliant: true` is set in the frontmatter
 
-**Approval:** pending
+**Approval:** 2026-12-26. Checked by the session: the quick command passed, and `ci`, `codeql` and `hygiene` were green on `main` at `5b0d33f` (runs 51992561510, 51992561366 and 51992561404). Those runs hold the tests of Phase 1 too, so nothing older broke. Since then only `.md` files changed.

@@ -1,45 +1,45 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 02
-current_phase_name: Extra gates
-status: executing
-stopped_at: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
-last_updated: "2026-12-26T03:19:52.509Z"
-last_activity: "2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
-state_head: 28aa0ccaeba379c374b81ff855ffe4c24727222a
+current_phase: 3
+current_phase_name: Design system, shells and early deploy
+status: planning
+stopped_at: Phase 02 complete, ready to plan Phase 3
+last_updated: "2026-12-26T21:43:38.503Z"
+last_activity: 2026-12-26
+last_activity_desc: Phase 02 complete, transitioned to Phase 3
+state_head: 3214f94bfc845e57cae491d20d5ff950389b4091
 progress:
   total_phases: 12
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 51
-  completed_plans: 49
-  percent: 8
+  completed_plans: 51
+  percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T00:11:32-06:00"
-last_activity_desc: "02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next"
+updated: "2026-12-26T18:40:53-06:00"
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-24)
+See: .planning/PROJECT.md (updated 2026-12-26)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 02: Extra gates
+**Current focus:** Phase 3: Design system, shells and early deploy
 
 ## Current Position
 
-Phase: 02 (Extra gates) — EXECUTING
-Plan: 34 of 36 done (next: 02-26, then 02-27)
-Status: The fixes from the reviews and from the first full run are built and pushed (D-203 to D-216). Plan 26 is under way
-Last activity: 2026-12-25: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
+Phase: 3: Design system, shells and early deploy
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-26: Phase 02 complete, transitioned to Phase 3
 
-Progress: [█░░░░░░░░░] 8%
+Progress: [██░░░░░░░░] 17%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
+- Total plans completed: 51
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -48,6 +48,7 @@ Progress: [█░░░░░░░░░] 8%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1 | 15 | - | - |
+| 02 | 36 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -111,7 +112,7 @@ Progress: [█░░░░░░░░░] 8%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-220. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-241. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -214,24 +215,18 @@ Decisions are logged in PROJECT.md, D-01 to D-220. The ones that matter most for
 ### Pending Todos
 
 - R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
+- D-224: the window with Merge and Cancel is built (quick task 261226-g17). The owner clicked Merge in a trial, and it gave a yes. Still to see: the first real merge through it, and that Merge goes off when the owner switches away.
+- D-231 (after Monday 2026-12-28): look whether the timers of `codeql.yml` and `weekly.yml` started a run.
+- Pull request 20 (npm updates): the owner has not decided on it yet.
 
 ### Blockers/Concerns
 
-**Phase 2:**
-- `github/codeql-action` v4.39.7 may be used now (D-136, D-197). The license is on `main` since 2026-12-25 03:46:42 UTC (D-141).
-- One check may bring a question back to the owner: whether ZAP results make a public note (D-122). CodeQL notes are accepted (D-138). The Dependabot question of D-130 is closed: it opens pull requests with only collaborators allowed (02-12).
-- A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`, as pull request 10 does. D-185: it stays so, and the session makes such an update only when asked. Pull requests 9 and 10 are open, and neither version has the owner's yes.
-- One Phase 1 fix is on the Phase 2 branch and reaches `main` with it (D-114).
-- D-184 and D-186 are built (261225-2fr). `--update-rule` still only shows a looser setting inside a protection, and stays so (D-190).
-- Choices 31 to 42 are answered: D-170 to D-181. All that needs code is built (261224-uju). D-177 is settled in Plan 02-26: real reports of both languages say whether the run succeeded, so a missing answer now ends with 2.
-- Pull request 9 (vite 8.4.2) brings Rolldown 1.4.0. The test of D-188 will stop it until that helper was read.
-- Plan 02-24 is done. Pull request 11 is open and not to be merged yet. D-191 and D-192 are built and `hygiene` passes. `zap` has findings, so `package` is skipped and `gate result` is red.
-- The two questions of 02-24 are answered: D-193 and D-194. No code changes.
-- Plans 30 to 36 are done. 26 and 27 are next. They no longer wait for a date (D-197). Plan 02-03 is done, and `server` passes with it on GitHub at `52f504b`. Plan 02-25 is done, and its commits are not pushed.
-- D-198 is built. The trial pull requests 18 and 19 of 02-28 are closed without a merge (D-199). The way of an accepted finding is in `02-GITHUB-PROOF.md`.
-- D-200 is built on the phase branch: a CodeQL scan of a pull request reports everything. Plan 02-29 fixed the 12 real CodeQL findings in the code (D-203). Plan 02-26 checks it on GitHub.
-- For Plan 02-26: the number of ZAP findings was between 6 and 8, with no change to the app. Find out why before any finding is accepted.
-- For Plan 02-26: since 02-33 ZAP runs our own scan plan, started by `zap.sh` without the virtual display of the old script. Only the first run on GitHub proves it. Exit code 2 of ZAP means a warning about the plan file.
+**After Phase 2:**
+- A Dependabot NuGet pull request can miss the lock file of the test project and then fail `ci`. D-185: the session makes such an update only when asked.
+- `--update-rule` only shows a looser setting inside a protection, and stays so (D-190).
+- Pull request 20 is stopped by the test of D-188 until the changed Rolldown helper is read.
+- Phase 3: the package waits for `ci` only. The deploy step has to check the `ci` and the `codeql` run of the commit, and the digest of the package.
+- Phase 3: check the memory use of the server's garbage collection against the 200 MB limit.
 
 **Ask now, because answers take time:**
 - Phase 3, host support: how the 256 MB is measured
@@ -251,6 +246,7 @@ Decisions are logged in PROJECT.md, D-01 to D-220. The ones that matter most for
 | 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
 | 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
 | 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
+| 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-240 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
 
 ## Deferred Items
 
@@ -262,6 +258,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T03:19:51.761Z
-Stopped at: 02-36 is done: the console watch has no gap, the health log names the SQL error and all findings have an outcome. 02-26 is next
+Last session: 2026-12-26T15:44:06-06:00
+Stopped at: Phase 02 complete, ready to plan Phase 3
 Resume file: None
