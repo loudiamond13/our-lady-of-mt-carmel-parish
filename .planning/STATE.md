@@ -15,7 +15,7 @@ progress:
   completed_plans: 51
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T18:06:12-06:00"
+updated: "2026-12-26T18:24:19-06:00"
 ---
 
 # Project State
@@ -112,7 +112,7 @@ Progress: [██░░░░░░░░] 17%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md, D-01 to D-239. The ones that matter most for Phase 1:
+Decisions are logged in PROJECT.md, D-01 to D-240. The ones that matter most for Phase 1:
 
 - D-04: the repo is public from the start
 - D-05: named license exceptions, on top of the allowed list
@@ -246,7 +246,7 @@ Decisions are logged in PROJECT.md, D-01 to D-239. The ones that matter most for
 | 261224-t2q | Test, speed and database checks: D-163, D-164, D-167 and D-169 | 2026-12-24 | c5fb05d | [261224-t2q-test-speed-and-database-checks-d-163-d-1](./quick/261224-t2q-test-speed-and-database-checks-d-163-d-1/) |
 | 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
 | 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
-| 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-239 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
+| 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-240 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
 
 ## Deferred Items
 
