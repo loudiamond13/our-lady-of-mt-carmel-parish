@@ -22,7 +22,9 @@ const answers = (answer: () => Response) => server.mockImplementation(() => Prom
 // Like fetch: no answer, until the call is stopped.
 const silence = ({ signal }: Request) =>
   new Promise<never>((_, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason as Error));
+    const stop = () => reject(new Error('stopped', { cause: signal.reason }));
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop);
   });
 
 // The 15 seconds run on the test's own clock.
@@ -118,7 +120,8 @@ describe('errors', () => {
   test('problem details of a refused save become fields of the error', async () => {
     const problem = { title: 'Invalid', detail: 'Check the fields.', errors: { Title: ['A title is needed.'] } };
     answers(
-      () => new Response(JSON.stringify(problem), { status: 400, headers: { 'Content-Type': 'application/problem+json' } }),
+      () =>
+        new Response(JSON.stringify(problem), { status: 400, headers: { 'Content-Type': 'application/problem+json' } }),
     );
 
     const error = await failure(createClient().request('/things', { method: 'POST', body: {} }));
