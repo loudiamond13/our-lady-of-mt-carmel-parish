@@ -510,7 +510,7 @@ const homeAdmin = (admin) => new RegExp(`${home} leads to admin code: ${admin}$`
 test('an import() of admin code in the files of index.html is allowed', async (t) => {
   const direct = await judgePortal(t);
   assert.equal(direct.status, 0, direct.output);
-  assert.match(direct.output, /admin code: 2 public files searched, 0 findings/);
+  assert.match(direct.output, /admin code: public files searched: 2, findings: 0/);
 
   const overRouter = await judgePortal(
     t,

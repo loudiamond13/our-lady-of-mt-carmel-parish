@@ -1,8 +1,9 @@
-// Fails when the first-load JavaScript of the public site or the admin portal, compressed, is over its limit (TEST-07).
+// Fails when the first-load JavaScript of the public site or the admin portal, compressed, is over
+// its limit (TEST-07), or when a public file holds admin code (NET-04).
 // Usage: node tools/gates/size-budgets.mjs <report build folder> <web folder>
 // The list of files comes from the report build and from the scripts that index.html loads by itself,
 // and their bytes from the web folder that ships.
-// Exit codes: 0 within the limits, 1 findings, 2 the sizes cannot be judged.
+// Exit codes: 0 no findings, 1 findings, 2 the files cannot be judged.
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -19,29 +20,40 @@ const startFiles = {
   admin: [pageKey, adminLayout, 'src/modules/admin/pages/DashboardPage.tsx'],
 };
 const isAdmin = (key) => key.startsWith(adminFolder) || key === adminLayout;
+const publicPages = 'src/modules/public/pages/';
+// Words that only the admin layout and its menu have.
+const adminWords = ['Parish website', 'Users and Roles'];
 
 const isText = (value) => typeof value === 'string' && value !== '';
 
+function requireEntry(manifest, key) {
+  if (!Object.hasOwn(manifest, key)) throw new Error(`no ${key} entry in the manifest`);
+}
+
+const isTextList = (value) => Array.isArray(value) && value.every(isText);
+
 function chunkOf(manifest, key) {
   if (!Object.hasOwn(manifest, key)) throw new Error(`${printable(key)} is not in the manifest`);
-  const { file, imports = [] } = manifest[key] ?? {};
-  if (!isText(file) || !Array.isArray(imports) || !imports.every(isText)) {
+  const { file, imports = [], dynamicImports = [] } = manifest[key] ?? {};
+  if (!isText(file) || !isTextList(imports) || !isTextList(dynamicImports)) {
     throw new Error(`${printable(key)} in the manifest has an unknown shape`);
   }
-  return { file, imports };
+  return { file, imports, dynamicImports };
+}
+
+// A part of the list and every part that it imports without import().
+function staticKeys(manifest, start) {
+  // A set keeps one of each, and also visits what is added while it is walked.
+  const keys = new Set([start]);
+  for (const key of keys) {
+    for (const name of chunkOf(manifest, key).imports) keys.add(name);
+  }
+  return keys;
 }
 
 // The files of an entry and of every static import. Parts that load later are left out.
 export function firstLoad(manifest, entry) {
-  // A set keeps one of each, and also visits what is added while it is walked.
-  const keys = new Set([entry]);
-  const files = new Set();
-  for (const key of keys) {
-    const { file, imports } = chunkOf(manifest, key);
-    files.add(file);
-    for (const name of imports) keys.add(name);
-  }
-  return [...files];
+  return [...new Set([...staticKeys(manifest, entry)].map((key) => chunkOf(manifest, key).file))];
 }
 
 // White space as the HTML standard has it: tab, line feed, form feed, carriage return and space.
@@ -127,19 +139,57 @@ function readManifest(report) {
   return manifest;
 }
 
-function packedSize(web, file) {
+function contentOf(web, file) {
   const path = resolve(web, file);
   const inside = relative(resolve(web), path);
   if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
     throw new Error(`${printable(file)} leaves the web folder`);
   }
-  let content;
   try {
-    content = readFileSync(path);
+    return readFileSync(path);
   } catch {
     throw new Error(`${printable(file)} is not in the web folder`);
   }
-  return gzipSync(content).length;
+}
+
+const packedSize = (web, file) => gzipSync(contentOf(web, file)).length;
+
+// Follows every import from index.html and the public pages. Only index.html's own files may
+// reach admin code, with import(): that is how the router loads the admin portal.
+export function checkAdminCode({ report, web }) {
+  const manifest = readManifest(report);
+  requireEntry(manifest, pageKey);
+  const own = staticKeys(manifest, pageKey);
+  const pages = Object.keys(manifest).filter((key) => key.startsWith(publicPages));
+  // Each reached part with the public start that leads to it. The pages go first, so that they are named.
+  const reached = new Map([...pages, pageKey].map((key) => [key, key]));
+  const files = new Set();
+  const findings = [];
+  const search = (file, start) => {
+    if (files.has(file)) return;
+    files.add(file);
+    const text = contentOf(web, file).toString('utf8');
+    for (const words of adminWords.filter((words) => text.includes(words))) {
+      findings.push(`${printable(start)} leads to the admin words "${words}" in ${printable(file)}`);
+    }
+  };
+
+  // A map also visits what is added while it is walked.
+  for (const [key, start] of reached) {
+    if (isAdmin(key)) {
+      findings.push(`${printable(start)} leads to admin code: ${printable(key)}`);
+      continue;
+    }
+    const { file, imports, dynamicImports } = chunkOf(manifest, key);
+    search(file, start);
+    const mayLoadAdmin = own.has(key) && !key.startsWith(publicPages);
+    const later = mayLoadAdmin ? dynamicImports.filter((name) => !isAdmin(name)) : dynamicImports;
+    for (const name of [...imports, ...later]) {
+      if (!reached.has(name)) reached.set(name, start);
+    }
+  }
+  for (const file of scriptsOfPage(readPage(web))) search(file, pageKey);
+  return { files: [...files], findings };
 }
 
 export function checkSizes({ report, web }) {
@@ -149,9 +199,7 @@ export function checkSizes({ report, web }) {
 
   const sizes = pages.map((page) => {
     const starts = startFiles[page];
-    for (const key of starts) {
-      if (!Object.hasOwn(manifest, key)) throw new Error(`no ${key} entry in the manifest`);
-    }
+    for (const key of starts) requireEntry(manifest, key);
     const loaded = [...starts.flatMap((key) => firstLoad(manifest, key)), ...scriptsOfPage(readPage(web))];
     const files = [...new Set(loaded)];
     const bytes = files.reduce((sum, file) => sum + packedSize(web, file), 0);
@@ -172,7 +220,12 @@ export function run(args, { log = console.log, report = console.error } = {}) {
   try {
     const [reportFolder, webFolder] = args;
     if (!reportFolder || !webFolder) throw new Error('give the report build folder and the web folder');
-    const { sizes, findings } = checkSizes({ report: reportFolder, web: webFolder });
+    const folders = { report: reportFolder, web: webFolder };
+    // First, so that admin code is named also when the sizes then cannot be judged.
+    const code = checkAdminCode(folders);
+    log(`admin code: public files searched: ${code.files.length}, findings: ${code.findings.length}`);
+    for (const finding of code.findings) report(finding);
+    const { sizes, findings } = checkSizes(folders);
     for (const { page, starts, files, bytes, limit } of sizes) {
       // Rounded up to a tenth, so a size over the limit never prints as the limit.
       const size = (Math.ceil(bytes / 100) / 10).toFixed(1);
@@ -183,7 +236,7 @@ export function run(args, { log = console.log, report = console.error } = {}) {
       log('admin: not counted, no built file belongs to the admin portal');
     }
     for (const finding of findings) report(finding);
-    return findings.length > 0 ? 1 : 0;
+    return code.findings.length + findings.length > 0 ? 1 : 0;
   } catch (error) {
     report(`size check could not run: ${error.message}`);
     return 2;
