@@ -8,7 +8,7 @@ export default function NotFoundPage() {
     <>
       <h1>We could not find that page.</h1>
       <p>It may have moved, or the address may be mistyped.</p>
-      <Link to="/" className="mt-6 inline-flex min-h-11 items-center rounded-lg border px-5 font-semibold">
+      <Link to="/" className="mt-6 inline-flex min-h-11 items-center rounded-control border px-5 font-semibold">
         Go to the home page
       </Link>
       <p className="mt-4 flex gap-6">
