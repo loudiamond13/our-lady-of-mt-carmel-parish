@@ -1,8 +1,9 @@
-// A placeholder page until the designed screens arrive.
+import { useState } from 'react';
+import { RouterProvider } from 'react-router/dom';
+
+import { createAppRouter } from '@/core/routes/router';
+
 export default function App() {
-  return (
-    <main>
-      <h1>Our Lady of Mt. Carmel Parish</h1>
-    </main>
-  );
+  const [router] = useState(createAppRouter);
+  return <RouterProvider router={router} />;
 }

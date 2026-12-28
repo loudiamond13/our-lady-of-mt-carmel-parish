@@ -5,6 +5,7 @@ using OLMCP.Server.Data;
 using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
 using OLMCP.Server.Shared.Logging;
+using OLMCP.Server.Shared.Pages;
 using OLMCP.Server.Shared.Security;
 using OLMCP.Server.Shared.Time;
 
@@ -102,7 +103,11 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponse.WriteAsync }).AllowAnonymous();
 app.MapControllers();
 app.Map("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound)).AllowAnonymous();
-app.MapFallbackToFile("/index.html").AllowAnonymous();
+// Every page address. The server writes the head of the page before any script runs.
+var pages = PageAnswer.Read(app.Environment.WebRootFileProvider);
+app.MapMethods("{*path:nonfile}", [HttpMethods.Get, HttpMethods.Head], pages.For)
+    .WithOrder(int.MaxValue)
+    .AllowAnonymous();
 // A path that looks like a file and matched nothing else.
 app.MapMethods(
         "{*path:file}",

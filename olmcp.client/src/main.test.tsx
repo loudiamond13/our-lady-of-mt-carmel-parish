@@ -12,6 +12,8 @@ test('the page is rendered into the element with id root', async () => {
   const root = document.createElement('div');
   root.id = 'root';
   document.body.append(root);
+  // The test page has an address of its own.
+  window.history.replaceState(null, '', '/');
 
   await runMain('with-root');
 
