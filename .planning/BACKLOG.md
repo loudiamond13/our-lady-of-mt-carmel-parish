@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T20:42:22-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T21:19:26-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -15,6 +15,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-40, going back to an older package (plan 03-04, 2026-12-27). Needed before the first deploy, plan 03-32:** the deploy checks every package against the rules and the settings file of today. When those change later, an older good package can be refused. D-255 counts on going back to an earlier package when a deploy fails.
   - A (recommended): check an older package against the rules and settings of its own commit. Then going back keeps working. An old package then also skips any newer rule.
   - B: keep it as built. A problem is then fixed with a new commit instead of going back.
+- **B-41, admin code inside a public page (plan 03-07, 2026-12-27). Blocks nothing:** the new size check stops the build when a public file loads admin code. It misses one case: an admin file that only one public page uses is folded into that page's file and loses its name. The lint rules do refuse that case, and CI runs them, so it is still stopped. The agent tried it on a real build: the size check passed it and lint refused it.
+  - A (recommended): keep it as it is. Two checks together cover it.
+  - B: also list the source files inside each built file and check that list. It closes the gap, but adds code and a build setting to look after.
+  - C: search for more admin-only words. Cheap, but it only finds files that hold those words.
 
 ## Answered
 
