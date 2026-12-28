@@ -144,6 +144,8 @@ test('the real exception file is complete and names only approved exceptions', a
       'dotnet-tool nuget-license 4.0.20 age D-56',
       'msbuild-sdk Microsoft.VisualStudio.JavaScript.Sdk 1.0.6165494 license D-60',
       'npm @axe-core/playwright 4.14.1 license D-05',
+      'npm @fontsource-variable/red-hat-display 5.3.1 license D-05',
+      'npm @fontsource-variable/red-hat-text 5.3.1 license D-05',
       'npm axe-core 4.14.1 license D-05',
       'npm lightningcss 1.33.0 license D-05',
       'npm lightningcss-android-arm64 1.33.0 license D-05',

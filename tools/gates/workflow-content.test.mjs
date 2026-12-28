@@ -703,6 +703,8 @@ const expected = {
             'pkg:npm/lightningcss-linux-x64-musl,',
             'pkg:npm/lightningcss-win32-arm64-msvc,',
             'pkg:npm/lightningcss-win32-x64-msvc,',
+            'pkg:npm/%40fontsource-variable/red-hat-display,',
+            'pkg:npm/%40fontsource-variable/red-hat-text,',
             'pkg:nuget/Microsoft.Identity.Client.NativeInterop',
           ),
         ],
