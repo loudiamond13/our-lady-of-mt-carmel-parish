@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T22:53:31-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T23:05:01-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -56,6 +56,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-52, an open menu when a visitor goes Back or Forward (plan 03-12, 2026-12-27). Please answer before the menus, plan 03-18:** D-295 lists what closes a menu, and Back is not on the list. So the menu now stays open over the new page.
   - A (recommended): every change of page closes the menu, so it never hangs over a new page.
   - B: keep it as it is built.
+- **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 03-32:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
+  - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
+  - B: accept small and capital letters in both settings.
 
 ## Answered
 
