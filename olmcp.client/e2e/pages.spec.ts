@@ -56,3 +56,22 @@ test('a link starts at the top, and Back and a reload return to the old place', 
   await expect(heading('News')).toBeVisible();
   await expect.poll(place).toBe(30);
 });
+
+// The router keeps places by the history entry. A later visit in the same tab has entries of its own.
+test('a new visit in the same tab starts at the top', async ({ page, watch }) => {
+  watch.expectBadStatus('/no-such-page', 404);
+  await page.setViewportSize({ width: 320, height: 120 });
+  await page.goto('/news');
+  const heading = (name: string) => page.getByRole('heading', { level: 1, name });
+  await expect(heading('News')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 30));
+  await page.getByRole('banner').getByRole('link').dispatchEvent('click');
+  await expect(heading('Our Lady of Mt. Carmel Parish')).toBeFocused();
+
+  await page.goto('/no-such-page');
+
+  await expect(heading('We could not find that page.')).toBeVisible();
+  // The kept place is used after the page shows.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

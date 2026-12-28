@@ -194,3 +194,19 @@ test('a page that is opened again by a reload stands where the reader left it', 
   await expect.poll(() => window.scrollY).toBe(100);
   sessionStorage.clear();
 });
+
+// The first entry of every visit has no key, and the router would file them all under one place.
+test('a new visit does not stand at the kept place of an earlier one', async () => {
+  await page.viewport(320, 200);
+  // What an earlier visit in the same tab leaves behind.
+  sessionStorage.setItem('react-router-scroll-positions', JSON.stringify({ default: 100 }));
+  window.history.replaceState(null, '', '/no-such-page');
+
+  const screen = await render(<RouterProvider router={createAppRouter()} />);
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: notFound })).toBeVisible();
+  // The kept place is used after the page shows.
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  expect(window.scrollY).toBe(0);
+  sessionStorage.clear();
+});
