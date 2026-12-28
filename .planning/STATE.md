@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-12-28T00:45:18.089Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-12-28T00:56:34.915Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 921cc47557a5bbde1614831bb3588b84bebe4697
+state_head: 22f27c6f252c854a292681e750b9462ceb8ef1aa
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 52
+  completed_plans: 53
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T18:45:26-06:00"
+updated: "2026-12-27T18:56:47-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 2 of 35
+Plan: 3 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -108,6 +108,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 02 P31 | 10 min | 4 tasks | 6 files |
 | Phase 02 P36 | 17 min | 3 tasks | 9 files |
 | Phase 03 P01 | 19 min | 3 tasks | 27 files |
+| Phase 03 P02 | 9 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -213,6 +214,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 02]: 02-31: the rule update hides any id inside a setting that only GitHub has
 - [Phase 02]: 02-36: the console watch runs from load to the last clean-up, and a kept console function still reaches it
 - [Phase 03]: 03-01: the 404 answer holds no description, because no words are approved for one, and a page file without both head markers is sent as it is
+- [Phase 03]: 03-02: the two font names are on GitHub's dependency review list too, as D-94 keeps it in step with the exceptions file
+- [Phase 03]: 03-02: no page or API address may use logs or keep as one of its parts, because IIS refuses it on the host
 
 ### Pending Todos
 
@@ -260,6 +263,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T00:45:17.183Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-12-28T00:56:34.001Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None
