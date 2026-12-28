@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-12-28T02:32:10.846Z"
+stopped_at: Completed 03-04-PLAN.md
+last_updated: "2026-12-28T02:41:38.462Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 7757e0fe431fcace3cb8e649b8c99efd81e1266f
+state_head: fbf31c56f7f0d5887ab20444a1938161a5f34fe3
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 54
+  completed_plans: 55
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T20:32:18-06:00"
+updated: "2026-12-27T20:41:43-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 4 of 35
+Plan: 5 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -110,6 +110,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P01 | 19 min | 3 tasks | 27 files |
 | Phase 03 P02 | 9 min | 3 tasks | 10 files |
 | Phase 03 P03 | 11 min | 3 tasks | 8 files |
+| Phase 03 P04 | 6min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -220,6 +221,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-03: the client has a seventh error kind, rejected, for refusals such as 400, 409 and 429
 - [Phase 03]: 03-03: the admin import lint rule covers every file outside modules/admin and layouts/Admin*
 - [Phase 03]: 03-03: Phase 5 must run the sign-in refresh call through its own client from createClient(), or it waits for itself
+- [Phase 03]: Deploy package scripts take the commit from DEPLOY_COMMIT and unpack with PowerShell Expand-Archive (powershell.exe on Windows, pwsh on Linux)
+- [Phase 03]: The download script checks the zip file list before unpacking and never prints the error text of gh, only its HTTP number
 
 ### Pending Todos
 
@@ -244,6 +247,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
+- Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
 
 ### Quick Tasks Completed
 
@@ -267,6 +271,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T02:32:09.870Z
-Stopped at: Completed 03-03-PLAN.md
+Last session: 2026-12-28T02:41:37.321Z
+Stopped at: Completed 03-04-PLAN.md
 Resume file: None
