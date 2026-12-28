@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { withoutComments } from './comments.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const linesOf = (path) => read(path).split('\n').filter(Boolean);
@@ -61,6 +62,14 @@ test('the .NET build settings stay strict', () => {
   ]) {
     const found = [...props.matchAll(new RegExp(`<${name}>([^<]*)</${name}>`, 'g'))].map((match) => match[1]);
     assert.deepEqual(found, [value], name);
+  }
+});
+
+test('the app runs with the smaller memory mode', () => {
+  const project = withoutComments(read('OLMCP.Server/OLMCP.Server.csproj'));
+  for (const name of ['ServerGarbageCollection', 'ConcurrentGarbageCollection']) {
+    const found = [...project.matchAll(new RegExp(`<${name}\\b[^>]*>([^<]*)</${name}>`, 'g'))];
+    assert.deepEqual(found.map((match) => match[1]), ['false'], name);
   }
 });
 
