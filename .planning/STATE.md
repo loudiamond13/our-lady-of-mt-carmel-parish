@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "Completed 03-15-PLAN.md (03-08 stays halted: two packages wait for the owner)"
-last_updated: "2026-12-28T05:29:22.132Z"
+stopped_at: "Completed 03-16-PLAN.md (03-08 stays halted: two packages wait for the owner)"
+last_updated: "2026-12-28T05:59:00.898Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 9fef0b14602a08f883a7426c5207cdf768e57d62
+state_head: f9029cbacf9f5084a8d9920362350a055f8f50c0
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 66
+  completed_plans: 67
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T23:29:28-06:00"
+updated: "2026-12-27T23:59:06-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 15 of 35
+Plan: 16 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -122,6 +122,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P13 | 11 min | 2 tasks | 6 files |
 | Phase 03 P14 | 11 min | 2 tasks | 6 files |
 | Phase 03 P15 | 12 min | 2 tasks | 5 files |
+| Phase 03 P16 | 22min | 2 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -261,6 +262,10 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-14: after a failed first upload of the offline page the script looks at the host, so the closing line stays true
 - [Phase 03]: 03-15: the step of the keep rule check in CI uses the skip reporter, as D-84 asks
 - [Phase 03]: 03-15: the real Web Deploy lists lines about the path of one file; only those kinds are not counted as files, an unknown kind still counts toward the removal limit
+- [Phase 03]: 03-16: each visit's first history entry gets a key of its own, so a new visit starts at the top
+- [Phase 03]: 03-16: the first load placeholder stays on the root route, or a reload loses its place (matters for Plan 26)
+- [Phase 03]: 03-16: the Announcer is in RootLayout; skip link and main id are left to Plans 18 and 20
+- [Phase 03]: 03-16: the two links of page not found are 16 px, as the contract gives no size; the owner has not ruled
 
 ### Pending Todos
 
@@ -311,6 +316,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T05:29:21.072Z
-Stopped at: Completed 03-15-PLAN.md (03-08 stays halted: two packages wait for the owner)
+Last session: 2026-12-28T05:58:59.786Z
+Stopped at: Completed 03-16-PLAN.md (03-08 stays halted: two packages wait for the owner)
 Resume file: None
