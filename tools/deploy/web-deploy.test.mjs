@@ -83,6 +83,14 @@ function folder(t) {
   return made;
 }
 
+test('installed says whether the program is there, and starts nothing', () => {
+  for (const found of [true, false]) {
+    const { calls, parts } = fakes({ found });
+    assert.equal(webDeploy(parts).installed(), found);
+    assert.equal(calls.length, 0);
+  }
+});
+
 // Every exported call, once, with the given target.
 async function everyCall(deploy, target, source) {
   const page = join(source, offline);
