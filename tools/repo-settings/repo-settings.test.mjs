@@ -39,6 +39,9 @@ const plannedFile = (name) => JSON.parse(readFileSync(new URL(`./${name}`, impor
 const address = 'https://github.com/example-owner/example-repo.git';
 const base = 'repos/example-owner/example-repo';
 const rulesList = `${base}/rulesets?per_page=100`;
+const environment = `${base}/environments/production`;
+const branches = `${environment}/deployment-branch-policies`;
+const branchList = `${branches}?per_page=100`;
 
 const ruleset = {
   name: 'Protect main',
@@ -110,8 +113,23 @@ const sent = [
     body: { approval_policy: 'all_external_contributors' },
   },
   { method: 'PATCH', path: base, body: { pull_request_creation_policy: 'collaborators_only' } },
+  {
+    method: 'PUT',
+    path: environment,
+    body: {
+      wait_timer: 0,
+      prevent_self_review: false,
+      reviewers: null,
+      deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+    },
+  },
+  { method: 'POST', path: branches, body: { name: 'main', type: 'branch' } },
   { method: 'POST', path: `${base}/rulesets`, body: ruleset },
 ];
+
+const addMain = sent.find((call) => call.path === branches);
+// What --apply sends to a repo where main and the rule are there already.
+const sentAgain = sent.slice(0, -1).filter((call) => call !== addMain);
 
 const names = [
   'Squash merges only, and merged branches are deleted',
@@ -124,10 +142,16 @@ const names = [
   'Read-only default token, and no approving of pull requests',
   'Approval for all outside contributors',
   'Only collaborators open pull requests (D-130)',
+  'The production environment, with no reviewers and no wait (D-303)',
+  'Only main deploys to production (D-303)',
   'Rule "Protect main"',
 ];
 
 const ok = (body) => ({ status: 200, body });
+
+// A branch or tag entry as GitHub lists it, and the whole list.
+const entry = (name, type = 'branch') => ({ id: 3, node_id: 'example', name, type });
+const listed = (...entries) => ok({ total_count: entries.length, branch_policies: entries });
 
 // What GitHub would answer when every planned setting is on. Extra fields stand for its own.
 function answers() {
@@ -166,6 +190,14 @@ function answers() {
       can_approve_pull_request_reviews: false,
     }),
     [`${base}/actions/permissions/fork-pr-contributor-approval`]: ok({ approval_policy: 'all_external_contributors' }),
+    [environment]: ok({
+      id: 2,
+      node_id: 'example',
+      name: 'production',
+      protection_rules: [{ id: 4, node_id: 'example', type: 'branch_policy' }],
+      deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+    }),
+    [branchList]: listed(entry('main')),
     [rulesList]: ok([{ id: 7, name: 'Protect main', target: 'branch', enforcement: 'active' }]),
     [`${base}/rulesets/7`]: ok(remoteRuleset()),
   };
@@ -207,8 +239,8 @@ function tool(args, { github = fakeGitHub(), origin = () => address } = {}) {
 
 const writes = (calls) => calls.filter((call) => call.method !== 'GET');
 
-// A repo with no settings yet: no rule exists.
-const fresh = (refuse) => fakeGitHub({ [rulesList]: ok([]) }, refuse);
+// A repo with no settings yet: no branch is listed and no rule exists.
+const fresh = (refuse) => fakeGitHub({ [branchList]: listed(), [rulesList]: ok([]) }, refuse);
 
 async function tempRepo(t) {
   const folder = await mkdtemp(join(tmpdir(), 'olmcp-settings-'));
@@ -342,12 +374,12 @@ test('--apply sends every call in the fixed order', () => {
 
   assert.equal(result.code, 0, result.all);
   assert.deepEqual(writes(result.calls), sent);
-  assert.deepEqual(result.calls.filter((call) => call.method === 'GET').map((call) => call.path), [rulesList]);
+  assert.deepEqual(result.calls.filter((call) => call.method === 'GET').map((call) => call.path), [branchList, rulesList]);
   assert.equal(result.calls.at(-2).method, 'GET');
 });
 
 test('--apply stops at the first refusal and names the setting', () => {
-  for (const at of [0, 1, 4, 10]) {
+  for (const at of [0, 1, 4, 10, 11, 12]) {
     const { method, path } = sent[at];
     const refusal = { status: 422, body: { message: 'Validation Failed', errors: ['not allowed here'] } };
     // Two settings share one address, so the refusal waits for the right turn.
@@ -393,8 +425,47 @@ test('--apply does not send the rule again when it is already as planned', () =>
   const result = tool(['--apply']);
 
   assert.equal(result.code, 0, result.all);
-  assert.deepEqual(writes(result.calls), sent.slice(0, -1));
+  assert.deepEqual(writes(result.calls), sentAgain);
   assert.match(result.out, /already as planned: Rule "Protect main"/);
+});
+
+test('D-303: --apply does not add main when it is on the list already', () => {
+  const result = tool(['--apply']);
+
+  assert.equal(result.code, 0, result.all);
+  assert.ok(!writes(result.calls).some((call) => call.path === branches), result.all);
+  assert.match(result.out, /already as planned: Only main deploys to production/);
+});
+
+test('D-303: --apply reports any other branch or tag rule, and neither removes nor adds one', () => {
+  for (const [label, list, expected] of [
+    ['a second branch', listed(entry('made-up'), entry('main')), /not planned "made-up"/],
+    ['another branch only', listed(entry('made-up')), /missing "main"/],
+    ['a tag of the same name', listed(entry('main', 'tag')), /type: planned "branch", GitHub has "tag"/],
+    ['more entries than are shown', ok({ total_count: 2, branch_policies: [entry('main')] }), /total_count: planned 1, GitHub has 2/],
+  ]) {
+    const result = tool(['--apply'], { github: fakeGitHub({ ...answers(), [branchList]: list }) });
+
+    assert.equal(result.code, 1, `${label}\n${result.all}`);
+    assert.match(result.err, expected, label);
+    assert.match(result.err, /stopped: .*Nothing was removed or added/, label);
+    assert.deepEqual(writes(result.calls), sent.slice(0, sent.indexOf(addMain)), label);
+  }
+});
+
+test('D-303: --apply does not add main when the list of branches cannot be read', () => {
+  for (const list of [
+    { status: 404, body: { message: 'Not Found' } },
+    ok({ total_count: 0 }),
+    ok({ total_count: 1, branch_policies: ['main'] }),
+    ok(undefined),
+  ]) {
+    const result = tool(['--apply'], { github: fakeGitHub({ ...answers(), [branchList]: list }) });
+
+    assert.equal(result.code, 2, result.all);
+    assert.match(result.err, /stopped at: Only main deploys to production/);
+    assert.deepEqual(writes(result.calls), sent.slice(0, sent.indexOf(addMain)));
+  }
 });
 
 test('--apply does not change a rule of the same name that differs', () => {
@@ -405,7 +476,7 @@ test('--apply does not change a rule of the same name that differs', () => {
   assert.equal(result.code, 1, result.all);
   assert.match(result.err, /enforcement: planned "active", GitHub has "disabled"/);
   assert.match(result.err, /not changed/);
-  assert.deepEqual(writes(result.calls), sent.slice(0, -1));
+  assert.deepEqual(writes(result.calls), sentAgain);
 });
 
 test('--apply does not send the rule when the rules cannot be read', () => {
