@@ -40,17 +40,29 @@ function Menu({ name }: { name: string }) {
   );
 }
 
+// A click from code, or a blur, needs an element of the page itself.
+function ownElement(element: Element | null) {
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('not an HTML element');
+  }
+  return element;
+}
+
 function Page({ name }: { name: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useArrival(name, heading);
   return <PageHeading ref={heading}>{name}</PageHeading>;
 }
 
+const pressed = vi.fn<() => void>();
+
 function Layout() {
   return (
     <>
       <Menu name="Menu" />
-      <button type="button">Outside</button>
+      <button type="button" onClick={pressed}>
+        Outside
+      </button>
       <main>
         <Outlet />
         <p>Plain words</p>
@@ -82,6 +94,19 @@ async function open(element = <Layout />) {
   return { screen, button, link, isOpen };
 }
 
+function Swapping() {
+  const { open: shown, buttonProps, panelProps } = useMenu();
+  return (
+    <>
+      <button type="button" {...buttonProps} aria-label="Menu">
+        <span key={String(shown)} className="block size-11">
+          {shown ? 'X' : '='}
+        </span>
+      </button>
+      <p {...panelProps}>Items</p>
+    </>
+  );
+}
 type App = Awaited<ReturnType<typeof open>>;
 
 async function openMenu(app: App, name = 'Menu') {
@@ -89,7 +114,7 @@ async function openMenu(app: App, name = 'Menu') {
   await expect.element(app.link(`${name} news`)).toBeVisible();
 }
 
-async function expectClosed(app: App, name = 'Menu') {
+async function assertClosed(app: App, name = 'Menu') {
   await expect.poll(() => app.isOpen(name)).toBe(false);
   await expect.element(app.link(`${name} news`)).not.toBeVisible();
 }
@@ -100,7 +125,7 @@ test('the button tells whether the menu is open and which part it controls, unde
   const panel = app.link('Menu news').element().closest('ul');
   await expect.element(button).toHaveAttribute('aria-expanded', 'false');
   await expect.element(button).toHaveAttribute('aria-controls', panel?.id);
-  await expectClosed(app);
+  await assertClosed(app);
 
   await openMenu(app);
 
@@ -127,8 +152,19 @@ test.for(['{Enter}', ' '])('the key "%s" opens and closes it, and focus stays on
   await expect.element(app.button('Menu')).toHaveFocus();
 
   await userEvent.keyboard(key);
-  await expectClosed(app);
+  await assertClosed(app);
   await expect.element(app.button('Menu')).toHaveFocus();
+});
+
+// The header swaps the menu icon for a cross. The pressed icon has then left the page.
+test('it opens by a press on an icon that changes with the state', async () => {
+  const screen = await render(<Swapping />);
+  const button = screen.getByRole('button', { name: 'Menu' });
+
+  await userEvent.click(screen.getByText('='));
+
+  await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+  await expect.element(screen.getByText('Items')).toBeVisible();
 });
 
 test('a press on its button closes it again', async () => {
@@ -138,7 +174,8 @@ test('a press on its button closes it again', async () => {
 
   await app.button('Menu').click();
 
-  await expectClosed(app);
+  await assertClosed(app);
+  expect(app.isOpen('Menu')).toBe(false);
 });
 
 test('Tab goes from the button into the first item, and on to the next', async () => {
@@ -159,7 +196,7 @@ test('Escape closes it and gives focus back to its button', async () => {
 
   await userEvent.keyboard('{Escape}');
 
-  await expectClosed(app);
+  await assertClosed(app);
   await expect.element(app.button('Menu')).toHaveFocus();
 });
 
@@ -185,7 +222,7 @@ test.for(['press', 'Enter'])('a link chosen by %s closes it, and the new page ha
     await userEvent.keyboard('{Enter}');
   }
 
-  await expectClosed(app);
+  await assertClosed(app);
   await expect.element(app.screen.getByRole('heading', { name: 'News' })).toHaveFocus();
 });
 
@@ -195,8 +232,20 @@ test('a press outside closes it and does not pull focus back', async () => {
 
   await app.button('Outside').click();
 
-  await expectClosed(app);
+  await assertClosed(app);
   await expect.element(app.button('Outside')).toHaveFocus();
+});
+
+// The open menu pushes the page down. Closing it must not move the target away under the press.
+test('a press on a control under the open menu reaches that control', async () => {
+  const app = await open();
+  await openMenu(app);
+  pressed.mockClear();
+
+  await app.button('Outside').click();
+
+  expect(pressed).toHaveBeenCalledTimes(1);
+  await assertClosed(app);
 });
 
 test('a press on plain words outside closes it too', async () => {
@@ -205,7 +254,7 @@ test('a press on plain words outside closes it too', async () => {
 
   await app.screen.getByText('Plain words').click();
 
-  await expectClosed(app);
+  await assertClosed(app);
   expect(document.activeElement).toBe(document.body);
 });
 
@@ -215,7 +264,7 @@ test('a press on an empty part of the menu keeps it open', async () => {
   await userEvent.tab();
   const panel = app.link('Menu news').element().closest('ul');
 
-  await userEvent.click(panel as HTMLElement, { position: { x: 4, y: 4 } });
+  await userEvent.click(ownElement(panel), { position: { x: 4, y: 4 } });
 
   expect(app.isOpen('Menu')).toBe(true);
 });
@@ -226,7 +275,7 @@ test('a window that loses the focus closes nothing', async () => {
   await userEvent.tab();
 
   // As when the visitor goes to another window: no element gets the focus, and no Tab was pressed.
-  (app.link('Menu news').element() as HTMLElement).blur();
+  ownElement(app.link('Menu news').element()).blur();
 
   await expect.element(app.link('Menu news')).toBeVisible();
   expect(app.isOpen('Menu')).toBe(true);
@@ -239,7 +288,7 @@ test('tabbing out after the last item closes it, and focus goes on', async () =>
 
   await userEvent.tab();
 
-  await expectClosed(app);
+  await assertClosed(app);
   await expect.element(app.button('Outside')).toHaveFocus();
 });
 
@@ -249,7 +298,8 @@ test('tabbing back past its button closes it', async () => {
 
   await userEvent.tab({ shift: true });
 
-  await expectClosed(app, 'More');
+  await assertClosed(app, 'More');
+  expect(app.isOpen('More')).toBe(false);
 });
 
 test('tabbing out of a menu at the very end of the page closes it', async () => {
@@ -259,7 +309,7 @@ test('tabbing out of a menu at the very end of the page closes it', async () => 
 
   await userEvent.tab();
 
-  await expectClosed(app, 'More');
+  await assertClosed(app, 'More');
   expect(document.activeElement).not.toBe(app.button('More').element());
 });
 
@@ -268,10 +318,11 @@ test('opening one menu closes the other', async () => {
   await openMenu(app);
 
   await openMenu(app, 'More');
-  await expectClosed(app);
+  await assertClosed(app);
 
   await openMenu(app);
-  await expectClosed(app, 'More');
+  await assertClosed(app, 'More');
+  expect([app.isOpen('Menu'), app.isOpen('More')]).toEqual([true, false]);
 });
 
 test('two menus never stand open together, however the second one is opened', async () => {
@@ -279,10 +330,10 @@ test('two menus never stand open together, however the second one is opened', as
   await openMenu(app);
 
   // A click from code: no press outside and no move of the focus.
-  (app.button('More').element() as HTMLElement).click();
+  ownElement(app.button('More').element()).click();
 
   await expect.element(app.link('More news')).toBeVisible();
-  await expectClosed(app);
+  await assertClosed(app);
 });
 
 test('a change of the screen range closes it, and it stays closed', async () => {
@@ -290,10 +341,11 @@ test('a change of the screen range closes it, and it stays closed', async () => 
   await openMenu(app);
 
   await page.viewport(834, 800);
-  await expectClosed(app);
+  await assertClosed(app);
 
   await page.viewport(390, 800);
-  await expectClosed(app);
+  await assertClosed(app);
+  expect(app.isOpen('Menu')).toBe(false);
 });
 
 test('a new width in the same range keeps it open', async () => {
@@ -313,7 +365,7 @@ test('it listens only while open, and nothing stays when the part goes', async (
   await openMenu(app);
   expect(listeners()).toBeGreaterThan(0);
   await userEvent.keyboard('{Escape}');
-  await expectClosed(app);
+  await assertClosed(app);
   expect(listeners()).toBe(0);
 
   await openMenu(app);
