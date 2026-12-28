@@ -71,6 +71,8 @@ const routes = [
   },
 ];
 
+const lines = () => document.querySelectorAll('output');
+
 async function open() {
   const screen = await render(
     <StrictMode>
@@ -147,7 +149,6 @@ test('the link of the open page goes to its top', async () => {
 
 test('one line reads out messages, and it stays while the pages change', async () => {
   const app = await open();
-  const lines = () => document.querySelectorAll('output');
   expect(lines()).toHaveLength(1);
   const line = lines()[0];
 
@@ -161,7 +162,7 @@ test('one line reads out messages, and it stays while the pages change', async (
 });
 
 // The content policy blocks inline scripts.
-test('the layout writes no script and no inline style of its own', async () => {
+test('the layout writes no script or style element of its own', async () => {
   const app = await open();
   await app.follow('News link');
   await expect.element(app.heading('News')).toBeVisible();

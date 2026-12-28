@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import PublicLayout from '@/layouts/PublicLayout';
+import RootLayout from '@/layouts/RootLayout';
 
 import { innerPages, type PageEntry } from './pageList';
 
@@ -14,19 +15,25 @@ const notReadyPage = (page: PageEntry) => async () => {
   return { Component: () => <NotReadyPage page={page} /> };
 };
 
-// Shown while the first page loads. Without it the router warns in the console.
+// Shown while the first page loads. Without it the router warns in the console. It belongs to the root
+// route: the scroll handling then starts with the page there, and a reload keeps its place.
 function FirstLoad() {
   return null;
 }
 
 const routes: RouteObject[] = [
   {
-    Component: PublicLayout,
+    Component: RootLayout,
     HydrateFallback: FirstLoad,
     children: [
-      { path: '/', lazy: homePage },
-      ...innerPages.map((page) => ({ path: page.address, lazy: notReadyPage(page) })),
-      { path: '*', lazy: notFoundPage },
+      {
+        Component: PublicLayout,
+        children: [
+          { path: '/', lazy: homePage },
+          ...innerPages.map((page) => ({ path: page.address, lazy: notReadyPage(page) })),
+          { path: '*', lazy: notFoundPage },
+        ],
+      },
     ],
   },
 ];

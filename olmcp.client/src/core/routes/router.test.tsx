@@ -1,6 +1,7 @@
 import '../../index.css';
 
 import axe from 'axe-core';
+import { isValidElement } from 'react';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -174,7 +175,8 @@ test('every page of the router sits under the one root route, which has no addre
   expect(router.routes).toHaveLength(1);
   const [root] = router.routes;
   expect(root?.path).toBeUndefined();
-  expect(root?.Component).toBe(RootLayout);
+  // The router keeps a route's component as an element.
+  expect(isValidElement(root?.element) && root.element.type).toBe(RootLayout);
   expect(addresses(router.routes)).toEqual(['/', ...notReady.map(([address]) => address), '*']);
   router.dispose();
 });

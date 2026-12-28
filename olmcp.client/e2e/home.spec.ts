@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-import { pages, screens, sidewaysScroll } from './support/screens';
+import { openPage, pages, screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 const policy =
@@ -31,11 +31,11 @@ test('axe finds nothing', async ({ page }) => {
 for (const { width, height } of screens) {
   test(`every page fits a screen of ${width} by ${height} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const { address, heading } of pages) {
-      await page.goto(address);
+    for (const shown of pages) {
+      await openPage(page, shown);
 
-      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-      expect(await sidewaysScroll(page), address).toEqual([]);
+      await expect(page.getByRole('heading', { level: 1, name: shown.heading })).toBeVisible();
+      expect(await sidewaysScroll(page), shown.address).toEqual([]);
     }
   });
 }
@@ -45,13 +45,13 @@ test('a page is measured with its own fonts, also when they come late', async ({
     await new Promise((resolve) => setTimeout(resolve, 500));
     await route.continue();
   });
-  for (const { address, heading } of pages) {
-    await page.goto(address, { waitUntil: 'commit' });
-    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  for (const shown of pages) {
+    await openPage(page, shown, { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { level: 1, name: shown.heading })).toBeVisible();
 
     await sidewaysScroll(page);
 
-    expect(await page.evaluate(() => document.fonts.status), address).toBe('loaded');
+    expect(await page.evaluate(() => document.fonts.status), shown.address).toBe('loaded');
   }
 });
 
