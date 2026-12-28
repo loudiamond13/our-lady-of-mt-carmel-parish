@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T23:18:05-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T23:59:53-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -74,6 +74,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - "Dry run: the login, the port and the certificate are fine. Nothing was written."
   - A (recommended): keep them.
   - B: your own words.
+- **B-57, size of the two links on "We could not find that page." (plan 03-16, 2026-12-27). Blocks nothing:** the design contract gives no size for the links "Mass Times" and "News" below the button.
+  - A (recommended, built now): 16 px, the size of normal text.
+  - B: 17 px on tablet and desktop, like the sentence above them.
+  - C: 15 px, like the button.
+- **B-58, where the text starts on wide screens (plan 03-16, 2026-12-27). Good to have before plan 03-18, which builds the header:** the design screens count the 24 px space at each side inside the 1240 px column. One line of the contract says the text itself is 1240 px wide. The two differ by 24 px on each side.
+  - A (recommended, built now): as the design screens show it. On a screen 1440 px wide the title starts 124 px from the left. The header then lines up the same way.
+  - B: the text itself is 1240 px wide and starts at 100 px.
 
 ## Answered
 
