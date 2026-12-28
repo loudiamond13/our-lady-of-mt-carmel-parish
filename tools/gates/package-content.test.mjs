@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
-import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -13,6 +13,10 @@ const script = fileURLToPath(new URL('./package-content.mjs', import.meta.url));
 const toolsDir = fileURLToPath(new URL('..', import.meta.url));
 
 const settings = '{\n  "AllowedHosts": "*"\n}\n';
+const hidden = (...names) => names.map((name) => `<add segment="${name}" />`).join('');
+const webConfig = (inside) =>
+  `<configuration><system.webServer><security><requestFiltering>${inside}</requestFiltering></security></system.webServer></configuration>\n`;
+const goodWebConfig = webConfig(`<hiddenSegments>${hidden('logs', 'keep')}</hiddenSegments>`);
 const needed = [
   'app/OLMCP.Server.exe',
   'app/OLMCP.Server.dll',
@@ -20,6 +24,7 @@ const needed = [
   'app/coreclr.dll',
   'app/Microsoft.Data.SqlClient.dll',
   'app/appsettings.json',
+  'app/web.config',
   'app/wwwroot/index.html',
   'database/migrations.sql',
   'THIRD-PARTY-NOTICES.txt',
@@ -39,7 +44,8 @@ async function makePackage(t) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const folder = join(root, 'package');
   await write(root, 'OLMCP.Server/appsettings.json', settings);
-  for (const name of good) await write(folder, name, name.endsWith('appsettings.json') ? settings : 'words\n');
+  const contents = { 'app/appsettings.json': settings, 'app/web.config': goodWebConfig };
+  for (const name of good) await write(folder, name, contents[name] ?? 'words\n');
   return {
     root,
     folder,
@@ -136,6 +142,8 @@ for (const name of [
   'app/wwwroot/.vite/manifest.json',
   'app/.git/config',
   'app/Logs/today.txt',
+  'app/Keep/marker.txt',
+  'app/wwwroot/data/keep/marker.txt',
   'database/old.log',
 ]) {
   test(`${name} is refused`, async (t) => {
@@ -146,7 +154,7 @@ for (const name of [
 
     assert.equal(result.status, 1, result.output);
     // A banned folder is named itself.
-    const named = /^(.*?(?:\.vite|\.git|Logs))\//.exec(name)?.[1] ?? name;
+    const named = /^(.*?(?:\.vite|\.git|Logs|Keep|keep))\//.exec(name)?.[1] ?? name;
     assert.ok(result.output.includes(named), result.output);
   });
 }
@@ -230,6 +238,9 @@ const notAllowed = [
   'app/wwwroot/assets/.NPMRC',
   'app/dump.sql',
   'app/wwwroot/data/site.SQL',
+  'app/app_offline.htm',
+  'app/wwwroot/APP_OFFLINE.HTM',
+  'app/wwwroot/assets/App_Offline.htm',
 ];
 
 for (const name of notAllowed) {
@@ -297,11 +308,47 @@ test('copies in capitals and names that only hold such a word have no findings',
   assert.deepEqual(checkPaths([...good, ...paths]), []);
 });
 
-test('an empty logs folder is refused', async (t) => {
-  const sample = await makePackage(t);
-  await mkdir(join(sample.folder, 'app', 'logs'));
+for (const name of ['logs', 'keep']) {
+  test(`an empty ${name} folder is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await mkdir(join(sample.folder, 'app', name));
 
-  refused(check(sample), 'app/logs');
+    refused(check(sample), `"app/${name}": not allowed in the package`);
+  });
+}
+
+for (const [what, content, missing] of [
+  ['hides no folder', webConfig(''), ['logs', 'keep']],
+  ['hides only logs', webConfig(`<hiddenSegments>${hidden('logs')}</hiddenSegments>`), ['keep']],
+  ['hides only keep', webConfig(`<hiddenSegments>${hidden('keep')}</hiddenSegments>`), ['logs']],
+  ['names them in a comment', webConfig(`<!-- <hiddenSegments>${hidden('logs', 'keep')}</hiddenSegments> -->`), ['logs', 'keep']],
+  ['names them outside the hidden list', webConfig(`<hiddenSegments></hiddenSegments>${hidden('logs', 'keep')}`), ['logs', 'keep']],
+]) {
+  test(`a web.config that ${what} is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add('app/web.config', content);
+
+    const result = check(sample);
+
+    for (const name of missing) refused(result, `"app/web.config": does not hide the folder ${name}`);
+    assert.equal(result.output.match(/does not hide/g).length, missing.length, result.output);
+  });
+}
+
+test('every web.config of the package is checked', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/wwwroot/Web.Config', webConfig(''));
+
+  refused(check(sample), '"app/wwwroot/Web.Config": does not hide the folder logs');
+});
+
+test('the tracked web.config hides both folders', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/web.config', await readFile(join(toolsDir, '..', 'OLMCP.Server', 'web.config')));
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
 });
 
 for (const [what, make] of [
