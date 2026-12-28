@@ -19,6 +19,9 @@ export const borderSecondary = 'rgb(185, 197, 223)';
 export const borderOnNavy = 'rgb(111, 134, 204)';
 export const ridgeBack = 'rgb(28, 55, 137)';
 export const ridgeBackFacet = 'rgb(40, 74, 176)';
+export const ridgeMiddle = 'rgb(62, 99, 238)';
+export const ridgeMiddleFacet = 'rgb(110, 140, 246)';
+export const pagePublic = 'rgb(247, 249, 253)';
 export const clear = 'rgba(0, 0, 0, 0)';
 
 /** The fill and the text color that the browser paints now. */
