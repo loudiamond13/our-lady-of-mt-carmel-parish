@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T21:36:50-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T21:50:16-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -27,6 +27,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): install 1.90.0 as approved.
   - B: wait for 1.95.0. It is 15 days old on 2027-01-06 and then needs a new check and your yes.
   - C: wait for a version that also fixes the build on Windows. There is no date for it.
+- **B-44, where the words of the offline page sit (plan 03-09, 2026-12-27). Blocks nothing:** the design says the text is centered, but not how high on the screen. It is in the middle now.
+  - A (recommended): keep the middle, the same as the "Coming soon" page.
+  - B: near the top, with a gap you choose.
+- **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 03-32:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
+  - A (recommended): accept it.
+  - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
 
 ## Answered
 
