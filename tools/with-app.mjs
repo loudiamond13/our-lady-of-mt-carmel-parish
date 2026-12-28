@@ -19,6 +19,9 @@ const host = '127.0.0.1';
 const port = 7218;
 const origin = `https://${host}:${port}`;
 const parish = 'Our Lady of Mt. Carmel Parish';
+// Only the real page has these two. A page without scripts, such as "Coming soon", has neither.
+const startElement = '<div id="root">';
+const appScript = /<script [^>]*src="\/assets\/[^"]+\.js"/;
 // Nothing listens there, so the app reaches no database.
 const noDatabase = 'Server=127.0.0.1,1;Database=no-such-database;Integrated Security=true;Connect Timeout=2';
 const usage = 'use: node tools/with-app.mjs <published folder> [--log <file>] -- <command> [its options]';
@@ -96,7 +99,9 @@ const machine = {
   signals: process,
 };
 
-// Why the command must not run, or nothing when the app answers with the page of the parish.
+const isRealPage = (body) => body.includes(parish) && body.includes(startElement) && appScript.test(body);
+
+// Why the command must not run, or nothing when the app answers with the real page of the parish.
 async function whyNot(app, ca, { readPage, now, sleep }) {
   let ended = false;
   app.done.then(() => (ended = true));
@@ -115,7 +120,7 @@ async function whyNot(app, ca, { readPage, now, sleep }) {
       continue;
     }
     if (ended) return 'the app ended early';
-    if (page.status === 200 && page.body.includes(parish)) return undefined;
+    if (page.status === 200 && isRealPage(page.body)) return undefined;
     return `the answer is not the page of the parish (status ${page.status})`;
   }
 }
@@ -175,6 +180,8 @@ export async function run(args, replaced = {}) {
         ASPNETCORE_URLS: origin,
         ConnectionStrings__AppDb: noDatabase,
         Logs__Folder: join(temporary, 'logs'),
+        // D-263: the checks see the site, not "Coming soon".
+        Preview__Lock: 'off',
       };
       // Again, because another program may have come up during the steps above.
       step = 'the check of the address';

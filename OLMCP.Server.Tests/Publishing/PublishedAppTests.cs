@@ -119,6 +119,8 @@ public sealed partial class PublishedAppTests(DatabaseFixture databases)
         start.Environment["ASPNETCORE_Kestrel__Certificates__Default__Password"] = password;
         start.Environment["ConnectionStrings__AppDb"] = connection;
         start.Environment["Logs__Folder"] = logs;
+        // D-263: the checks see the site, not "Coming soon".
+        start.Environment["Preview__Lock"] = "off";
 
         using var process = Process.Start(start)!;
         try

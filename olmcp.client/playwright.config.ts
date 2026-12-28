@@ -99,6 +99,8 @@ export default defineConfig({
       ASPNETCORE_ENVIRONMENT: 'Production',
       ASPNETCORE_URLS: origin,
       Logs__Folder: join(folder, 'logs'),
+      // D-263: the tests see the site, not "Coming soon".
+      Preview__Lock: 'off',
     },
   },
 });

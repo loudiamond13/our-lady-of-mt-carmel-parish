@@ -53,6 +53,11 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Logs:Folder", LogFiles.Path);
+        if (PreviewLock is not null)
+        {
+            builder.UseSetting("Preview:Lock", PreviewLock);
+        }
+
         configure?.Invoke(builder);
     }
 
