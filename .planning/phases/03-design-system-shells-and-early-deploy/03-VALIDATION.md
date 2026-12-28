@@ -6,7 +6,7 @@ status: draft
 nyquist_compliant: false
 wave_0_complete: false
 created: "2026-12-27T16:36:27-06:00"
-updated: "2026-12-27T16:36:27-06:00"
+updated: "2026-12-27T17:58:23-06:00"
 ---
 
 # Phase 3: Validation Strategy
@@ -42,46 +42,46 @@ Before a server run, a build or an end-to-end run on the owner's PC, check that 
 
 ## Per-Task Verification Map
 
-The task, plan and wave of each row are filled in once the plans exist. Every row is pending.
+"08-T2" means Plan 08, Task 2. The waves follow the plans of the row. Every row is pending. File names are those of the plans, which differ from the first draft in a few places. A server filter is used with `node tools/server-tests.mjs`. Browser tests need `npm --prefix olmcp.client run build` first.
 
-| Req ID | Behavior | Test Type | Automated Command | File Exists? |
-|--------|----------|-----------|-------------------|-------------|
-| WEB-04 | Built CSS has our tokens and no default palette name | tool | `node --test tools/gates/theme-tokens.test.mjs` | No, Wave 0 |
-| WEB-05 | Sizes, colors and words of the contract | browser, plus owner's look | `npm run e2e -- design.spec.ts` | No, Wave 0 |
-| WEB-06 | No icon source besides `lucide-react` | lint or tool | `npm run lint` | Rule missing |
-| WEB-07 | Pages use the shared parts | component | `npm run test -- src/ui` | No |
-| WEB-08 | Fonts load from the app only, notices hold both texts | browser, tool | `npm run e2e -- fonts.spec.ts`, `node --test tools/gates/notices.test.mjs` | Partly |
-| WEB-09 | The name on every screen, head and offline page | unit, browser | `npm run e2e -- pages.spec.ts` | No |
-| NET-01 | JSON, time limit, cancel, typed errors, steps | unit | `npm run test -- src/core/api` | No |
-| NET-02 | Only `core/api` calls `fetch` | lint | `npm run lint` | Rule missing |
-| NET-04 | No admin code in public files, with a planted failure | tool | `node --test tools/gates/size-budgets.test.mjs` | Extend |
-| LOAD-01 | Skeleton and page have the same boxes, 200 ms wait | component | `npm run test -- src/layouts` | No |
-| LOAD-02 | Page files load only when opened, arch picture is not lazy | browser | `npm run e2e -- loading.spec.ts` | No |
-| LOAD-03 | Hover, focus and touch start the load | browser | same file | No |
-| LOAD-04 | Data saver and 2G switch it off | unit | `npm run test -- src/core/routes` | No |
-| UI-01 | No sideways scroll at 320, 390, 767, 768, 834, 1180, 1279, 1280, 1440, 1920 and at 844 by 390 | browser | `npm run e2e -- widths.spec.ts` | No |
-| UI-02 | The right layout on both sides of 768 and 1280 | browser | same file | No |
-| UI-03 | Every visible control is at least 44 by 44 | browser | `npm run e2e -- targets.spec.ts` | No |
-| A11Y-01 | axe finds nothing on each page, open menu, skeleton, error and lock page | browser | `npm run e2e -- axe.spec.ts` | Home only |
-| A11Y-02 | Tab order, Escape, ring color by surface | browser | `npm run e2e -- keyboard.spec.ts` | No |
-| A11Y-03 | "Loading." once, errors announced, focus on the heading | component | `npm run test -- src/hooks` | No |
-| A11Y-04 | Nothing animates with reduced motion | browser | `npm run e2e -- loading.spec.ts` | No |
-| A11Y-05 | Keyboard and screen reader check | **manual**, by the owner | none: a person has to listen | Record in UAT |
-| ADM-01 | Sidebar, strip, header menu | browser | `npm run e2e -- admin-shell.spec.ts` | No |
-| PUB-13 | Unknown address: words and status 404 | server, browser | `--filter-class *PageAnswerTests`, `npm run e2e -- home.spec.ts` | Change the 200 test |
-| PUB-14 | Own title and description per page, same on both sides | server, tool | `--filter-class *PageListTests` | No |
-| PUB-19 | Share tags without scripts, encoded, site address from the setting | server | `--filter-class *PageHeadTests` | No |
-| DEP-01 | Only `workflow_dispatch` | tool | `node --test tools/gates/workflow-content.test.mjs` | Extend |
-| DEP-02 | Wrong SHA, failed run, missing scan, expired or changed package all stop it. No build step | tool | `node --test tools/deploy/find-package.test.mjs` | No |
-| DEP-03 | Order of steps, also when one fails | tool with a fake Web Deploy | `node --test tools/deploy/deploy.test.mjs` | No |
-| DEP-04 | Each option does only its part | tool | same file | No |
-| DEP-05 | Job names `production`, settings script limits it to `main` | tool | `node --test tools/repo-settings/repo-settings.test.mjs` | Extend |
-| DEP-06 | Self-contained `win-x64` starts | server | `--filter-trait "Category=Published"` | Yes |
-| DEP-07 | The box must be ticked (D-302) | tool, manual | `node --test tools/deploy/deploy.test.mjs` | No |
-| DEP-08 | One group, no cancel | tool | `node --test tools/gates/workflow-content.test.mjs` | Extend |
-| DEP-09 | Keep rules with real Web Deploy between two temporary folders | tool, Windows only | `node --test tools/deploy/keep-rules.test.mjs` | No |
-| DEP-11 | Healthy on the host, second deploy keeps the marker | **manual**, by the owner | none: needs the real host | Checklist |
-| DEP-12 | Lock covers pages, scripts and pictures. Tries, 30 days, changed code, `noindex` | server, browser | `--filter-class *PreviewLockTests`, `npm run e2e -- lock.spec.ts` | No |
+| Req ID | Behavior | Test Type | Plan and Task | Wave | Automated Command | File Exists? | Status |
+|--------|----------|-----------|---------------|------|-------------------|-------------|--------|
+| WEB-04 | Built CSS has our tokens and no default palette name | tool | 08-T2, 08-T3, 28-T3 | 2, 9 | `node --test "tools/gates/theme-tokens.test.mjs"` | No | pending |
+| WEB-05 | Sizes, colors and words of the contract | browser, plus owner's look | 11-T1, 11-T2, 18-T1, 18-T2, 20-T1, 21-T1, 22-T1, 28-T3, 31-T2 | 3, 6, 7, 9, 12 | `npm --prefix olmcp.client run e2e -- design.spec.ts` | No | pending |
+| WEB-06 | No icon source besides `lucide-react`. The shell stays while pages change | lint, component | 03-T3, 08-T1, 34-T2, 18-T1, 26-T1, 30-T2 | 1, 2, 5, 6, 8, 11 | `node --test "tools/gates/lint-rules.check.mjs"`, after `npm ci` | No | pending |
+| WEB-07 | Pages use the shared parts of this phase. Stays open after it (D-312) | component | 10-T1, 10-T2 | 3 | `npm --prefix olmcp.client run test -- src/ui` | No | pending |
+| WEB-08 | Fonts load from the app only, notices hold both texts | browser, tool | 02-T3, 08-T1, 28-T3 | 1, 2, 9 | `node --test "tools/gates/notices.test.mjs"`, `npm --prefix olmcp.client run e2e -- design.spec.ts` | Partly | pending |
+| WEB-09 | The name on every screen, head and offline page | unit, browser | 09-T3, 12-T1, 16-T1, 19-T1, 24-T2 | 2, 3, 4, 5, 7 | `npm --prefix olmcp.client run e2e -- heads.spec.ts` | No | pending |
+| NET-01 | JSON, time limit, cancel, typed errors, steps. Stays open until Phase 5 (D-310) | unit | 03-T1, 03-T2 | 1 | `npm --prefix olmcp.client run test -- src/core/api` | No | pending |
+| NET-02 | Only `core/api` calls `fetch`. The two service folders come with the first real calls. Stays open after this phase (D-319) | lint | 03-T3 | 1 | `node --test "tools/gates/lint-rules.check.mjs"`, after `npm ci` | No | pending |
+| NET-04 | No admin code in public files, with a planted failure | tool | 03-T3, 07-T1, 07-T2, 20-T1, 20-T3, 30-T2 | 1, 2, 6, 11 | `node --test "tools/gates/size-budgets.test.mjs"` | Extend | pending |
+| LOAD-01 | Skeleton and page have the same boxes, 200 ms wait | component | 26-T1 | 8 | `npm --prefix olmcp.client run test -- src/components src/layouts src/modules` | No | pending |
+| LOAD-02 | Page files load only when opened, arch picture is not lazy | browser | 01-T3, 16-T1, 21-T2, 26-T3 | 1, 4, 6, 8 | `npm --prefix olmcp.client run e2e -- loading.spec.ts` | No | pending |
+| LOAD-03 | Hover, focus and touch start the load | browser | 34-T2, 26-T3 | 5, 8 | `npm --prefix olmcp.client run e2e -- loading.spec.ts` | No | pending |
+| LOAD-04 | Data saver and 2G switch it off | unit | 34-T1, 34-T2, 24-T1, 26-T3, 30-T2 | 5, 7, 8, 11 | `npm --prefix olmcp.client run test -- src/core/routes` | No | pending |
+| UI-01 | No sideways scroll at 320, 390, 767, 768, 834, 1180, 1279, 1280, 1440, 1920 and at 844 by 390 | browser | 06-T2, 21-T2, 22-T2, 28-T1 | 2, 6, 7, 9 | `npm --prefix olmcp.client run e2e -- screens.spec.ts` | No | pending |
+| UI-02 | The right layout on both sides of 768 and 1280 | browser | 12-T2, 18-T2, 22-T2, 28-T1 | 3, 6, 7, 9 | `npm --prefix olmcp.client run e2e -- screens.spec.ts` | No | pending |
+| UI-03 | Every visible control is at least 44 by 44 | browser | 10-T1, 22-T1, 28-T2 | 3, 7, 9 | `npm --prefix olmcp.client run e2e -- targets.spec.ts` | No | pending |
+| A11Y-01 | axe finds nothing on each page, open menu, skeleton, error and lock page | browser | 29-T1 | 10 | `npm --prefix olmcp.client run e2e -- accessibility.spec.ts` | Home only | pending |
+| A11Y-02 | Tab order, Escape, ring color by surface | browser | 12-T1, 12-T2, 16-T2, 18-T1, 29-T2 | 3, 4, 6, 10 | `npm --prefix olmcp.client run e2e -- keyboard.spec.ts` | No | pending |
+| A11Y-03 | "Loading." once, errors announced, focus on the heading | component, server | 12-T1, 25-T2, 26-T1, 29-T1 | 3, 7, 8, 10 | `npm --prefix olmcp.client run test -- src/hooks src/components`, `--filter-class "*PreviewFormTests"` | No | pending |
+| A11Y-04 | Nothing animates with reduced motion | browser | 10-T1, 26-T3, 29-T1 | 3, 8, 10 | `npm --prefix olmcp.client run e2e -- loading.spec.ts` | No | pending |
+| A11Y-05 | Keyboard and screen reader check | **manual**, by the owner | 31-T3, 33-T1 | 12, 14 | none: a person has to listen | Record in `03-OWNER-CHECK.md`, then UAT | pending |
+| ADM-01 | Sidebar, strip, header menu | browser | 20-T1, 20-T2, 20-T3, 24-T1, 29-T2 | 6, 7, 10 | `npm --prefix olmcp.client run e2e -- admin-shell.spec.ts` | No | pending |
+| PUB-13 | Unknown address: words and status 404 | server, browser | 01-T2, 16-T1, 19-T1, 24-T1 | 1, 4, 5, 7 | `--filter-class "*PageAnswerTests"`, `npm --prefix olmcp.client run e2e -- pages.spec.ts` | Change the 200 test | pending |
+| PUB-14 | Own title and description per page, same on both sides | server, browser | 01-T1, 11-T3, 19-T1 | 1, 3, 5 | `--filter-class "*PageAnswerTests"`, `npm --prefix olmcp.client run e2e -- heads.spec.ts` | No | pending |
+| PUB-19 | Share tags without scripts, encoded, site address from the setting | server | 01-T1, 19-T2 | 1, 5 | `--filter-class "*PageHeadTests"` | No | pending |
+| DEP-01 | Only `workflow_dispatch` | tool | 17-T1, 17-T2, 35-T1, 32-T3 | 4, 5, 13 | `node --test "tools/gates/workflow-content.test.mjs"` | Extend | pending |
+| DEP-02 | Wrong SHA, failed run, missing scan, expired or changed package all stop it. No build step | tool | 04-T1, 04-T2, 17-T2, 32-T3 | 1, 4, 13 | `node --test "tools/deploy/find-package.test.mjs"`, `node --test "tools/deploy/download-package.test.mjs"` | No | pending |
+| DEP-03 | Order of steps, also when one fails | tool with a fake Web Deploy | 14-T1, 14-T2, 32-T3 | 3, 13 | `node --test "tools/deploy/deploy.test.mjs"` | No | pending |
+| DEP-04 | Each option does only its part | tool | 09-T1, 14-T2, 15-T1, 35-T2, 32-T3 | 2, 3, 5, 13 | `node --test "tools/deploy/deploy.test.mjs"` | No | pending |
+| DEP-05 | Job names `production`, settings script limits it to `main` | tool, manual | 05-T1, 05-T2, 17-T2, 32-T2 | 1, 4, 13 | `node --test "tools/repo-settings/**/*.test.mjs"` | Extend | pending |
+| DEP-06 | Self-contained `win-x64` starts | server, manual | 02-T2, 32-T3 | 1, 13 | `--filter-trait "Category=Published"` | Yes | pending |
+| DEP-07 | The box must be ticked (D-302) | tool, manual | 14-T2, 17-T2, 32-T2 | 3, 4, 13 | `node --test "tools/deploy/deploy.test.mjs"` | No | pending |
+| DEP-08 | One group, no cancel | tool | 17-T1, 17-T2, 33-T3 | 4, 14 | `node --test "tools/gates/workflow-content.test.mjs"` | Extend | pending |
+| DEP-09 | Keep rules with real Web Deploy between two temporary folders | tool, Windows only | 02-T2, 09-T2, 14-T2, 15-T1, 35-T2, 27-T1, 32-T3, 33-T3 | 1, 2, 3, 5, 8, 13, 14 | `node --test "tools/deploy/keep-rules.check.mjs"` | No | pending |
+| DEP-11 | Healthy on the host, second deploy keeps the marker | **manual**, by the owner | 27-T1, 32-T3, 33-T1, 33-T3 | 8, 13, 14 | none: needs the real host | `03-HOST-PROOF.md` | pending |
+| DEP-12 | Lock covers pages, scripts and pictures. Tries, 30 days, changed code, `noindex` | server, browser | 06-T1, 13-T1, 13-T2, 23-T1, 23-T2, 25-T1, 25-T3, 27-T2, 32-T3 | 2, 3, 6, 7, 8, 13 | `--filter-class "*PreviewLockTests"`, `npm --prefix olmcp.client run e2e -- lock.spec.ts` | No | pending |
 
 `DEP-09` needs Windows. CI already has a Windows job, `published-app`. A skipped script test fails the Linux job (D-84), so put this test where only the Windows job runs it.
 
@@ -93,7 +93,7 @@ The lock browser test needs the app with the lock on, while all others need it o
 
 - [ ] Shared browser test helper: the console and policy watcher of `home.spec.ts`, moved out so every new file uses it
 - [ ] A list of pages, widths and states that the width, axe and target tests share
-- [ ] The lock setting set to off in all present runs, before the lock exists
+- [ ] The lock set to off by the shared test app and in all present runs, before the lock exists
 - [ ] A second Playwright project with the lock on
 - [ ] `tools/deploy/` with a fake Web Deploy and a fake GitHub API for tests
 - [ ] A server test helper with a small page file that holds the marker. `PageFolder` is the start

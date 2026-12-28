@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T16:35:10-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-27T18:02:23-06:00*
 
 ## Overview
 
@@ -235,7 +235,72 @@ Plans:
   3. An unknown address shows a "page not found" page in the public layout. Each public page that exists sends its own title, description and share image from the server.
   4. Loading states show skeletons that match the final layout. A link starts loading its page on hover, focus or touch. A test proves that the public bundle holds no admin code.
   5. The owner starts `deploy.yml` by hand with the SHA of a `main` build that passed. The empty app then answers `/health` on the real host with its database working. A second deploy leaves the files that must be kept in place. Visitors to the domain see only a "Coming soon" page, while the owner can open the unfinished site.
-**Plans**: TBD
+**Plans:** 35 plans
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md: One address through every layer, "page not found" with status 404, and the home page on demand (wave 1)
+- [ ] 03-02-PLAN.md: The smaller memory mode, a `web.config` that hides the private folders, and the font exceptions (wave 1)
+- [ ] 03-03-PLAN.md: The fetch client with typed errors, and three lint rules (wave 1)
+- [ ] 03-04-PLAN.md: Find, download and check the stored package (wave 1)
+- [ ] 03-05-PLAN.md: The `production` environment in the settings script (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-06-PLAN.md: The lock is off in all present runs, and one helper for all browser tests (wave 2)
+- [ ] 03-07-PLAN.md: The size check knows the start files and finds admin code in public files (wave 2)
+- [ ] 03-08-PLAN.md: The approved packages, the design tokens and a check of the built stylesheet (wave 2)
+- [ ] 03-09-PLAN.md: The Web Deploy runner, the judge of the dry listing and the offline page (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 03-10-PLAN.md: Buttons, panel and skeleton parts (wave 3)
+- [ ] 03-11-PLAN.md: Logo mark, ridgeline, the arch drawing and the share picture (wave 3)
+- [ ] 03-12-PLAN.md: Focus after a page change, spoken messages, menus and screen ranges (wave 3)
+- [ ] 03-13-PLAN.md: The preview pass, its settings and the counter of wrong tries (wave 3)
+- [ ] 03-14-PLAN.md: The deploy script with its four actions and the health wait (wave 3)
+- [ ] 03-15-PLAN.md: The keep rules, proven with the real Web Deploy in CI (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 03-16-PLAN.md: "Not ready" and "page not found" pages, and the scroll place after a link and after Back (wave 4)
+- [ ] 03-17-PLAN.md: The deploy workflow and its checks (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 03-19-PLAN.md: Titles, descriptions and share cards of all addresses from the server (wave 5)
+- [ ] 03-34-PLAN.md: The load error, the 15 second limit and links that load early (wave 5)
+- [ ] 03-35-PLAN.md: The owner's yes or no for an early push, and the results of the checks on GitHub (wave 5, needs the owner)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 03-18-PLAN.md: The public header and footer (wave 6)
+- [ ] 03-20-PLAN.md: The admin layout with sidebar, strip and phone menu (wave 6)
+- [ ] 03-21-PLAN.md: The welcome area of the home page (wave 6)
+- [ ] 03-23-PLAN.md: The lock and the "Coming soon" page (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 03-22-PLAN.md: The bottom menu and the More sheet (wave 7)
+- [ ] 03-24-PLAN.md: All admin pages and the admin messages (wave 7)
+- [ ] 03-25-PLAN.md: The code page, and browser tests with the lock on (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 03-26-PLAN.md: Skeletons, the first load and the start message (wave 8)
+- [ ] 03-27-PLAN.md: Log lines that measure the host, and the command that makes a preview code (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 03-28-PLAN.md: Every screen at every size: width, targets, look and fonts (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 03-29-PLAN.md: axe and keyboard on every page (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 03-30-PLAN.md: The launch check for unfinished pages, and all limits checked again (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 03-31-PLAN.md: The owner looks at it, uses it by keyboard and listens to it (wave 12, needs the owner)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 03-32-PLAN.md: The finished reviews, the owner's merge, the settings on GitHub and the host, and the first deploy (wave 13, needs the owner)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 03-33-PLAN.md: The measurements of the host, and a second deploy that keeps the files (wave 14, needs the owner)
+
 **UI hint**: yes
 
 **Research**: **Deeper research needed.** Host facts, and Web Deploy rules that keep needed files.
@@ -259,6 +324,7 @@ Plans:
 - Files that the app writes, such as logs, sit inside the site folder. Visitors must be blocked from them.
 - On the first deploy, measure memory, idle time, the proxy, self-contained hosting, the database version, folders that survive a deploy, and the time to first byte from the Philippines. Later phases depend on these results. Record them without server names, and keep those names out of the public deploy log.
 - The first deploy puts both shells on the real domain before sign-in exists, so the "Coming soon" page (D-36) must be on from that first deploy. It needs a UI contract. Phase 12 turns it off at launch.
+- Three requirements stay open after this phase: NET-01 until Phase 5 finishes it (D-310), NET-02 until the first real public and admin calls are proven separate (D-319), and WEB-07 until all shared parts exist (D-312). Their status in `REQUIREMENTS.md` is "Deferred", and the phase that finishes one sets it back to "Pending" first.
 
 ### Phase 4: Roles data, audit writer and email
 **Goal**: The three things that sign-in depends on are in place: roles stored as data, a safe record of changes, and email that arrives.
@@ -553,7 +619,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
-| 3. Design system, shells and early deploy | 0/TBD | Not started | - |
+| 3. Design system, shells and early deploy | 0/35 | Not started | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/TBD | Not started | - |
