@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { checkPaths } from '../gates/package-content.mjs';
-import { webDeploy } from './web-deploy.mjs';
+import { judgeListing, webDeploy } from './web-deploy.mjs';
 
 // Ends the process at any try to start msdeploy, so no catch block can hide it.
 const guard = `data:text/javascript,${encodeURIComponent(`
@@ -471,5 +471,104 @@ test('no kept name can be part of a package', () => {
       const refused = checkPaths([tried]).filter((finding) => finding.message === 'not allowed in the package');
       assert.equal(refused.length, 1, tried);
     }
+  }
+});
+
+const removal = (path, kind = 'file') => `Info: Deleting ${kind} (${path}).`;
+
+// A dry listing as the program writes it, with its line of totals.
+function listing(lines, deleted = lines.filter((line) => line.startsWith('Info: Deleting')).length) {
+  const totals = `(0 added, ${deleted} deleted, 0 updated, 0 parameters changed, 0 bytes copied)`;
+  return [...lines, `Total changes: ${lines.length} ${totals}`, ''].join('\r\n');
+}
+
+const stays = { message: 'The dry listing removes something that must stay.' };
+const unreadable = { message: 'The dry listing could not be read.' };
+
+test('a listing that removes keep/marker.txt stops the deploy', () => {
+  assert.throws(() => judgeListing(listing([removal('fake-site/keep/marker.txt')]), 100), stays);
+});
+
+test('a removal of anything kept stops the deploy, in any letter case and with either slash', () => {
+  const kept = [
+    removal('fake-site\\keep\\marker.txt'),
+    removal('fake-site/KEEP/deeper/key.xml'),
+    removal('fake-site\\Keep', 'directory'),
+    removal('fake-site\\logs', 'dirPath'),
+    removal('C:\\host\\fake-site\\Logs\\app.log', 'filePath'),
+    removal('fake-site/wwwroot/logs/old.log'),
+    removal('fake-site\\app_offline.htm'),
+    removal('fake-site/App_Offline.HTM', 'filePath'),
+    removal('keep'),
+  ];
+  for (const line of kept) {
+    assert.throws(() => judgeListing(listing([removal('fake-site\\old.txt'), line]), 100), stays, line);
+  }
+});
+
+test('a name that only looks like a kept one is removed like any other', () => {
+  const lines = ['fake-site\\keeper.txt', 'fake-site\\catalogs\\a.js', 'fake-site\\app_offline.htm.old'];
+  assert.equal(judgeListing(listing(lines.map((path) => removal(path))), 100).removed, 3);
+});
+
+test('adding or changing a kept path is not a removal', () => {
+  const lines = ['Info: Adding file (fake-site\\keep\\marker.txt).', 'Info: Updating file (fake-site\\logs\\a.log).'];
+  assert.deepEqual(judgeListing(listing(lines), 100), { added: 1, changed: 1, removed: 0 });
+});
+
+test('more removals than half the files of the new package stop the deploy, and exactly half passes', () => {
+  const removals = (count) => listing(Array.from({ length: count }, (_, at) => removal(`fake-site\\old-${at}.js`)));
+  for (const [files, most] of [
+    [4, 2],
+    [5, 2],
+    [100, 50],
+    [1, 0],
+  ]) {
+    assert.equal(judgeListing(removals(most), files).removed, most);
+    assert.throws(() => judgeListing(removals(most + 1), files), {
+      message: `The dry listing removes ${most + 1} files, too many for a package of ${files}.`,
+    });
+  }
+});
+
+test('only files count toward the limit', () => {
+  const lines = [removal('fake-site\\a'), removal('fake-site\\b'), removal('fake-site\\c', 'directory')];
+  assert.equal(judgeListing(listing(lines), 4).removed, 2);
+});
+
+test('a listing with no change at all passes, and the result holds only numbers', () => {
+  assert.deepEqual(judgeListing(listing([]), 10), { added: 0, changed: 0, removed: 0 });
+  const lines = [
+    'Info: Using ID for connections to the remote server.',
+    'Info: Adding directory (fake-site\\assets).',
+    'Info: Adding file (fake-site\\assets\\new (1).js).',
+    'Info: Updating file (fake-site\\web.config).',
+    removal('fake-site\\old (copy).js'),
+  ];
+  assert.deepEqual(judgeListing(listing(lines), 10), { added: 1, changed: 1, removed: 1 });
+});
+
+test('an empty or unreadable listing stops the deploy', () => {
+  const totals = 'Total changes: 1 (0 added, 1 deleted, 0 updated, 0 parameters changed, 0 bytes copied)';
+  const cases = [
+    undefined,
+    '',
+    '\r\n',
+    'Info: Adding file (fake-site\\a).',
+    'Total changes: 3',
+    `${listing([])}${listing([])}`,
+    totals,
+    listing([removal('fake-site\\a')], 2),
+    listing(['Info: Deleting something of a new shape'], 0),
+    listing(['Info: Deleting file fake-site\\keep\\marker.txt'], 1),
+  ];
+  for (const text of cases) assert.throws(() => judgeListing(text, 100), unreadable, JSON.stringify(text));
+});
+
+test('without the number of files of the new package nothing passes', () => {
+  for (const files of [undefined, 0, -1, 1.5, Number.NaN, '100']) {
+    assert.throws(() => judgeListing(listing([]), files), {
+      message: 'The number of files of the new package is missing.',
+    });
   }
 });
