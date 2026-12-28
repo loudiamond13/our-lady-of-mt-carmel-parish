@@ -8,6 +8,10 @@ import { join, resolve } from 'node:path';
 
 const keepList = JSON.parse(readFileSync(new URL('./keep-list.json', import.meta.url), 'utf8'));
 const offlinePage = 'app_offline.htm';
+const mustStay = [...keepList, offlinePage].map((name) => name.toLowerCase());
+// D-314: a normal update replaces the hashed web files and their two packed copies, which stays
+// well below half the files of the new package. More than that looks like a mistake.
+const mostRemoved = 0.5;
 const notThere = 'FileOrFolderNotFound';
 // Web Deploy's own names for what went wrong. Only a name on this list is ever shown.
 const knownCodes = [
@@ -173,6 +177,39 @@ async function call(parts, where, name, build) {
     for (const signal of stopSignals) parts.signals.off(signal, onSignal);
     if (folder) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   }
+}
+
+const totalsLine = /^Total changes: \d+ \(\d+ added, (\d+) deleted, \d+ updated\b/;
+
+// Throws unless every removal that the program counts can be seen.
+function readListing(listing) {
+  const lines = typeof listing === 'string' ? listing.split(/\r?\n/) : [];
+  const totals = lines.map((line) => totalsLine.exec(line)).filter(Boolean);
+  const changes = changesIn(lines.join('\n'));
+  const removals = changes.filter((change) => change.action === 'Deleting');
+  const unknown = lines.some((line) => line.startsWith('Info: Deleting') && !changeLine.test(line));
+  if (totals.length !== 1 || unknown || removals.length < Number(totals[0][1])) {
+    throw new WebDeployError('The dry listing could not be read.');
+  }
+  return { changes, removals };
+}
+
+const isKept = ({ path }) => path.split(/[\\/]+/).some((part) => mustStay.includes(part.toLowerCase()));
+
+// Judges a dry listing before anything is changed (D-257, D-305). `packageFiles` is the number of
+// files in the new package. Gives the numbers of files, or throws.
+export function judgeListing(listing, packageFiles) {
+  if (!Number.isSafeInteger(packageFiles) || packageFiles < 1) {
+    throw new WebDeployError('The number of files of the new package is missing.');
+  }
+  const { changes, removals } = readListing(listing);
+  if (removals.some(isKept)) throw new WebDeployError('The dry listing removes something that must stay.');
+  const numbers = counts(changes);
+  if (numbers.removed > packageFiles * mostRemoved) {
+    const told = `The dry listing removes ${numbers.removed} files, too many for a package of ${packageFiles}.`;
+    throw new WebDeployError(told);
+  }
+  return numbers;
 }
 
 const machine = {
