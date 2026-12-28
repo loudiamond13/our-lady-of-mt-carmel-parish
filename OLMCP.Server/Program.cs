@@ -93,7 +93,18 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets().AllowAnonymous();
+var files = app.MapStaticAssets().AllowAnonymous();
+// The built page file and its copies open at no address of their own, because the server fills the
+// head of a page first. A route of our own does not win over a file, so their answer is replaced.
+files.Add(endpoint =>
+{
+    if (endpoint is RouteEndpointBuilder { RoutePattern.RawText: { } route }
+        && route.Contains(".html", StringComparison.OrdinalIgnoreCase))
+    {
+        endpoint.RequestDelegate = context =>
+            Results.Problem(statusCode: StatusCodes.Status404NotFound).ExecuteAsync(context);
+    }
+});
 
 if (app.Environment.IsDevelopment())
 {
