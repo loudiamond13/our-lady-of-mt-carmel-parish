@@ -37,7 +37,7 @@ internal sealed class PageAnswer
         context.Response.Headers.CacheControl = "no-cache";
         var found = PageList.Find(context.Request.Path);
         return found is null
-            ? Results.Content(With(page, PageHead.Unlisted(PageList.NotFoundTitle)), Html, statusCode: StatusCodes.Status404NotFound)
+            ? Results.Content(With(page, PageHead.Unlisted(PageList.NotFoundTitle(context.Request.Path))), Html, statusCode: StatusCodes.Status404NotFound)
             : Results.Content(With(page, PageHead.Tags(found)), Html);
     }
 

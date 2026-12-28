@@ -21,21 +21,21 @@ type Shown = { address: string; heading: string; unknownToServer?: true };
 export const pages: Shown[] = [
   { address: '/', heading: 'Our Lady of Mt. Carmel Parish' },
   { address: '/news', heading: 'News' },
-  { address: '/mass-times', heading: 'Mass Times', unknownToServer: true },
-  { address: '/bulletin-board', heading: 'Bulletin Board', unknownToServer: true },
-  { address: '/sacraments', heading: 'Sacraments', unknownToServer: true },
-  { address: '/about', heading: 'About', unknownToServer: true },
-  { address: '/contact', heading: 'Contact', unknownToServer: true },
-  { address: '/give', heading: 'Give', unknownToServer: true },
-  { address: '/plan-a-visit', heading: 'Plan a Visit', unknownToServer: true },
-  { address: '/mass-intentions', heading: 'Mass Intentions', unknownToServer: true },
-  { address: '/privacy', heading: 'Privacy', unknownToServer: true },
-  { address: '/staff-sign-in', heading: 'Staff sign in', unknownToServer: true },
-  { address: '/sign-out', heading: 'Sign out', unknownToServer: true },
+  { address: '/mass-times', heading: 'Mass Times' },
+  { address: '/bulletin-board', heading: 'Bulletin Board' },
+  { address: '/sacraments', heading: 'Sacraments' },
+  { address: '/about', heading: 'About' },
+  { address: '/contact', heading: 'Contact' },
+  { address: '/give', heading: 'Give' },
+  { address: '/plan-a-visit', heading: 'Plan a Visit' },
+  { address: '/mass-intentions', heading: 'Mass Intentions' },
+  { address: '/privacy', heading: 'Privacy' },
+  { address: '/staff-sign-in', heading: 'Staff sign in' },
+  { address: '/sign-out', heading: 'Sign out' },
   { address: '/no-such-page', heading: 'We could not find that page.', unknownToServer: true },
 ];
 
-// The server answers 404 for an address it does not know yet. There the home page is loaded, and the
+// The server answers 404 for an address it does not know. There the home page is loaded, and the
 // app itself goes on to the address.
 export async function openPage(page: Page, shown: Shown, options?: Parameters<Page['goto']>[1]) {
   await page.goto(shown.unknownToServer ? '/' : shown.address, options);
