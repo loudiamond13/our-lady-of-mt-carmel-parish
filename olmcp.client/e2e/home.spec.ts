@@ -68,11 +68,27 @@ for (const width of [320, 768]) {
   });
 }
 
-test('an unknown page address still shows the page', async ({ page }) => {
+test('an unknown page address answers 404 and says so', async ({ page, baseURL }) => {
   const answer = await page.goto('/no-such-page');
+  const main = page.getByRole('main');
 
-  expect(answer?.status()).toBe(200);
-  await expect(parishName(page)).toBeVisible();
+  expect(answer?.status()).toBe(404);
+  await expect(main.getByRole('heading', { level: 1, name: 'We could not find that page.' })).toBeVisible();
+  await expect(main.getByText('It may have moved, or the address may be mistyped.')).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+  await expect(main.getByRole('link', { name: 'Mass Times' })).toHaveAttribute('href', '/mass-times');
+  await expect(main.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/news');
+  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page).toHaveTitle('Page not found | Our Lady of Mt. Carmel Parish');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((violation) => violation.id)).toEqual([]);
+
+  // The browser reports the 404 of this one address, once as an answer and once in the console.
+  expect([...problems].sort()).toEqual([
+    `answer 404: ${baseURL}/no-such-page`,
+    'console error: Failed to load resource: the server responded with a status of 404 (Not Found)',
+  ]);
+  problems = [];
 });
 
 test('an unknown API address is not found', async ({ request }) => {

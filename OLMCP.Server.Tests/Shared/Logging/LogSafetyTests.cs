@@ -246,13 +246,14 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         var page = Directory.CreateTempSubdirectory("olmcp-test-page-");
         try
         {
-            await File.WriteAllTextAsync(Path.Combine(page.FullName, "index.html"), "<p>planted</p>", Cancel);
+            await File.WriteAllTextAsync(
+                Path.Combine(page.FullName, "index.html"), "<!-- page-head --><!-- /page-head --><p>planted</p>", Cancel);
             await using var app = AppFactory.WithoutDatabase("Production", webRoot: page.FullName);
             using var client = app.CreateClient();
 
             using var response = await client.GetAsync(Site + "/some/page", Cancel);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             Assert.Equal("/some/page", Text(Assert.Single(await RequestLines(app.LogFiles, 1)), "Path"));
         }
         finally
