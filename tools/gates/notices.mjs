@@ -13,10 +13,13 @@ import { byPackage, exceptionList, findException, parseExceptions, printable, re
 const assetsFile = 'OLMCP.Server/obj/project.assets.json';
 const depsFile = 'OLMCP.Server.deps.json';
 // D-158, D-170: parts of these ship, and the build list names none. `end` closes a package's own license.
+// D-05: the font files ship, and only the stylesheet imports them.
 export const shippedTools = [
   { name: 'tailwindcss' },
   { name: 'vite', end: '# Licenses of bundled dependencies' },
   { name: 'rolldown' },
+  { name: '@fontsource-variable/red-hat-display' },
+  { name: '@fontsource-variable/red-hat-text' },
 ];
 // D-170: Rolldown adds a preload helper to the client script, and it comes from es-module-shims. That
 // package is not installed, so its notice is kept in license-texts. `rolldown` is the version whose
