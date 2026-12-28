@@ -39,8 +39,9 @@ test('nothing else is in the file, and it loads nothing', () => {
   const tags = [...page.matchAll(/<\/?([a-z0-9!-]+)/gi)].map((match) => match[1].toLowerCase());
   const used = ['!doctype', 'html', 'head', 'meta', 'title', 'style', 'body', 'main', 'h1', 'p'];
   assert.deepEqual([...new Set(tags)].sort(), used.sort());
+  // Quoted values are blanked first, so only names are left, with a value or without.
   const attributes = [...page.matchAll(/<[a-z][^>]*>/gi)].flatMap(([tag]) =>
-    [...tag.matchAll(/\s([a-z-]+)=/gi)].map((match) => match[1]),
+    [...tag.replaceAll(/"[^"]*"/g, '""').matchAll(/\s([a-z-]+)/gi)].map((match) => match[1]),
   );
   assert.deepEqual(attributes.sort(), ['charset', 'content', 'lang', 'name']);
   assert.doesNotMatch(page, /url\(|@import|:\/\/|http-equiv|www\./i);
