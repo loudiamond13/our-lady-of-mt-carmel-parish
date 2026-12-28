@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutComments } from './comments.mjs';
 import { isKeyFile } from './key-files.mjs';
 import { printable } from './package-age.mjs';
 import { piecesOf, scan as scanFolder } from './scan-text.mjs';
@@ -18,6 +19,7 @@ const needed = [
   'app/coreclr.dll',
   'app/Microsoft.Data.SqlClient.dll',
   'app/appsettings.json',
+  'app/web.config',
   'app/wwwroot/index.html',
   databaseScript,
   'THIRD-PARTY-NOTICES.txt',
@@ -35,15 +37,24 @@ const banned = [
   /^appsettings\..+\.json$/,
   /msalruntime/,
   /^microsoft\.identity\.client\.nativeinterop\.dll$/,
-  /^(\.vite|\.git|logs)$/,
+  // The deploy keeps the host's folders of these names and its own offline page, at any depth.
+  /^(\.vite|\.git|logs|keep)$/,
+  /^app_offline\.htm$/,
 ];
 // The publish step makes these copies of the files of the web page.
 const compressedCopy = /\.(br|gz)$/i;
 const trackedSettings = 'OLMCP.Server/appsettings.json';
 const connectionStrings = /"connectionstrings(:[^"]*)?"\s*:/i;
 const scanners = ['betterleaks', 'gitleaks'];
+const hiddenFolders = ['logs', 'keep'];
 
 const isPageScript = (path) => path.startsWith(pageFolder) && /\.js$/i.test(path);
+
+// IIS refuses every request for a segment on this list. A comment hides nothing.
+function hides(webConfig, name) {
+  const lists = withoutComments(webConfig).match(/<hiddenSegments>[\s\S]*?<\/hiddenSegments>/g) ?? [];
+  return lists.some((list) => new RegExp(`<add\\s+segment="${name}"\\s*/>`, 'i').test(list));
+}
 
 // Paths start at the package folder and use forward slashes. A folder ends in one.
 export function checkPaths(paths) {
@@ -103,6 +114,10 @@ function checkContent(root, folder, files) {
   }
   for (const path of files.filter((path) => /(^|\/)appsettings[^/]*\.json$/i.test(path))) {
     if (connectionStrings.test(read(path).toString())) add(path, 'holds connection strings');
+  }
+  for (const path of files.filter((path) => /(^|\/)web\.config$/i.test(path))) {
+    const text = read(path).toString();
+    for (const name of hiddenFolders.filter((name) => !hides(text, name))) add(path, `does not hide the folder ${name}`);
   }
   return findings;
 }
