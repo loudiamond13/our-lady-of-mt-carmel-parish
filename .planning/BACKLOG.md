@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T23:05:01-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T23:18:05-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -59,6 +59,21 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 03-32:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
   - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
   - B: accept small and capital letters in both settings.
+- **B-54, the very first deploy will probably stop halfway (plan 03-14, 2026-12-27). Needed before the first deploy, plan 03-32:** a deploy puts up the offline page, then waits until the site answers "offline" (status 503), and only then copies the app. The host gives that answer only when the app's file `web.config` is already in the site folder. The first time the folder is empty, so the answer is probably "not found". The deploy then stops, copies nothing, and every new try stops the same way. This is not proven, because no host was used. The script is built as the plan says.
+  - A (recommended): before the offline page, the script looks whether `web.config` is there. If not, there is no app to stop, and it skips the wait. It only reads. Later deploys work as planned.
+  - B: keep it as built and see. If it stops, the repair needs both reviews and a merge in the middle of the first deploy.
+  - C: copy even when the app does not stop. Files could then change under a running app.
+- **B-55, what the log says when the app did not stop (plan 03-14, 2026-12-27). Blocks nothing. Good to have before plan 03-32:** the plan has one sentence for every failure after the offline page: "The website is offline. Deploy an earlier package." When the app did not stop, nothing was copied, and an earlier package is not needed.
+  - A (recommended): for this one case say "The offline page is up. No app file was changed. Look at the website, or run the action online."
+  - B: keep the one sentence for all.
+- **B-56, new sentences in the deploy log (plan 03-14, 2026-12-27). Blocks nothing:** no ruling gives words for these cases.
+  - "The offline page could not be put up again. The website may be online with a version that does not work. Run the action offline, or put app_offline.htm into the site folder by hand."
+  - "The app was not changed, but the offline page may be up. Look at the website."
+  - "The offline page may not be up. Look at the website."
+  - "The offline page may still be up. Look at the website."
+  - "Dry run: the login, the port and the certificate are fine. Nothing was written."
+  - A (recommended): keep them.
+  - B: your own words.
 
 ## Answered
 
