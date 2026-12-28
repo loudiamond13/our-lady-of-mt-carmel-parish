@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T23:59:53-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-28T00:17:32-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -81,6 +81,15 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-58, where the text starts on wide screens (plan 03-16, 2026-12-27). Good to have before plan 03-18, which builds the header:** the design screens count the 24 px space at each side inside the 1240 px column. One line of the contract says the text itself is 1240 px wide. The two differ by 24 px on each side.
   - A (recommended, built now): as the design screens show it. On a screen 1440 px wide the title starts 124 px from the left. The header then lines up the same way.
   - B: the text itself is 1240 px wide and starts at 100 px.
+- **B-59, a slash at the end of the site address you type on the host (plan 03-19, 2026-12-28). Blocks nothing. Good to know before plan 03-32:**
+  - A (recommended, built now): accept the address with or without one slash at the end. Browsers often copy it with one.
+  - B: refuse it. Shared links then have no address and no picture until it is corrected.
+- **B-60, the title on a shared link (plan 03-19, 2026-12-28). Blocks nothing:**
+  - A (recommended, built now): the full tab title, such as "News | Our Lady of Mt. Carmel Parish". It shows whose page it is.
+  - B: the page name only, such as "News".
+- **B-61, share cards for admin addresses (plan 03-19, 2026-12-28). Blocks nothing:** the server sends a title and a description for them, such as "Mass Schedule | OLMC Admin". They hold no data.
+  - A (recommended, built now): the same tags as other pages.
+  - B: no share tags below `/admin`.
 
 ## Answered
 
