@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T17:52:45-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T20:18:50-06:00*
 
 ## What This Is
 
@@ -451,6 +451,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-318 | After the deploy parts are built, the plan stops and asks the owner whether the branch may be pushed, so the checks that run only on GitHub run early. Without a yes nothing is pushed (owner, 2026-12-27) | DEP-01 | Problems show up before the first deploy |
 | D-319 | NET-02 stays open after Phase 3. It is marked done when the first real public and admin data calls exist and are proven separate (owner, 2026-12-27) | NET-02 | Phase 3 has the client and the rule, but nothing real to separate yet |
 | D-320 | The small second change after the first deploy also gets a code review and a security review before its own merge (owner, 2026-12-27) | D-316 | It also goes to the real host |
+| D-321 | `react-router` 8.5.4 stays, with three new bug reports open (16019, 16020 and 16024 of its repo). While they are open, the app uses no view transitions, no background form sends (fetchers) and not `react-router-serve` (owner, 2026-12-27) | D-260, SUP-04 | The app uses none of these today, and no security warning was found |
 
 ### Follow-on effects to carry into requirements
 

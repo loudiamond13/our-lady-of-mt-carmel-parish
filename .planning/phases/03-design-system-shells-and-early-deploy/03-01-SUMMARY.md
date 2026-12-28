@@ -93,7 +93,7 @@ duration: 19min
 completed: 2026-12-27
 status: complete
 created: "2026-12-27T18:46:00-06:00"
-updated: "2026-12-27T18:46:00-06:00"
+updated: "2026-12-27T20:18:50-06:00"
 ---
 
 # Phase 3 Plan 01: One address through every layer, and page not found Summary
@@ -145,7 +145,7 @@ The build shows its own file for the home page, the news page and page not found
 ## Package check on the day of the install (D-260)
 
 - No advisory covers `react-router` 8.5.4, `cookie-es` 3.1.1 or `@remix-run/route-pattern` 0.22.1. All three are MIT.
-- Three bug reports were opened on or after 2026-12-26: numbers 16019, 16020 and 16024 of the router's repo. They concern fetchers, view transitions and `react-router-serve`. This app uses none of these, so the install went ahead.
+- Three bug reports were opened on or after 2026-12-26: numbers 16019, 16020 and 16024 of the router's repo. They concern fetchers, view transitions and `react-router-serve`. This app uses none of these, so the install went ahead. The plan asked to stop first, and that was missed. The owner was asked afterwards and kept the version (D-321).
 
 ## Failing tests seen first
 
