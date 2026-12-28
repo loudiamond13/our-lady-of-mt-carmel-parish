@@ -26,10 +26,7 @@ const contract = [
   ['ridge-middle-facet', '(860, 180) (1040, 240) (920, 252)'],
   ['ridge-middle-facet', '(1220, 190) (1440, 235) (1290, 250)'],
   ['ridge-middle-facet', '(180, 190) (330, 230) (230, 240)'],
-  [
-    'page-public',
-    '(0, 262) (260, 238) (480, 266) (760, 234) (1020, 268) (1240, 240) (1440, 262) (1440, 300) (0, 300)',
-  ],
+  ['page-public', '(0, 262) (260, 238) (480, 266) (760, 234) (1020, 268) (1240, 240) (1440, 262) (1440, 300) (0, 300)'],
 ] as const;
 
 const fills = {
@@ -45,7 +42,7 @@ const pairs = (points: string) => [...points.matchAll(/\((\d+), (\d+)\)/g)].map(
 async function draw(width: number) {
   await page.viewport(width, 900);
   const screen = await render(<Ridgeline />);
-  const box = screen.container.firstElementChild as HTMLElement;
+  const box = screen.container.firstElementChild!;
   const svg = box.querySelector('svg')!;
   return { box, svg, shapes: [...svg.querySelectorAll('polygon')] };
 }
@@ -79,23 +76,20 @@ test.for([
   { width: 1280, from: 0, to: 1440, height: 250 },
   { width: 1440, from: 0, to: 1440, height: 250 },
   { width: 1920, from: 0, to: 1440, height: 250 },
-])(
-  'at $width px it is $height px high and shows $from to $to of the drawing',
-  async ({ width, from, to, height }) => {
-    const { box, svg, shapes } = await draw(width);
-    const seen = box.getBoundingClientRect();
-    const whole = svg.getBoundingClientRect();
-    const front = shapes.at(-1)!.getBoundingClientRect();
+])('at $width px it is $height px high and shows $from to $to of the drawing', async ({ width, from, to, height }) => {
+  const { box, svg, shapes } = await draw(width);
+  const seen = box.getBoundingClientRect();
+  const whole = svg.getBoundingClientRect();
+  const front = shapes.at(-1)!.getBoundingClientRect();
 
-    expect([seen.width, seen.height, whole.height]).toEqual([width, height, height]);
-    expect(((seen.left - whole.left) / whole.width) * 1440).toBeCloseTo(from, 0);
-    expect(((seen.right - whole.left) / whole.width) * 1440).toBeCloseTo(to, 0);
-    // The drawing is stretched to the width: the front layer spans all of it and reaches its foot.
-    expect(front.width).toBeCloseTo(whole.width, 0);
-    expect(front.bottom).toBeCloseTo(whole.bottom, 0);
-    expect(document.documentElement.scrollWidth).toBe(width);
-  },
-);
+  expect([seen.width, seen.height, whole.height]).toEqual([width, height, height]);
+  expect(((seen.left - whole.left) / whole.width) * 1440).toBeCloseTo(from, 0);
+  expect(((seen.right - whole.left) / whole.width) * 1440).toBeCloseTo(to, 0);
+  // The drawing is stretched to the width: the front layer spans all of it and reaches its foot.
+  expect(front.width).toBeCloseTo(whole.width, 0);
+  expect(front.bottom).toBeCloseTo(whole.bottom, 0);
+  expect(document.documentElement.scrollWidth).toBe(width);
+});
 
 test('screen readers skip it, and it ignores the pointer', async () => {
   const { box, svg } = await draw(1440);
