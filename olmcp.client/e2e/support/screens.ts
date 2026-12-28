@@ -24,6 +24,8 @@ export const pages = [
 // Empty when the page has no sideways scroll. A page can hide its scroll, so each visible element is
 // measured too.
 export async function sidewaysScroll(page: Page): Promise<string[]> {
+  // Words have another width before their font is there. Leaving the page too early also cuts the font off.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const screen = page.viewportSize()?.width ?? 0;
   return page.evaluate((width) => {
     const root = document.documentElement;
