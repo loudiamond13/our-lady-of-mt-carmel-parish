@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-04-PLAN.md
-last_updated: "2026-12-28T02:41:38.462Z"
+stopped_at: Completed 03-05-PLAN.md
+last_updated: "2026-12-28T02:49:37.972Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: fbf31c56f7f0d5887ab20444a1938161a5f34fe3
+state_head: 7b41ae0af95159532e3af13c006e77adf1cec961
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 55
+  completed_plans: 56
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T20:41:43-06:00"
+updated: "2026-12-27T20:49:44-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 5 of 35
+Plan: 6 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -111,6 +111,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P02 | 9 min | 3 tasks | 10 files |
 | Phase 03 P03 | 11 min | 3 tasks | 8 files |
 | Phase 03 P04 | 6min | 2 tasks | 4 files |
+| Phase 03 P05 | 5 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -223,6 +224,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-03: Phase 5 must run the sign-in refresh call through its own client from createClient(), or it waits for itself
 - [Phase 03]: Deploy package scripts take the commit from DEPLOY_COMMIT and unpack with PowerShell Expand-Archive (powershell.exe on Windows, pwsh on Linux)
 - [Phase 03]: The download script checks the zip file list before unpacking and never prints the error text of gh, only its HTTP number
+- [Phase 03]: 03-05: --apply adds main only to an empty branch list; any other branch or tag rule is named and left alone
+- [Phase 03]: 03-05: the settings script does not list secret names; DEP-05 stays open until Plan 32 creates the environment
 
 ### Pending Todos
 
@@ -271,6 +274,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T02:41:37.321Z
-Stopped at: Completed 03-04-PLAN.md
+Last session: 2026-12-28T02:49:36.810Z
+Stopped at: Completed 03-05-PLAN.md
 Resume file: None
