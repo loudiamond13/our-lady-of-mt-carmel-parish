@@ -267,6 +267,11 @@ jobs:
           node-version: 24.24.0
       - run: node tools/gates/licenses.mjs
       - run: node tools/gates/package-age.mjs
+      # The real Web Deploy, between temporary folders. Without it, or with a skip, the step fails.
+      - run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr
+          tools/deploy/keep-rules.check.mjs
       - run: npm ci
         working-directory: olmcp.client
       - run: node tools/gates/licenses.mjs --installed
