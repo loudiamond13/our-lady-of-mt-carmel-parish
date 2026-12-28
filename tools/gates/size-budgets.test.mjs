@@ -7,12 +7,22 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { adminEntry, checkSizes, firstLoad, run } from './size-budgets.mjs';
+import { checkSizes, firstLoad, run } from './size-budgets.mjs';
 
 const script = fileURLToPath(new URL('./size-budgets.mjs', import.meta.url));
 
 const entry = (file, more = {}) => ({ file, isEntry: true, ...more });
 const part = (file, more = {}) => ({ file, ...more });
+
+const home = 'src/modules/public/pages/HomePage.tsx';
+const layout = 'src/layouts/AdminLayout.tsx';
+const dashboard = 'src/modules/admin/pages/DashboardPage.tsx';
+
+// A list that names no home page gets one in the entry's own file, so no size and no count changes.
+function withHome(manifest) {
+  if (!Object.hasOwn(Object(manifest), 'index.html') || Object.hasOwn(manifest, home)) return manifest;
+  return { ...manifest, [home]: { file: manifest['index.html'].file } };
+}
 
 // Random bytes that gzip packs into exactly `size` bytes.
 function packed(size) {
@@ -42,7 +52,8 @@ async function sample(t, manifest, files = {}, page = '') {
   await mkdir(report);
   await mkdir(web);
   if (manifest !== undefined) {
-    await put(join(report, '.vite/manifest.json'), typeof manifest === 'string' ? manifest : JSON.stringify(manifest));
+    const text = typeof manifest === 'string' ? manifest : JSON.stringify(withHome(manifest));
+    await put(join(report, '.vite/manifest.json'), text);
   }
   if (page !== null) await put(join(web, 'index.html'), page);
   for (const [name, content] of Object.entries(files)) await put(join(web, name), content);
@@ -91,7 +102,10 @@ test('exactly 150000 compressed bytes of public JavaScript passes', async (t) =>
   const result = await onePublicFile(t, 150_000);
 
   assert.equal(result.status, 0, result.output);
-  assert.match(result.output, /public \(index\.html\): 150\.0 KB of first-load JavaScript, limit 150 KB, files: 1/);
+  assert.match(
+    result.output,
+    /public \(index\.html, src\/modules\/public\/pages\/HomePage\.tsx\): 150\.0 KB of first-load JavaScript, limit 150 KB, files: 1/,
+  );
 });
 
 test('one byte over the public limit fails, and the size does not print as the limit', async (t) => {
@@ -131,53 +145,95 @@ test('a part that loads later does not count', async (t) => {
   assert.equal(result.status, 0, result.output);
 });
 
-test('no admin entry is named today', () => {
-  assert.equal(adminEntry, null);
-});
-
-test('a named admin entry has the limit of 250000 bytes', async (t) => {
-  const manifest = { 'index.html': entry('assets/index.js'), 'admin.html': entry('assets/admin.js') };
-  const check = async (size) => {
-    const files = { 'assets/index.js': randomBytes(1000), 'assets/admin.js': packed(size) };
-    const { report, web } = await sample(t, manifest, files);
-    return checkSizes({ report, web, admin: 'admin.html' });
+test('the home page and its static imports count in the public first load, each file once', async (t) => {
+  const manifest = {
+    'index.html': entry('assets/index.js', { imports: ['_shared.js'], dynamicImports: [home] }),
+    [home]: part('assets/home.js', { isDynamicEntry: true, imports: ['index.html', '_shared.js', '_card.js'] }),
+    '_shared.js': part('assets/shared.js'),
+    '_card.js': part('assets/card.js'),
+  };
+  const check = async (card) => {
+    const files = {
+      'assets/index.js': packed(50_000),
+      'assets/shared.js': packed(40_000),
+      'assets/home.js': packed(30_000),
+      'assets/card.js': packed(card),
+    };
+    return judge(await sample(t, manifest, files));
   };
 
-  const atLimit = await check(250_000);
-  assert.deepEqual(atLimit.findings, []);
-  const measured = atLimit.sizes.map(({ page, bytes, limit }) => ({ page, bytes, limit }));
-  assert.deepEqual(measured, [
-    { page: 'public', bytes: gzipSync(randomBytes(1000)).length, limit: 150_000 },
-    { page: 'admin', bytes: 250_000, limit: 250_000 },
-  ]);
+  const atLimit = await check(30_000);
+  assert.equal(atLimit.status, 0, atLimit.output);
+  assert.match(atLimit.output, /: 150\.0 KB of first-load JavaScript, limit 150 KB, files: 4/);
 
-  const over = await check(250_001);
-  assert.deepEqual(over.findings, ['admin first load is over the limit']);
+  const over = await check(30_001);
+  assert.equal(over.status, 1, over.output);
+  assert.match(over.output, /public first load is over the limit/);
 });
 
-test('a named admin entry that is not in the manifest cannot be judged', async (t) => {
-  const { report, web } = await sample(t, { 'index.html': entry('a.js') }, { 'a.js': 'x' });
-
-  assert.throws(() => checkSizes({ report, web, admin: 'admin.html' }), /no admin\.html entry/);
+test('a home page that is not in the manifest cannot be judged', async (t) => {
+  await cannotRun(
+    t,
+    { 'index.html': entry('a.js'), [home]: undefined },
+    /no src\/modules\/public\/pages\/HomePage\.tsx/,
+  );
 });
 
-test('an admin page with no named entry is a finding', async (t) => {
-  for (const key of ['src/modules/admin/pages/Dashboard.tsx', 'admin/index.html']) {
-    const manifest = { 'index.html': entry('a.js'), [key]: part('b.js') };
-
+test('without admin files the admin count is left out, and the output says so', async (t) => {
+  for (const manifest of [
+    { 'index.html': entry('a.js') },
+    { 'index.html': entry('a.js'), 'src/modules/administration/List.tsx': part('b.js') },
+  ]) {
     const result = judge(await sample(t, manifest, { 'a.js': 'x', 'b.js': 'x' }));
 
-    assert.equal(result.status, 1, `${key}\n${result.output}`);
-    assert.match(result.output, /name the admin entry/);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /admin: not counted, no built file belongs to the admin portal/);
+    assert.doesNotMatch(result.output, /limit 250 KB/);
   }
 });
 
-test('a folder that only starts with admin is not an admin page', async (t) => {
-  const manifest = { 'index.html': entry('a.js'), 'src/modules/administration/List.tsx': part('b.js') };
+test('the admin start files and their imports have the limit of 250000 bytes', async (t) => {
+  const manifest = {
+    'index.html': entry('assets/index.js', { dynamicImports: [layout, dashboard] }),
+    [layout]: part('assets/layout.js', { isDynamicEntry: true, imports: ['index.html'] }),
+    [dashboard]: part('assets/dashboard.js', { isDynamicEntry: true, imports: ['index.html', '_panel.js'] }),
+    '_panel.js': part('assets/panel.js'),
+  };
+  const check = async (panel) => {
+    const files = {
+      'assets/index.js': packed(1000),
+      'theme.js': packed(1000),
+      'assets/layout.js': packed(100_000),
+      'assets/dashboard.js': packed(100_000),
+      'assets/panel.js': packed(panel),
+    };
+    const { report, web } = await sample(t, manifest, files, tag('/theme.js'));
+    return checkSizes({ report, web });
+  };
 
-  const result = judge(await sample(t, manifest, { 'a.js': 'x', 'b.js': 'x' }));
+  const atLimit = await check(48_000);
+  assert.deepEqual(atLimit.findings, []);
+  const measured = atLimit.sizes.map(({ page, bytes, limit }) => ({ page, bytes, limit }));
+  assert.deepEqual(measured, [
+    { page: 'public', bytes: 2000, limit: 150_000 },
+    { page: 'admin', bytes: 250_000, limit: 250_000 },
+  ]);
 
-  assert.equal(result.status, 0, result.output);
+  const over = await check(48_001);
+  assert.deepEqual(over.findings, ['admin first load is over the limit']);
+});
+
+test('one admin file needs all three admin start files', async (t) => {
+  for (const [keys, missing] of [
+    [['src/modules/admin/pages/Users.tsx'], /no src\/layouts\/AdminLayout\.tsx entry/],
+    [[dashboard], /no src\/layouts\/AdminLayout\.tsx entry/],
+    [[layout], /no src\/modules\/admin\/pages\/DashboardPage\.tsx entry/],
+  ]) {
+    const manifest = { 'index.html': entry('a.js') };
+    for (const key of keys) manifest[key] = part('b.js');
+
+    await cannotRun(t, manifest, missing, { 'a.js': 'x', 'b.js': 'x' });
+  }
 });
 
 test('an entry that is not named is a finding', async (t) => {
