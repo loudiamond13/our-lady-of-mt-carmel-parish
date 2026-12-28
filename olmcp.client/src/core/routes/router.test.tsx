@@ -124,11 +124,11 @@ test('after a link the new page has its tab title, and focus on its heading', as
 test('Back between two pages that are not ready focuses the other heading', async () => {
   const app = await openAt('/about');
   await expect.element(app.heading('About')).toBeVisible();
-  window.history.pushState(null, '', '/contact');
+  // No page links to another of its kind yet, so the entry is made as the router makes one.
+  window.history.pushState({ key: 'to-contact', idx: 1 }, '', '/contact');
   window.dispatchEvent(new PopStateEvent('popstate'));
-  await expect.element(app.heading('Contact')).toBeVisible();
-  const contact = app.heading('Contact').element() as HTMLElement;
-  contact.focus();
+  await expect.element(app.heading('Contact')).toHaveFocus();
+  const contact = app.heading('Contact').element();
 
   window.history.back();
 

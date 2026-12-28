@@ -9,6 +9,11 @@ import { MessagePage } from './MessagePage';
 
 const sentence = 'A sentence that is long enough to reach the widest that the text below a title may be. '.repeat(3);
 
+function parentOf(element: Element): Element {
+  if (!element.parentElement) throw new Error('The element has no parent.');
+  return element.parentElement;
+}
+
 async function shownAt(width: number) {
   await page.viewport(width, 900);
   const screen = await render(
@@ -24,7 +29,7 @@ async function shownAt(width: number) {
   const heading = screen.getByRole('heading', { level: 1, name: 'A heading' }).element();
   return {
     heading,
-    column: heading.parentElement as HTMLElement,
+    column: parentOf(heading),
     text: screen.getByText('A sentence that is long enough', { exact: false }).element(),
     action: screen.getByRole('button', { name: 'An action' }).element(),
     link: screen.getByRole('link', { name: 'A link' }).element(),
@@ -51,7 +56,7 @@ for (const size of [
     expect(box(parts.text).width).toBeCloseTo(Math.min(640, size.width - 2 * size.side), 0);
     expect(box(parts.action).top - box(parts.text).bottom).toBeCloseTo(24, 0);
     expect(box(parts.link).top - box(parts.action).bottom).toBeCloseTo(16, 0);
-    expect(box(parts.column).bottom - box(parts.link.parentElement as Element).bottom).toBeCloseTo(size.bottom, 0);
+    expect(box(parts.column).bottom - box(parentOf(parts.link)).bottom).toBeCloseTo(size.bottom, 0);
   });
 
   test(`at ${size.width} px the letters are those of the contract`, async () => {
@@ -91,7 +96,7 @@ test('with text at 200% a long word wraps and nothing runs off a narrow screen',
 
 test('a message with a heading and a sentence has nothing else', async () => {
   const screen = await render(<MessagePage heading="A heading" headingRef={null} text="A sentence." />);
-  const column = screen.getByRole('heading').element().parentElement as HTMLElement;
+  const column = parentOf(screen.getByRole('heading').element());
 
   expect(column.children).toHaveLength(2);
 });

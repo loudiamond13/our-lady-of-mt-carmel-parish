@@ -1,24 +1,38 @@
+import { useRef } from 'react';
 import { Link } from 'react-router';
 
-const link = 'inline-flex min-h-11 items-center font-semibold underline';
+import { MessagePage } from '@/components/MessagePage';
+import { notFoundTitle } from '@/core/routes/pageList';
+import { useArrival } from '@/hooks/useArrival';
+import { buttonClasses } from '@/ui/buttonClasses';
 
-// Words from D-265. The looks stay plain until the shared message layout.
+const link =
+  'inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline hover:text-navy active:text-navy';
+
+// Words from D-265. The typed address is never shown.
 export default function NotFoundPage() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useArrival(notFoundTitle, heading);
   return (
-    <>
-      <h1>We could not find that page.</h1>
-      <p>It may have moved, or the address may be mistyped.</p>
-      <Link to="/" className="mt-6 inline-flex min-h-11 items-center rounded-control border px-5 font-semibold">
-        Go to the home page
-      </Link>
-      <p className="mt-4 flex gap-6">
-        <Link to="/mass-times" className={link}>
-          Mass Times
+    <MessagePage
+      heading="We could not find that page."
+      headingRef={heading}
+      text="It may have moved, or the address may be mistyped."
+      action={
+        <Link to="/" className={`${buttonClasses('main')} w-full md:w-auto`}>
+          Go to the home page
         </Link>
-        <Link to="/news" className={link}>
-          News
-        </Link>
-      </p>
-    </>
+      }
+      links={
+        <>
+          <Link to="/mass-times" className={link}>
+            Mass Times
+          </Link>
+          <Link to="/news" className={link}>
+            News
+          </Link>
+        </>
+      }
+    />
   );
 }

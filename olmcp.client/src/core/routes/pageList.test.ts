@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 
 import { notFoundTitle, pageList } from './pageList';
-import source from './pageList.ts?raw';
 
 const parish = 'Our Lady of Mt. Carmel Parish';
 
@@ -66,7 +65,8 @@ test('the title of an unknown address is that of the contract', () => {
 });
 
 // The public files must not carry the admin's words.
-test('no admin address or title is in the file', () => {
+test('no admin address or title is in the file', async () => {
+  const { default: source } = await import('./pageList.ts?raw');
   const adminWords = [
     '/admin',
     'OLMC Admin',
