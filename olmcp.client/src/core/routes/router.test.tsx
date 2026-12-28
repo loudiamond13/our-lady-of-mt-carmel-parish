@@ -1,9 +1,13 @@
+import '../../index.css';
+
 import axe from 'axe-core';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { forgetVisit } from '@/hooks/useArrival';
+import RootLayout from '@/layouts/RootLayout';
 
 import { createAppRouter } from './router';
 
@@ -160,3 +164,31 @@ for (const [address, name] of [['/', parish], ...notReady, ['/no-such-page', not
     expect(violations.map((violation) => violation.id)).toEqual([]);
   });
 }
+
+// D-295: the scroll handling of the root layout then counts for every page.
+test('every page of the router sits under the one root route, which has no address', () => {
+  const router = createAppRouter();
+  const addresses = (routes: typeof router.routes): string[] =>
+    routes.flatMap((route) => [...(route.path ? [route.path] : []), ...addresses(route.children ?? [])]);
+
+  expect(router.routes).toHaveLength(1);
+  const [root] = router.routes;
+  expect(root?.path).toBeUndefined();
+  expect(root?.Component).toBe(RootLayout);
+  expect(addresses(router.routes)).toEqual(['/', ...notReady.map(([address]) => address), '*']);
+  router.dispose();
+});
+
+// A page is loaded on demand, so the kept place may only be used once the page is there.
+test('a page that is opened again by a reload stands where the reader left it', async () => {
+  await page.viewport(320, 200);
+  // What the router leaves behind when the browser leaves a page.
+  sessionStorage.setItem('react-router-scroll-positions', JSON.stringify({ 'before-reload': 100 }));
+  window.history.replaceState({ key: 'before-reload', idx: 0, usr: null }, '', '/no-such-page');
+
+  const screen = await render(<RouterProvider router={createAppRouter()} />);
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: notFound })).toBeVisible();
+  await expect.poll(() => window.scrollY).toBe(100);
+  sessionStorage.clear();
+});
