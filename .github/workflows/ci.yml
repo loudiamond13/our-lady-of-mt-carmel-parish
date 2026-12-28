@@ -167,6 +167,7 @@ jobs:
       - run: npm run build:report
         working-directory: olmcp.client
       - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot
+      - run: node tools/gates/theme-tokens.mjs OLMCP.Server/wwwroot
   # A job of its own, so a draft can skip the browser tests.
   browser:
     needs: mode
