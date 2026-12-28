@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T21:50:16-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T22:13:33-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -33,6 +33,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 03-32:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
   - A (recommended): accept it.
   - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
+- **B-46, how a busy button looks (plan 03-10, 2026-12-27). Needed before the button "Try again" in plan 03-34:** the design says the button shows that it is busy, but not how. Now a screen reader says it, and nothing changes to the eye.
+  - A (recommended): use the look of a disabled button while it is busy: pale, with grey words. Those colors are in the design already, and no words change.
+  - B: keep it as it is. The loading shapes show after a moment anyway.
+  - C: keep the normal colors, but stop the changes on hover and press.
+- **B-47, loading shapes on big titles touch each other (plan 03-10, 2026-12-27). Needed before the loading pages in plan 03-26:** the design gives round corners but no height for the shape of a line of text. On the phone home title two bars overlap by 13 px and look like one block. Normal text is fine.
+  - A (recommended): make the shapes a little shorter, about as tall as the letters, so each line has its own bar. The page does not move.
+  - B: keep it as it is.
+- **B-48, two small choices on buttons (plan 03-10, 2026-12-27). Blocks nothing:** the design gives the secondary button its colors but no size. It now has the size of the button "Go to the home page". And every button shows the hand pointer of the mouse.
+  - A (recommended): keep both.
+  - B: change one or both. Say which.
 
 ## Answered
 
