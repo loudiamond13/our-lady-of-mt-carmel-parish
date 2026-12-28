@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-07-PLAN.md
-last_updated: "2026-12-28T03:18:49.658Z"
+stopped_at: "03-08 halted: tokens, fonts and check done, two packages wait for the owner"
+last_updated: "2026-12-28T03:35:54.408Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: c24c355d7887f23052e231cc93ffa551fbbbaa9b
+state_head: defde2fc8935ba56100780e512ec055645f3fead
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 58
+  completed_plans: 59
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T21:18:54-06:00"
+updated: "2026-12-27T21:36:02-06:00"
 ---
 
 # Project State
@@ -114,6 +114,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P05 | 5 min | 2 tasks | 3 files |
 | Phase 03 P06 | 12 min | 2 tasks | 12 files |
 | Phase 03 P07 | 7 min | 2 tasks | 2 files |
+| Phase 03 P08 | 17 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -231,6 +232,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Browser tests import test and expect from e2e/support/watch; new pages go into the list in e2e/support/screens
 - [Phase 03]: An expected bad status names its address and status, and the answer and its console line must both come
 - [Phase 03]: The size check reads admin code as files under src/modules/admin, the admin layout and two phrases; a file that the build folds into a public page is left to the lint rule
+- [Phase 03]: 03-08: lucide-react and TanStack Query are not installed. New findings showed, so the owner is asked first
+- [Phase 03]: 03-08: the stylesheet check refuses unlisted fonts, sizes, radii, shadows, ranges and animations, not only colors. A new token goes in index.css and theme-tokens.mjs
 
 ### Pending Todos
 
@@ -256,6 +259,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
 - Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
+- 03-08 is halted: the owner decides on lucide-react 1.90.0 and @tanstack/react-query 5.108.7 (see 03-08-SUMMARY.md). Tokens and fonts are done
 
 ### Quick Tasks Completed
 
@@ -279,6 +283,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T03:18:48.664Z
-Stopped at: Completed 03-07-PLAN.md
+Last session: 2026-12-28T03:35:53.406Z
+Stopped at: 03-08 halted: tokens, fonts and check done, two packages wait for the owner
 Resume file: None
