@@ -216,6 +216,12 @@ const expected = {
             'working-directory: olmcp.client',
           ),
           lines(
+            'run: >-',
+            'node --test --test-reporter=spec --test-reporter-destination=stdout',
+            '--test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr',
+            'tools/gates/lint-rules.check.mjs',
+          ),
+          lines(
             'run: npm run format:check',
             'working-directory: olmcp.client',
           ),
@@ -909,6 +915,7 @@ for (const [what, name, from, to] of [
   ['a database script that is not run', 'ci.yml', /      - run: node tools\/gates\/apply-migrations\.mjs .*\n        env:\n          SQL_CONTAINER: .*\n/, ''],
   ['browser tests without the database settings', 'ci.yml', /(      - run: npm run e2e\n        working-directory: olmcp\.client\n)        env:\n(?:          .*\n){4}/, (all, step) => step],
   ['a check that cannot fail', 'ci.yml', 'run: npm audit', 'run: npm audit || true'],
+  ['no lint rule check', 'ci.yml', /      - run: >-\n(?: {10}.*\n)*? {10}tools\/gates\/lint-rules\.check\.mjs\n/, ''],
   ['a step in a comment', 'ci.yml', '      - run: npm run lint\n        working-directory: olmcp.client\n', '      # - run: npm run lint\n'],
   ['a step with a condition', 'ci.yml', '- run: npm run e2e\n', '- run: npm run e2e\n        if: false\n'],
   ['a job with a condition', 'hygiene.yml', '  hygiene:\n', '  hygiene:\n    if: false\n'],
