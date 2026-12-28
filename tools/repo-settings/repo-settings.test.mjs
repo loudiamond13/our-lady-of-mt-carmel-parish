@@ -194,6 +194,7 @@ function answers() {
       id: 2,
       node_id: 'example',
       name: 'production',
+      can_admins_bypass: true,
       protection_rules: [{ id: 4, node_id: 'example', type: 'branch_policy' }],
       deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
     }),
@@ -576,6 +577,79 @@ test('--check fails on each kind of difference', () => {
 
     assert.equal(result.code, 1, `${label}\n${result.all}`);
     assert.match(result.err, expected, label);
+  }
+});
+
+const environmentStep = 'The production environment, with no reviewers and no wait (D-303)';
+const branchStep = 'Only main deploys to production (D-303)';
+const notFound = { status: 404, body: { message: 'Not Found' } };
+
+test('D-303: before the environment exists, --check reports one plain difference and reads the rest', () => {
+  const result = checked((table) => {
+    table[environment] = notFound;
+    table[branchList] = notFound;
+  });
+
+  assert.equal(result.code, 1, result.all);
+  assert.deepEqual(result.err.split('\n'), [
+    `different: ${environmentStep}: the environment production is not there`,
+    'Differences from the plan: 1',
+  ]);
+  assert.ok(result.out.includes(`not checked: ${branchStep}: what it belongs to is not there`), result.out);
+  assert.ok(!result.out.includes(`as planned: ${branchStep}`), result.out);
+  assert.match(result.out, /as planned: Rule "Protect main"/);
+  assert.ok(!result.calls.some((call) => call.path === branchList), result.all);
+  assert.deepEqual(writes(result.calls), []);
+});
+
+test('D-303: --check reports each way in which another run could get the login', () => {
+  const found = (table) => table[environment].body;
+  const reviewer = { type: 'User', reviewer: { login: 'made-up-person', id: 5 } };
+  const cases = {
+    'a second branch': [(table) => (table[branchList] = listed(entry('main'), entry('made-up'))), /not planned "made-up"/],
+    'a tag rule beside main': [(table) => (table[branchList] = listed(entry('main'), entry('v1', 'tag'))), /not planned "v1"/],
+    'a tag rule instead of main': [(table) => (table[branchList] = listed(entry('main', 'tag'))), /type: planned "branch", GitHub has "tag"/],
+    'no branch': [(table) => (table[branchList] = listed()), /missing "main"/],
+    'all branches': [
+      (table) => {
+        Object.assign(found(table), { protection_rules: [], deployment_branch_policy: null });
+        table[branchList] = notFound;
+      },
+      /deployment_branch_policy: every branch may deploy[\s\S]*there is no list of branches/,
+    ],
+    'protected branches': [
+      (table) => (found(table).deployment_branch_policy = { protected_branches: true, custom_branch_policies: false }),
+      /protected_branches: planned false, GitHub has true/,
+    ],
+    'a reviewer': [
+      (table) => found(table).protection_rules.push({ id: 9, type: 'required_reviewers', reviewers: [reviewer] }),
+      /protection_rules: not planned "required_reviewers"/,
+    ],
+    'a waiting time': [
+      (table) => found(table).protection_rules.push({ id: 9, type: 'wait_timer', wait_timer: 30 }),
+      /protection_rules: not planned "wait_timer"/,
+    ],
+  };
+
+  for (const [label, [change, expected]] of Object.entries(cases)) {
+    const result = checked(change);
+
+    assert.equal(result.code, 1, `${label}\n${result.all}`);
+    assert.match(result.err, expected, label);
+    assert.doesNotMatch(result.all, /made-up-person/, label);
+  }
+});
+
+test('D-303: no option asks GitHub for a secret', () => {
+  for (const [args, github] of [
+    [['--plan'], fakeGitHub()],
+    [['--apply'], fresh()],
+    [['--check'], fakeGitHub()],
+  ]) {
+    const result = tool(args, { github });
+
+    assert.equal(result.code, 0, result.all);
+    assert.ok(!result.calls.some((call) => /\/secrets(\/|\?|$)/.test(call.path)), args[0]);
   }
 });
 
