@@ -481,3 +481,145 @@ test('a file of the page that is missing or leaves the web folder cannot be judg
   assert.equal(result.status, 2, result.output);
   assert.match(result.output, /leaves the web folder/);
 });
+
+const news = 'src/modules/public/pages/NewsPage.tsx';
+
+// A portal as the router builds it: every page and the admin layout load with import() from index.html.
+const portal = (more = {}) => ({
+  'index.html': entry('assets/index.js', { dynamicImports: [home, layout, dashboard] }),
+  [home]: part('assets/home.js', { imports: ['index.html'] }),
+  [layout]: part('assets/layout.js', { imports: ['index.html'] }),
+  [dashboard]: part('assets/dashboard.js', { imports: ['index.html'] }),
+  ...more,
+});
+
+async function judgePortal(t, more = {}, files = {}, page = '') {
+  const built = {
+    'assets/index.js': 'x',
+    'assets/home.js': 'x',
+    'assets/layout.js': 'brand("Parish website"),menu("Users and Roles")',
+    'assets/dashboard.js': 'x',
+    ...files,
+  };
+  return judge(await sample(t, portal(more), built, page));
+}
+
+const uses = (...imports) => part('assets/home.js', { imports: ['index.html', ...imports] });
+const homeAdmin = (admin) => new RegExp(`${home} leads to admin code: ${admin}$`, 'm');
+
+test('an import() of admin code in the files of index.html is allowed', async (t) => {
+  const direct = await judgePortal(t);
+  assert.equal(direct.status, 0, direct.output);
+  assert.match(direct.output, /admin code: 2 public files searched, 0 findings/);
+
+  const overRouter = await judgePortal(
+    t,
+    {
+      'index.html': entry('assets/index.js', { imports: ['_router.js'], dynamicImports: [home] }),
+      '_router.js': part('assets/router.js', { dynamicImports: [layout, dashboard] }),
+    },
+    { 'assets/router.js': 'x' },
+  );
+  assert.equal(overRouter.status, 0, overRouter.output);
+});
+
+test('a planted direct import of admin code in a public page fails', async (t) => {
+  const result = await judgePortal(t, { [home]: uses(dashboard) });
+
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, homeAdmin(dashboard));
+});
+
+test('a planted import of admin code over a shared file fails', async (t) => {
+  const more = { [home]: uses('_shared.js'), '_shared.js': part('assets/shared.js', { imports: [layout] }) };
+
+  const result = await judgePortal(t, more, { 'assets/shared.js': 'x' });
+
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, homeAdmin(layout));
+});
+
+test('planted admin words in a shared file without a source name fail', async (t) => {
+  for (const words of ['Parish website', 'Users and Roles']) {
+    const more = { [home]: uses('_shared.js'), '_shared.js': part('assets/shared.js') };
+
+    const result = await judgePortal(t, more, { 'assets/shared.js': `label("${words}")` });
+
+    assert.equal(result.status, 1, result.output);
+    assert.ok(result.output.includes(`${home} leads to the admin words "${words}" in assets/shared.js`), result.output);
+  }
+});
+
+test('index.html cannot import admin code without import()', async (t) => {
+  const more = { 'index.html': entry('assets/index.js', { imports: [layout], dynamicImports: [home] }) };
+
+  const result = await judgePortal(t, more);
+
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, new RegExp(`index\\.html leads to admin code: ${layout}$`, 'm'));
+});
+
+test('what a public page loads with import() is followed too', async (t) => {
+  const later = 'src/components/Later.tsx';
+  const page = part('assets/home.js', { imports: ['index.html'], dynamicImports: [later] });
+
+  const toAdmin = await judgePortal(
+    t,
+    { [home]: page, [later]: part('assets/later.js', { dynamicImports: [dashboard] }) },
+    { 'assets/later.js': 'x' },
+  );
+  assert.equal(toAdmin.status, 1, toAdmin.output);
+  assert.match(toAdmin.output, homeAdmin(dashboard));
+
+  const withWords = await judgePortal(
+    t,
+    { [home]: page, [later]: part('assets/later.js') },
+    { 'assets/later.js': 'label("Parish website")' },
+  );
+  assert.equal(withWords.status, 1, withWords.output);
+  assert.ok(withWords.output.includes(`${home} leads to the admin words "Parish website" in assets/later.js`));
+});
+
+test('every public page is a start, also one that nothing else names', async (t) => {
+  const more = { [news]: part('assets/news.js', { imports: [dashboard] }) };
+
+  const result = await judgePortal(t, more, { 'assets/news.js': 'x' });
+
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, new RegExp(`${news} leads to admin code: ${dashboard}$`, 'm'));
+});
+
+test('a public page inside the first load of index.html cannot import() admin code', async (t) => {
+  const more = {
+    'index.html': entry('assets/index.js', { imports: [news], dynamicImports: [home, layout, dashboard] }),
+    [news]: part('assets/news.js', { dynamicImports: [dashboard] }),
+  };
+
+  const result = await judgePortal(t, more, { 'assets/news.js': 'x' });
+
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, new RegExp(`${news} leads to admin code: ${dashboard}$`, 'm'));
+});
+
+test('admin words in a script that index.html loads by itself fail', async (t) => {
+  const result = await judgePortal(t, {}, { 'theme.js': 'label("Users and Roles")' }, tag('/theme.js'));
+
+  assert.equal(result.status, 1, result.output);
+  assert.ok(result.output.includes('index.html leads to the admin words "Users and Roles" in theme.js'), result.output);
+});
+
+test('admin code in public files shows also when the sizes cannot be judged', async (t) => {
+  const manifest = { 'index.html': entry('a.js'), [home]: part('b.js', { imports: [layout] }), [layout]: part('c.js') };
+
+  const result = judge(await sample(t, manifest, { 'a.js': 'x', 'b.js': 'x', 'c.js': 'x' }));
+
+  assert.equal(result.status, 2, result.output);
+  assert.match(result.output, homeAdmin(layout));
+  assert.match(result.output, /size check could not run/);
+});
+
+test('a list of later imports with an unknown shape cannot be judged', async (t) => {
+  for (const dynamicImports of ['_a.js', [7]]) {
+    await cannotRun(t, { 'index.html': entry('a.js', { dynamicImports }) }, /unknown shape/);
+  }
+});
