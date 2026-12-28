@@ -126,7 +126,10 @@ test('the focus does not move the scroll position', async () => {
   window.scrollTo(0, 500);
 
   // A click from code, which scrolls nothing by itself.
-  app.link('News link').element().click();
+  app
+    .link('News link')
+    .element()
+    .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
   await expect.element(app.heading('News')).toHaveFocus();
   expect(window.scrollY).toBe(500);

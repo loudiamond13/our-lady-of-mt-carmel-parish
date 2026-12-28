@@ -1,14 +1,11 @@
 import '../index.css';
 
-import { act } from 'react';
 import { beforeEach, expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { announce, Announcer } from './Announcer';
 
-const say = (...messages: string[]) => act(() => messages.forEach(announce));
-
-beforeEach(() => say(''));
+beforeEach(() => announce(''));
 
 async function open() {
   const screen = await render(<Announcer />);
@@ -30,39 +27,42 @@ test('a message goes into the line that was already there', async () => {
   const app = await open();
   const line = app.line.element();
 
-  await say('Loading.');
+  announce('Loading.');
 
+  await expect.poll(app.texts).toEqual(['Loading.']);
   expect(app.line.element()).toBe(line);
-  expect(app.texts()).toEqual(['Loading.']);
 });
 
 test('the same message twice is said twice', async () => {
   const app = await open();
-  await say('Loading.');
+  announce('Loading.');
+  await expect.poll(app.texts).toEqual(['Loading.']);
   const first = app.line.element().firstElementChild;
 
-  await say('Loading.');
+  announce('Loading.');
 
   // A new part in the line is what a screen reader reads out.
-  expect(app.line.element().firstElementChild).not.toBe(first);
+  await expect.poll(() => app.line.element().firstElementChild === first).toBe(false);
   expect(app.texts()).toEqual(['Loading.']);
 });
 
 test('an empty message clears the line', async () => {
   const app = await open();
-  await say('Loading.');
+  announce('Loading.');
+  await expect.poll(app.texts).toEqual(['Loading.']);
 
-  await say('');
+  announce('');
 
-  expect(app.texts()).toEqual([]);
+  await expect.poll(app.texts).toEqual([]);
 });
 
 test('two messages close together are said in order, and the newest stays', async () => {
   const app = await open();
 
-  await say('Saved.', 'Loading.');
-  expect(app.texts()).toEqual(['Saved.', 'Loading.']);
+  announce('Saved.');
+  announce('Loading.');
+  await expect.poll(app.texts).toEqual(['Saved.', 'Loading.']);
 
-  await say('Done.');
-  expect(app.texts()).toEqual(['Done.']);
+  announce('Done.');
+  await expect.poll(app.texts).toEqual(['Done.']);
 });

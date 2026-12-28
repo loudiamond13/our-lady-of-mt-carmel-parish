@@ -20,6 +20,12 @@ beforeEach(() => {
 
 const name = 'Skip to main content';
 
+function Page({ title }: { title: string }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useArrival(title, heading);
+  return <PageHeading ref={heading}>{title}</PageHeading>;
+}
+
 async function open() {
   return render(
     <>
@@ -73,11 +79,6 @@ test('Enter moves focus to the main area', async () => {
 });
 
 test('with the router it leaves the address alone, so no page arrives again', async () => {
-  function Page({ title }: { title: string }) {
-    const heading = useRef<HTMLHeadingElement>(null);
-    useArrival(title, heading);
-    return <PageHeading ref={heading}>{title}</PageHeading>;
-  }
   const router = createBrowserRouter([
     {
       element: (
