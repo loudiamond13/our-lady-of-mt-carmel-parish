@@ -282,6 +282,28 @@ test('a sync gives counts of files and nothing else', async (t) => {
   assert.deepEqual(await webDeploy(parts).sync(host, source), { added: 1, changed: 1, removed: 1 });
 });
 
+// The lines that the real program writes for a call on one file.
+test('the lines about the path of one file are not counted as files', async (t) => {
+  const source = folder(t);
+  const totals = (added, deleted) =>
+    `Total changes: ${added + deleted} (${added} added, ${deleted} deleted, 0 updated, 0 parameters changed)`;
+  const removed = [
+    removal('fake-site\\app_offline.htm'),
+    removal('fake-site\\app_offline.htm', 'contentPath'),
+    removal('MSDeploy.contentPath', 'MSDeploy.contentPath'),
+    totals(0, 3),
+  ];
+  const added = [
+    'Info: Adding MSDeploy.contentPath (MSDeploy.contentPath).',
+    'Info: Adding virtual path (fake-site\\app_offline.htm)',
+    'Info: Adding file (fake-site\\app_offline.htm).',
+    totals(3, 0),
+  ];
+  const run = (lines) => webDeploy(fakes({ output: lines.join('\r\n') }).parts);
+  assert.deepEqual(await run(removed).remove(host, offline), { added: 0, changed: 0, removed: 1 });
+  assert.deepEqual(await run(added).put(host, join(source, offline), offline), { added: 1, changed: 0, removed: 0 });
+});
+
 test('a listing gives the text of the program, for the judge only', async (t) => {
   const source = folder(t);
   const output = 'Total changes: 0 (0 added, 0 deleted, 0 updated, 0 parameters changed, 0 bytes copied)\r\n';
