@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "Completed 03-13-PLAN.md (03-08 stays halted: two packages wait for the owner)"
-last_updated: "2026-12-28T05:04:32.567Z"
+stopped_at: "Completed 03-14-PLAN.md (03-08 stays halted: two packages wait for the owner)"
+last_updated: "2026-12-28T05:17:08.214Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 6c2a0c93470bf728029b10cd0ca944b2059bfc97
+state_head: 622a038b80c04bbe881f2f629ce0a051bbf20f1f
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 64
+  completed_plans: 65
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T23:04:39-06:00"
+updated: "2026-12-27T23:17:14-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 13 of 35
+Plan: 14 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -120,6 +120,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P11 | 11 min | 3 tasks | 11 files |
 | Phase 03 P12 | 23 min | 2 tasks | 13 files |
 | Phase 03 P13 | 11 min | 2 tasks | 6 files |
+| Phase 03 P14 | 11 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -253,6 +254,10 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-12: no later plan says where the Announcer goes on the page; Plan 16 or Plan 26 has to add it
 - [Phase 03]: 03-13: only the exact word off switches the preview lock off, so Off and OFF keep it on; the owner has not ruled
 - [Phase 03]: 03-13: a preview code with small letters in the host setting counts as no code, while a typed code may have them; the owner has not ruled
+- [Phase 03]: 03-14: a 503 that is the app's own health answer does not count as stopped, because the app still runs then
+- [Phase 03]: 03-14: the website address and the package folder are checked before the offline page goes up
+- [Phase 03]: 03-14: a stop signal after the offline page was removed puts it up again
+- [Phase 03]: 03-14: after a failed first upload of the offline page the script looks at the host, so the closing line stays true
 
 ### Pending Todos
 
@@ -279,6 +284,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 12, parish: real details and photos to replace the placeholders
 - Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
 - 03-08 is halted: the owner decides on lucide-react 1.90.0 and @tanstack/react-query 5.108.7 (see 03-08-SUMMARY.md). Tokens and fonts are done
+- 03-14: before Plan 32 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
 
 ### Quick Tasks Completed
 
@@ -302,6 +308,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T05:04:31.534Z
-Stopped at: Completed 03-13-PLAN.md (03-08 stays halted: two packages wait for the owner)
+Last session: 2026-12-28T05:17:07.178Z
+Stopped at: Completed 03-14-PLAN.md (03-08 stays halted: two packages wait for the owner)
 Resume file: None
