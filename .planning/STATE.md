@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "Completed 03-14-PLAN.md (03-08 stays halted: two packages wait for the owner)"
-last_updated: "2026-12-28T05:17:08.214Z"
+stopped_at: "Completed 03-15-PLAN.md (03-08 stays halted: two packages wait for the owner)"
+last_updated: "2026-12-28T05:29:22.132Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 622a038b80c04bbe881f2f629ce0a051bbf20f1f
+state_head: 9fef0b14602a08f883a7426c5207cdf768e57d62
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 65
+  completed_plans: 66
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T23:17:14-06:00"
+updated: "2026-12-27T23:29:28-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 14 of 35
+Plan: 15 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -121,6 +121,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P12 | 23 min | 2 tasks | 13 files |
 | Phase 03 P13 | 11 min | 2 tasks | 6 files |
 | Phase 03 P14 | 11 min | 2 tasks | 6 files |
+| Phase 03 P15 | 12 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -258,6 +259,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-14: the website address and the package folder are checked before the offline page goes up
 - [Phase 03]: 03-14: a stop signal after the offline page was removed puts it up again
 - [Phase 03]: 03-14: after a failed first upload of the offline page the script looks at the host, so the closing line stays true
+- [Phase 03]: 03-15: the step of the keep rule check in CI uses the skip reporter, as D-84 asks
+- [Phase 03]: 03-15: the real Web Deploy lists lines about the path of one file; only those kinds are not counted as files, an unknown kind still counts toward the removal limit
 
 ### Pending Todos
 
@@ -308,6 +311,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T05:17:07.178Z
-Stopped at: Completed 03-14-PLAN.md (03-08 stays halted: two packages wait for the owner)
+Last session: 2026-12-28T05:29:21.072Z
+Stopped at: Completed 03-15-PLAN.md (03-08 stays halted: two packages wait for the owner)
 Resume file: None
