@@ -1,7 +1,9 @@
 import axe from 'axe-core';
 import { RouterProvider } from 'react-router/dom';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
+
+import { forgetVisit } from '@/hooks/useArrival';
 
 import { createAppRouter } from './router';
 
@@ -12,8 +14,8 @@ vi.mock('@/modules/public/pages/HomePage', (original) => {
   asked.push('home');
   return original();
 });
-vi.mock('@/modules/public/pages/NewsPage', (original) => {
-  asked.push('news');
+vi.mock('@/modules/public/pages/NotReadyPage', (original) => {
+  asked.push('not ready');
   return original();
 });
 vi.mock('@/modules/public/pages/NotFoundPage', (original) => {
@@ -22,11 +24,33 @@ vi.mock('@/modules/public/pages/NotFoundPage', (original) => {
 });
 
 const parish = 'Our Lady of Mt. Carmel Parish';
+const notFound = 'We could not find that page.';
+
+// "Pages and titles" of the UI contract.
+const notReady = [
+  ['/mass-times', 'Mass Times'],
+  ['/news', 'News'],
+  ['/bulletin-board', 'Bulletin Board'],
+  ['/sacraments', 'Sacraments'],
+  ['/about', 'About'],
+  ['/contact', 'Contact'],
+  ['/give', 'Give'],
+  ['/plan-a-visit', 'Plan a Visit'],
+  ['/mass-intentions', 'Mass Intentions'],
+  ['/privacy', 'Privacy'],
+  ['/staff-sign-in', 'Staff sign in'],
+  ['/sign-out', 'Sign out'],
+] as const;
+
+beforeEach(() => {
+  forgetVisit();
+  document.title = 'Before the first page';
+});
 
 async function openAt(address: string) {
   window.history.replaceState(null, '', address);
   const screen = await render(<RouterProvider router={createAppRouter()} />);
-  const heading = (name: string) => screen.getByRole('main').getByRole('heading', { level: 1, name });
+  const heading = (name: string) => screen.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
   return {
     screen,
     heading,
@@ -38,21 +62,83 @@ async function openAt(address: string) {
 // First in this file: a page file stays loaded once a test has opened it.
 test('a page file is not asked for before its page opens', async () => {
   const app = await openAt('/no-such-page');
-  await expect.element(app.heading('We could not find that page.')).toBeVisible();
+  await expect.element(app.heading(notFound)).toBeVisible();
   expect(asked).toEqual(['not found']);
 
   await app.toNews();
   await expect.element(app.heading('News')).toBeVisible();
-  expect(asked).toEqual(['not found', 'news']);
+  expect(asked).toEqual(['not found', 'not ready']);
 
   await app.toHome();
   await expect.element(app.heading(parish)).toBeVisible();
-  expect(asked).toEqual(['not found', 'news', 'home']);
+  expect(asked).toEqual(['not found', 'not ready', 'home']);
+});
+
+for (const [address, name] of notReady) {
+  test(`${address} opens with its heading and tab title, and is not ready`, async () => {
+    const app = await openAt(address);
+
+    await expect.element(app.heading(name)).toBeVisible();
+    await expect.element(app.screen.getByRole('main').getByText('This page is not ready yet.')).toBeVisible();
+    await expect.poll(() => document.title).toBe(`${name} | ${parish}`);
+  });
+}
+
+test('the home page has the parish name as heading and tab title', async () => {
+  const app = await openAt('/');
+
+  await expect.element(app.heading(parish)).toBeVisible();
+  await expect.poll(() => document.title).toBe(parish);
+});
+
+test('a slash at the end gives the same page', async () => {
+  const app = await openAt('/news/');
+
+  await expect.element(app.heading('News')).toBeVisible();
+  await expect.poll(() => document.title).toBe(`News | ${parish}`);
+});
+
+test('an unknown address shows the not found page, and never the typed address', async () => {
+  const app = await openAt('/typed-by-somebody?word=other-typed-word');
+
+  await expect.element(app.heading(notFound)).toBeVisible();
+  await expect.poll(() => document.title).toBe(`Page not found | ${parish}`);
+  expect(document.body.textContent).not.toMatch(/typed-by-somebody|other-typed-word/);
+  expect(document.title).not.toContain('typed');
+});
+
+test('after a link the new page has its tab title, and focus on its heading', async () => {
+  const app = await openAt('/no-such-page');
+  await expect.element(app.heading(notFound)).toBeVisible();
+
+  await app.toNews();
+  await expect.element(app.heading('News')).toHaveFocus();
+  expect(document.title).toBe(`News | ${parish}`);
+
+  await app.toHome();
+  await expect.element(app.heading(parish)).toHaveFocus();
+  expect(document.title).toBe(parish);
+});
+
+// Two pages of the same kind: the heading must be a new one, or a screen reader hears nothing.
+test('Back between two pages that are not ready focuses the other heading', async () => {
+  const app = await openAt('/about');
+  await expect.element(app.heading('About')).toBeVisible();
+  window.history.pushState(null, '', '/contact');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  await expect.element(app.heading('Contact')).toBeVisible();
+  const contact = app.heading('Contact').element() as HTMLElement;
+  contact.focus();
+
+  window.history.back();
+
+  await expect.element(app.heading('About')).toHaveFocus();
+  expect(contact.isConnected).toBe(false);
 });
 
 test('going between pages keeps the same header', async () => {
   const app = await openAt('/no-such-page');
-  await expect.element(app.heading('We could not find that page.')).toBeVisible();
+  await expect.element(app.heading(notFound)).toBeVisible();
   const header = app.screen.getByRole('banner').element();
 
   await app.toNews();
@@ -64,11 +150,7 @@ test('going between pages keeps the same header', async () => {
   expect(app.screen.getByRole('banner').element()).toBe(header);
 });
 
-for (const [address, name] of [
-  ['/', parish],
-  ['/news', 'News'],
-  ['/no-such-page', 'We could not find that page.'],
-] as const) {
+for (const [address, name] of [['/', parish], ...notReady, ['/no-such-page', notFound]] as const) {
   test(`axe finds nothing at ${address}`, async () => {
     const app = await openAt(address);
     await expect.element(app.heading(name)).toBeVisible();
