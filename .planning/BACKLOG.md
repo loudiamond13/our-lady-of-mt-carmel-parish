@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T20:32:54-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T20:42:22-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -9,6 +9,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
+- **B-39, the second secret scanner on the Windows deploy machine (plan 03-04, 2026-12-27). Needed before plan 03-17:** the deploy checks the package again with two scanners, betterleaks and gitleaks. We only have an approved download of gitleaks for Linux, and the deploy runs on Windows. There the check would stop with "gitleaks is missing".
+  - A (recommended): add the Windows file of the same gitleaks 8.30.1, with its checksum. It is free (MIT), and the check stays the same everywhere. It is a new download, so it needs your yes. Its checksum and open bugs are not looked up yet.
+  - B: use only betterleaks on the deploy machine. CI has already run both scanners on the same files.
+- **B-40, going back to an older package (plan 03-04, 2026-12-27). Needed before the first deploy, plan 03-32:** the deploy checks every package against the rules and the settings file of today. When those change later, an older good package can be refused. D-255 counts on going back to an earlier package when a deploy fails.
+  - A (recommended): check an older package against the rules and settings of its own commit. Then going back keeps working. An old package then also skips any newer rule.
+  - B: keep it as built. A problem is then fixed with a new commit instead of going back.
 
 ## Answered
 
