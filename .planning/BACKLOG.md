@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T22:26:02-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T22:53:31-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -49,6 +49,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-50, where the name breaks on the picture for shared links (plan 03-11, 2026-12-27). Blocks nothing. The picture is `olmcp.client/public/share-card.png`:** the design says two lines, but not where the break is.
   - A (recommended, built now): "Our Lady of" and "Mt. Carmel Parish". Both lines are about as long, and the phone header breaks there too.
   - B: "Our Lady of Mt. Carmel" and "Parish", as in the desktop header. The first line then comes close to the edge.
+- **B-51, how the link "Skip to main content" looks (plan 03-12, 2026-12-27). Blocks nothing:** the design says where it shows, but not how it looks. Only people who use the Tab key see it. It is built as the white secondary button, 8 px from the top and the left.
+  - A (recommended): keep it. The button exists already and reads well on navy and on white.
+  - B: the gold button. It is harder to see on the white sidebar of the admin portal.
+  - C: your own look.
+- **B-52, an open menu when a visitor goes Back or Forward (plan 03-12, 2026-12-27). Please answer before the menus, plan 03-18:** D-295 lists what closes a menu, and Back is not on the list. So the menu now stays open over the new page.
+  - A (recommended): every change of page closes the menu, so it never hangs over a new page.
+  - B: keep it as it is built.
 
 ## Answered
 
