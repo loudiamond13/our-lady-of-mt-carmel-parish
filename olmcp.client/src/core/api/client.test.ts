@@ -197,7 +197,7 @@ describe('time limit and cancel', () => {
 
 // A promise that the test settles itself.
 function held<T>() {
-  let settle: (value: T) => void = () => {};
+  let settle!: (value: T) => void;
   const promise = new Promise<T>((resolve) => {
     settle = resolve;
   });
@@ -296,7 +296,7 @@ describe('sign-in refresh', () => {
 
   test('when the refresh says no, the call ends as "refused" and is not sent again', async () => {
     answers(expired);
-    const refresh = vi.fn(() => Promise.resolve(false));
+    const refresh = vi.fn<() => Promise<boolean>>(() => Promise.resolve(false));
     const client = createClient();
     client.onSignInExpired(refresh);
 
@@ -309,7 +309,7 @@ describe('sign-in refresh', () => {
 
   test('a second 401 after the refresh ends as "refused", with no loop', async () => {
     answers(expired);
-    const refresh = vi.fn(() => Promise.resolve(true));
+    const refresh = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
     const client = createClient();
     client.onSignInExpired(refresh);
 
@@ -323,7 +323,7 @@ describe('sign-in refresh', () => {
   test('three calls refused at the same time share one refresh', async () => {
     const signIn = expiredSignIn();
     const gate = held<null>();
-    const refresh = vi.fn(async () => {
+    const refresh = vi.fn<() => Promise<boolean>>(async () => {
       await gate.promise;
       return signIn();
     });
@@ -356,7 +356,7 @@ describe('sign-in refresh', () => {
 
   test('a later expiry starts a new refresh', async () => {
     answers(expired);
-    const refresh = vi.fn(() => Promise.resolve(true));
+    const refresh = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
     const client = createClient();
     client.onSignInExpired(refresh);
 
@@ -369,7 +369,7 @@ describe('sign-in refresh', () => {
   test('a refresh that fails gives its own error, and the next expiry tries again', async () => {
     answers(expired);
     const broken = new ApiError('unreachable');
-    const refresh = vi.fn(() => Promise.reject(broken));
+    const refresh = vi.fn<() => Promise<boolean>>(() => Promise.reject(broken));
     const client = createClient();
     client.onSignInExpired(refresh);
 
@@ -382,7 +382,7 @@ describe('sign-in refresh', () => {
   test('a refresh that does not end leaves the call "too slow", and the next one tries again', async () => {
     fakeClock();
     answers(expired);
-    const refresh = vi.fn(() => held<boolean>().promise);
+    const refresh = vi.fn<() => Promise<boolean>>(() => held<boolean>().promise);
     const client = createClient();
     client.onSignInExpired(refresh);
 
@@ -399,7 +399,7 @@ describe('sign-in refresh', () => {
   test('a cancel while the refresh runs stops that call only', async () => {
     const signIn = expiredSignIn();
     const gate = held<null>();
-    const refresh = vi.fn(async () => {
+    const refresh = vi.fn<() => Promise<boolean>>(async () => {
       await gate.promise;
       return signIn();
     });
