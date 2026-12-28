@@ -64,7 +64,18 @@ const installed = {
   tailwindcss: { version: '4.0.1', license: 'ISC', files: { LICENSE: 'Own words of Tailwind.\n' } },
   vite: { version: '8.0.2', license: 'ISC', files: { 'LICENSE.md': viteFile('Own words of Vite.') } },
   rolldown: { version: '1.2.3', license: 'ISC', files: rolldownFiles(thirdParty(before, esbuildBlock, after)) },
+  '@fontsource-variable/red-hat-display': {
+    version: '5.0.2',
+    license: 'OFL-1.1',
+    files: { LICENSE: 'Words of the heading font.\n\nEvery line of its terms.\n' },
+  },
+  '@fontsource-variable/red-hat-text': {
+    version: '5.0.3',
+    license: 'OFL-1.1',
+    files: { LICENSE: 'Words of the text font.\n\nEvery line of its terms.\n' },
+  },
 };
+const fonts = ['@fontsource-variable/red-hat-display', '@fontsource-variable/red-hat-text'];
 // Stands in for the kept notice. The real one holds the MIT words, which some tests look for.
 const keptFile = 'tools/gates/license-texts/es-module-shims.txt';
 const keptWords = 'A made-up notice for es-module-shims.';
@@ -107,7 +118,9 @@ async function sample(
   await write(join(published, 'OLMCP.Server.deps.json'), JSON.stringify({ libraries }));
   await write(list, JSON.stringify(web));
   await write(join(root, 'OLMCP.Server/obj/project.assets.json'), JSON.stringify({ packageFolders: { [cache]: {} } }));
-  await write(join(root, 'tools/gates/package-exceptions.json'), JSON.stringify(exceptions));
+  // D-05: the license of the fonts passes by name and version only.
+  const fontExceptions = fonts.map((name) => exception('npm', name, installed[name].version));
+  await write(join(root, 'tools/gates/package-exceptions.json'), JSON.stringify([...fontExceptions, ...exceptions]));
   await write(join(root, keptFile), `${keptWords}\n`);
   return { base, root, cache, published, list, output };
 }
@@ -329,7 +342,7 @@ test('every finding is reported at once, with the number of packages', async (t)
   assert.equal(result.status, 1, result.said);
   assert.match(result.said, /Bad\.One/);
   assert.match(result.said, /Bad\.Two/);
-  assert.match(result.said, /9 packages, 2 findings/);
+  assert.match(result.said, /11 packages, 2 findings/);
 });
 
 test('a text shows once for packages that share it and the copyright line', async (t) => {
@@ -370,7 +383,7 @@ test('the entries are sorted by name and then version, whatever the order of the
 test('only the number of packages and findings is printed', async (t) => {
   const result = build(await sample(t));
 
-  assert.equal(result.said, 'notices: 8 packages, 0 findings');
+  assert.equal(result.said, 'notices: 10 packages, 0 findings');
 });
 
 test('noticeOf gives the texts of one package, or what is wrong', async (t) => {
@@ -443,12 +456,21 @@ test('a missing argument ends with 2', () => {
   assert.equal(result.status, 2, result.stderr);
 });
 
-// D-158: parts of both ship, and the build list names neither.
-test('the fixed list names Tailwind CSS, Vite and Rolldown', () => {
+// D-158: parts of these ship, and the build list names none. Only the stylesheet imports the fonts.
+test('the fixed list names Tailwind CSS, Vite, Rolldown and the two fonts', () => {
   assert.deepEqual(
     gate.shippedTools?.map(({ name }) => name),
-    ['tailwindcss', 'vite', 'rolldown'],
+    ['tailwindcss', 'vite', 'rolldown', ...fonts],
   );
+});
+
+test('both fonts are named with the whole text of their license, though the client list leaves them out', async (t) => {
+  const notices = await passes(t, { web: [client('web-one')] });
+
+  for (const name of fonts) {
+    const { version, files } = installed[name];
+    assert.ok(partsOf(notices, `${name} ${version}`).includes(files.LICENSE.trimEnd()), `${name}\n${notices}`);
+  }
 });
 
 test('the packages of the fixed list are named with their installed version and text', async (t) => {
@@ -490,8 +512,9 @@ for (const [what, name, change, why] of [
   ['with no license', 'tailwindcss', { license: undefined }, /no license/],
   ['with no license file', 'tailwindcss', { files: {} }, /no license text/],
   ['with an empty license file', 'tailwindcss', { files: { LICENSE: '  \n' } }, /no license text/],
+  ...fonts.map((name) => ['with no license file', name, { files: {} }, /no license text/]),
 ]) {
-  test(`a package of the fixed list ${what} ends with 1 and is named, and no file is left`, async (t) => {
+  test(`the package ${name} of the fixed list ${what} ends with 1 and is named, and no file is left`, async (t) => {
     const made = await sample(t, { tools: { [name]: change } });
     await write(made.output, 'An older file.');
 
