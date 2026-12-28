@@ -1,6 +1,6 @@
 import { env } from 'node:process';
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/watch';
 
 // The config gives the app a database only when this is set.
 const hasDatabase = Boolean(env.TestSql__Server);

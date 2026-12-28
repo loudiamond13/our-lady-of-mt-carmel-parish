@@ -1,11 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-declare global {
-  interface Window {
-    reportBlocked: (blocked: string) => Promise<void>;
-  }
-}
+import { pages, screens, sidewaysScroll } from './support/screens';
+import { expect, test } from './support/watch';
 
 const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; " +
@@ -13,40 +10,13 @@ const policy =
 
 const parishName = (page: Page) => page.getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel Parish' });
 
-const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
-
-// Console messages of any level, errors, failed requests and blocked content.
-let problems: string[];
-
-test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => problems.push(`console ${message.type()}: ${message.text()}`));
-  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-  page.on('requestfailed', (request) => problems.push(`failed request: ${request.url()}`));
-  page.on('response', (response) => {
-    if (response.status() >= 400) {
-      problems.push(`answer ${response.status()}: ${response.url()}`);
-    }
-  });
-  await page.exposeFunction('reportBlocked', (blocked: string) => problems.push(`blocked by the policy: ${blocked}`));
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (event) => {
-      void window.reportBlocked(`${event.violatedDirective} ${event.blockedURI}`);
-    });
-  });
-});
-
-test.afterEach(() => {
-  expect(problems).toEqual([]);
-});
-
 test('the page shows under the strict policy and fits the screen', async ({ page }) => {
   const answer = await page.goto('/');
 
   await expect(parishName(page)).toBeVisible();
   await expect(page).toHaveTitle('Our Lady of Mt. Carmel Parish');
   expect(answer?.headers()['content-security-policy']).toBe(policy);
-  expect(await pageWidth(page)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+  expect(await sidewaysScroll(page)).toEqual([]);
 });
 
 test('axe finds nothing', async ({ page }) => {
@@ -58,17 +28,20 @@ test('axe finds nothing', async ({ page }) => {
   expect(violations.map((violation) => violation.id)).toEqual([]);
 });
 
-for (const width of [320, 768]) {
-  test(`the page fits a screen of ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 640 });
-    await page.goto('/');
+for (const { width, height } of screens) {
+  test(`every page fits a screen of ${width} by ${height} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const { address, heading } of pages) {
+      await page.goto(address);
 
-    await expect(parishName(page)).toBeVisible();
-    expect(await pageWidth(page)).toBeLessThanOrEqual(width);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      expect(await sidewaysScroll(page), address).toEqual([]);
+    }
   });
 }
 
-test('an unknown page address answers 404 and says so', async ({ page, baseURL }) => {
+test('an unknown page address answers 404 and says so', async ({ page, watch }) => {
+  watch.expectBadStatus('/no-such-page', 404);
   const answer = await page.goto('/no-such-page');
   const main = page.getByRole('main');
 
@@ -82,13 +55,6 @@ test('an unknown page address answers 404 and says so', async ({ page, baseURL }
   await expect(page).toHaveTitle('Page not found | Our Lady of Mt. Carmel Parish');
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((violation) => violation.id)).toEqual([]);
-
-  // The browser reports the 404 of this one address, once as an answer and once in the console.
-  expect(problems.toSorted()).toEqual([
-    `answer 404: ${baseURL}/no-such-page`,
-    'console error: Failed to load resource: the server responded with a status of 404 ()',
-  ]);
-  problems = [];
 });
 
 test('an unknown API address is not found', async ({ request }) => {
