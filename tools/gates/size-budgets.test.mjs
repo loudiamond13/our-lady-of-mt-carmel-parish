@@ -365,7 +365,7 @@ test('no file counts twice', async (t) => {
 
     assert.equal(result.status, 0, `${page}\n${result.output}`);
     const files = page.includes('theme') ? 2 : 1;
-    assert.match(result.output, new RegExp(`files: ${files}$`), page);
+    assert.match(result.output, new RegExp(`files: ${files}$`, 'm'), page);
   }
 });
 
@@ -392,7 +392,7 @@ test('every way to load a script by itself counts', async (t) => {
     const result = await judgePage(t, page, { 'a.js': 'x' });
 
     assert.equal(result.status, 0, `${page}\n${result.output}`);
-    assert.match(result.output, /files: 2$/, page);
+    assert.match(result.output, /files: 2$/m, page);
   }
 });
 
@@ -400,7 +400,7 @@ test('a name with %20 is read as a space', async (t) => {
   const result = await judgePage(t, tag('/my%20theme.js'), { 'my theme.js': 'x' });
 
   assert.equal(result.status, 0, result.output);
-  assert.match(result.output, /files: 2$/);
+  assert.match(result.output, /files: 2$/m);
 });
 
 test('what does not load a script by itself does not count', async (t) => {
@@ -419,7 +419,7 @@ test('what does not load a script by itself does not count', async (t) => {
     const result = await judgePage(t, page);
 
     assert.equal(result.status, 0, `${page}\n${result.output}`);
-    assert.match(result.output, /files: 1$/, page);
+    assert.match(result.output, /files: 1$/m, page);
   }
 });
 

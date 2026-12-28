@@ -1,4 +1,4 @@
-// Fails when the first-load JavaScript of a page, compressed, is over its limit (TEST-07).
+// Fails when the first-load JavaScript of the public site or the admin portal, compressed, is over its limit (TEST-07).
 // Usage: node tools/gates/size-budgets.mjs <report build folder> <web folder>
 // The list of files comes from the report build and from the scripts that index.html loads by itself,
 // and their bytes from the web folder that ships.
@@ -10,9 +10,15 @@ import { printable } from './package-age.mjs';
 
 // 1 KB is 1000 bytes (D-151).
 const limits = { public: 150_000, admin: 250_000 };
-const publicEntry = 'index.html';
-// The manifest key of the admin portal's entry, when there is one.
-export const adminEntry = null;
+const pageKey = 'index.html';
+const adminFolder = 'src/modules/admin/';
+const adminLayout = 'src/layouts/AdminLayout.tsx';
+// What a first visit to each part loads, with the static imports of each, also when it loads on demand (D-262).
+const startFiles = {
+  public: [pageKey, 'src/modules/public/pages/HomePage.tsx'],
+  admin: [pageKey, adminLayout, 'src/modules/admin/pages/DashboardPage.tsx'],
+};
+const isAdmin = (key) => key.startsWith(adminFolder) || key === adminLayout;
 
 const isText = (value) => typeof value === 'string' && value !== '';
 
@@ -136,29 +142,28 @@ function packedSize(web, file) {
   return gzipSync(content).length;
 }
 
-export function checkSizes({ report, web, admin = adminEntry }) {
+export function checkSizes({ report, web }) {
   const manifest = readManifest(report);
-  const pages = [{ page: 'public', entry: publicEntry }];
-  if (admin !== null) pages.push({ page: 'admin', entry: admin });
+  // The admin portal has no size until the first of its files is built.
+  const pages = Object.keys(manifest).some(isAdmin) ? ['public', 'admin'] : ['public'];
 
-  const sizes = pages.map(({ page, entry }) => {
-    if (!Object.hasOwn(manifest, entry)) throw new Error(`no ${entry} entry in the manifest`);
-    const fromPage = page === 'public' ? scriptsOfPage(readPage(web)) : [];
-    const files = [...new Set([...firstLoad(manifest, entry), ...fromPage])];
+  const sizes = pages.map((page) => {
+    const starts = startFiles[page];
+    for (const key of starts) {
+      if (!Object.hasOwn(manifest, key)) throw new Error(`no ${key} entry in the manifest`);
+    }
+    const loaded = [...starts.flatMap((key) => firstLoad(manifest, key)), ...scriptsOfPage(readPage(web))];
+    const files = [...new Set(loaded)];
     const bytes = files.reduce((sum, file) => sum + packedSize(web, file), 0);
-    return { page, entry, files, bytes, limit: limits[page] };
+    return { page, starts, files, bytes, limit: limits[page] };
   });
 
   const findings = sizes
     .filter(({ bytes, limit }) => bytes > limit)
     .map(({ page }) => `${page} first load is over the limit`);
+  const named = Object.values(startFiles).flat();
   for (const [key, chunk] of Object.entries(manifest)) {
-    if (admin === null && key.split('/').includes('admin')) {
-      findings.push(`${printable(key)} is an admin page: name the admin entry`);
-    }
-    if (chunk?.isEntry && !pages.some(({ entry }) => entry === key)) {
-      findings.push(`${printable(key)} is an entry that is not named`);
-    }
+    if (chunk?.isEntry && !named.includes(key)) findings.push(`${printable(key)} is an entry that is not named`);
   }
   return { sizes, findings };
 }
@@ -168,10 +173,14 @@ export function run(args, { log = console.log, report = console.error } = {}) {
     const [reportFolder, webFolder] = args;
     if (!reportFolder || !webFolder) throw new Error('give the report build folder and the web folder');
     const { sizes, findings } = checkSizes({ report: reportFolder, web: webFolder });
-    for (const { page, entry, files, bytes, limit } of sizes) {
+    for (const { page, starts, files, bytes, limit } of sizes) {
       // Rounded up to a tenth, so a size over the limit never prints as the limit.
       const size = (Math.ceil(bytes / 100) / 10).toFixed(1);
-      log(`${page} (${entry}): ${size} KB of first-load JavaScript, limit ${limit / 1000} KB, files: ${files.length}`);
+      const names = starts.join(', ');
+      log(`${page} (${names}): ${size} KB of first-load JavaScript, limit ${limit / 1000} KB, files: ${files.length}`);
+    }
+    if (!sizes.some(({ page }) => page === 'admin')) {
+      log('admin: not counted, no built file belongs to the admin portal');
     }
     for (const finding of findings) report(finding);
     return findings.length > 0 ? 1 : 0;
