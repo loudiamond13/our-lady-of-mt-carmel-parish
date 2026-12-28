@@ -1,12 +1,14 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T09:23:58-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T20:32:54-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-Nothing is waiting.
+- **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
+  - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
+  - B: add a small script check for it.
 
 ## Answered
 
