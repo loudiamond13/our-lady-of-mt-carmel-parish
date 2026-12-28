@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-27T17:52:45-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-28T00:16:29-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -87,7 +87,7 @@
 - [ ] **PUB-11**: Every link and button goes somewhere real. No `href="#"` and no dead controls. Links that staff set, such as Directions, are hidden while empty. The map is an image that links to a map service. [D-19]
 - [ ] **PUB-12**: Bracketed placeholders such as `[PARISH PHONE]` stay until the parish supplies the real values. Nobody invents them.
 - [ ] **PUB-13** (derived): Unknown addresses show a "page not found" page with the public layout.
-- [ ] **PUB-14** (derived): Each public page has its own title and description.
+- [x] **PUB-14** (derived): Each public page has its own title and description.
 - [ ] **PUB-15**: Visitors can read the Plan a Visit, About and Privacy pages and a page for each of the four sacraments. [D-19]
 - [ ] **PUB-16**: Visitors can open the parish Facebook page from the site when staff have set its link. [D-33]
 - [ ] **PUB-17**: "Give Online" opens a Give page with the bank details, QR image and optional outside link that staff entered. The site never handles money. [D-30]
@@ -436,7 +436,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | PUB-11 | Phase 11 | Pending |
 | PUB-12 | Phase 7 | Pending |
 | PUB-13 | Phase 3 | Pending |
-| PUB-14 | Phase 3 | Pending |
+| PUB-14 | Phase 3 | Complete |
 | PUB-15 | Phase 7 | Pending |
 | PUB-16 | Phase 7 | Pending |
 | PUB-17 | Phase 7 | Pending |
