@@ -36,7 +36,9 @@ internal sealed class PageAnswer
         // The browser asks again each time, so a new version shows at once.
         context.Response.Headers.CacheControl = "no-cache";
         var found = PageList.Find(context.Request.Path);
-        return Results.Content(found is null ? page : With(page, PageHead.Tags(found)), Html);
+        return found is null
+            ? Results.Content(With(page, PageHead.Unlisted(PageList.NotFoundTitle)), Html, statusCode: StatusCodes.Status404NotFound)
+            : Results.Content(With(page, PageHead.Tags(found)), Html);
     }
 
     // A page without both markers is sent as it is.

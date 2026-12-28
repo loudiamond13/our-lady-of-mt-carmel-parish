@@ -11,9 +11,7 @@ const shown = () => render(<RouterProvider router={createMemoryRouter([{ path: '
 test('the page says in plain words that nothing was found', async () => {
   const screen = await shown();
 
-  await expect
-    .element(screen.getByRole('heading', { level: 1 }))
-    .toHaveTextContent('We could not find that page.');
+  await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent('We could not find that page.');
   await expect.element(screen.getByText('It may have moved, or the address may be mistyped.')).toBeVisible();
 });
 

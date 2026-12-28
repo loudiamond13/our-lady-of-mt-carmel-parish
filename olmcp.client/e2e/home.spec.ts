@@ -84,9 +84,9 @@ test('an unknown page address answers 404 and says so', async ({ page, baseURL }
   expect(violations.map((violation) => violation.id)).toEqual([]);
 
   // The browser reports the 404 of this one address, once as an answer and once in the console.
-  expect([...problems].sort()).toEqual([
+  expect(problems.toSorted()).toEqual([
     `answer 404: ${baseURL}/no-such-page`,
-    'console error: Failed to load resource: the server responded with a status of 404 (Not Found)',
+    'console error: Failed to load resource: the server responded with a status of 404 ()',
   ]);
   problems = [];
 });

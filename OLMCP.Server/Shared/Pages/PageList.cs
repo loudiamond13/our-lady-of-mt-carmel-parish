@@ -7,6 +7,8 @@ internal static class PageList
 {
     private const string Parish = "Our Lady of Mt. Carmel Parish";
 
+    public const string NotFoundTitle = $"Page not found | {Parish}";
+
     // Any letter case, as the client router reads an address.
     private static readonly Dictionary<string, PageInfo> Pages = new PageInfo[]
     {
