@@ -163,7 +163,9 @@ test('the login goes into a file with escaped values, never on the command line'
   }
   // The site is also the destination path, which the program needs on its command line.
   assert.ok(calls[0].args.includes(`-dest:contentPath="fake-site/${offline}",publishSettings="${calls[0].file}"`));
-  assert.ok(calls[5].args.includes(`-source:contentPath="fake-site/keep/marker.txt",publishSettings="${calls[5].file}"`));
+  assert.ok(
+    calls[5].args.includes(`-source:contentPath="fake-site/keep/marker.txt",publishSettings="${calls[5].file}"`),
+  );
 });
 
 test('no call ever allows an untrusted certificate', async (t) => {
@@ -191,7 +193,9 @@ test('the login file is gone after a success and after a failure', async (t) => 
   const source = folder(t);
   for (const code of [0, failedExit]) {
     const { calls, parts } = fakes({ code });
-    await webDeploy(parts).sync(host, source).catch(() => {});
+    await webDeploy(parts)
+      .sync(host, source)
+      .catch(() => {});
     assert.equal(calls.length, 1);
     assert.ok(calls[0].settings.startsWith('<publishProfile '));
     assert.equal(existsSync(calls[0].file), false);
@@ -300,7 +304,7 @@ test('a value that could change the command line or the file is refused without 
   const broken = { ...login };
   broken.password += '\nsecond line';
   await assert.rejects(deploy.sync({ host: broken }, source), {
-    message: 'HOST_PASSWORD holds a quote mark or a line break.',
+    message: 'HOST_PASSWORD holds a line break.',
   });
   await assert.rejects(deploy.sync({ folder: 'bad"folder' }, source), {
     message: 'A folder name holds a quote mark or a line break.',
