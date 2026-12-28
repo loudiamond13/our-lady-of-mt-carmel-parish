@@ -9,7 +9,8 @@ declare global {
 }
 
 interface Watch {
-  // The one address whose bad status a test expects. The answer must then come, once.
+  // The one address whose bad status a test expects. The answer and the browser's console line for it
+  // must then come, once each.
   expectBadStatus: (address: string, status: number) => void;
 }
 
@@ -24,9 +25,9 @@ export const test = base.extend<{ watch: Watch }>({
       let logged = false;
 
       context.on('console', (message) => {
-        // The browser's own line for the expected answer.
         const own = `Failed to load resource: the server responded with a status of ${expected?.status} (`;
-        if (!logged && message.location().url === expected?.url && message.text().startsWith(own)) {
+        const its = message.type() === 'error' && message.location().url === expected?.url;
+        if (!logged && its && message.text().startsWith(own)) {
           logged = true;
           return;
         }
@@ -59,6 +60,7 @@ export const test = base.extend<{ watch: Watch }>({
       });
 
       if (expected && !answered) problems.push(`no answer ${expected.status} came from ${expected.url}`);
+      if (expected && !logged) problems.push(`no console line came for the answer of ${expected.url}`);
       expect(problems).toEqual([]);
     },
     { auto: true },
