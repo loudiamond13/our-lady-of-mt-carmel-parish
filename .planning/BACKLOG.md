@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T22:13:33-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-27T22:26:02-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -43,6 +43,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-48, two small choices on buttons (plan 03-10, 2026-12-27). Blocks nothing:** the design gives the secondary button its colors but no size. It now has the size of the button "Go to the home page". And every button shows the hand pointer of the mouse.
   - A (recommended): keep both.
   - B: change one or both. Say which.
+- **B-49, the colors of the hills in the arch (plan 03-11, 2026-12-27). Blocks nothing. You look at the picture in plan 03-31:** the design gives the colors, but not which one is the ground and which are the hills.
+  - A (recommended, built now): bright blue ground with dark hills. The ridgeline of the page then stays whole in front of it.
+  - B: dark ground with bright hills. Calmer, but on the phone the middle mountain of the ridgeline is lost in the arch.
+- **B-50, where the name breaks on the picture for shared links (plan 03-11, 2026-12-27). Blocks nothing. The picture is `olmcp.client/public/share-card.png`:** the design says two lines, but not where the break is.
+  - A (recommended, built now): "Our Lady of" and "Mt. Carmel Parish". Both lines are about as long, and the phone header breaks there too.
+  - B: "Our Lady of Mt. Carmel" and "Parish", as in the desktop header. The first line then comes close to the edge.
 
 ## Answered
 
