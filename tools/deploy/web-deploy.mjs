@@ -90,7 +90,9 @@ function changesIn(text) {
     .map(([, action, kind, path]) => ({ action, kind, path }));
 }
 
-const isFile = ({ kind }) => !/dir/i.test(kind);
+// A call for one file also lists lines about the path itself. A kind not named here counts as a file.
+const notAFile = /dir|contentPath$|^virtual path$/i;
+const isFile = ({ kind }) => !notAFile.test(kind);
 
 function counts(changes) {
   const of = (action) => changes.filter((change) => change.action === action && isFile(change)).length;
