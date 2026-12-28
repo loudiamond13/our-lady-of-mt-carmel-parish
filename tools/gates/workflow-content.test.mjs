@@ -353,6 +353,12 @@ const expected = {
           'run: node tools/gates/licenses.mjs',
           'run: node tools/gates/package-age.mjs',
           lines(
+            'run: >-',
+            'node --test --test-reporter=spec --test-reporter-destination=stdout',
+            '--test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr',
+            'tools/deploy/keep-rules.check.mjs',
+          ),
+          lines(
             'run: npm ci',
             'working-directory: olmcp.client',
           ),
@@ -991,6 +997,9 @@ for (const [what, name, from, to] of [
   ['no findings step', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, ''],
   ['the database uploaded', 'codeql.yml', 'upload-database: false', 'upload-database: true'],
   ['an upload of the results', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/codeql\n'],
+  ['no keep rules check', 'ci.yml', /      - run: >-\n(?: {10}.*\n)*? {10}tools\/deploy\/keep-rules\.check\.mjs\n/, ''],
+  ['a keep rules check with a condition', 'ci.yml', /      - run: (>-\n(?: {10}.*\n)*? {10}tools\/deploy\/keep-rules\.check\.mjs\n)/, (all, command) => `      - if: false\n        run: ${command}`],
+  ['a keep rules check that may skip', 'ci.yml', / {10}--test-reporter=.*\n(?= {10}tools\/deploy\/keep-rules\.check\.mjs\n)/, ''],
   // D-153 and the limits of D-149.
   ['a key kept on disk', 'codeql.yml', /(\n  scan:\n(?:.*\n)*?) {8}with:\n {10}persist-credentials: false\n/, (all, start) => start],
   ['one more permission for the scan', 'codeql.yml', '      security-events: write\n', '      security-events: write\n      actions: read\n'],
