@@ -16,5 +16,5 @@ test('the health answer matches the database', async ({ request }) => {
 test('the config hands no database setting to the report', () => {
   const names = Object.keys(test.info().config.webServer?.env ?? {}).toSorted();
 
-  expect(names).toEqual(['ASPNETCORE_ENVIRONMENT', 'ASPNETCORE_URLS', 'Logs__Folder']);
+  expect(names).toEqual(['ASPNETCORE_ENVIRONMENT', 'ASPNETCORE_URLS', 'Logs__Folder', 'Preview__Lock']);
 });

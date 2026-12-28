@@ -11,7 +11,10 @@ const module = new URL('./with-app.mjs', import.meta.url);
 const scratch = mkdtempSync(join(tmpdir(), 'with-app-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-const page = { status: 200, body: '<title>Our Lady of Mt. Carmel Parish</title>' };
+const title = '<title>Our Lady of Mt. Carmel Parish</title>';
+const script = '<script type="module" crossorigin src="/assets/index-test.js"></script>';
+const root = '<div id="root"></div>';
+const page = { status: 200, body: title + script + root };
 const usual = ['published', '--', 'scan', '--fast'];
 
 // The app, the page, the command, the clock and the stop signals are stand-ins. No .NET and no port.
@@ -146,7 +149,10 @@ test('no answer within 60 seconds ends with 70 and stops the app', async () => {
 for (const [what, answer] of [
   ['an error status', { ...page, status: 500 }],
   ['a redirect', { ...page, status: 307 }],
-  ['another page', { status: 200, body: '<title>Error</title>' }],
+  ['another page', { status: 200, body: `<title>Error</title>${script}${root}` }],
+  ['a "Coming soon" page, with the parish name and no script', { status: 200, body: `${title}<h1>Coming soon</h1>` }],
+  ['a page without the start element', { status: 200, body: title + script }],
+  ['a page without a script of the app', { status: 200, body: title + root }],
 ]) {
   test(`${what} ends with 70 and stops the app`, async () => {
     const seen = await refuses(usual, { reads: [answer] }, /not the page of the parish/);
@@ -347,6 +353,7 @@ test('the published app starts as in the browser tests, with no database and its
     'Server=127.0.0.1,1;Database=no-such-database;Integrated Security=true;Connect Timeout=2',
   );
   assert.equal(env.Logs__Folder, join(seen.temporary, 'logs'));
+  assert.equal(env.Preview__Lock, 'off');
   assert.ok(seen.temporary.startsWith(tmpdir()));
   assert.equal(existsSync(seen.temporary), false, 'the temporary folder is removed');
 });
