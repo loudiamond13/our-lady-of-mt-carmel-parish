@@ -24,7 +24,13 @@ const parts = [
   { part: 'a sentence', words: sentence, classes: 'text-base md:text-page' },
 ];
 
-const line = () => page.getByTestId('shape').element().firstElementChild as HTMLElement;
+const line = () => {
+  const found = page.getByTestId('shape').element().firstElementChild;
+  if (!found) {
+    throw new Error('no shape');
+  }
+  return found;
+};
 
 const fade = (element: Element) => {
   const [animation, ...others] = element.getAnimations();
@@ -66,9 +72,8 @@ test.for([320, 768, 1280].flatMap((width) => parts.map((part) => ({ ...part, wid
       expect(shape.left).toBeCloseTo(lines[at]!.left, 0);
       expect(shape.width).toBeCloseTo(lines[at]!.width, 0);
     }
-    if (width === 320) {
-      expect(lines.length).toBeGreaterThan(1);
-    }
+    // On a phone the words must wrap, or this test proves nothing about wrapping.
+    expect(lines.length).toBeGreaterThan(width === 320 ? 1 : 0);
   },
 );
 
@@ -133,7 +138,9 @@ test('a shape fades to 55% and back in 1.8 seconds, softly and without end', asy
   };
 
   expect(animation.effect!.getTiming()).toMatchObject({ duration: 1800, iterations: Infinity });
-  expect((animation.effect as KeyframeEffect).getKeyframes().map((frame) => frame.easing)).toContain('ease-in-out');
+  const { effect } = animation;
+  const frames = effect instanceof KeyframeEffect ? effect.getKeyframes() : [];
+  expect(frames.map((frame) => frame.easing)).toContain('ease-in-out');
   animation.pause();
   expect([opacityAt(0), opacityAt(900), opacityAt(1800)]).toEqual(['1', '0.55', '1']);
 });
