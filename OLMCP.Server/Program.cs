@@ -104,7 +104,7 @@ app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponse.WriteAsyn
 app.MapControllers();
 app.Map("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound)).AllowAnonymous();
 // Every page address. The server writes the head of the page before any script runs.
-var pages = PageAnswer.Read(app.Environment.WebRootFileProvider);
+var pages = PageAnswer.Read(app.Environment.WebRootFileProvider, SiteAddress.Read(app.Configuration, app.Logger));
 app.MapMethods("{*path:nonfile}", [HttpMethods.Get, HttpMethods.Head], pages.For)
     .WithOrder(int.MaxValue)
     .AllowAnonymous();

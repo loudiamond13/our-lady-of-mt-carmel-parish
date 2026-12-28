@@ -1,6 +1,7 @@
 namespace OLMCP.Server.Shared.Pages;
 
-internal sealed record PageInfo(string Path, string Title, string Description);
+// A listed page may show in search results. A page that is not built is not listed.
+internal sealed record PageInfo(string Path, string Title, string Description, bool Listed = false);
 
 // Addresses, titles and descriptions from the UI contract (D-292). The home description is D-145.
 internal static class PageList
@@ -12,7 +13,7 @@ internal static class PageList
     // The app keeps the public ones in pageList.ts, and a browser test compares the two.
     public static IReadOnlyList<PageInfo> All { get; } =
     [
-        new("/", Parish, $"Mass times, parish news, the weekly bulletin and contact details of {Parish}."),
+        new("/", Parish, $"Mass times, parish news, the weekly bulletin and contact details of {Parish}.", Listed: true),
         Public("/mass-times", "Mass Times"),
         Public("/news", "News"),
         Public("/bulletin-board", "Bulletin Board"),

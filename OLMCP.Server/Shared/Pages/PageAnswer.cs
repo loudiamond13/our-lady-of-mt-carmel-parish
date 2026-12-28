@@ -10,20 +10,21 @@ internal sealed class PageAnswer
     private const string Html = "text/html; charset=utf-8";
 
     private readonly string? page;
+    private readonly string? site;
 
-    private PageAnswer(string? page) => this.page = page;
+    private PageAnswer(string? page, string? site) => (this.page, this.site) = (page, site);
 
     // Read once, at the start. An app with no client files still starts.
-    public static PageAnswer Read(IFileProvider webRoot)
+    public static PageAnswer Read(IFileProvider webRoot, string? site)
     {
         var file = webRoot.GetFileInfo("index.html");
         if (!file.Exists)
         {
-            return new PageAnswer(null);
+            return new PageAnswer(null, site);
         }
 
         using var reader = new StreamReader(file.CreateReadStream());
-        return new PageAnswer(reader.ReadToEnd());
+        return new PageAnswer(reader.ReadToEnd(), site);
     }
 
     public IResult For(HttpContext context)
@@ -38,7 +39,7 @@ internal sealed class PageAnswer
         var found = PageList.Find(context.Request.Path);
         return found is null
             ? Results.Content(With(page, PageHead.Unlisted(PageList.NotFoundTitle(context.Request.Path))), Html, statusCode: StatusCodes.Status404NotFound)
-            : Results.Content(With(page, PageHead.Tags(found)), Html);
+            : Results.Content(With(page, PageHead.Tags(found, site)), Html);
     }
 
     // A page without both markers is sent as it is.
