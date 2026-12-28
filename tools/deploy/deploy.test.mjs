@@ -527,12 +527,12 @@ test('a login value that is missing is named, and nothing is started', async () 
   assert.ok(host.lines.includes('Offline page: failed. HOST_PASSWORD is not set.'));
 });
 
-// The script as GitHub starts it. The guard goes along, and there is no Web Deploy where it looks.
+// The script as GitHub starts it, with the guard. Only runs that stop before Web Deploy are used.
 function script(more) {
   const file = fileURLToPath(new URL('./deploy.mjs', import.meta.url));
-  const clean = { ...process.env, ProgramFiles: join(tmpdir(), 'olmcp-no-such-folder') };
-  delete clean.DEPLOY_ACTION;
-  delete clean.DEPLOY_DATABASE_SCRIPT;
+  // Windows takes any casing of a name, and no login of the machine may reach the script.
+  const ours = /^(deploy_.*|host_.*|site_address)$/i;
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !ours.test(name)));
   return spawnSync(process.execPath, ['--import', guard, file], {
     env: { ...clean, ...more },
     encoding: 'utf8',
@@ -540,13 +540,13 @@ function script(more) {
   });
 }
 
-test('the script ends with 2 without an action, and with 1 for a deploy without the tick', () => {
+test('the script ends with 2 without an action, and with 1 when it has to stop', () => {
   const none = script({});
   assert.equal(none.status, 2, none.stderr);
   const unticked = script({ DEPLOY_ACTION: 'deploy' });
   assert.equal(unticked.status, 1, unticked.stderr);
   assert.ok(unticked.stdout.includes(notChanged), unticked.stdout);
-  const missing = script({ ...login, DEPLOY_ACTION: 'dry-run' });
-  assert.equal(missing.status, 1, missing.stderr);
-  assert.ok(missing.stdout.includes('Web Deploy is not on this machine.'), missing.stdout);
+  const noLogin = script({ DEPLOY_ACTION: 'dry-run' });
+  assert.equal(noLogin.status, 1, noLogin.stderr);
+  assert.ok(noLogin.stdout.includes('HOST_SERVER is not set.'), noLogin.stdout);
 });

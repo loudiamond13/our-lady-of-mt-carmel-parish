@@ -238,6 +238,8 @@ export function webDeploy(replaced = {}) {
   }
 
   return {
+    installed: () => parts.exists(parts.program),
+
     // One file up, as `name` in the site folder.
     async put(target, file, name) {
       return counts(changesIn(await send(target, file, name, [])));
