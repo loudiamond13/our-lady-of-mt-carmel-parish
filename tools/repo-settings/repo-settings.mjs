@@ -268,16 +268,32 @@ function check({ repo, steps, gh, log, error }) {
     if (found) compare(body, found, '', report);
     else report.different.push('there is no rule of this name');
   };
-  const setting = ({ path, readPath = path, body, expect = body, readStatus, offStatus }, report) => {
+  // The addresses of the settings that are not there.
+  const gone = [];
+  const setting = (step, report) => {
+    const { path, readPath = path, body, expect = body, readStatus, offStatus, off = 'off', ifNull = {} } = step;
     const answer = path === '' ? { status: 200, body: top } : ask(gh, 'GET', `${base}${readPath}`);
-    if (answer.status === offStatus) report.different.push('off');
-    else if (answer.status !== (readStatus ?? 200)) report.unknown.push(said(answer));
-    else if (readStatus === undefined) compare(expect, answer.body, '', report);
+    if (answer.status === offStatus) {
+      report.different.push(off);
+      gone.push(path);
+    } else if (answer.status !== (readStatus ?? 200)) report.unknown.push(said(answer));
+    else if (readStatus === undefined) {
+      // GitHub gives null for a limit that is off. That is a difference, not an unknown shape.
+      const lifted = Object.keys(ifNull).filter((field) => answer.body?.[field] === null);
+      for (const field of lifted) report.different.push(`${field}: ${ifNull[field]}`);
+      const rest = Object.entries(expect ?? {}).filter(([field]) => !lifted.includes(field));
+      compare(lifted.length > 0 ? Object.fromEntries(rest) : expect, answer.body, '', report);
+    }
   };
 
   let differences = 0;
   let unknown = 0;
   for (const step of steps) {
+    // What belongs to a missing setting has nothing of its own to report.
+    if (gone.some((path) => step.path.startsWith(`${path}/`))) {
+      log(`not checked: ${step.name}: what it belongs to is not there`);
+      continue;
+    }
     const report = { different: [], unknown: [] };
     try {
       (step.isRule ? rule : setting)(step, report);

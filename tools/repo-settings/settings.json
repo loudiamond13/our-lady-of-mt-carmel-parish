@@ -84,7 +84,10 @@
     "expect": {
       "protection_rules": [{ "type": "branch_policy" }],
       "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true }
-    }
+    },
+    "offStatus": 404,
+    "off": "the environment production is not there",
+    "ifNull": { "deployment_branch_policy": "every branch may deploy" }
   },
   {
     "name": "Only main deploys to production (D-303)",
@@ -93,6 +96,8 @@
     "readPath": "/environments/production/deployment-branch-policies?per_page=100",
     "addsTo": "branch_policies",
     "body": { "name": "main", "type": "branch" },
-    "expect": { "total_count": 1, "branch_policies": [{ "name": "main", "type": "branch" }] }
+    "expect": { "total_count": 1, "branch_policies": [{ "name": "main", "type": "branch" }] },
+    "offStatus": 404,
+    "off": "there is no list of branches"
   }
 ]
