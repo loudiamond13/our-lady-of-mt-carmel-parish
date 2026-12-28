@@ -38,4 +38,15 @@ const routes: RouteObject[] = [
   },
 ];
 
-export const createAppRouter = () => createBrowserRouter(routes);
+// The router gives every first entry without a key the same one, so a new visit would stand at the kept place
+// of an earlier one. A key of its own, as the router's part adds for server pages. A reload keeps it.
+function keyFirstEntry() {
+  if (!window.history.state?.key) {
+    window.history.replaceState({ ...window.history.state, key: Math.random().toString(36).slice(2, 10) }, '');
+  }
+}
+
+export const createAppRouter = () => {
+  keyFirstEntry();
+  return createBrowserRouter(routes);
+};
