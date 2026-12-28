@@ -54,7 +54,7 @@ test.for(looks)('$look: normal, hover and pressed colors', async ({ look, surfac
       </button>
     </div>,
   );
-  const button = screen.getByRole('button').element() as HTMLButtonElement;
+  const button = screen.getByRole('button').element();
 
   await userEvent.unhover(button);
   expect(c.paint(button)).toEqual(normal);
@@ -113,10 +113,9 @@ test.for([
   );
   const style = getComputedStyle(screen.getByRole('button').element());
 
-  expect(style.borderTopWidth).toBe(border);
-  if (color) {
-    expect(style.borderTopColor).toBe(color);
-  }
+  // A look without a border has no border color to check.
+  const found = { width: style.borderTopWidth, color: color && style.borderTopColor };
+  expect(found).toEqual({ width: border, color });
 });
 
 test.for([

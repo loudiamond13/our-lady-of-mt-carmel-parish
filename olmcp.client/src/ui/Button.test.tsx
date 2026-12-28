@@ -16,8 +16,15 @@ const fills = [
   { look: 'secondary', fill: c.white },
 ] as const;
 
+function buttonOf(element: Element) {
+  if (!(element instanceof HTMLButtonElement)) {
+    throw new Error('not a button');
+  }
+  return element;
+}
+
 const sent = () => {
-  const spy = vi.fn();
+  const spy = vi.fn<() => void>();
   const onSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     spy();
@@ -81,9 +88,9 @@ function Worker({ onPress }: { onPress: () => void }) {
 }
 
 test('a busy button keeps its size and focus, says it is busy, and a second press does nothing', async () => {
-  const onPress = vi.fn();
+  const onPress = vi.fn<() => void>();
   const screen = await render(<Worker onPress={onPress} />);
-  const button = screen.getByRole('button').element() as HTMLButtonElement;
+  const button = buttonOf(screen.getByRole('button').element());
   await c.fontsReady();
   const before = button.getBoundingClientRect();
 
@@ -113,7 +120,7 @@ test('a busy submit button does not send its form again, also on Enter in a fiel
     </form>,
   );
 
-  (screen.getByRole('button').element() as HTMLButtonElement).click();
+  buttonOf(screen.getByRole('button').element()).click();
   await userEvent.click(screen.getByRole('textbox'));
   await userEvent.keyboard('{Enter}');
 
@@ -162,12 +169,14 @@ test.for([
   );
   const button = screen.getByRole('button').element();
 
-  await userEvent.click(button);
-  expect(getComputedStyle(button).outlineStyle).toBe('none');
-  (button as HTMLButtonElement).blur();
   await userEvent.tab();
 
   expect(document.activeElement).toBe(button);
   const style = getComputedStyle(button);
   expect([style.outlineStyle, style.outlineWidth, style.outlineColor]).toEqual(['solid', '3px', ring]);
+
+  // A press with the pointer shows no ring.
+  button.blur();
+  await userEvent.click(button);
+  expect(getComputedStyle(button).outlineStyle).toBe('none');
 });

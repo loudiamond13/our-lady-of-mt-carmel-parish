@@ -25,16 +25,16 @@ test('its name is the words it is given, and the icon is hidden from screen read
   expect(button.element().querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
 });
 
-test('a use without a name does not pass the type check', () => {
-  // The type check runs over this file, and fails if the next line is ever allowed.
-  // @ts-expect-error a name in words is required
-  const unnamed = () => <IconButton icon={icon} />;
+// The type check runs over this file, and fails if the next line is ever allowed.
+// @ts-expect-error a name in words is required
+const unnamed = () => <IconButton icon={icon} />;
 
+test('a use without a name does not pass the type check', () => {
   expect(unnamed).toBeTypeOf('function');
 });
 
 test('it passes the state and the press on', async () => {
-  const onClick = vi.fn();
+  const onClick = vi.fn<() => void>();
   const screen = await render(<IconButton label="Menu" icon={icon} aria-expanded={false} onClick={onClick} />);
   const button = screen.getByRole('button');
 
@@ -50,7 +50,7 @@ test('it has the colors of the menu button', async () => {
       <IconButton label="Menu" icon={icon} />
     </div>,
   );
-  const button = screen.getByRole('button').element() as HTMLButtonElement;
+  const button = screen.getByRole('button').element();
 
   await userEvent.unhover(button);
   expect(c.paint(button)).toEqual({ fill: c.ridgeBack, text: c.white });
