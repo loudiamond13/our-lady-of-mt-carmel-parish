@@ -194,3 +194,227 @@ describe('time limit and cancel', () => {
     expect(sent()[0]?.signal.aborted).toBe(true);
   });
 });
+
+// A promise that the test settles itself.
+function held<T>() {
+  let settle: (value: T) => void = () => {};
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve;
+  });
+  return { promise, settle };
+}
+
+const expired = () => json({ title: 'Sign-in expired' }, 401);
+
+// The server refuses every call until the refresh has run.
+function expiredSignIn() {
+  let signedIn = false;
+  answers(() => (signedIn ? json(['Ana']) : expired()));
+  return vi.fn<() => Promise<boolean>>(() => {
+    signedIn = true;
+    return Promise.resolve(true);
+  });
+}
+
+describe('steps around a call', () => {
+  test('steps before a call change the request, in the order they were added', async () => {
+    answers(() => json(['Ana']));
+    const client = createClient();
+    client.beforeCall((request) => {
+      request.headers.append('X-Step', 'first');
+      return request;
+    });
+    client.beforeCall((request) => {
+      const headers = new Headers(request.headers);
+      headers.append('X-Step', 'second');
+      return Promise.resolve(new Request(request, { headers }));
+    });
+
+    await client.request('/things', { read: readNames });
+
+    expect(sent()[0]?.headers.get('X-Step')).toBe('first, second');
+  });
+
+  test('steps after a call see the answer, in the same order, and may read it', async () => {
+    answers(() => json(['Ana']));
+    const seen: unknown[] = [];
+    const client = createClient();
+    client.afterCall(async (response) => {
+      seen.push('first', response.status, await response.json());
+    });
+    client.afterCall(async (response) => {
+      seen.push('second', await response.json());
+    });
+
+    await expect(client.request('/things', { read: readNames })).resolves.toEqual(['Ana']);
+
+    expect(seen).toEqual(['first', 200, ['Ana'], 'second', ['Ana']]);
+  });
+});
+
+describe('sign-in refresh', () => {
+  test('without a refresh, a 401 ends as "refused" at once', async () => {
+    answers(expired);
+
+    const error = await failure(createClient().request('/things'));
+
+    expect(error).toMatchObject({ kind: 'refused', status: 401 });
+    expect(server).toHaveBeenCalledTimes(1);
+  });
+
+  test('a 403 asks for no refresh', async () => {
+    answers(() => json({}, 403));
+    const refresh = vi.fn<() => Promise<boolean>>();
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    const error = await failure(client.request('/things'));
+
+    expect(error).toMatchObject({ kind: 'refused', status: 403 });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test('a 401 runs the refresh once and sends the call once more, with the steps run again', async () => {
+    const refresh = expiredSignIn();
+    const client = createClient();
+    client.onSignInExpired(refresh);
+    let tries = 0;
+    client.beforeCall((request) => {
+      tries += 1;
+      request.headers.set('X-Try', String(tries));
+      return request;
+    });
+
+    await expect(client.request('/things', { method: 'PUT', body: { a: 1 }, read: readNames })).resolves.toEqual([
+      'Ana',
+    ]);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(sent().map((request) => request.headers.get('X-Try'))).toEqual(['1', '2']);
+    await expect(sent()[1]?.json()).resolves.toEqual({ a: 1 });
+  });
+
+  test('when the refresh says no, the call ends as "refused" and is not sent again', async () => {
+    answers(expired);
+    const refresh = vi.fn(() => Promise.resolve(false));
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    const error = await failure(client.request('/things'));
+
+    expect(error).toMatchObject({ kind: 'refused', title: 'Sign-in expired' });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(server).toHaveBeenCalledTimes(1);
+  });
+
+  test('a second 401 after the refresh ends as "refused", with no loop', async () => {
+    answers(expired);
+    const refresh = vi.fn(() => Promise.resolve(true));
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    const error = await failure(client.request('/things'));
+
+    expect(error).toMatchObject({ kind: 'refused', status: 401 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(server).toHaveBeenCalledTimes(2);
+  });
+
+  test('three calls refused at the same time share one refresh', async () => {
+    const signIn = expiredSignIn();
+    const gate = held<null>();
+    const refresh = vi.fn(async () => {
+      await gate.promise;
+      return signIn();
+    });
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    const calls = ['/a', '/b', '/c'].map((path) => client.request(path, { read: readNames }));
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    gate.settle(null);
+
+    await expect(Promise.all(calls)).resolves.toEqual([['Ana'], ['Ana'], ['Ana']]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(server).toHaveBeenCalledTimes(6);
+  });
+
+  test('a refusal that arrives after the refresh has ended does not start a second one', async () => {
+    const refresh = expiredSignIn();
+    const slow = held<Response>();
+    server.mockImplementationOnce(() => slow.promise);
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    const first = client.request('/slow', { read: readNames });
+    await client.request('/quick', { read: readNames });
+    slow.settle(expired());
+
+    await expect(first).resolves.toEqual(['Ana']);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('a later expiry starts a new refresh', async () => {
+    answers(expired);
+    const refresh = vi.fn(() => Promise.resolve(true));
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    await failure(client.request('/things'));
+    await failure(client.request('/things'));
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  test('a refresh that fails gives its own error, and the next expiry tries again', async () => {
+    answers(expired);
+    const broken = new ApiError('unreachable');
+    const refresh = vi.fn(() => Promise.reject(broken));
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    await expect(failure(client.request('/things'))).resolves.toBe(broken);
+    await expect(failure(client.request('/things'))).resolves.toBe(broken);
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  test('a refresh that does not end leaves the call "too slow", and the next one tries again', async () => {
+    fakeClock();
+    answers(expired);
+    const refresh = vi.fn(() => held<boolean>().promise);
+    const client = createClient();
+    client.onSignInExpired(refresh);
+
+    const first = failure(client.request('/things'));
+    await vi.advanceTimersByTimeAsync(15_000);
+    await expect(first).resolves.toMatchObject({ kind: 'too-slow' });
+
+    const second = failure(client.request('/things'));
+    await vi.advanceTimersByTimeAsync(15_000);
+    await expect(second).resolves.toMatchObject({ kind: 'too-slow' });
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  test('a cancel while the refresh runs stops that call only', async () => {
+    const signIn = expiredSignIn();
+    const gate = held<null>();
+    const refresh = vi.fn(async () => {
+      await gate.promise;
+      return signIn();
+    });
+    const client = createClient();
+    client.onSignInExpired(refresh);
+    const caller = new AbortController();
+
+    const cancelled = failure(client.request('/a', { signal: caller.signal }));
+    const kept = client.request('/b', { read: readNames });
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    caller.abort();
+    await expect(cancelled).resolves.toBe(caller.signal.reason);
+    gate.settle(null);
+
+    await expect(kept).resolves.toEqual(['Ana']);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});

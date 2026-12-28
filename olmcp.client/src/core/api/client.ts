@@ -9,6 +9,11 @@ export interface CallOptions {
 // Throws when the answer has another shape.
 export type Read<T> = (value: unknown) => T;
 
+export type RequestStep = (request: Request) => Request | Promise<Request>;
+export type ResponseStep = (response: Response) => void | Promise<void>;
+// Says whether the sign-in works again.
+export type SignInRefresh = () => Promise<boolean>;
+
 const BASE_ADDRESS = '/api/v1';
 // D-286.
 const TIME_LIMIT = 15_000;
@@ -60,7 +65,13 @@ async function request(
 }
 
 export function createClient() {
-  return { request };
+  // Not built yet.
+  return {
+    request,
+    beforeCall: (_step: RequestStep): void => {},
+    afterCall: (_step: ResponseStep): void => {},
+    onSignInExpired: (_refresh: SignInRefresh): void => {},
+  };
 }
 
 export const api = createClient();
