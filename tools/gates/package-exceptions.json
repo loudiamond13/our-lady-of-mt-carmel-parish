@@ -142,5 +142,21 @@
     "kind": "license",
     "reason": "Used by the build only.",
     "ruling": "D-05"
+  },
+  {
+    "system": "npm",
+    "name": "@fontsource-variable/red-hat-display",
+    "version": "5.3.1",
+    "kind": "license",
+    "reason": "Our own copy of the font. The license text ships in the notices.",
+    "ruling": "D-05"
+  },
+  {
+    "system": "npm",
+    "name": "@fontsource-variable/red-hat-text",
+    "version": "5.3.1",
+    "kind": "license",
+    "reason": "Our own copy of the font. The license text ships in the notices.",
+    "ruling": "D-05"
   }
 ]
