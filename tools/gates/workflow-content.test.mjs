@@ -243,6 +243,7 @@ const expected = {
             'working-directory: olmcp.client',
           ),
           'run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot',
+          'run: node tools/gates/theme-tokens.mjs OLMCP.Server/wwwroot',
         ],
       },
       browser: {
@@ -911,6 +912,7 @@ for (const [what, name, from, to] of [
   ['a browser report read only after passed tests', 'ci.yml', '      - if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs', '      - run: node tools/gates/client-reports.mjs'],
   ['a browser report that is never read', 'ci.yml', 'if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs', 'if: false\n        run: node tools/gates/client-reports.mjs'],
   ['no size check', 'ci.yml', '      - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot\n', ''],
+  ['no stylesheet check', 'ci.yml', '      - run: node tools/gates/theme-tokens.mjs OLMCP.Server/wwwroot\n', ''],
   ['no runtime check', 'ci.yml', '      - run: node tools/gates/runtime-packs.mjs\n', ''],
   ['a database script that is not run', 'ci.yml', /      - run: node tools\/gates\/apply-migrations\.mjs .*\n        env:\n          SQL_CONTAINER: .*\n/, ''],
   ['browser tests without the database settings', 'ci.yml', /(      - run: npm run e2e\n        working-directory: olmcp\.client\n)        env:\n(?:          .*\n){4}/, (all, step) => step],
