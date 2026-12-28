@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-05-PLAN.md
-last_updated: "2026-12-28T02:49:37.972Z"
+stopped_at: Completed 03-06-PLAN.md
+last_updated: "2026-12-28T03:08:42.867Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 7b41ae0af95159532e3af13c006e77adf1cec961
+state_head: cbd5b2081758122a594a1eb4963ca905fc791f62
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 56
+  completed_plans: 57
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T20:49:44-06:00"
+updated: "2026-12-27T21:08:48-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 6 of 35
+Plan: 7 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -112,6 +112,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P03 | 11 min | 3 tasks | 8 files |
 | Phase 03 P04 | 6min | 2 tasks | 4 files |
 | Phase 03 P05 | 5 min | 2 tasks | 3 files |
+| Phase 03 P06 | 12 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -226,6 +227,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: The download script checks the zip file list before unpacking and never prints the error text of gh, only its HTTP number
 - [Phase 03]: 03-05: --apply adds main only to an empty branch list; any other branch or tag rule is named and left alone
 - [Phase 03]: 03-05: the settings script does not list secret names; DEP-05 stays open until Plan 32 creates the environment
+- [Phase 03]: Browser tests import test and expect from e2e/support/watch; new pages go into the list in e2e/support/screens
+- [Phase 03]: An expected bad status names its address and status, and the answer and its console line must both come
 
 ### Pending Todos
 
@@ -274,6 +277,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T02:49:36.810Z
-Stopped at: Completed 03-05-PLAN.md
+Last session: 2026-12-28T03:08:41.886Z
+Stopped at: Completed 03-06-PLAN.md
 Resume file: None
