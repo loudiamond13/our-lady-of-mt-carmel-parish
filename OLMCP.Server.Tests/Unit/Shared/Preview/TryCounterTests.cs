@@ -121,16 +121,21 @@ public sealed class TryCounterTests
     }
 
     [Fact]
-    public void ASetClockDoesNotChangeTheWait()
+    public void SettingTheServersClockDoesNotChangeTheWait()
     {
-        Wrong(20);
+        var server = new ServerClock();
+        var onServer = new TryCounter(server);
+        for (var number = 0; number < 20; number++)
+        {
+            onServer.Judge(() => false);
+        }
 
-        time.AdjustTime(time.GetUtcNow().AddHours(1));
-        Assert.Equal(TryOutcome.Closed, Right());
+        server.Date = server.Date.AddHours(1);
+        Assert.Equal(TryOutcome.Closed, onServer.Judge(() => true));
 
-        time.AdjustTime(time.GetUtcNow().AddHours(-2));
-        time.Advance(FifteenMinutes);
-        Assert.Equal(TryOutcome.Right, Right());
+        server.Date = server.Date.AddHours(-2);
+        server.Running = FifteenMinutes;
+        Assert.Equal(TryOutcome.Right, onServer.Judge(() => true));
     }
 
     [Fact]
@@ -169,4 +174,19 @@ public sealed class TryCounterTests
     }
 
     private TryOutcome Right() => counter.Judge(() => true);
+
+    // As on a real server: the date can be set, and the time the machine has run does not move with it.
+    // The fake clock of the other tests moves both together.
+    private sealed class ServerClock : TimeProvider
+    {
+        public DateTimeOffset Date { get; set; } = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public TimeSpan Running { get; set; }
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override DateTimeOffset GetUtcNow() => Date;
+
+        public override long GetTimestamp() => Running.Ticks;
+    }
 }
