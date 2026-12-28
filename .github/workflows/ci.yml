@@ -149,6 +149,11 @@ jobs:
         working-directory: olmcp.client
       - run: npm run lint
         working-directory: olmcp.client
+      # The planted files need the client's packages, so this is not one of the tests above.
+      - run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr
+          tools/gates/lint-rules.check.mjs
       - run: npm run format:check
         working-directory: olmcp.client
       - run: npm exec --no -- playwright install --with-deps chromium
