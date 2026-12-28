@@ -70,5 +70,29 @@
     "method": "PATCH",
     "path": "",
     "body": { "pull_request_creation_policy": "collaborators_only" }
+  },
+  {
+    "name": "The production environment, with no reviewers and no wait (D-303)",
+    "method": "PUT",
+    "path": "/environments/production",
+    "body": {
+      "wait_timer": 0,
+      "prevent_self_review": false,
+      "reviewers": null,
+      "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true }
+    },
+    "expect": {
+      "protection_rules": [{ "type": "branch_policy" }],
+      "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true }
+    }
+  },
+  {
+    "name": "Only main deploys to production (D-303)",
+    "method": "POST",
+    "path": "/environments/production/deployment-branch-policies",
+    "readPath": "/environments/production/deployment-branch-policies?per_page=100",
+    "addsTo": "branch_policies",
+    "body": { "name": "main", "type": "branch" },
+    "expect": { "total_count": 1, "branch_policies": [{ "name": "main", "type": "branch" }] }
   }
 ]

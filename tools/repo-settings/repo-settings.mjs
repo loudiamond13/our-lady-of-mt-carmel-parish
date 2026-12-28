@@ -108,7 +108,7 @@ const read = (gh, path) => bodyOf(ask(gh, 'GET', path));
 
 const kindOf = (value) => (value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value);
 // What tells two entries of one list apart. Account ids are left out of the output.
-const nameOf = (item) => item?.type ?? item?.context ?? item?.actor_type ?? item;
+const nameOf = (item) => item?.name ?? item?.type ?? item?.context ?? item?.actor_type ?? item;
 const show = (value) => JSON.stringify(value);
 
 // Notes each planned value that GitHub does not show. Fields that GitHub adds are ignored.
@@ -189,21 +189,39 @@ function plan({ repo, steps, log }) {
     log(`${index + 1}. ${name}`);
     log(`   ${method} repos/${repo}${path}${body === undefined ? '' : ` ${show(body)}`}`);
   });
-  log('The rule is sent only when no rule of that name exists. --apply sends the calls, --check reads them back.');
+  log('The rule is sent only when no rule of that name exists, and the branch only when no branch or tag is listed.');
+  log('--apply sends the calls, --check reads them back.');
   log('--update-rule changes a rule that exists, after a yes.');
   return 0;
 }
 
+// What GitHub holds for a step that is not sent over it: the rule, or a list that the step adds to.
+function held(gh, base, { body, isRule, addsTo, readPath }) {
+  if (isRule) return readRules(gh, base, body.name).found;
+  if (!addsTo) return undefined;
+  const answer = read(gh, `${base}${readPath}`);
+  const list = answer?.[addsTo];
+  if (!Array.isArray(list) || !list.every((item) => kindOf(item) === 'object')) {
+    throw new Unreadable(`${addsTo}: a shape that is not known`);
+  }
+  return list.length === 0 && answer.total_count === 0 ? undefined : answer;
+}
+
 // Sends one step. False means that nothing after it may be sent.
-function send({ name, method, path, body, isRule }, { base, gh, log, error }) {
-  const { found } = isRule ? readRules(gh, base, body.name) : {};
+function send(step, { base, gh, log, error }) {
+  const { name, method, path, body, expect = body, isRule } = step;
+  const found = held(gh, base, step);
   if (found) {
     const report = { different: [], unknown: [] };
-    compare(body, found, '', report);
+    compare(expect, found, '', report);
     if (report.unknown.length > 0) throw new Unreadable(report.unknown.join(', '));
     if (report.different.length > 0) {
       for (const line of report.different) error(`different: ${name}: ${line}`);
-      error('stopped: a rule of this name exists and differs. It was not changed.');
+      error(
+        isRule
+          ? 'stopped: a rule of this name exists and differs. It was not changed.'
+          : 'stopped: the list differs from the plan. Nothing was removed or added.',
+      );
       return false;
     }
     log(`already as planned: ${name}`);
@@ -250,8 +268,8 @@ function check({ repo, steps, gh, log, error }) {
     if (found) compare(body, found, '', report);
     else report.different.push('there is no rule of this name');
   };
-  const setting = ({ path, body, expect = body, readStatus, offStatus }, report) => {
-    const answer = path === '' ? { status: 200, body: top } : ask(gh, 'GET', `${base}${path}`);
+  const setting = ({ path, readPath = path, body, expect = body, readStatus, offStatus }, report) => {
+    const answer = path === '' ? { status: 200, body: top } : ask(gh, 'GET', `${base}${readPath}`);
     if (answer.status === offStatus) report.different.push('off');
     else if (answer.status !== (readStatus ?? 200)) report.unknown.push(said(answer));
     else if (readStatus === undefined) compare(expect, answer.body, '', report);
