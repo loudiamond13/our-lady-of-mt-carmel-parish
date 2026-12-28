@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using OLMCP.Server.Tests.Support;
 using Xunit;
@@ -10,7 +11,8 @@ using Xunit;
 namespace OLMCP.Server.Tests.Publishing;
 
 // D-38 and D-48: published for Windows, the app runs and reaches its database without the library
-// that may not be handed out. It publishes and starts a program, so a quick run can leave it out.
+// that may not be handed out. Only here the built client files are served, so their answers are
+// checked here too. It publishes and starts a program, so a quick run can leave it out.
 // The client must be built first. D-157: a publish leaves the development settings out, and the
 // build keeps them for a local run.
 [Trait("Category", "Published")]
@@ -144,12 +146,78 @@ public sealed partial class PublishedAppTests(DatabaseFixture databases)
             using var script = await client.GetAsync(ScriptAddress().Match(page).Groups[1].Value, Cancel);
             Assert.Equal(HttpStatusCode.OK, script.StatusCode);
             Assert.Equal("text/javascript", script.Content.Headers.ContentType?.MediaType);
+
+            // Leaves packed answers packed, so their encoding can be seen.
+            using var plainHandler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = handler.ServerCertificateCustomValidationCallback,
+            };
+            using var plain = new HttpClient(plainHandler) { BaseAddress = address };
+            await AskForEveryFileAsync(plain, app);
         }
         finally
         {
             await StopAsync(process);
         }
     }
+
+    // Every file answers, also in packed form. The page file and its copies are the exception: the page
+    // opens at its real addresses only, where the server has filled its head.
+    private static async Task AskForEveryFileAsync(HttpClient client, string app)
+    {
+        var files = ServedFiles(app);
+        var pages = files.Select(file => file.Path).Where(IsPageFile).Distinct().ToList();
+        // So that a list without them cannot pass.
+        Assert.Contains("index.html", pages);
+        Assert.Contains("index.html.br", pages);
+        Assert.Contains("index.html.gz", pages);
+        Assert.Contains(pages, path => HashedPageFile().IsMatch(path));
+        string[] kinds = [".js", ".css", ".woff2", "favicon.svg", "robots.txt", "share-card.png"];
+        Assert.All(kinds, kind => Assert.Contains(files, file => file.Path.EndsWith(kind, StringComparison.Ordinal)));
+        Assert.Contains(files, file => file.Encoding == "br");
+        Assert.Contains(files, file => file.Encoding == "gzip");
+
+        var wrong = new List<string>();
+        foreach (var (path, encoding) in files.Concat(pages.Select(page => (page.ToUpperInvariant(), ""))))
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/" + path);
+            if (encoding.Length > 0)
+            {
+                request.Headers.Add("Accept-Encoding", encoding);
+            }
+
+            using var answer = await client.SendAsync(request, Cancel);
+            var expected = IsPageFile(path) ? HttpStatusCode.NotFound : HttpStatusCode.OK;
+            var packed = string.Join(',', answer.Content.Headers.ContentEncoding);
+            if (answer.StatusCode != expected || (expected == HttpStatusCode.OK && encoding.Length > 0 && packed != encoding))
+            {
+                wrong.Add($"/{path} {encoding}: {(int)answer.StatusCode} {packed}");
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
+    // The publish lists every address of a file, with the packing that the address is asked in. The
+    // files in the web folder are added, so none is missed.
+    private static List<(string Path, string Encoding)> ServedFiles(string app)
+    {
+        using var list = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(app, "OLMCP.Server.staticwebassets.endpoints.json")));
+        var listed = list.RootElement.GetProperty("Endpoints").EnumerateArray().Select(file => (
+            Path: file.GetProperty("Route").GetString()!,
+            Encoding: file.GetProperty("Selectors").EnumerateArray()
+                .Where(selector => selector.GetProperty("Name").GetString() == "Content-Encoding")
+                .Select(selector => selector.GetProperty("Value").GetString()!)
+                .FirstOrDefault() ?? ""));
+        var web = Path.Combine(app, "wwwroot");
+        var onDisk = Directory.GetFiles(web, "*", SearchOption.AllDirectories)
+            .Select(file => (Path: Path.GetRelativePath(web, file).Replace('\\', '/'), Encoding: ""));
+
+        return [.. listed.Concat(onDisk).Distinct()];
+    }
+
+    private static bool IsPageFile(string path) => path.Contains(".html", StringComparison.OrdinalIgnoreCase);
 
     // The answer of /health once it says ok.
     private static async Task<string> HealthAsync(HttpClient client, Process process, string logs)
@@ -259,6 +327,9 @@ public sealed partial class PublishedAppTests(DatabaseFixture databases)
 
         throw new InvalidOperationException("The repository was not found above the test program.");
     }
+
+    [GeneratedRegex(@"^index\.[a-z0-9]+\.html$")]
+    private static partial Regex HashedPageFile();
 
     [GeneratedRegex("src=\"(/assets/[^\"]+\\.js)\"")]
     private static partial Regex ScriptAddress();
