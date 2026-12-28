@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "03-08 halted: tokens, fonts and check done, two packages wait for the owner"
-last_updated: "2026-12-28T03:35:54.408Z"
+stopped_at: "Completed 03-09-PLAN.md (03-08 stays halted: two packages wait for the owner)"
+last_updated: "2026-12-28T03:49:37.075Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: defde2fc8935ba56100780e512ec055645f3fead
+state_head: 81fa308d40e7cad96615fab86825c0585e7b0996
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 59
+  completed_plans: 60
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-27T21:36:02-06:00"
+updated: "2026-12-27T21:49:43-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 8 of 35
+Plan: 9 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -115,6 +115,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P06 | 12 min | 2 tasks | 12 files |
 | Phase 03 P07 | 7 min | 2 tasks | 2 files |
 | Phase 03 P08 | 17 min | 3 tasks | 10 files |
+| Phase 03 P09 | 9 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -234,6 +235,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: The size check reads admin code as files under src/modules/admin, the admin layout and two phrases; a file that the build folds into a public page is left to the lint rule
 - [Phase 03]: 03-08: lucide-react and TanStack Query are not installed. New findings showed, so the owner is asked first
 - [Phase 03]: 03-08: the stylesheet check refuses unlisted fonts, sizes, radii, shadows, ranges and animations, not only colors. A new token goes in index.css and theme-tokens.mjs
+- [Phase 03]: 03-09: the calls that put or remove the offline page do not skip it, or they would do nothing
+- [Phase 03]: 03-09: the site name is the destination path, so msdeploy gets it on the command line; it is never printed, and the owner has not ruled on this
+- [Phase 03]: 03-09: the offline page words sit in the middle of the screen; the contract does not say, and the owner has not ruled
 
 ### Pending Todos
 
@@ -283,6 +287,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T03:35:53.406Z
-Stopped at: 03-08 halted: tokens, fonts and check done, two packages wait for the owner
+Last session: 2026-12-28T03:49:36.056Z
+Stopped at: Completed 03-09-PLAN.md (03-08 stays halted: two packages wait for the owner)
 Resume file: None
