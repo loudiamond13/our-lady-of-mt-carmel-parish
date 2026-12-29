@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 
-import { useScreenRange, type ScreenRange } from './useScreenRange';
+import { useScreenRange } from './useScreenRange';
 
 /**
  * The opening and closing rules of every menu (D-295). No menu is a dialog, so no focus is trapped.
@@ -8,10 +9,12 @@ import { useScreenRange, type ScreenRange } from './useScreenRange';
  */
 export function useMenu() {
   const range = useScreenRange();
-  // The range the menu was opened in. Another range closes it.
-  const [openedIn, setOpenedIn] = useState<ScreenRange | null>(null);
-  if (openedIn !== null && openedIn !== range) setOpenedIn(null);
-  const open = openedIn === range;
+  const { pathname } = useLocation();
+  // The screen range and page the menu was opened on. Another of either closes it (D-295, D-326).
+  const place = `${range} ${pathname}`;
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  if (openedOn !== null && openedOn !== place) setOpenedOn(null);
+  const open = openedOn === place;
 
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -22,7 +25,7 @@ export function useMenu() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const close = () => setOpenedIn(null);
+    const close = () => setOpenedOn(null);
     const inside = (target: EventTarget | null) =>
       target instanceof Node && [button.current, panel.current].some((part) => part?.contains(target));
     let tabbing = false;
@@ -67,7 +70,7 @@ export function useMenu() {
       ref: button,
       'aria-expanded': open,
       'aria-controls': panelId,
-      onClick: () => setOpenedIn(open ? null : range),
+      onClick: () => setOpenedOn(open ? null : place),
     },
     panelProps: { ref: setPanel, id: panelId, hidden: !open },
   };
