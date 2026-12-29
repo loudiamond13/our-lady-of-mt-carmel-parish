@@ -116,7 +116,7 @@ export function PublicHeader() {
         )}
         {range === 'tablet' && (
           <nav {...panelProps} aria-label="Main" className={`${lowMenu} low:max-h-[calc(100dvh-8.25rem)]`}>
-            <ul className="grid grid-cols-3 gap-x-6 border-b border-divider-navy pb-3">
+            <ul className="grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-x-6 border-b border-divider-navy pb-3">
               {mainMenu.map(({ name, address }) => (
                 <li key={address} className="border-t border-divider-navy">
                   <PageLink to={address} className={`block py-3.5 text-base font-semibold ${onNavy}`}>
