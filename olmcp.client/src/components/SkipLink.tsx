@@ -19,7 +19,7 @@ export function SkipLink({ className }: { className?: string }) {
     <a
       href={`#${mainId}`}
       onClick={toMain}
-      className={`${buttonClasses('secondary')} fixed top-2 left-2 z-50 not-focus:sr-only ${className ?? ''}`}
+      className={`${buttonClasses('secondary')} fixed top-2 left-[max(0.5rem,env(safe-area-inset-left))] z-50 not-focus:sr-only ${className ?? ''}`}
     >
       Skip to main content
     </a>

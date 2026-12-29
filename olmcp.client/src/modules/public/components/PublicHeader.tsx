@@ -16,7 +16,7 @@ const onNavy = 'hover:text-gold active:text-gold';
 const desktopLink = `-mx-1 flex min-h-11 items-center px-1 py-2.75 ${onNavy} aria-[current=page]:text-gold aria-[current=page]:underline aria-[current=page]:decoration-2`;
 
 // D-271: on a very low screen an open menu fits it and scrolls inside itself. The limit is the screen less
-// what stands above the menu. The added room keeps the focus ring whole.
+// what stands above the menu, and on a phone the bottom menu. The added room keeps the focus ring whole.
 const lowMenu = 'low:-mx-1.5 low:-mt-1.5 low:min-h-24 low:overflow-y-auto low:px-1.5 low:pt-1.5';
 
 function Strip() {
@@ -102,7 +102,11 @@ export function PublicHeader() {
           )}
         </div>
         {range === 'phone' && (
-          <nav {...panelProps} aria-label="Menu" className={`${lowMenu} low:max-h-[calc(100dvh-4.5rem)]`}>
+          <nav
+            {...panelProps}
+            aria-label="Menu"
+            className={`${lowMenu} low:max-h-[calc(100dvh-4.5rem-var(--spacing-menu-room))]`}
+          >
             <ul className="pt-1 pb-4">
               {phoneMenu.map(({ name, address }) => (
                 <li key={address} className="border-b border-divider-navy">

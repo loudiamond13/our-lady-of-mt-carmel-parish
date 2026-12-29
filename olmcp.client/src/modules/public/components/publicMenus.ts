@@ -1,5 +1,5 @@
 // The items of the public menus, and which of them each form holds (UI contract, "Public shell").
-import { innerPages, type PageAddress } from '@/core/routes/pageList';
+import { homePage, innerPages, type PageAddress } from '@/core/routes/pageList';
 
 export type MenuItem = { name: string; address: PageAddress };
 
@@ -18,6 +18,12 @@ const contact = item('Contact');
 
 /** The main links, on desktop and in the tablet menu. */
 export const mainMenu = [massTimes, item('News'), item('Bulletin Board'), sacraments, about, contact];
+
+/** The links of the bottom menu of a phone, with their shorter words. "More" comes after them. */
+export const home: MenuItem = { name: 'Home', address: homePage.address };
+export const mass = item('Mass Times', 'Mass');
+export const news = item('News');
+export const bulletin = item('Bulletin Board', 'Bulletin');
 
 /** What the bottom menu of a phone does not hold. */
 export const phoneMenu = [sacraments, about, contact, giveOnline];

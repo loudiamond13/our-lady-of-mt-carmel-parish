@@ -216,6 +216,9 @@
     background-color: var(--color-page-public);
     color: var(--color-text-body);
     font-family: var(--font-text);
+    /* The page may draw into the safe areas (index.html). Its sides stay clear of a notch. */
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
   }
 
   /* The bottom menu never covers a focused control. */

@@ -1,0 +1,56 @@
+import { Clock, Ellipsis, File, House, Newspaper } from 'lucide-react';
+
+import { PageLink } from '@/core/routes/PageLink';
+import { useMenu } from '@/hooks/useMenu';
+
+import { MoreSheet } from './MoreSheet';
+import { bulletin, home, mass, news } from './publicMenus';
+
+const links = [
+  { ...home, Icon: House },
+  { ...mass, Icon: Clock },
+  { ...news, Icon: Newspaper },
+  { ...bulletin, Icon: File },
+];
+
+const icon = { size: 22, strokeWidth: 1.9 };
+
+// The height is in px, so that two rows still fit the room below the content when text is at 200%.
+const item =
+  'flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
+
+// Five equal places. Where a word does not fit its place, as with enlarged text, the places wrap to a new row.
+const place = 'flex grow basis-0';
+
+/** The fixed menu of a phone, with the More sheet above it (D-271, D-275). */
+export function BottomMenu() {
+  const { buttonProps, panelProps } = useMenu();
+
+  return (
+    // The sheet stands above the menu and comes after it in reading order. Together they never exceed the screen.
+    <div className="surface-light fixed inset-x-0 bottom-0 z-40 flex max-h-dvh flex-col-reverse">
+      <nav
+        aria-label="Sections"
+        className="shrink-0 border-t border-border-panel bg-surface pt-1 pr-[max(0.375rem,env(safe-area-inset-right))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] pl-[max(0.375rem,env(safe-area-inset-left))]"
+      >
+        <ul className="flex flex-wrap">
+          {links.map(({ name, address, Icon }) => (
+            <li key={address} className={place}>
+              <PageLink to={address} className={item}>
+                <Icon {...icon} />
+                <span>{name}</span>
+              </PageLink>
+            </li>
+          ))}
+          <li className={place}>
+            <button type="button" {...buttonProps} className={item}>
+              <Ellipsis {...icon} strokeWidth={3.4} />
+              <span>More</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <MoreSheet {...panelProps} />
+    </div>
+  );
+}
