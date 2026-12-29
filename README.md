@@ -1,8 +1,10 @@
 # Our Lady of Mt. Carmel Parish
 
-*Created: 2026-12-24T14:11:14-06:00 · Updated: 2026-12-24T14:35:48-06:00*
+*Created: 2026-12-24T14:11:14-06:00 · Updated: 2026-12-29T06:58:37-06:00*
 
 A web app for a Catholic parish, with a public site and an admin portal for parish staff. It is still being built.
+
+To make a new preview code, run `node tools/preview-code/preview-code.mjs` in a PowerShell window. Type the code only into the host's control panel, never into a file or a chat.
 
 ## License
 

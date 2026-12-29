@@ -68,13 +68,13 @@ test('the picks come from the safe random source of Node', (context) => {
 });
 
 test('on a screen it writes one code and nothing else', () => {
-  const process = fake();
+  const io = fake();
 
-  assert.equal(run(process), 0);
+  assert.equal(run(io), 0);
 
-  assert.equal(process.written.length, 1);
-  assert.ok(form.test(process.written[0].replace(/\n$/, '')), 'the screen did not get one code');
-  assert.equal(process.told.length, 0);
+  assert.equal(io.written.length, 1);
+  assert.ok(form.test(io.written[0].replace(/\n$/, '')), 'the screen did not get one code');
+  assert.equal(io.told.length, 0);
 });
 
 for (const [name, given] of [
@@ -85,12 +85,12 @@ for (const [name, given] of [
   ['when the output says nothing about a screen', { screen: undefined }],
 ]) {
   test(`it refuses ${name}`, () => {
-    const process = fake(given);
-    if ('screen' in given) process.stdout.isTTY = given.screen;
+    const io = fake(given);
+    if ('screen' in given) io.stdout.isTTY = given.screen;
     let made = 0;
 
     assert.equal(
-      run(process, () => {
+      run(io, () => {
         made++;
         return 'FAKE';
       }),
@@ -98,8 +98,8 @@ for (const [name, given] of [
     );
 
     assert.equal(made, 0);
-    assert.equal(process.written.length, 0);
-    assert.equal(process.told.length, 1);
-    assert.match(process.told[0], /^preview-code: /);
+    assert.equal(io.written.length, 0);
+    assert.equal(io.told.length, 1);
+    assert.match(io.told[0], /^preview-code: /);
   });
 }
