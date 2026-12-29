@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T16:16:02-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T16:28:43-06:00*
 
 ## What This Is
 
@@ -69,7 +69,7 @@ The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active unti
 ### Out of Scope
 
 - Public sign-up: excluded by the owner
-- Paid tools, services or licenses: excluded, beyond the hosting and domain already paid for
+- Paid tools, services or licenses: excluded, beyond the hosting and the domain, which the owner buys before Phase 6 (D-339)
 - Automatic deploys on merge: excluded by the owner
 - Database migrations at app startup: excluded by the owner
 - Online donation processing (the Give page only shows how to give, D-30), parishioner accounts, newsletters, comments, sacrament registration, native apps: never requested
@@ -80,7 +80,7 @@ The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active unti
 ## Context
 
 - **The parish is in the Philippines.** Its time zone is `Asia/Manila` (UTC+8), which has no daylight saving time. The build machine and the host may use other time zones, so "today" must never come from the server's own clock setting.
-- **No live site exists on the domain and there is no fixed launch date.** The owner controls the domain's DNS. The domain name stays out of git.
+- **No live site exists and there is no fixed launch date.** The domain and the hosting are not bought yet (D-339). The domain name stays out of git.
 - **Existing code is only the Visual Studio starter template:** `OLMCP.Server` (.NET 10 with the weather sample) and `olmcp.client` (React 19 and Vite 8). It is not committed yet. Phase 1 must deal with these gaps:
   - The client is JavaScript. WEB-01 requires strict TypeScript.
   - `Microsoft.AspNetCore.SpaProxy` uses the floating version `10.*-*`. SUP-03 forbids that.
@@ -95,7 +95,7 @@ The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active unti
 
 - **Tech stack**: .NET 10, ASP.NET Core controllers, EF Core, SQL Server 2025, React, strict TypeScript, Vite, Tailwind CSS, `lucide-react`, zod. No axios. Stated by the owner.
 - **Design**: the design is a strict contract. Improvements are proposed first, never made silently.
-- **Budget**: free only, beyond the hosting and domain already paid for.
+- **Budget**: free only, beyond the hosting and the domain, which the owner buys before Phase 6 (D-339).
 - **Licenses**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus the named exceptions in D-05. Never GPL, AGPL, SSPL or commercial.
 - **Packages**: each exact version is checked and at least 15 days old, and the owner approves it before it is added. D-24 covers urgent fixes.
 - **Memory**: under 200 MB under load, because Basic restarts apps at 256 MB.
@@ -481,8 +481,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 
 | Item | Needed by |
 |---|---|
-| Measured on the parish account: idle time, proxy, self-contained hosting, database version. Support's answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85) | First deploy, Phase 3 |
-| Existing SPF, DKIM and DMARC records, kept out of git | Sign-in phase |
+| Measured on the parish account: idle time, proxy, self-contained hosting, database version. Support's answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85) | First deploy, Phase 6 |
+| Existing SPF, DKIM and DMARC records, if the new domain has any, kept out of git | Phase 6 |
 | Cloudinary account, with PDF delivery turned on | First phase with uploads |
 | Real parish details and photos to replace the bracketed placeholders | Launch |
 

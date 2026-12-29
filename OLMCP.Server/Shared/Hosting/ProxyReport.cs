@@ -1,6 +1,6 @@
 namespace OLMCP.Server.Shared.Hosting;
 
-// One line on the first request, to learn what reaches the app on the host. Plan 33 removes this class.
+// One line on the first request, to learn what reaches the app on the host. Plan 06-02 removes this class.
 internal static partial class ProxyReport
 {
     // The X-Original names are what the framework calls a forwarded header once it has used it.

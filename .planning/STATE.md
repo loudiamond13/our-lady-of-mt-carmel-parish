@@ -15,7 +15,7 @@ progress:
   completed_plans: 81
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T14:17:26-06:00"
+updated: "2026-12-29T16:28:43-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 31 of 35
+Plan: 31 of 33
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -342,13 +342,13 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 3: check the memory use of the server's garbage collection against the 200 MB limit.
 
 **Ask now, because answers take time:**
-- Phase 3, host support: how the 256 MB is measured
-- Phase 3, owner: which data center the parish account is in
-- Phase 4, owner: mailboxes with other providers, and existing SPF, DKIM and DMARC records (kept out of git)
+- Phase 6, owner: buys the hosting and the domain before the phase starts (D-339)
+- Phase 6, host support: how the 256 MB is measured
+- Phase 6, owner: mailboxes with other providers, and existing SPF, DKIM and DMARC records, if there are any (kept out of git)
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
-- 03-14: before Plan 32 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
+- 03-14: before plan 06-01 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
 
 ### Quick Tasks Completed
 

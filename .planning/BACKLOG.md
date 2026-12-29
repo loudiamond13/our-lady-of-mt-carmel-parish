@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T15:10:01-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T16:29:13-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -9,7 +9,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
-- **B-40, going back to an older package (plan 03-04, 2026-12-27). Needed before the first deploy, plan 03-32:** the deploy checks every package against the rules and the settings file of today. When those change later, an older good package can be refused. D-255 counts on going back to an earlier package when a deploy fails.
+- **B-40, going back to an older package (plan 03-04, 2026-12-27). Needed before the first deploy, plan 06-01 in Phase 6:** the deploy checks every package against the rules and the settings file of today. When those change later, an older good package can be refused. D-255 counts on going back to an earlier package when a deploy fails.
   - A (recommended): check an older package against the rules and settings of its own commit. Then going back keeps working. An old package then also skips any newer rule.
   - B: keep it as built. A problem is then fixed with a new commit instead of going back.
 - **B-41, admin code inside a public page (plan 03-07, 2026-12-27). Blocks nothing:** the new size check stops the build when a public file loads admin code. It misses one case: an admin file that only one public page uses is folded into that page's file and loses its name. The lint rules do refuse that case, and CI runs them, so it is still stopped. The agent tried it on a real build: the size check passed it and lint refused it.
@@ -19,7 +19,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-44, where the words of the offline page sit (plan 03-09, 2026-12-27). Blocks nothing:** the design says the text is centered, but not how high on the screen. It is in the middle now.
   - A (recommended): keep the middle, the same as the "Coming soon" page.
   - B: near the top, with a gap you choose.
-- **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 03-32:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
+- **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 06-01 in Phase 6:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
   - A (recommended): accept it.
   - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
 - **B-46, how a busy button looks (plan 03-10, 2026-12-27). The button "Try again" of plan 03-34 is built and uses this look now:** the design says the button shows that it is busy, but not how. Now a screen reader says it, and nothing changes to the eye.
@@ -42,14 +42,14 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): keep it. The button exists already and reads well on navy and on white.
   - B: the gold button. It is harder to see on the white sidebar of the admin portal.
   - C: your own look.
-- **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 03-32:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
+- **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 06-01 in Phase 6:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
   - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
   - B: accept small and capital letters in both settings.
-- **B-54, the very first deploy will probably stop halfway (plan 03-14, 2026-12-27). Needed before the first deploy, plan 03-32:** a deploy puts up the offline page, then waits until the site answers "offline" (status 503), and only then copies the app. The host gives that answer only when the app's file `web.config` is already in the site folder. The first time the folder is empty, so the answer is probably "not found". The deploy then stops, copies nothing, and every new try stops the same way. This is not proven, because no host was used. The script is built as the plan says.
+- **B-54, the very first deploy will probably stop halfway (plan 03-14, 2026-12-27). Needed before the first deploy, plan 06-01 in Phase 6:** a deploy puts up the offline page, then waits until the site answers "offline" (status 503), and only then copies the app. The host gives that answer only when the app's file `web.config` is already in the site folder. The first time the folder is empty, so the answer is probably "not found". The deploy then stops, copies nothing, and every new try stops the same way. This is not proven, because no host was used. The script is built as the plan says.
   - A (recommended): before the offline page, the script looks whether `web.config` is there. If not, there is no app to stop, and it skips the wait. It only reads. Later deploys work as planned.
   - B: keep it as built and see. If it stops, the repair needs both reviews and a merge in the middle of the first deploy.
   - C: copy even when the app does not stop. Files could then change under a running app.
-- **B-55, what the log says when the app did not stop (plan 03-14, 2026-12-27). Blocks nothing. Good to have before plan 03-32:** the plan has one sentence for every failure after the offline page: "The website is offline. Deploy an earlier package." When the app did not stop, nothing was copied, and an earlier package is not needed.
+- **B-55, what the log says when the app did not stop (plan 03-14, 2026-12-27). Blocks nothing. Good to have before plan 06-01 in Phase 6:** the plan has one sentence for every failure after the offline page: "The website is offline. Deploy an earlier package." When the app did not stop, nothing was copied, and an earlier package is not needed.
   - A (recommended): for this one case say "The offline page is up. No app file was changed. Look at the website, or run the action online."
   - B: keep the one sentence for all.
 - **B-56, new sentences in the deploy log (plan 03-14, 2026-12-27). Blocks nothing:** no ruling gives words for these cases.
@@ -67,7 +67,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-58, where the text starts on wide screens (plan 03-16, 2026-12-27). Good to have before plan 03-18, which builds the header:** the design screens count the 24 px space at each side inside the 1240 px column. One line of the contract says the text itself is 1240 px wide. The two differ by 24 px on each side.
   - A (recommended, built now): as the design screens show it. On a screen 1440 px wide the title starts 124 px from the left. The header then lines up the same way.
   - B: the text itself is 1240 px wide and starts at 100 px.
-- **B-59, a slash at the end of the site address you type on the host (plan 03-19, 2026-12-28). Blocks nothing. Good to know before plan 03-32:**
+- **B-59, a slash at the end of the site address you type on the host (plan 03-19, 2026-12-28). Blocks nothing. Good to know before plan 06-01 in Phase 6:**
   - A (recommended, built now): accept the address with or without one slash at the end. Browsers often copy it with one.
   - B: refuse it. Shared links then have no address and no picture until it is corrected.
 - **B-60, the title on a shared link (plan 03-19, 2026-12-28). Blocks nothing:**
@@ -94,7 +94,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-67, a broken or much too long form sent to the code page (plan 03-25, 2026-12-29). Blocks nothing:** our page cannot send one, only a program can. It is refused with "That code is not right" and does not count as one of the 20 tries. The limit is 1 KB, about 40 times a code.
   - A (recommended, built now): do not count it. No code is compared, so nobody can guess with it, and it does not use up your tries.
   - B: count it as a try.
-- **B-68, the code page when no valid code is set on the host (plan 03-25, 2026-12-29). Blocks nothing. Good to know before plan 03-32:** the page still shows and refuses every code, so a right code that "does not work" can mean that the setting on the host is missing or wrong. The log of the app says so.
+- **B-68, the code page when no valid code is set on the host (plan 03-25, 2026-12-29). Blocks nothing. Good to know before plan 06-01 in Phase 6:** the page still shows and refuses every code, so a right code that "does not work" can mean that the setting on the host is missing or wrong. The log of the app says so.
   - A (recommended, built now): keep it, so nobody outside can tell whether a code is set.
   - B: show "Coming soon" there until a valid code is set.
 - **B-69, a link to the code page shared in a chat (plan 03-25, 2026-12-29). Blocks nothing:**
@@ -171,14 +171,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
   - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
   - B: keep the pale strips.
-- **B-100, the admin name on a small phone with very large text (plan 03-24, 2026-12-29). Blocks nothing, best before staff use the admin portal:** at 320 px wide with text at 200%, the menu button covers about half of "OLMC Admin" and "Parish website". At normal text size all is fine.
-  - A (recommended, because nothing is hidden then): the name wraps beside the button, and the spaces at the sides of the header stop growing with the text.
-  - B: show only the logo when there is no room for the name.
-  - C: leave it.
 - **B-101, long admin headings on a small phone with very large text (plan 03-24, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Dashboard" breaks into "Dashbo" and "ard". All letters show.
   - A (recommended, because the heading size is from the design): leave it.
   - B: a smaller admin heading on very narrow phones.
-- **B-102, one exception to a code rule in a browser test (plan 03-24, 2026-12-29). Blocks nothing:** the rule "public files use no admin code" also stopped the test that reads the list of admin pages. One line in that test switches the rule off for one import, with its reason. The site itself has no exception.
+- **B-102, one exception to a code rule in a browser test (plan 03-24, 2026-12-29). Blocks nothing:** the rule "public files use no admin code" also stopped the test that reads the list of admin pages. One line in `e2e/support/adminPages.ts` switches the rule off for one import, with its reason. All browser tests take the list from there. The site itself has no exception.
   - A (recommended, because it is one visible line): keep it.
   - B: change the rule, so that all browser tests of the admin portal may read admin files.
 - **B-103, when WEB-09 is done (plan 03-24, 2026-12-29). Blocks nothing:** WEB-09 says that every screen and every email uses the parish name. The screens do. No email exists yet.
@@ -193,6 +189,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-106, the two bottom shapes of the admin menu touch (plan 03-26, 2026-12-29). Blocks nothing, best answered together with B-47:** the real menu items there have no gap, so their two shapes look like one block on a computer.
   - A (recommended, because each shape stands exactly where its item comes): keep them.
   - B: leave 4 px between the two shapes.
+- **B-107, the hills on "Coming soon" with very large text (plan 03-28, 2026-12-29). Blocks nothing:** the hills on the home page keep their height when the text grows (D-330). On "Coming soon" they still grow: 170 px becomes 340 px at 200% text.
+  - A (recommended, because the design gives this height in px and it is the same drawing): a fixed height there too.
+  - B: leave it.
+- **B-108, the logo mark in the admin portal with very large text (plan 03-28, 2026-12-29). Blocks nothing:** the mark now stays at 40 px, also when the text grows. This leaves room for the words on a small phone.
+  - A (recommended, because every word stays whole): keep it as built.
+  - B: let the mark grow with the text, and accept words broken in two at 320 px.
 
 ## Answered
 
@@ -244,6 +246,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-90, betterleaks on GitHub's Windows machine:** the Windows job of CI installs it too, before plan 03-35 (D-332).
 - **B-91, the words in the Run window:** "What to do" and "Full commit id of main (for deploy only)" (D-333).
 - **B-92, the color of the frame after "Skip to main content":** a single blue line with all four sides showing. Its weak contrast on navy is an approved exception (D-334).
+- **B-100, the admin name on a small phone with very large text:** settled by the design contract ("Words wrap and rows grow, with nothing cut off"). The name wraps beside the button. Built in plan 03-28.
 
 ## Good to know
 

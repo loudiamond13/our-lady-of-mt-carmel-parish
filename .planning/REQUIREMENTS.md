@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T14:17:26-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T16:28:43-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -287,7 +287,7 @@
 - [ ] **DEP-08**: Two deploys never run at once, and a running deploy is never cancelled.
 - [ ] **DEP-09** (derived): A deploy never deletes files the app needs to keep, such as keys and logs.
 - [ ] **DEP-10** (derived): A written, tested rollback exists: redeploy an earlier package. Migrations therefore stay compatible with the previous release.
-- [ ] **DEP-11**: The empty app is deployed to the real host early, right after the design system phase. [D-26 (S-06)]
+- [ ] **DEP-11**: The app is deployed to the real host early, at the start of Phase 6. [D-26 (S-06), D-337]
 - [ ] **DEP-12**: Until launch, visitors see only a "Coming soon" page, and search engines are told not to list the unfinished site. The owner can still open it to test. [D-36]
 
 ### Maintenance
@@ -418,8 +418,8 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | AUTH-19 | Phase 5 | Pending |
 | AUTH-20 | Phase 5 | Pending |
 | AUTH-21 | Phase 5 | Pending |
-| MAIL-01 | Phase 4 | Pending |
-| MAIL-02 | Phase 4 | Pending |
+| MAIL-01 | Phase 6 | Pending |
+| MAIL-02 | Phase 6 | Pending |
 | MAIL-03 | Phase 4 | Pending |
 | MAIL-04 | Phase 4 | Pending |
 | MAIL-05 | Phase 4 | Pending |
@@ -559,18 +559,18 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | CI-10 | Phase 2 | Complete |
 | CI-11 | Phase 2 | Complete |
 | CI-12 | Phase 2 | Complete |
-| DEP-01 | Phase 3 | Pending |
-| DEP-02 | Phase 3 | Pending |
-| DEP-03 | Phase 3 | Pending |
-| DEP-04 | Phase 3 | Pending |
-| DEP-05 | Phase 3 | Pending |
-| DEP-06 | Phase 3 | Pending |
-| DEP-07 | Phase 3 | Pending |
-| DEP-08 | Phase 3 | Pending |
-| DEP-09 | Phase 3 | Pending |
+| DEP-01 | Phase 6 | Pending |
+| DEP-02 | Phase 6 | Pending |
+| DEP-03 | Phase 6 | Pending |
+| DEP-04 | Phase 6 | Pending |
+| DEP-05 | Phase 6 | Pending |
+| DEP-06 | Phase 6 | Pending |
+| DEP-07 | Phase 6 | Pending |
+| DEP-08 | Phase 6 | Pending |
+| DEP-09 | Phase 6 | Pending |
 | DEP-10 | Phase 12 | Pending |
-| DEP-11 | Phase 3 | Pending |
-| DEP-12 | Phase 3 | Pending |
+| DEP-11 | Phase 6 | Pending |
+| DEP-12 | Phase 6 | Pending |
 | OPS-01 | Phase 12 | Pending |
 | OPS-02 | Phase 12 | Pending |
 | OPS-03 | Phase 12 | Pending |

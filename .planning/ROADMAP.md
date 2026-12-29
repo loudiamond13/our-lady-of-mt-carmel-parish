@@ -1,10 +1,10 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T14:17:26-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T16:28:43-06:00*
 
 ## Overview
 
-The work starts with the checks that protect every later change. Then comes the first visible result: both designed layouts, running as an empty app on the real host. Sign-in follows, once roles, the audit record and email exist to support it. After that, staff get their tools one area at a time: users, parish information, Mass times, news and bulletins. The home page and dashboard come near the end, because they read from every other area. The last phase proves that the live site can be watched, restored and rolled back.
+The work starts with the checks that protect every later change. Then comes the first visible result: both designed layouts, with the deploy built and tested. Sign-in follows, once roles, the audit record and email exist to support it. Then the app goes to the real host for the first time (D-337). After that, staff get their tools one area at a time: users, parish information, Mass times, news and bulletins. The home page and dashboard come near the end, because they read from every other area. The last phase proves that the live site can be watched, restored and rolled back.
 
 The owner approved these 12 phases and their order (D-34). All 231 v1 requirements are mapped, each to one phase.
 
@@ -43,10 +43,10 @@ The PRD and the research files use older phase numbers. This table converts them
 
 - [x] **Phase 1: Core gates** - An empty app passes every core check, and `main` is protected (completed 2026-12-24)
 - [x] **Phase 2: Extra gates** - The merge script, full CI, security scans and deploy package are ready (completed 2026-12-26)
-- [ ] **Phase 3: Design system, shells and early deploy** - Both designed layouts work, and the empty app runs on the real host
+- [ ] **Phase 3: Design system, shells and early deploy** - Both designed layouts work, and the deploy is ready for the host
 - [ ] **Phase 4: Roles data, audit writer and email** - The three things sign-in depends on are in place
 - [ ] **Phase 5: Sign-in** - Staff sign in safely with a second step, and can recover access
-- [ ] **Phase 6: Users, roles and audit screens** - The IT Admin controls access with no code change
+- [ ] **Phase 6: Users, roles and audit screens** - The first deploy to the real host, then the IT Admin controls access with no code change
 - [ ] **Phase 7: Parish information, pages and uploads** - Staff edit parish details, pages and photos
 - [ ] **Phase 8: Mass schedule** - Visitors see the right Mass times, holy days included
 - [ ] **Phase 9: News and bulletin board** - Staff publish news and notices that show and hide on time
@@ -226,16 +226,16 @@ Plans:
 - Look at whether `TimeProvider.LocalTimeZone` must join the banned calls (D-108).
 
 ### Phase 3: Design system, shells and early deploy
-**Goal**: Visitors and staff see the designed layouts on any screen, and the empty app runs on the real host.
+**Goal**: Visitors and staff see the designed layouts on any screen, and the deploy is built and tested, ready for the host.
 **Depends on**: Phase 2
-**Requirements**: WEB-04, WEB-05, WEB-06, WEB-07, WEB-08, WEB-09, NET-01, NET-02, NET-04, LOAD-01, LOAD-02, LOAD-03, LOAD-04, UI-01, UI-02, UI-03, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, ADM-01, PUB-13, PUB-14, PUB-19, DEP-01, DEP-02, DEP-03, DEP-04, DEP-05, DEP-06, DEP-07, DEP-08, DEP-09, DEP-11, DEP-12
+**Requirements**: WEB-04, WEB-05, WEB-06, WEB-07, WEB-08, WEB-09, NET-01, NET-02, NET-04, LOAD-01, LOAD-02, LOAD-03, LOAD-04, UI-01, UI-02, UI-03, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, ADM-01, PUB-13, PUB-14, PUB-19
 **Success Criteria** (what must be TRUE):
   1. The public and admin shells match the design on phone, tablet and desktop, from 320 to 1920 px, with no sideways scroll. The admin shell shows a sidebar on desktop, an icon strip on tablet and a header menu on phones.
   2. Every control in both shells works by keyboard, with the approved focus ring in view. A manual screen reader check is recorded, and axe finds no violations.
   3. An unknown address shows a "page not found" page in the public layout. Each public page that exists sends its own title, description and share image from the server.
   4. Loading states show skeletons that match the final layout. A link starts loading its page on hover, focus or touch. A test proves that the public bundle holds no admin code.
-  5. The owner starts `deploy.yml` by hand with the SHA of a `main` build that passed. The empty app then answers `/health` on the real host with its database working. A second deploy leaves the files that must be kept in place. Visitors to the domain see only a "Coming soon" page, while the owner can open the unfinished site.
-**Plans:** 30/35 plans executed
+  5. The deploy workflow, its checks and the rules for files that must be kept are built and tested without a host. An app with no settings shows visitors only a "Coming soon" page, while the owner can open the unfinished site with a code. The first deploy itself is in Phase 6 (D-337).
+**Plans:** 30/33 plans executed
 
 Plans:
 **Wave 1**
@@ -295,11 +295,7 @@ Plans:
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 03-31-PLAN.md: The owner looks at it, uses it by keyboard and listens to it (wave 12, needs the owner)
 
-**Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 03-32-PLAN.md: The finished reviews, the owner's merge, the settings on GitHub and the host, and the first deploy (wave 13, needs the owner)
-
-**Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 03-33-PLAN.md: The measurements of the host, and a second deploy that keeps the files (wave 14, needs the owner)
+The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316). The two deploy plans moved to Phase 6 (D-337).
 
 **UI hint**: yes
 
@@ -309,31 +305,26 @@ Plans:
 - 21 (part): React Router and TanStack Query. Answered: approved (D-260)
 - 23: whether pictures of the design may be saved in the public repo. Answered: no (D-261)
 - 24: keeping older deploy packages longer than 90 days (at the latest before phase 12)
-- 25 (test only): where the sign-in keys live. Test a private folder on the first deploy. The owner decides before phase 5.
 - R3-IN-03 of Phase 2: when the first page is loaded on demand, do the files of the public home page count as part of its first load, for the size limit of TEST-07? Answered: yes (D-262)
 - The 12 questions of the Phase 3 research. Answered: D-299 to D-310
 
 **Waits for**:
-- Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
 - Owner: which data center the parish account is in. Answered: United States (D-264).
-- Owner: put the Web Deploy secrets in the `production` environment (DEP-05), and apply the migration script by hand (DEP-07).
 - Owner: UI contracts for the skeletons and the "page not found" page, because none has a design (D-25). Answered: approved (D-272 to D-298).
 
 **Notes**:
 - Commit one design contract first, with every token, size, label and layout rule, including the changes in D-07, D-09 and D-21.
 - Files that the app writes, such as logs, sit inside the site folder. Visitors must be blocked from them.
-- On the first deploy, measure memory, idle time, the proxy, self-contained hosting, the database version, folders that survive a deploy, and the time to first byte from the Philippines. Later phases depend on these results. Record them without server names, and keep those names out of the public deploy log.
-- The first deploy puts both shells on the real domain before sign-in exists, so the "Coming soon" page (D-36) must be on from that first deploy. It needs a UI contract. Phase 12 turns it off at launch.
 - Three requirements stay open after this phase: NET-01 until Phase 5 finishes it (D-310), NET-02 until the first real public and admin calls are proven separate (D-319), and WEB-07 until all shared parts exist (D-312). Their status in `REQUIREMENTS.md` is "Deferred", and the phase that finishes one sets it back to "Pending" first.
 
 ### Phase 4: Roles data, audit writer and email
-**Goal**: The three things that sign-in depends on are in place: roles stored as data, a safe record of changes, and email that arrives.
+**Goal**: The three things that sign-in depends on are in place: roles stored as data, a safe record of changes, and email that is ready to send.
 **Depends on**: Phase 3
-**Requirements**: ROLE-01, ROLE-02, ROLE-05, ROLE-14, AUDIT-01, AUDIT-03, AUDIT-04, MAIL-01, MAIL-02, MAIL-03, MAIL-04, MAIL-05, SEC-02, SEC-10
+**Requirements**: ROLE-01, ROLE-02, ROLE-05, ROLE-14, AUDIT-01, AUDIT-03, AUDIT-04, MAIL-03, MAIL-04, MAIL-05, SEC-02, SEC-10
 **Success Criteria** (what must be TRUE):
   1. The IT Admin and Parish Admin roles and the ten starting permissions are stored in the database. Tests show that the IT Admin always has every permission, and that no code decides access by role name, except to protect IT Admin accounts.
   2. A change and its audit entry are saved together or not at all, shown by a test that forces a failure. Audit entries never hold passwords, codes, tokens or access links. App logs never hold passwords, codes, tokens or full email addresses.
-  3. A test email sent from the real host reaches outside inboxes with a plain-text version, and passes SPF, DKIM and DMARC. The domain's older email records still work.
+  3. Every email has a plain-text version, and tests on the PC show it with a fake mail server. The test email from the real host is in Phase 6 (D-338).
   4. A slow or failing mail server does not hold up the web request. A failed message is retried a limited number of times, then logged without its code, link or full address. Development and tests never send real email.
   5. The owner has approved a written threat model for sign-in.
 **Plans**: TBD
@@ -344,11 +335,6 @@ Plans:
 - 22 (part): MailKit
 - 29: keeping waiting emails in a database table that never holds the readable code
 - 32: whether the audit log may hold names and email addresses
-
-**Waits for**:
-- Owner: whether any parish mailbox on the domain lives with another provider, and which SPF, DKIM and DMARC records exist. Keep the answers out of git.
-- Host support: the daily email limit, not answered. The known limits are 50 an hour and 10 recipients a message (D-85).
-- Owner: a sending mailbox on the host's email service (MAIL-01).
 
 **Notes**:
 - Nothing signs in yet, so this phase proves the audit writer with tests. Real entries for sign-ins, lockouts and role changes follow in phases 5 and 6.
@@ -372,7 +358,7 @@ Plans:
 
 **Owner questions before planning**:
 - 21 (part): React Hook Form and the QR code package
-- 25: where the sign-in keys live, using the test from phase 3
+- 25: where the sign-in keys live. The host is not there to test it, so the choice is checked on the first deploy in phase 6
 - 20: a weekly check that changes the code on purpose to see if tests notice, for permissions, dates, sessions and special dates only (D-128)
 - 26: how to stop the only IT Admin from being locked out for good
 - 27: whether strangers' wrong tries may block a person on a browser they already use
@@ -381,7 +367,7 @@ Plans:
 - 31: how the first IT Admin is made
 
 **Waits for**:
-- Phase 3: whether there is a proxy (SEC-09). Forwarded headers stay untrusted unless one is found (D-85).
+- Nothing from the host: forwarded headers stay untrusted (SEC-09, D-85). The first deploy in phase 6 shows whether there is a proxy.
 - Owner: UI contracts for the sign-in, code, reset password and authenticator screens, because none has a design (D-25).
 
 **Notes**:
@@ -392,28 +378,45 @@ Plans:
 - This is the riskiest phase. The research suggests this plan order: password and emailed code, sessions, reset and first IT Admin, then authenticator and recovery codes.
 
 ### Phase 6: Users, roles and audit screens
-**Goal**: The IT Admin decides who may do what, with no code change, and can see who did what.
+**Goal**: The app runs on the real host behind "Coming soon". The IT Admin decides who may do what, with no code change, and can see who did what.
 **Depends on**: Phase 5
-**Requirements**: ROLE-03, ROLE-04, ROLE-06, ROLE-07, ROLE-09, ROLE-10, ROLE-11, ROLE-12, ROLE-13, ACCT-02, ACCT-03, ACCT-04, ACCT-05, ACCT-06, ACCT-07, ACCT-08, USER-01, USER-02, USER-03, USER-04, AUDIT-02, ADM-02, API-07
+**Requirements**: ROLE-03, ROLE-04, ROLE-06, ROLE-07, ROLE-09, ROLE-10, ROLE-11, ROLE-12, ROLE-13, ACCT-02, ACCT-03, ACCT-04, ACCT-05, ACCT-06, ACCT-07, ACCT-08, USER-01, USER-02, USER-03, USER-04, AUDIT-02, ADM-02, API-07, MAIL-01, MAIL-02, DEP-01, DEP-02, DEP-03, DEP-04, DEP-05, DEP-06, DEP-07, DEP-08, DEP-09, DEP-11, DEP-12
 **Success Criteria** (what must be TRUE):
   1. An admin invites a person by name, email and role. That person sets their own password through a single-use link that lasts 72 hours. The admin can resend or cancel the invitation.
   2. The IT Admin creates a custom role, chooses what it may do and assigns a user to it. That user's access and menu change on the next request, with no code change. A role that still has users cannot be deleted.
   3. A Parish Admin cannot change an IT Admin account or hand out more power than they have, even by calling the API directly. The last active IT Admin cannot be deactivated, deleted or moved to another role. One test checks every endpoint against every seeded role, an anonymous caller, and a custom role holding one permission at a time.
   4. An authorized admin can search users, see their status, and deactivate one, which ends all of that person's sessions at once. Every user can update their own details, and a new email address counts only after it is confirmed.
   5. Authorized staff can read the audit log page by page. No screen or staff endpoint can edit or delete an entry.
-**Plans**: TBD
+  6. The owner starts `deploy.yml` by hand with the SHA of a `main` build that passed. The app then answers `/health` on the real host with its database working. A second deploy leaves the files that must be kept in place. Visitors to the domain see only a "Coming soon" page, while the owner can open the unfinished site. This comes first in the phase (D-337).
+  7. A test email sent from the real host reaches outside inboxes with a plain-text version, and passes SPF, DKIM and DMARC. The domain's older email records still work. It follows right after the first deploy (D-338).
+**Plans**: 2 of them written, the rest TBD
+
+Plans:
+- [ ] 06-01-PLAN.md: What the first deploy needs, the settings on GitHub and the host, and the first deploy (needs the owner)
+- [ ] 06-02-PLAN.md: The measurements of the host, and a second deploy that keeps the files (needs the owner)
+
 **UI hint**: yes
 
 **Research**: Standard patterns. A light pass is enough.
 
-**Owner questions before planning**: none open.
+**Owner questions before planning**:
+- B-40, B-45 and B-54 of the backlog: how the first deploy behaves
 
 **Waits for**:
+- Owner: buys the hosting (Basic, United States data center) and the domain before this phase starts (D-339).
+- Owner: put the Web Deploy secrets in the `production` environment (DEP-05), and apply the migration script by hand (DEP-07).
+- Host support: how the 256 MB is measured. Support offered no private folder, and an account cannot move to Asia (D-85).
+- Owner: whether any parish mailbox on the domain lives with another provider, and which SPF, DKIM and DMARC records exist. Keep the answers out of git.
+- Host support: the daily email limit, not answered. The known limits are 50 an hour and 10 recipients a message (D-85).
+- Owner: a sending mailbox on the host's email service (MAIL-01).
 - Owner: UI contracts for the users and roles, audit log, profile and accept invitation screens, because none has a design (D-25).
 
 **Notes**:
 - Role changes ask for the password again (AUTH-17, built in phase 5).
 - Every new endpoint from here on needs its entry in the ROLE-09 test.
+- The order (D-337, D-338): the first deploy, the second deploy, the test email, a check of sign-in on the real host, then the screens. The two deploy plans were written before phases 4 and 5: bring them up to date first.
+- On the first deploy, measure memory, idle time, the proxy, self-contained hosting, the database version, folders that survive a deploy, and the time to first byte from the Philippines. Phase 5 was built for the careful case, so compare its choices with the results. Record them without server names, and keep those names out of the public deploy log.
+- The first deploy puts the unfinished site on the real domain, so the "Coming soon" page (D-36) must be on from that first deploy. Phase 12 turns it off at launch.
 
 ### Phase 7: Parish information, pages and uploads
 **Goal**: Staff keep the parish's details, pages and photos correct, and visitors see each saved change.
@@ -619,10 +622,10 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
-| 3. Design system, shells and early deploy | 30/35 | In Progress | - |
+| 3. Design system, shells and early deploy | 30/33 | In Progress | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
-| 6. Users, roles and audit screens | 0/TBD | Not started | - |
+| 6. Users, roles and audit screens | 0/2 written | Not started | - |
 | 7. Parish information, pages and uploads | 0/TBD | Not started | - |
 | 8. Mass schedule | 0/TBD | Not started | - |
 | 9. News and bulletin board | 0/TBD | Not started | - |
