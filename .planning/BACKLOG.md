@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:00:30-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:04:42-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -148,16 +148,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-85, the current page in the admin menu of a phone (plan 03-20, 2026-12-29). Blocks nothing:** it has no visible mark, as in the design. Screen readers are told.
   - A (recommended, built now): keep the design.
   - B: gold with a gold line, like the public menu on desktop.
-- **B-89, who can press the deploy button (plan 03-17, 2026-12-29). Please answer before plan 03-32:** GitHub cannot tell your own press of Run from a command that uses your sign-in on your PC, for example from a Claude session. That includes `offline`, which takes the site down. Nothing can be deployed before the workflow is on `main` and the login is stored.
-  - A (recommended, not built): your personal Claude settings ask you before `gh workflow run`, as D-229 did for merges. You change that setting yourself. It does not catch a direct call to GitHub's API.
-  - B: accept the risk, as D-238 did for merges.
-  - C: GitHub asks for your approval on each run (a required reviewer on `production`). One more click each time, and it changes D-303.
-- **B-90, the first try of betterleaks on GitHub's Windows machine (plan 03-17, 2026-12-29). Please answer before plan 03-35:** it is installed there for the first time by the first real deploy, and a `dry-run` skips it. If that fails, the site is not touched, but the fix needs a new pull request.
-  - A (recommended, not built): the Windows job of CI installs it too, so it is proven before the merge. One line in `ci.yml` and its two checks.
-  - B: keep it as built.
-- **B-91, the words in the Run window (plan 03-17, 2026-12-29). Blocks nothing:** two fields show the raw names `action` and `sha`. Only the tick box has words (D-302).
-  - A (recommended, not built): "What to do" and "Full commit id of main (for deploy only)".
-  - B: keep the raw names.
 
 ## Answered
 
@@ -205,6 +195,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-86, the speed test:** it runs with the graphics card off. No limit changes (D-328).
 - **B-87, the big home heading:** slightly tight letter spacing on tablet and desktop, as built (D-329).
 - **B-88, the hills on a very narrow phone with large text:** they get a fixed height, so the arch shows (D-330).
+- **B-89, who can press the deploy button:** the owner's personal Claude settings ask before `gh workflow run`. The owner makes that change (D-331).
+- **B-90, betterleaks on GitHub's Windows machine:** the Windows job of CI installs it too, before plan 03-35 (D-332).
+- **B-91, the words in the Run window:** "What to do" and "Full commit id of main (for deploy only)" (D-333).
 
 ## Good to know
 

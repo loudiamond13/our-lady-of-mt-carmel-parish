@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T10:53:28-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T11:04:42-06:00*
 
 ## What This Is
 
@@ -461,6 +461,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-328 | Our Lighthouse test runs with the graphics card off. No limit changes (owner, 2026-12-29) | B-86, D-263 | It then measures the page and not the start of the graphics card of one PC. It no longer shows drawing that is slow on a graphics card |
 | D-329 | The big home heading keeps slightly tight letter spacing on tablet and desktop. The normal spacing of D-291 is for the name beside the logo (owner, 2026-12-29) | B-87, D-291 | The design screens and the type table of the contract show it |
 | D-330 | The hills of the ridgeline get a fixed height that does not grow with the text size (owner, 2026-12-29) | B-88 | At 320 px with text at 200% they hid most of the arch |
+| D-331 | The owner's personal Claude settings ask before `gh workflow run`. The owner makes that change before plan 03-32 (owner, 2026-12-29) | B-89, D-229, D-303 | A session on the PC cannot start a deploy unasked with this command. A direct call to the API is not caught |
+| D-332 | The Windows job of CI also installs betterleaks, before plan 03-35 (owner, 2026-12-29) | B-90, D-325 | The install is proven before the merge, not by the first real deploy |
+| D-333 | The Run window of the deploy says "What to do" and "Full commit id of main (for deploy only)" (owner, 2026-12-29) | B-91, D-302 | Plain words instead of the raw names |
 
 ### Follow-on effects to carry into requirements
 
