@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:04:42-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:21:10-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -148,6 +148,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-85, the current page in the admin menu of a phone (plan 03-20, 2026-12-29). Blocks nothing:** it has no visible mark, as in the design. Screen readers are told.
   - A (recommended, built now): keep the design.
   - B: gold with a gold line, like the public menu on desktop.
+- **B-92, the color of the frame after "Skip to main content" (quick round 261229-fr1, 2026-12-29). Blocks nothing. D-327 is not built until this is answered:** the frame must be seen on the navy top and on the light part of one page, and no color we have does both. Blue is too weak on navy (2.4 to 1, the contract asks 3 to 1), and gold is nearly invisible on light (1.5 to 1). Only people who use the keyboard see this frame.
+  - A (recommended, not built): a double line, blue outside and gold inside. One rule, and it can be read on every page, also later ones.
+  - B: a single line that is gold on navy and blue on light. It looks calmer, but every navy area needs its own part, and gold gets weak at the foot of the hills.
+  - C: blue everywhere. The simplest, but too weak on navy.
 
 ## Answered
 
