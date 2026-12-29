@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-20-PLAN.md
-last_updated: "2026-12-29T15:58:56.480Z"
+stopped_at: Completed 03-21-PLAN.md
+last_updated: "2026-12-29T16:36:54.348Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: a3b7ce3c4a6750ab024a4f71993ba2a407fbf2b8
+state_head: f9797255a66fa9ffbe863543e0ac3d172c99ac13
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 74
+  completed_plans: 75
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T09:59:02-06:00"
+updated: "2026-12-29T10:37:00-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 24 of 35
+Plan: 25 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -132,6 +132,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P34 | 48 min | 2 tasks | 23 files |
 | Phase 03 P18 | 23min | 2 tasks | 14 files |
 | Phase 03 P20 | 27 min | 3 tasks | 19 files |
+| Phase 03 P21 | 29min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -300,6 +301,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Plan 03-20: the admin layout is a route without an address loaded with lazyPage; admin titles and items stay in admin files, the router names only addresses and import()
 - [Phase 03]: Plan 03-20: a tablet screen reader hears the full name Weekly Bulletins (PDF), as the contract changes only two names (reading, the owner has not ruled)
 - [Phase 03]: Plan 03-20: when the admin layout file itself cannot load, the load error stands alone and the tab keeps the server's title (reading, the owner has not ruled)
+- [Phase 03]: Plan 03-21: the home heading keeps letter spacing -0.035em at every size, as the type table and screens give it (reading, the owner has not ruled)
+- [Phase 03]: Plan 03-21: the ridgeline draws one cut picture for each screen range, so it cannot cause sideways scroll
+- [Phase 03]: Plan 03-21: a picture that failed is removed, because the browser draws a grey frame around it
 
 ### Pending Todos
 
@@ -349,6 +353,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T15:58:55.333Z
-Stopped at: Completed 03-20-PLAN.md
+Last session: 2026-12-29T16:36:53.180Z
+Stopped at: Completed 03-21-PLAN.md
 Resume file: None
