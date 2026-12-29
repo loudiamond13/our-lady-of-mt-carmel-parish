@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T16:28:43-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T16:48:41-06:00*
 
 ## What This Is
 
@@ -470,6 +470,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-337 | The hosting is not bought yet. The first deploy (plan 03-32) and the second deploy with the host measurements (plan 03-33) move from Phase 3 to Phase 6 (owner, 2026-12-29) | D-03, D-86, D-264, DEP-11, Phase 3 criterion 5 | The host in D-03, D-86 and D-264 is the plan to buy, not an account that exists. Until the deploy, the cautious case of D-85 stays |
 | D-338 | The test email from the real host (Phase 4 criterion 3) moves to Phase 6, right after the first deploy. Phase 4 builds the email parts and tests them on the PC, where no real email is sent (owner, 2026-12-29) | D-337, MAIL-01, Phase 4 criterion 3 | There is no host to send from before Phase 6 |
 | D-339 | The domain name is not bought yet either. The owner buys the hosting and the domain before Phase 6 starts (owner, 2026-12-29) | D-337, D-338, MAIL-02 | Nothing before the first deploy needs them. Lines that call them already paid for are out of date |
+| D-340 | The hills on "Coming soon" keep their height when the text grows, as on the home page (owner, 2026-12-29) | B-107, D-330 | It is the same drawing, and the design gives its height in px |
+| D-341 | The logo mark in the admin portal stays at 40 px when the text grows, as built in plan 03-28 (owner, 2026-12-29) | B-108 | Every word stays whole on a small phone |
 
 ### Follow-on effects to carry into requirements
 

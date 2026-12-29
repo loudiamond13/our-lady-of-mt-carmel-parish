@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T16:29:13-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T16:48:41-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -189,12 +189,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-106, the two bottom shapes of the admin menu touch (plan 03-26, 2026-12-29). Blocks nothing, best answered together with B-47:** the real menu items there have no gap, so their two shapes look like one block on a computer.
   - A (recommended, because each shape stands exactly where its item comes): keep them.
   - B: leave 4 px between the two shapes.
-- **B-107, the hills on "Coming soon" with very large text (plan 03-28, 2026-12-29). Blocks nothing:** the hills on the home page keep their height when the text grows (D-330). On "Coming soon" they still grow: 170 px becomes 340 px at 200% text.
-  - A (recommended, because the design gives this height in px and it is the same drawing): a fixed height there too.
-  - B: leave it.
-- **B-108, the logo mark in the admin portal with very large text (plan 03-28, 2026-12-29). Blocks nothing:** the mark now stays at 40 px, also when the text grows. This leaves room for the words on a small phone.
-  - A (recommended, because every word stays whole): keep it as built.
-  - B: let the mark grow with the text, and accept words broken in two at 320 px.
 
 ## Answered
 
@@ -247,6 +241,8 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-91, the words in the Run window:** "What to do" and "Full commit id of main (for deploy only)" (D-333).
 - **B-92, the color of the frame after "Skip to main content":** a single blue line with all four sides showing. Its weak contrast on navy is an approved exception (D-334).
 - **B-100, the admin name on a small phone with very large text:** settled by the design contract ("Words wrap and rows grow, with nothing cut off"). The name wraps beside the button. Built in plan 03-28.
+- **B-107, the hills on "Coming soon" with very large text:** a fixed height, as on the home page (D-340). To build after plan 03-29.
+- **B-108, the logo mark in the admin portal with very large text:** it stays at 40 px, as built (D-341).
 
 ## Good to know
 
