@@ -7,10 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       action:
+        description: What to do
         type: choice
         options: [dry-run, deploy, offline, online]
         default: dry-run
       sha:
+        description: Full commit id of main (for deploy only)
         type: string
       database_script:
         description: I ran the database script of this version
