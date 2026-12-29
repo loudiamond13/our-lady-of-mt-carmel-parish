@@ -1,6 +1,6 @@
 import '../index.css';
 
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
@@ -89,6 +89,22 @@ test.for([
   expect(front.width).toBeCloseTo(whole.width, 0);
   expect(front.bottom).toBeCloseTo(whole.bottom, 0);
   expect(document.documentElement.scrollWidth).toBe(width);
+});
+
+// D-330: the height is fixed, so enlarged text does not make the hills taller.
+test.for([
+  { width: 320, height: 170 },
+  { width: 834, height: 200 },
+  { width: 1440, height: 250 },
+])('at $width px with text at 200% it is still $height px high', async ({ width, height }) => {
+  onTestFinished(() => {
+    document.documentElement.style.fontSize = '';
+  });
+  document.documentElement.style.fontSize = '200%';
+
+  const { box } = await draw(width);
+
+  expect(box.getBoundingClientRect().height).toBe(height);
 });
 
 // Also what is cut off counts for a sideways scroll, so no shape reaches past the screen.

@@ -63,6 +63,37 @@ for (const size of screens) {
   });
 }
 
+// D-330: the hills and the room kept for them stay as high as at normal text size.
+for (const [width, height, hills, room] of [
+  [320, 640, 170, 0],
+  [834, 1194, 200, 196],
+  [1440, 900, 250, 236],
+] as const) {
+  test(`at ${width} px with text at 200% the hills keep their height and most of the arch shows`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(heading(page)).toBeVisible();
+
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await sidewaysScroll(page);
+
+    const facts = await page.evaluate(() => {
+      const arch = document.querySelector('main .bg-placeholder-navy')!.getBoundingClientRect();
+      const hills = document.querySelector('main div[aria-hidden]:has(> svg)')!.getBoundingClientRect();
+      const text = document.querySelector('main h1')!.parentElement!;
+      return {
+        hills: hills.height,
+        room: parseFloat(getComputedStyle(text).paddingBottom),
+        shown: (hills.top - arch.top) / arch.height,
+      };
+    });
+    expect(facts).toMatchObject({ hills, room });
+    expect(facts.shown).toBeGreaterThan(0.5);
+  });
+}
+
 // D-269, D-283.
 test('at 1920 px the navy and the ridgeline reach both edges, and the words keep their column', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
