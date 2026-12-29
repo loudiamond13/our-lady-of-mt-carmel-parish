@@ -15,8 +15,8 @@ const links = [
 
 const icon = { size: 22, strokeWidth: 1.9 };
 
-// The height is in px, so that two rows still fit the room below the content when text is at 200%. The 2 px at
-// each side keep enlarged words apart, and are no wider, so that one row lasts as long as it can.
+// The height is in px, as is the space above and below the menu, so that two rows fit the room below the
+// content at every text size. The 2 px at each side keep enlarged words apart, and are no wider, so that one row lasts.
 const item =
   'flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 px-[2px] py-0.5 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
 
@@ -32,7 +32,7 @@ export function BottomMenu() {
     <div className="surface-light fixed inset-x-0 bottom-0 z-40 flex max-h-dvh flex-col-reverse">
       <nav
         aria-label="Sections"
-        className="shrink-0 border-t border-border-panel bg-surface pt-1 pr-[max(0.375rem,env(safe-area-inset-right))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] pl-[max(0.375rem,env(safe-area-inset-left))]"
+        className="shrink-0 border-t border-border-panel bg-surface pt-[4px] pr-[max(0.375rem,env(safe-area-inset-right))] pb-[calc(8px+env(safe-area-inset-bottom))] pl-[max(0.375rem,env(safe-area-inset-left))]"
       >
         <ul className="flex flex-wrap">
           {links.map(({ name, address, Icon }) => (
