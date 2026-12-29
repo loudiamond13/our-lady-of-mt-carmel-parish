@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T09:59:54-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T10:18:03-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -195,7 +195,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-22, key files of the published app test:** the test stays as it is (D-79). The files are not deleted without a yes.
 - **B-42, the data package:** TanStack Query 5.108.7 goes in, without the parts that have faults (D-322).
 - **B-43, the icon package:** lucide-react 1.90.0 goes in (D-323).
-- **B-39, the second secret scanner on the deploy machine:** the Windows file of the same version is added, once the owner has seen its checksum and open bugs (D-324).
+- **B-39, the second secret scanner on the deploy machine:** the deploy machine uses betterleaks only, and the other checks on GitHub keep both (D-325, which replaces D-324).
 
 ## Good to know
 

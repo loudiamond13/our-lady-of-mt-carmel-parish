@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T08:08:46-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T10:18:03-06:00*
 
 ## What This Is
 
@@ -455,6 +455,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-322 | `@tanstack/react-query` 5.108.7 goes in as approved in D-260. The app uses no `initialData`, no `select`, no query reset and no saving of data in the browser, and sign-out empties all stored data (owner, 2026-12-29) | B-42, D-260, SUP-04 | The known faults of this version sit in those parts, and nothing planned needs them |
 | D-323 | `lucide-react` 1.90.0 goes in as approved in D-260 (owner, 2026-12-29) | B-43, D-260, SUP-04 | The new reports are about building it from source and about icons the design does not use |
 | D-324 | The Windows deploy machine also gets gitleaks 8.30.1, the version CI uses, pinned by its checksum. The owner sees its checksum and open bugs before it is added (owner, 2026-12-29) | B-39, SUP-04 | The deploy checks the package with the same two scanners as CI |
+| D-325 | On the Windows deploy machine only betterleaks 1.10.1 scans the package. All other checks on GitHub keep both scanners. This replaces D-324, so gitleaks for Windows is not added (owner, 2026-12-29) | D-324, D-43, D-59, B-39 | betterleaks for Windows is approved and pinned already, and CI has scanned the same package with both before it is downloaded |
 
 ### Follow-on effects to carry into requirements
 
