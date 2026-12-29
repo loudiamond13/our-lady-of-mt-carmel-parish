@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T05:58:22-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T06:32:27-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -90,7 +90,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-61, share cards for admin addresses (plan 03-19, 2026-12-28). Blocks nothing:** the server sends a title and a description for them, such as "Mass Schedule | OLMC Admin". They hold no data.
   - A (recommended, built now): the same tags as other pages.
   - B: no share tags below `/admin`.
-- **B-62, the small icon in the browser tab on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** the page has none now, because the icon file is behind the lock. The contract names an "icon" among the open files, and the logo mark was meant by that as we read it.
+- **B-62, the small icon in the browser tab on "Coming soon" and on the code page (plans 03-23 and 03-25, 2026-12-29). Blocks nothing:** the page has none now, because the icon file is behind the lock. The contract names an "icon" among the open files, and the logo mark was meant by that as we read it.
   - A (recommended): open a copy of the approved tab icon (D-62) too. The tab then looks finished, and the icon gives nothing away.
   - B (built now): no icon until launch.
 - **B-63, the line break in the parish name on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** on tablet and desktop, "Parish" stands alone on the second line, because the text is at most 720 px wide.
@@ -102,6 +102,18 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-65, the front hill on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** it has the light page color, so a nearly white strip closes the navy page at the bottom.
   - A (recommended, built now): keep it. It is the drawing as you approved it.
   - B: make the front hill navy on this page.
+- **B-66, looks the contract does not give for the code page (plan 03-25, 2026-12-29). Blocks nothing:** the gaps between the parts (8, 24, 8 and 16 px), the error in normal weight between the label and the field, the browser's own check box, and no logo.
+  - A (recommended, built now): keep them. The page is plain and clear, and only you use it.
+  - B: give your own numbers or looks.
+- **B-67, a broken or much too long form sent to the code page (plan 03-25, 2026-12-29). Blocks nothing:** our page cannot send one, only a program can. It is refused with "That code is not right" and does not count as one of the 20 tries. The limit is 1 KB, about 40 times a code.
+  - A (recommended, built now): do not count it. No code is compared, so nobody can guess with it, and it does not use up your tries.
+  - B: count it as a try.
+- **B-68, the code page when no valid code is set on the host (plan 03-25, 2026-12-29). Blocks nothing. Good to know before plan 03-32:** the page still shows and refuses every code, so a right code that "does not work" can mean that the setting on the host is missing or wrong. The log of the app says so.
+  - A (recommended, built now): keep it, so nobody outside can tell whether a code is set.
+  - B: show "Coming soon" there until a valid code is set.
+- **B-69, a link to the code page shared in a chat (plan 03-25, 2026-12-29). Blocks nothing:**
+  - A (recommended, built now): it shows the same "Coming soon" card as every other address, so it gives nothing away.
+  - B: no card for this page.
 
 ## Answered
 
