@@ -5,6 +5,7 @@ import { StrictMode, useRef, type ComponentType } from 'react';
 import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { announce } from '@/components/Announcer';
@@ -35,6 +36,9 @@ const News = () => <Page name="News" />;
 // Stand-ins for the two page files.
 const news = vi.fn<() => Promise<ComponentType>>();
 const about = vi.fn<() => Promise<ComponentType>>();
+const adminLayout = vi.fn<() => Promise<ComponentType>>();
+const massSchedule = vi.fn<() => Promise<ComponentType>>();
+const realAdminLayout = async () => (await import('@/layouts/AdminLayout')).default;
 const fails = () => Promise.reject(new Error('a detail that no visitor reads'));
 
 let drawnWrong = false;
@@ -69,6 +73,19 @@ const routes: RouteObject[] = [
         ...lazyPage(() => Promise.resolve(LoadedLayout)),
         children: [{ path: '/about-loaded', ...lazyPage(about), errorElement: <LoadError /> }],
       },
+      // The admin portal, with its real layout, as the router has it.
+      {
+        ...lazyPage(adminLayout),
+        errorElement: (
+          <main>
+            <LoadError />
+          </main>
+        ),
+        children: [
+          { path: '/admin', element: <Page name="Dashboard" />, errorElement: <LoadError /> },
+          { path: '/admin/mass-schedule', ...lazyPage(massSchedule), errorElement: <LoadError /> },
+        ],
+      },
     ],
   },
 ];
@@ -81,6 +98,9 @@ beforeEach(() => {
   document.title = 'Before the first page';
   news.mockReset();
   about.mockReset();
+  massSchedule.mockReset();
+  adminLayout.mockReset();
+  adminLayout.mockImplementation(realAdminLayout);
   vi.mocked(openFresh).mockReset();
 });
 afterEach(() => {
@@ -320,4 +340,71 @@ test('without a title of its own, the message leaves the title of the tab', asyn
 
   await expect.element(app.heading(couldNotLoad)).toHaveFocus();
   expect(document.title).toBe('Before the first page');
+});
+
+// The words stand in a white panel, and on a phone the heading stands on the navy of the header.
+test.for([390, 834, 1440])(
+  'in the admin portal at %i px the message stands in a panel, and the menu stays',
+  async (width) => {
+    await page.viewport(width, 900);
+    massSchedule.mockImplementation(fails);
+    const app = await open('/admin');
+    await expect.element(app.heading('Dashboard')).toBeVisible();
+    const header = app.screen.getByRole('banner').element();
+
+    await app.router.navigate('/admin/mass-schedule');
+
+    await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+    await expect.element(app.readOut).toHaveTextContent(checkAndTry);
+    const heading = app.heading(couldNotLoad).element();
+    const panel = app.main.getByText(checkAndTry).element().parentElement!;
+    expect(getComputedStyle(panel).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(panel.contains(app.tryAgain.element())).toBe(true);
+    expect(getComputedStyle(heading).fontSize).toBe('34px');
+    expect(getComputedStyle(heading.parentElement!).backgroundColor).toBe(
+      width < 768 ? 'rgb(11, 27, 69)' : 'rgba(0, 0, 0, 0)',
+    );
+    expect(app.screen.getByRole('banner').element()).toBe(header);
+    // The tab has the name of the page that failed, not of the one before.
+    await expect.poll(() => document.title).toBe('Mass Schedule | OLMC Admin');
+    await page.viewport(414, 896);
+  },
+);
+
+test('in the admin portal the menu still works, and the other page shows', async () => {
+  await page.viewport(834, 900);
+  massSchedule.mockImplementation(fails);
+  const app = await open('/admin/mass-schedule');
+  await expect.element(app.heading(couldNotLoad)).toBeVisible();
+
+  await app.screen.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Dashboard' }).click();
+
+  await expect.element(app.heading('Dashboard')).toHaveFocus();
+  expect(openFresh).not.toHaveBeenCalled();
+  await page.viewport(414, 896);
+});
+
+test('in the admin portal "Try again" tries once more, and a second failure opens the page fresh', async () => {
+  massSchedule.mockImplementation(fails);
+  const app = await open('/admin/mass-schedule');
+  await expect.element(app.tryAgain).toBeVisible();
+
+  await app.tryAgain.click();
+
+  await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
+  expect(massSchedule).toHaveBeenCalledTimes(2);
+});
+
+test('when the admin layout cannot load, the message stands alone, and "Try again" works', async () => {
+  adminLayout.mockImplementationOnce(fails);
+  massSchedule.mockImplementation(() => Promise.resolve(News));
+  const app = await open('/admin/mass-schedule');
+
+  await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+  await expect.element(app.screen.getByRole('banner')).not.toBeInTheDocument();
+  await app.tryAgain.click();
+
+  await expect.element(app.heading('News')).toBeVisible();
+  await expect.element(app.screen.getByRole('banner')).toBeInTheDocument();
+  expect(openFresh).not.toHaveBeenCalled();
 });

@@ -37,6 +37,14 @@ vi.mock('@/modules/admin/pages/DashboardPage', (original) => {
   asked.push('dashboard');
   return original();
 });
+vi.mock('@/modules/admin/pages/AdminNotReadyPage', (original) => {
+  asked.push('admin not ready');
+  return original();
+});
+vi.mock('@/modules/admin/pages/AdminNotFoundPage', (original) => {
+  asked.push('admin not found');
+  return original();
+});
 
 const parish = 'Our Lady of Mt. Carmel Parish';
 // The home link of the header, at the phone width these tests run at.
@@ -57,6 +65,16 @@ const notReady = [
   ['/privacy', 'Privacy'],
   ['/staff-sign-in', 'Staff sign in'],
   ['/sign-out', 'Sign out'],
+] as const;
+
+const adminPages = [
+  ['/admin', 'Dashboard'],
+  ['/admin/parish-information', 'Parish Information'],
+  ['/admin/pages-and-links', 'Pages and Links'],
+  ['/admin/mass-schedule', 'Mass Schedule'],
+  ['/admin/news-and-bulletin-board', 'News and Bulletin Board'],
+  ['/admin/weekly-bulletins', 'Weekly Bulletins (PDF)'],
+  ['/admin/users-and-roles', 'Users and Roles'],
 ] as const;
 
 beforeEach(() => {
@@ -198,13 +216,71 @@ test('/admin opens the dashboard inside the admin layout', async () => {
   await page.viewport(414, 896);
 });
 
-// Plan 03-24 builds the other admin pages. Until then the public site says it does not know them.
-test('another admin address shows the public not found page', async () => {
-  const app = await openAt('/admin/mass-schedule');
+// The size of a tablet, where the admin menu stands open.
+async function openAdminAt(address: string) {
+  await page.viewport(834, 1000);
+  const app = await openAt(address);
+  const menu = app.screen.getByRole('navigation', { name: 'Admin' });
+  // The names of the items that are marked as the current page.
+  const current = () =>
+    [...menu.element().querySelectorAll('[aria-current="page"]')].map((link) => link.getAttribute('aria-label'));
+  return { ...app, menu, current };
+}
+
+for (const [address, name] of adminPages) {
+  test(`${address} opens in the admin layout with its heading and tab title, and is not ready`, async () => {
+    const app = await openAdminAt(address);
+
+    await expect.element(app.heading(name)).toBeVisible();
+    await expect.element(app.screen.getByRole('main').getByText('This page is not ready yet.')).toBeVisible();
+    await expect.poll(() => document.title).toBe(`${name} | OLMC Admin`);
+    expect(app.current()).toEqual([name === 'Dashboard' ? 'Home, Dashboard' : name]);
+    await expect.element(app.screen.getByRole('contentinfo')).not.toBeInTheDocument();
+    await page.viewport(414, 896);
+  });
+}
+
+test('an unknown admin address keeps the admin menu, marks no item and never shows the typed address', async () => {
+  const app = await openAdminAt('/admin/typed-by-somebody?word=other-typed-word');
 
   await expect.element(app.heading(notFound)).toBeVisible();
-  await expect.element(app.screen.getByRole('contentinfo')).toBeInTheDocument();
+  await expect.element(app.menu).toBeVisible();
+  await expect.poll(() => document.title).toBe('Page not found | OLMC Admin');
+  expect(app.current()).toEqual([]);
+  await expect.element(app.screen.getByRole('contentinfo')).not.toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/typed-by-somebody|other-typed-word/);
+
+  await app.screen.getByRole('main').getByRole('link', { name: 'Go to the dashboard' }).click();
+
+  await expect.element(app.heading('Dashboard')).toHaveFocus();
+  await expect.poll(() => document.title).toBe('Dashboard | OLMC Admin');
+  await page.viewport(414, 896);
 });
+
+test('a menu item opens its page, with focus on the heading', async () => {
+  const app = await openAdminAt('/admin');
+  await expect.element(app.heading('Dashboard')).toBeVisible();
+
+  await app.menu.getByRole('link', { name: 'Mass Schedule' }).click();
+  await expect.element(app.heading('Mass Schedule')).toHaveFocus();
+  expect(document.title).toBe('Mass Schedule | OLMC Admin');
+
+  await app.menu.getByRole('link', { name: 'Users and Roles' }).click();
+  await expect.element(app.heading('Users and Roles')).toHaveFocus();
+  expect(document.title).toBe('Users and Roles | OLMC Admin');
+  await page.viewport(414, 896);
+});
+
+for (const [address, name] of [...adminPages, ['/admin/no-such-page', notFound]] as const) {
+  test(`axe finds nothing at ${address}`, async () => {
+    const app = await openAt(address);
+    await expect.element(app.heading(name)).toBeVisible();
+
+    const { violations } = await axe.run(document.body);
+
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+  });
+}
 
 for (const [address, name] of [['/', parish], ...notReady, ['/no-such-page', notFound]] as const) {
   test(`axe finds nothing at ${address}`, async () => {
@@ -228,7 +304,13 @@ test('every page of the router sits under the one root route, which has no addre
   expect(root?.path).toBeUndefined();
   // The router keeps a route's component as an element.
   expect(isValidElement(root?.element) && root.element.type).toBe(RootLayout);
-  expect(addresses(router.routes)).toEqual(['/', ...notReady.map(([address]) => address), '*', '/admin']);
+  expect(addresses(router.routes)).toEqual([
+    '/',
+    ...notReady.map(([address]) => address),
+    '*',
+    ...adminPages.map(([address]) => address),
+    '/admin/*',
+  ]);
   router.dispose();
 });
 
@@ -252,8 +334,8 @@ test('each page route has the load error, and of the layouts only the admin one,
   expect(pages.map((route) => [route.path, loadError(route)])).toEqual([
     ...pageList.map((entry) => [entry.address, entry.title]),
     ['*', notFoundTitle],
-    // An admin title stays in the admin files. The server's title of the tab stays as it is.
-    ['/admin', 'the title of the tab'],
+    // An admin title stays in the admin files. The admin layout gives the tab its title.
+    ...[...adminPages.map(([address]) => address), '/admin/*'].map((address) => [address, 'the title of the tab']),
   ]);
   // The root, the public layout and the admin layout.
   expect(others.map(loadError)).toEqual([undefined, undefined, 'the title of the tab']);
