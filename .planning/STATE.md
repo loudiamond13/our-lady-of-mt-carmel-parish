@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "Completed 03-25-PLAN.md (03-08 stays halted: two packages wait for the owner)"
-last_updated: "2026-12-29T12:31:18.448Z"
+stopped_at: "Completed 03-27-PLAN.md (03-08 stays halted: two packages wait for the owner)"
+last_updated: "2026-12-29T13:19:59.486Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 6d8a5e1bde6b66d65b97cedff9320eed58b6f6d7
+state_head: 077119ed2473ae2a6f2538df220a55d0731fd47e
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 70
+  completed_plans: 71
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T06:31:26-06:00"
+updated: "2026-12-29T07:20:08-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 19 of 35
+Plan: 20 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -126,6 +126,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P19 | 17 min | 3 tasks | 11 files |
 | Phase 03 P23 | 18min | 3 tasks | 16 files |
 | Phase 03 P25 | 26min | 3 tasks | 16 files |
+| Phase 03 P27 | 37min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -278,6 +279,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Only /preview, by its exact name, takes POST without a pass; every other method and address stays closed
 - [Phase 03]: An empty code and a form the page could not have sent are not counted as tries (plan 03-25, open for the owner)
 - [Phase 03]: Browser tests that need the lock use lockedOrigin, traces off, and share 20 wrong codes per run
+- [Phase 03]: 03-27: the app writes no keep/marker.txt inside a code repository, so a developer's PC gets none (the owner has not ruled)
+- [Phase 03]: 03-27: the framework's start lines that name the app's address and folder are no longer written, also not in the developer's console (the owner has not ruled)
+- [Phase 03]: 03-27: a line about the host holds numbers and yes or no only; the first request line is written outside the request so it gets no path
 
 ### Pending Todos
 
@@ -328,6 +332,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T12:31:17.233Z
-Stopped at: Completed 03-25-PLAN.md (03-08 stays halted: two packages wait for the owner)
+Last session: 2026-12-29T13:19:58.242Z
+Stopped at: Completed 03-27-PLAN.md (03-08 stays halted: two packages wait for the owner)
 Resume file: None
