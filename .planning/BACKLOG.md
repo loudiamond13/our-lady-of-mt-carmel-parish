@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T09:13:00-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T09:28:07-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -142,6 +142,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-81, what a screen reader calls the home link on a phone (plan 03-18, 2026-12-29). Blocks nothing:** phones show the name without "Parish", as the design says.
   - A (recommended, built now): it reads what shows, "Our Lady of Mt. Carmel".
   - B: add a hidden "Parish", so it is the same on every screen size.
+- **B-82, a server test that failed once (full check after plan 03-18, 2026-12-29). Blocks nothing:** `ARefusedLoginIsLoggedWithoutTheNames` failed in one full run. The database refused the login within 149 ms, but with another error than expected, and the test did not say which. It passed three times alone and in the next full run. The cause is unknown. The test now prints the error number.
+  - A (recommended, done now): wait for the next failure and use its number to find the cause.
+  - B: look for the cause now, by running the server tests many times under load.
 
 ## Answered
 
