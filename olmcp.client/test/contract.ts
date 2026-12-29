@@ -49,3 +49,16 @@ export async function fontsReady() {
   ]);
   await document.fonts.ready;
 }
+
+/** What of the words of an element stands outside its box less its padding, also a word that is too long. */
+export function wordsOutside(element: Element) {
+  const { left, right } = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  const from = left + parseFloat(style.paddingLeft) - 0.5;
+  const to = right - parseFloat(style.paddingRight) + 0.5;
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return [...range.getClientRects()]
+    .filter((words) => words.left < from || words.right > to)
+    .map((words) => `${element.textContent}: ${Math.round(words.left - from)} and ${Math.round(to - words.right)} px`);
+}

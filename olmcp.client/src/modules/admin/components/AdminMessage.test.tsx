@@ -116,6 +116,17 @@ test('without a button the panel is about 74 px high', async () => {
   expect(panel.children).toHaveLength(1);
 });
 
+// The margins and the padding of the panel stay as they are, so that the words get the room.
+test('on a narrow phone with text at 200% every word stays inside, with room to spare', async () => {
+  document.documentElement.style.fontSize = '200%';
+  const { text, panel, button } = await open(320);
+
+  expect([...c.wordsOutside(text), ...c.wordsOutside(button())]).toEqual([]);
+  expect([box(panel).left, box(panel).right, style(panel).padding]).toEqual([20, 300, '24px']);
+  expect(style(button()).paddingLeft).toBe('20px');
+  document.documentElement.style.fontSize = '';
+});
+
 test('the heading takes focus from code and Tab passes it by', async () => {
   const { heading } = await open(1440);
 

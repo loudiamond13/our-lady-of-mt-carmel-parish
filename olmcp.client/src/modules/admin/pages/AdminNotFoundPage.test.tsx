@@ -63,6 +63,8 @@ test.for([390, 834, 1440])('at %i px the words and the button sit in the white p
   const { text, button } = await open(width);
   const panel = text.element().parentElement!;
   const link = button.element();
+  // The shared mouse may rest where the button now is, which would show its hover color.
+  await text.hover();
 
   expect(getComputedStyle(panel).backgroundColor).toBe(c.white);
   expect(panel.contains(link)).toBe(true);
@@ -72,6 +74,15 @@ test.for([390, 834, 1440])('at %i px the words and the button sit in the white p
   // On a phone it fills the panel, less its border and padding. From a tablet it is as wide as its words.
   expect(wide === panel.getBoundingClientRect().width - 50).toBe(width < 768);
   expect(wide < 220).toBe(width >= 768);
+});
+
+// The longest word of the three admin messages is on this button.
+test('on a narrow phone with text at 200% the button holds its words', async () => {
+  document.documentElement.style.fontSize = '200%';
+  const { text, button } = await open(320);
+
+  expect([...c.wordsOutside(text.element()), ...c.wordsOutside(button.element())]).toEqual([]);
+  document.documentElement.style.fontSize = '';
 });
 
 test('axe finds nothing', async () => {
