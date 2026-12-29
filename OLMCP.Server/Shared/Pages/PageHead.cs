@@ -11,7 +11,8 @@ internal static class PageHead
     private const string Picture = "/share-card.png";
 
     // The site is the address of SiteAddress. Without it a shared link has no address and no picture.
-    public static string Tags(PageInfo page, string? site)
+    // A tab title of its own leaves the title of the share card as it is.
+    public static string Tags(PageInfo page, string? site, string? tabTitle = null)
     {
         List<string> tags =
         [
@@ -32,7 +33,7 @@ internal static class PageHead
             tags.Add(NoIndex);
         }
 
-        tags.Add(Title(page.Title));
+        tags.Add(Title(tabTitle ?? page.Title));
         return Join(tags);
     }
 

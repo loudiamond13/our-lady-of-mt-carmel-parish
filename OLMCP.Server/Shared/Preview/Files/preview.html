@@ -1,12 +1,24 @@
 <!doctype html>
 <html lang="en">
-  <body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- page-head -->
+    <link rel="stylesheet" href="/preview-files/preview.css" />
+    <script src="/preview-files/show-code.js" defer></script>
+  </head>
+  <body class="code-page">
     <main>
-      <form method="post" action="/preview">
-        <!-- error -->
-        <input id="code" name="code" type="password" data-field-state />
-        <button type="submit">Open the website</button>
-      </form>
+      <div class="panel">
+        <h1>Preview the new website</h1>
+        <p>Enter the code to see the website before it opens.</p>
+        <form method="post" action="/preview">
+          <label for="code">Preview code</label>
+          <!-- error -->
+          <input id="code" name="code" type="password" autocomplete="current-password" data-field-state />
+          <button type="submit">Open the website</button>
+        </form>
+      </div>
     </main>
   </body>
 </html>

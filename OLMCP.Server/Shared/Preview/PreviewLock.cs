@@ -36,7 +36,7 @@ internal static partial class PreviewLock
 
         // One counter for the whole app, so for every visitor together (D-281).
         var form = new PreviewForm(
-            settings.Pass, new TryCounter(app.Services.GetRequiredService<TimeProvider>()));
+            settings.Pass, new TryCounter(app.Services.GetRequiredService<TimeProvider>()), site);
 
         app.Use((context, next) =>
         {

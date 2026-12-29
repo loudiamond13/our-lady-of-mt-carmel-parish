@@ -5,7 +5,7 @@ using Microsoft.Net.Http.Headers;
 namespace OLMCP.Server.Shared.Preview;
 
 // The code page and its form (D-244, D-280). What is typed is read from the body and written nowhere.
-internal sealed class PreviewForm(PreviewPass? pass, TryCounter counter)
+internal sealed class PreviewForm(PreviewPass? pass, TryCounter counter, string? site)
 {
     // A code with its spaces and dashes is far below this.
     private const int BodyLimit = 1024;
@@ -13,12 +13,12 @@ internal sealed class PreviewForm(PreviewPass? pass, TryCounter counter)
     private const string FormType = "application/x-www-form-urlencoded";
 
     // Made once, so no answer can hold anything that was typed. The sentences are those of the UI contract.
-    private readonly IResult page = Page(null, StatusCodes.Status200OK);
-    private readonly IResult empty = Page("Enter the code.", StatusCodes.Status400BadRequest);
+    private readonly IResult page = Page(site, null, StatusCodes.Status200OK);
+    private readonly IResult empty = Page(site, "Enter the code.", StatusCodes.Status400BadRequest);
     private readonly IResult wrong =
-        Page("That code is not right. Check it and try again.", StatusCodes.Status400BadRequest);
+        Page(site, "That code is not right. Check it and try again.", StatusCodes.Status400BadRequest);
     private readonly IResult closed =
-        Page("Too many tries. Wait 15 minutes, then try again.", StatusCodes.Status429TooManyRequests);
+        Page(site, "Too many tries. Wait 15 minutes, then try again.", StatusCodes.Status429TooManyRequests);
 
     public static Task GoHome(HttpContext context)
     {
@@ -89,6 +89,6 @@ internal sealed class PreviewForm(PreviewPass? pass, TryCounter counter)
         return fields.TryGetValue("code", out var values) && values.Count == 1 ? values[0] : null;
     }
 
-    private static IResult Page(string? mistake, int status) =>
-        Results.Content(PreviewFiles.CodePage(mistake), "text/html; charset=utf-8", statusCode: status);
+    private static IResult Page(string? site, string? mistake, int status) =>
+        Results.Content(PreviewFiles.CodePage(site, mistake), "text/html; charset=utf-8", statusCode: status);
 }

@@ -1,4 +1,5 @@
-/* The "Coming soon" page. The colors are the tokens of the client, and the fonts are its latin files. */
+/* The "Coming soon" page and the code page. The colors are the tokens of the client, and the fonts are
+   its latin files. */
 @font-face {
   font-family: 'Red Hat Display Variable';
   font-style: normal;
@@ -24,6 +25,14 @@
   --color-on-navy: #d5def8;
   --color-page-public: #f7f9fd;
   --color-surface: #ffffff;
+  --color-ink: #0b1736;
+  --color-text-body: #3d4b69;
+  --color-primary: #2446e0;
+  --color-primary-small: #1f3dc4;
+  --color-border-panel: #dce3f0;
+  --color-border-input: #7886a6;
+  --color-error: #b3261e;
+  --color-focus-light: #2446e0;
 }
 
 *,
@@ -156,5 +165,137 @@ p {
 @media (height < 31.25rem) {
   .ridge {
     height: 6.25rem;
+  }
+}
+
+/* The code page: a light page with one panel in its middle. */
+.code-page {
+  background: var(--color-page-public);
+  color: var(--color-text-body);
+  text-align: left;
+}
+
+/* On a phone the panel is as wide as the screen, less this room at each side. */
+.code-page main {
+  padding: 1.25rem;
+}
+
+.panel {
+  width: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border-panel);
+  border-radius: 1.125rem;
+  background: var(--color-surface);
+}
+
+.code-page h1,
+.code-page p {
+  max-width: none;
+  margin: 0;
+}
+
+.code-page h1 {
+  color: var(--color-ink);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.code-page p {
+  margin-top: 0.5rem;
+  color: var(--color-text-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.code-page form {
+  margin-top: 1.5rem;
+}
+
+.code-page label {
+  display: block;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.code-page .error {
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}
+
+#code {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+#code[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+/* The whole line is the target of the check box. */
+.code-page .show {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
+
+.show input {
+  margin: 0;
+}
+
+/* The border shows only where the system replaces the colors. */
+.code-page button {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 1rem;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.code-page button:hover {
+  background: var(--color-primary-small);
+}
+
+.code-page button:active {
+  background: var(--color-navy);
+}
+
+.code-page :focus-visible {
+  outline: 3px solid var(--color-focus-light);
+  outline-offset: 2px;
+}
+
+@media (min-width: 48rem) {
+  .panel {
+    width: 27.5rem;
+    padding: 2rem;
+  }
+
+  .code-page h1 {
+    font-size: 2.125rem;
+  }
+
+  .code-page :focus-visible {
+    outline-offset: 3px;
   }
 }

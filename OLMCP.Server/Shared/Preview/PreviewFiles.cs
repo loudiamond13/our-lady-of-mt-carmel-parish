@@ -4,34 +4,32 @@ using OLMCP.Server.Shared.Pages;
 
 namespace OLMCP.Server.Shared.Preview;
 
-// The "Coming soon" page and its few files, held in the program, and the picture of its share card.
+// The "Coming soon" page, the code page and their few files, held in the program, and the share picture.
 internal static class PreviewFiles
 {
     private const string Folder = "preview/";
 
-    // The only files the page asks for, with the type of each.
+    // The only files the two pages ask for, with the type of each.
     public static readonly IReadOnlyList<(string Name, string Type)> OfThePage =
     [
         ("preview.css", "text/css; charset=utf-8"),
+        ("show-code.js", "text/javascript; charset=utf-8"),
         ("ridgeline.svg", "image/svg+xml"),
         ("logo.svg", "image/svg+xml"),
         ("red-hat-display.woff2", "font/woff2"),
         ("red-hat-text.woff2", "font/woff2"),
     ];
 
-    // One page for every address, so every shared link shows the same card (D-247).
-    public static byte[] ComingSoon(string? site)
-    {
-        var card = new PageInfo("/", PageList.Parish, "Our new website is coming soon.");
-        var page = Encoding.UTF8.GetString(Held("coming-soon.html"));
-        return Encoding.UTF8.GetBytes(
-            page.Replace("<!-- page-head -->", PageHead.Tags(card, site), StringComparison.Ordinal));
-    }
+    // One card for every locked address, so no shared link tells what a page is for (D-247).
+    private static readonly PageInfo Card = new("/", PageList.Parish, "Our new website is coming soon.");
+
+    public static byte[] ComingSoon(string? site) => Encoding.UTF8.GetBytes(WithHead("coming-soon.html", site, null));
 
     // The code page, plain or with the sentence about a mistake. The field is always empty.
-    public static string CodePage(string? mistake)
+    public static string CodePage(string? site, string? mistake)
     {
-        var page = Encoding.UTF8.GetString(Held("preview.html"));
+        var title = mistake is null ? "Preview the new website" : "Error: Preview the new website";
+        var page = WithHead("preview.html", site, title);
         var error = mistake is null ? "" : $"""<p class="error" id="code-error">{mistake}</p>""";
         var state = mistake is null ? "" : """ aria-invalid="true" aria-describedby="code-error" autofocus""";
         return page.Replace("<!-- error -->", error, StringComparison.Ordinal)
@@ -57,6 +55,11 @@ internal static class PreviewFiles
             ?? throw new InvalidOperationException($"The file {name} is not in the program.");
         return Bytes(stream);
     }
+
+    // Without a title of its own, the tab shows the one of the card.
+    private static string WithHead(string name, string? site, string? title) =>
+        Encoding.UTF8.GetString(Held(name))
+            .Replace("<!-- page-head -->", PageHead.Tags(Card, site, title), StringComparison.Ordinal);
 
     private static byte[] Bytes(Stream stream)
     {
