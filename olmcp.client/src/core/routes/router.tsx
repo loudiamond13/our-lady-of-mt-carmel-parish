@@ -6,30 +6,47 @@ import RootLayout from '@/layouts/RootLayout';
 
 import { lazyPage } from './lazyPage';
 import LoadError from './LoadError';
-import { adminLayoutFile, dashboardFile, homeFile, notFoundFile, notReadyFile } from './pageFiles';
-import { homePage, innerPages, notFoundTitle, type PageEntry } from './pageList';
+import {
+  adminLayoutFile,
+  adminNotFoundFile,
+  adminNotReadyAddresses,
+  adminNotReadyFile,
+  dashboardFile,
+  homeFile,
+  notFoundFile,
+  notReadyFile,
+} from './pageFiles';
+import { homePage, innerPages, notFoundTitle } from './pageList';
 
 // Each page's files load when the page is first opened, or earlier when a link to it is pointed at.
 const homeRoute = lazyPage(async () => (await homeFile()).default);
 const notFoundRoute = lazyPage(async () => (await notFoundFile()).default);
 const adminLayoutRoute = lazyPage(async () => (await adminLayoutFile()).default);
 const dashboardRoute = lazyPage(async () => (await dashboardFile()).default);
+const adminNotFoundRoute = lazyPage(async () => (await adminNotFoundFile()).default);
 
-// One page file for all of them. Each address has its own component, so its heading is a new one.
-const notReadyPage = (page: PageEntry) => {
+// One page file for several addresses. Each address has its own component, so its heading is a new one.
+function sharedFile<Props extends object>(file: () => Promise<{ default: ComponentType<Props> }>, props: Props) {
   let Page: ComponentType | undefined;
   return lazyPage(async () => {
-    const { default: NotReadyPage } = await notReadyFile();
+    const { default: Shared } = await file();
     // Made once, or going to the open page again would draw it from the start.
-    return (Page ??= () => <NotReadyPage page={page} />);
+    return (Page ??= () => <Shared {...props} />);
   });
-};
+}
 
 // D-266: a page that cannot load says so in its own place, so the layout around it stays.
 const pageRoute = (path: string, title: string, page: ReturnType<typeof lazyPage>): RouteObject => ({
   path,
   ...page,
   errorElement: <LoadError title={title} />,
+});
+
+// The admin titles are in the admin files. The admin layout gives its load error the tab title and its look.
+const adminRoute = (path: string, page: ReturnType<typeof lazyPage>): RouteObject => ({
+  path,
+  ...page,
+  errorElement: <LoadError />,
 });
 
 // Shown while the first page loads. Without it the router warns in the console. It belongs to the root
@@ -47,11 +64,11 @@ const routes: RouteObject[] = [
         Component: PublicLayout,
         children: [
           pageRoute(homePage.address, homePage.title, homeRoute),
-          ...innerPages.map((page) => pageRoute(page.address, page.title, notReadyPage(page))),
+          ...innerPages.map((page) => pageRoute(page.address, page.title, sharedFile(notReadyFile, { page }))),
           pageRoute('*', notFoundTitle, notFoundRoute),
         ],
       },
-      // The admin titles are in the admin files. A load error here leaves the title the server sent.
+      // A load error of the layout itself leaves the title the server sent.
       {
         ...adminLayoutRoute,
         // Without the layout there is no menu to keep, so the message stands alone.
@@ -60,7 +77,11 @@ const routes: RouteObject[] = [
             <LoadError />
           </main>
         ),
-        children: [{ path: '/admin', ...dashboardRoute, errorElement: <LoadError /> }],
+        children: [
+          adminRoute('/admin', dashboardRoute),
+          ...adminNotReadyAddresses.map((address) => adminRoute(address, sharedFile(adminNotReadyFile, { address }))),
+          adminRoute('/admin/*', adminNotFoundRoute),
+        ],
       },
     ],
   },

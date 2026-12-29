@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 
 import { PageHeading } from './PageHeading';
 
-type MessagePageProps = {
+export type MessagePageProps = {
   heading: string;
   headingRef: Ref<HTMLHeadingElement>;
   text: string;

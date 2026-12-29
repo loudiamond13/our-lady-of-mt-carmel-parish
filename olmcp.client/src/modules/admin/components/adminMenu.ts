@@ -2,7 +2,10 @@
 import { Clock, ExternalLink, File, House, LayoutGrid, LogOut, Newspaper, PanelsTopLeft, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
+import type { AdminAddress } from '@/core/routes/pageFiles';
 import { homePage, type PageAddress } from '@/core/routes/pageList';
+
+import { adminPageList } from '../pages/adminPageList';
 
 export type AdminMenuItem = {
   name: string;
@@ -14,15 +17,22 @@ export type AdminMenuItem = {
   icon: LucideIcon;
 };
 
-export const adminMenu: readonly AdminMenuItem[] = [
-  { name: 'Dashboard', short: 'Home', spoken: 'Home, Dashboard', address: '/admin', icon: LayoutGrid },
-  { name: 'Parish Information', short: 'Parish', address: '/admin/parish-information', icon: House },
-  { name: 'Pages and Links', short: 'Pages', address: '/admin/pages-and-links', icon: PanelsTopLeft },
-  { name: 'Mass Schedule', short: 'Mass', address: '/admin/mass-schedule', icon: Clock },
-  { name: 'News and Bulletin Board', short: 'News', address: '/admin/news-and-bulletin-board', icon: Newspaper },
-  { name: 'Weekly Bulletins (PDF)', short: 'Bulletins', address: '/admin/weekly-bulletins', icon: File },
-  { name: 'Users and Roles', short: 'Users', address: '/admin/users-and-roles', icon: Users },
-];
+// What a menu item adds to its page. Its name is the page's heading.
+const looks: Record<AdminAddress, Pick<AdminMenuItem, 'short' | 'spoken' | 'icon'>> = {
+  '/admin': { short: 'Home', spoken: 'Home, Dashboard', icon: LayoutGrid },
+  '/admin/parish-information': { short: 'Parish', icon: House },
+  '/admin/pages-and-links': { short: 'Pages', icon: PanelsTopLeft },
+  '/admin/mass-schedule': { short: 'Mass', icon: Clock },
+  '/admin/news-and-bulletin-board': { short: 'News', icon: Newspaper },
+  '/admin/weekly-bulletins': { short: 'Bulletins', icon: File },
+  '/admin/users-and-roles': { short: 'Users', icon: Users },
+};
+
+export const adminMenu: readonly AdminMenuItem[] = adminPageList.map(({ address, heading }) => ({
+  name: heading,
+  address,
+  ...looks[address],
+}));
 
 export const adminBottom: readonly AdminMenuItem[] = [
   {

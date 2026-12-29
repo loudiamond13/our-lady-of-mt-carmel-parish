@@ -2,6 +2,7 @@ import { Outlet } from 'react-router';
 
 import { mainId, SkipLink } from '@/components/SkipLink';
 import { useScreenRange } from '@/hooks/useScreenRange';
+import { AdminLoadMessage } from '@/modules/admin/components/AdminMessage';
 import { AdminPhoneHeader } from '@/modules/admin/components/AdminPhoneHeader';
 import { AdminSidebar } from '@/modules/admin/components/AdminSidebar';
 
@@ -19,7 +20,8 @@ export default function AdminLayout() {
         tabIndex={-1}
         className="min-w-0 grow md:px-7 md:pt-7 md:pb-8 xl:px-[clamp(1rem,2.6vw,2.5rem)] xl:pt-8 xl:pb-10"
       >
-        <Outlet />
+        {/* The load error of a page below takes the look and the tab title of the admin portal. */}
+        <Outlet context={AdminLoadMessage} />
       </main>
     </div>
   );
