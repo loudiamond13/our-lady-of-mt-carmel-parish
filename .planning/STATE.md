@@ -15,7 +15,7 @@ progress:
   completed_plans: 76
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T11:33:22-06:00"
+updated: "2026-12-29T11:50:32-06:00"
 ---
 
 # Project State
@@ -345,6 +345,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 | 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-240 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
 | 261229-fr1 | Build rulings D-326, D-328 and D-330; D-327 waits for the owner | 2026-12-29 | 953965e | [261229-fr1-build-rulings-d-326-to-d-330](./quick/261229-fr1-build-rulings-d-326-to-d-330/) |
 | 261229-gw2 | Build rulings D-332 and D-333 | 2026-12-29 | e3b2773 | [261229-gw2-build-rulings-d-332-and-d-333](./quick/261229-gw2-build-rulings-d-332-and-d-333/) |
+| 261229-hk3 | Build ruling D-334: the blue frame after "Skip to main content" | 2026-12-29 | 05662e6 | [261229-hk3-build-ruling-d-334](./quick/261229-hk3-build-ruling-d-334/) |
 
 ## Deferred Items
 
