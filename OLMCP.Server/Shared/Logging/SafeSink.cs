@@ -21,9 +21,12 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
         var source = logEvent.Properties.TryGetValue(Constants.SourceContextPropertyName, out var value)
             && value is ScalarValue { Value: string name } ? name : "";
 
-        // Debug entries can hold what a client sent. The framework's request lines hold the query text.
+        // Debug entries can hold what a client sent. The framework's request lines hold the query text,
+        // and its start lines the app's folder and addresses. Of those, only the environment is kept.
         if (logEvent.Level < LogEventLevel.Information
-            || (logEvent.Level < LogEventLevel.Warning && source.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)))
+            || (logEvent.Level < LogEventLevel.Warning && source.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal))
+            || (logEvent.Level < LogEventLevel.Warning && source == "Microsoft.Hosting.Lifetime"
+                && !logEvent.Properties.ContainsKey("EnvName")))
         {
             return;
         }

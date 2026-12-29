@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -430,6 +431,14 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         using var feed = await client.GetAsync(Site + "/api/v1/nothing%0Aplanted", Cancel);
         using var both = await client.GetAsync(Site + "/api/v1/nothing%0D%0Aplanted", Cancel);
         var requests = await RequestLines(app.LogFiles, 2);
+        // The last line that the app writes by itself after its start, so the count below holds still.
+        var waited = Stopwatch.StartNew();
+        while (!app.Logs.Entries.Any(entry => entry.Message.StartsWith("Database version:", StringComparison.Ordinal)))
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The app's line about the database is missing.");
+            await Task.Delay(50, Cancel);
+        }
+
         Write(app, Broken);
 
         Assert.Equal(

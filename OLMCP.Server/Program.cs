@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
 using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
+using OLMCP.Server.Shared.Hosting;
 using OLMCP.Server.Shared.Logging;
 using OLMCP.Server.Shared.Pages;
 using OLMCP.Server.Shared.Preview;
@@ -34,6 +35,8 @@ if (!builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddLogFiles();
+// What only the host can tell, as lines in the log (DEP-11).
+builder.Services.AddHostedService<HostReport>();
 builder.Services.AddErrorResponses();
 // In every environment, so a lost save never shows as a server error.
 builder.Services.AddControllers(options => options.Filters.Add<SaveConflictFilter>());
@@ -80,6 +83,9 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler();
 }
+
+// Before the redirect and the lock, so it sees the first request as it arrived.
+app.UseProxyReport();
 
 // Before the redirect, so the redirect carries the headers too.
 app.UseSecurityHeaders();
