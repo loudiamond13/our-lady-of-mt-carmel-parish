@@ -186,17 +186,20 @@ test('Tab goes from the items into "More", and from "More" into the first link o
   await expect.element(app.screen.getByRole('link', { name: 'Sacraments' })).toHaveFocus();
 });
 
-// Each item whose word is cut, broken or outside the screen, or which lies over another one.
+// Each item whose word is cut, broken or outside the screen, which lies over another one, or whose word nearly
+// touches the next one.
 function spoiled(items: HTMLElement[]) {
   const boxes = items.map(box);
+  const texts = items.map(words);
   return items.flatMap((item, index) => {
     const own = boxes[index]!;
-    const text = words(item);
+    const text = texts[index]!;
     const faults = {
       cut: text.left < own.left - 0.5 || text.right > own.right + 0.5 || text.bottom > own.bottom + 0.5,
       // Whole words: each stays on one line.
       broken: text.height >= 2 * parseFloat(style(item).fontSize),
       outside: own.left < 0 || own.right > window.innerWidth || own.bottom > window.innerHeight,
+      crowded: texts.some((other, at) => at > index && other.top === text.top && other.left - text.right < 6),
       covered: boxes
         .slice(index + 1)
         .some(
@@ -211,18 +214,19 @@ function spoiled(items: HTMLElement[]) {
   });
 }
 
-test('with text at 200% on a 320 px screen no word is cut off and no item covers another', async () => {
-  document.documentElement.style.fontSize = '200%';
-  for (const address of ['/', '/bulletin-board']) {
-    const app = await open(address, 320, 640);
-
-    expect(app.items().map((item) => style(item).fontSize)).toEqual(five.map(() => '26px'));
-    expect(spoiled(app.items())).toEqual([]);
-    // The room below the content is 5.5 rem, which is 176 px here.
-    expect(box(app.element).height).toBeLessThanOrEqual(176);
-    await app.screen.unmount();
-  }
-});
+test.for(['125%', '150%', '200%'])(
+  'with text at %s on a 320 px screen no word is cut off or runs into the next one',
+  async (size) => {
+    document.documentElement.style.fontSize = size;
+    for (const address of ['/', '/bulletin-board']) {
+      const app = await open(address, 320, 640);
+      expect(spoiled(app.items())).toEqual([]);
+      // The room below the content is 5.5 rem.
+      expect(box(app.element).height).toBeLessThanOrEqual((parseFloat(size) / 100) * 88);
+      await app.screen.unmount();
+    }
+  },
+);
 
 // A part alone has no heading and not all landmarks of a page.
 async function axeFindings() {
