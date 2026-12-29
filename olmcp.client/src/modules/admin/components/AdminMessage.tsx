@@ -22,10 +22,11 @@ export function AdminMessage({ heading, headingRef, text, action }: AdminMessage
           {heading}
         </PageHeading>
       </div>
-      <div className="px-5 py-7 md:mt-6.5 md:p-0">
-        <Panel>
+      {/* On a phone the spaces at the sides do not grow with the text, so a long word fits at 200%. */}
+      <div className="px-[20px] py-7 md:mt-6.5 md:p-0">
+        <Panel className="max-md:p-[24px]">
           <p>{text}</p>
-          {action && <div className="mt-6 flex">{action}</div>}
+          {action && <div className="mt-6 flex *:max-md:px-[20px]">{action}</div>}
         </Panel>
       </div>
     </>
