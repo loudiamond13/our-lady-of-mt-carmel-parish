@@ -31,6 +31,10 @@ internal static partial class PreviewLock
             // The code page takes this place later.
             ["/preview"] = comingSoon,
         };
+        foreach (var (name, type) in PreviewFiles.OfThePage)
+        {
+            open.Add("/preview-files/" + name, Results.Bytes(PreviewFiles.Held(name), type));
+        }
 
         app.Use((context, next) =>
         {

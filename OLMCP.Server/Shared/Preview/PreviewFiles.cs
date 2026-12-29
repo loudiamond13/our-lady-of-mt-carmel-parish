@@ -4,10 +4,20 @@ using OLMCP.Server.Shared.Pages;
 
 namespace OLMCP.Server.Shared.Preview;
 
-// The "Coming soon" page, held in the program, and the picture of its share card.
+// The "Coming soon" page and its few files, held in the program, and the picture of its share card.
 internal static class PreviewFiles
 {
     private const string Folder = "preview/";
+
+    // The only files the page asks for, with the type of each.
+    public static readonly IReadOnlyList<(string Name, string Type)> OfThePage =
+    [
+        ("preview.css", "text/css; charset=utf-8"),
+        ("ridgeline.svg", "image/svg+xml"),
+        ("logo.svg", "image/svg+xml"),
+        ("red-hat-display.woff2", "font/woff2"),
+        ("red-hat-text.woff2", "font/woff2"),
+    ];
 
     // One page for every address, so every shared link shows the same card (D-247).
     public static byte[] ComingSoon(string? site)
@@ -31,7 +41,7 @@ internal static class PreviewFiles
         return Bytes(stream);
     }
 
-    private static byte[] Held(string name)
+    public static byte[] Held(string name)
     {
         using var stream = typeof(PreviewFiles).Assembly.GetManifestResourceStream(Folder + name)
             ?? throw new InvalidOperationException($"The file {name} is not in the program.");
