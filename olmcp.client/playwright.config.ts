@@ -110,7 +110,14 @@ export default defineConfig({
     ['list'],
     ['json', { outputFile: jsonReport }],
     // Last, so the report is written and the apps are stopped when it searches for the code.
-    ['./e2e/support/codeSearch.ts', { report: jsonReport, logs: [logs, lockedLogs] }],
+    [
+      './e2e/support/codeSearch.ts',
+      {
+        report: join(import.meta.dirname, jsonReport),
+        results: join(import.meta.dirname, 'test-results'),
+        logs: [logs, lockedLogs],
+      },
+    ],
   ],
   use: { baseURL: origin, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
   projects: browsers === 'all' ? [...chromium, ...firefoxAndWebkit] : chromium,
