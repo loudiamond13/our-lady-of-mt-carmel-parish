@@ -1,10 +1,12 @@
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
+
+import { PageLink } from '@/core/routes/PageLink';
 
 export default function PublicLayout() {
   return (
     <>
       <header>
-        <Link to="/">Our Lady of Mt. Carmel Parish</Link>
+        <PageLink to="/">Our Lady of Mt. Carmel Parish</PageLink>
       </header>
       <main>
         <Outlet />

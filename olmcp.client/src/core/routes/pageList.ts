@@ -1,6 +1,13 @@
 // Addresses, titles and descriptions of the public pages (UI contract, D-292). Plain data, so that Node reads it too.
+type Letter =
+  | ('a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm')
+  | ('n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z');
+
+/** An address inside the app. An outside one does not fit: it names a scheme, or starts with two slashes. */
+export type PageAddress = '/' | `/${Letter}${string}`;
+
 export type PageEntry = {
-  address: string;
+  address: PageAddress;
   heading: string;
   title: string;
   description: string;
@@ -8,7 +15,7 @@ export type PageEntry = {
 
 const parish = 'Our Lady of Mt. Carmel Parish';
 
-const inner = (address: string, heading: string): PageEntry => ({
+const inner = (address: PageAddress, heading: string): PageEntry => ({
   address,
   heading,
   title: `${heading} | ${parish}`,

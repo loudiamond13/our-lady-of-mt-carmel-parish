@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { Link } from 'react-router';
 
 import { MessagePage } from '@/components/MessagePage';
+import { PageLink } from '@/core/routes/PageLink';
 import { notFoundTitle } from '@/core/routes/pageList';
 import { useArrival } from '@/hooks/useArrival';
 import { buttonClasses } from '@/ui/buttonClasses';
@@ -19,18 +19,18 @@ export default function NotFoundPage() {
       headingRef={heading}
       text="It may have moved, or the address may be mistyped."
       action={
-        <Link to="/" className={`${buttonClasses('main')} w-full md:w-auto`}>
+        <PageLink to="/" className={`${buttonClasses('main')} w-full md:w-auto`}>
           Go to the home page
-        </Link>
+        </PageLink>
       }
       links={
         <>
-          <Link to="/mass-times" className={link}>
+          <PageLink to="/mass-times" className={link}>
             Mass Times
-          </Link>
-          <Link to="/news" className={link}>
+          </PageLink>
+          <PageLink to="/news" className={link}>
             News
-          </Link>
+          </PageLink>
         </>
       }
     />

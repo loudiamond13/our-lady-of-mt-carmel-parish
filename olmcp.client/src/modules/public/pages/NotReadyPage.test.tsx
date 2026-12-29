@@ -3,9 +3,11 @@ import { RouterProvider } from 'react-router/dom';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
+import type { PageEntry } from '@/core/routes/pageList';
+
 import NotReadyPage from './NotReadyPage';
 
-const give = {
+const give: PageEntry = {
   address: '/give',
   heading: 'Give',
   title: 'Give | Our Lady of Mt. Carmel Parish',

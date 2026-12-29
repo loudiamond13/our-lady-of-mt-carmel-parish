@@ -26,7 +26,10 @@ async function open(address = '/') {
     <>
       {/* The mouse rests here, away from the links. */}
       <p style={{ height: 200 }}>Rest</p>
-      <PageLink to="/">Home</PageLink> <PageLink to="/news" onFocus={focused}>News</PageLink>
+      <PageLink to="/">Home</PageLink>{' '}
+      <PageLink to="/news" onFocus={focused}>
+        News
+      </PageLink>
     </>
   );
   const router = createMemoryRouter([{ path: '*', element: links }], { initialEntries: [address] });
@@ -34,14 +37,24 @@ async function open(address = '/') {
   await userEvent.hover(screen.getByText('Rest'));
   load.mockClear();
   vi.mocked(pageFileAt).mockClear();
-  return { router, home: screen.getByRole('link', { name: 'Home' }), news: screen.getByRole('link', { name: 'News' }) };
+  return {
+    screen,
+    router,
+    home: screen.getByRole('link', { name: 'Home' }),
+    news: screen.getByRole('link', { name: 'News' }),
+  };
 }
 
 type Link = Awaited<ReturnType<typeof open>>['news'];
 
+function focusOn(link: Link) {
+  const element = link.element();
+  if (element instanceof HTMLElement) element.focus();
+}
+
 const ways: [string, (link: Link) => unknown][] = [
   ['the pointer over it', (link) => link.hover()],
-  ['focus on it', (link) => (link.element() as HTMLElement).focus()],
+  ['focus on it', focusOn],
   ['a touch of it', (link) => link.element().dispatchEvent(new TouchEvent('touchstart', { bubbles: true }))],
 ];
 
@@ -62,7 +75,7 @@ test("a caller's own handler still runs", async () => {
   focused.mockClear();
   const app = await open();
 
-  (app.news.element() as HTMLElement).focus();
+  focusOn(app.news);
 
   expect(focused).toHaveBeenCalledOnce();
   expect(load).toHaveBeenCalledOnce();
@@ -80,7 +93,7 @@ for (const [name, connection] of sparing) {
     const app = await open();
 
     await app.news.hover();
-    (app.home.element() as HTMLElement).focus();
+    focusOn(app.home);
 
     expect(load).not.toHaveBeenCalled();
   });
@@ -96,7 +109,7 @@ for (const [name, connection] of spending) {
     Object.defineProperty(navigator, 'connection', { configurable: true, value: connection });
     const app = await open();
 
-    (app.news.element() as HTMLElement).focus();
+    focusOn(app.news);
 
     expect(load).toHaveBeenCalledOnce();
   });
@@ -107,11 +120,11 @@ test('a failed early load shows nothing and writes nothing', async () => {
   const app = await open();
   load.mockRejectedValue(new Error('gone'));
 
-  (app.news.element() as HTMLElement).focus();
+  focusOn(app.news);
   await new Promise((done) => setTimeout(done, 50));
 
   expect(load).toHaveBeenCalledOnce();
-  expect(document.body.textContent).toBe('RestHome News');
+  expect(app.screen.container.textContent).toBe('RestHome News');
 });
 
 test('the link of the open page is marked, and no other', async () => {

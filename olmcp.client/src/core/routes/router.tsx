@@ -6,17 +6,18 @@ import RootLayout from '@/layouts/RootLayout';
 
 import { lazyPage } from './lazyPage';
 import LoadError from './LoadError';
+import { homeFile, notFoundFile, notReadyFile } from './pageFiles';
 import { homePage, innerPages, notFoundTitle, type PageEntry } from './pageList';
 
-// Each page's files load when the page is first opened.
-const homeFile = lazyPage(async () => (await import('@/modules/public/pages/HomePage')).default);
-const notFoundFile = lazyPage(async () => (await import('@/modules/public/pages/NotFoundPage')).default);
+// Each page's files load when the page is first opened, or earlier when a link to it is pointed at.
+const homeRoute = lazyPage(async () => (await homeFile()).default);
+const notFoundRoute = lazyPage(async () => (await notFoundFile()).default);
 
 // One page file for all of them. Each address has its own component, so its heading is a new one.
 const notReadyPage = (page: PageEntry) => {
   let Page: ComponentType | undefined;
   return lazyPage(async () => {
-    const { default: NotReadyPage } = await import('@/modules/public/pages/NotReadyPage');
+    const { default: NotReadyPage } = await notReadyFile();
     // Made once, or going to the open page again would draw it from the start.
     return (Page ??= () => <NotReadyPage page={page} />);
   });
@@ -43,9 +44,9 @@ const routes: RouteObject[] = [
       {
         Component: PublicLayout,
         children: [
-          pageRoute(homePage.address, homePage.title, homeFile),
+          pageRoute(homePage.address, homePage.title, homeRoute),
           ...innerPages.map((page) => pageRoute(page.address, page.title, notReadyPage(page))),
-          pageRoute('*', notFoundTitle, notFoundFile),
+          pageRoute('*', notFoundTitle, notFoundRoute),
         ],
       },
     ],
