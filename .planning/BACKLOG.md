@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T08:20:24-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T08:39:07-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -123,6 +123,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-75, two more things to avoid in the data package (plan 03-08, 2026-12-29). Please answer before the first form that saves something:** new open reports from the last days are about saving data: [with a `scope`](https://github.com/TanStack/query/issues/12949), or when a save starts after its screen has closed. The app saves nothing yet.
   - A (recommended): add both to the list of D-322. Nothing planned needs them.
   - B: look again when the first form is built.
+- **B-76, a service that reads must not send a change (plan 03-34, 2026-12-29). Please answer before the first page with real data:** a link can read a page's data early. The code refuses a save there, but it cannot see when a service that says it only reads sends a change inside.
+  - A (recommended): with the first real service, build all reading services with one helper that can only read (GET).
+  - B: leave it to code review.
+- **B-77, how long data that was read early counts as fresh (plan 03-34, 2026-12-29). Please answer before the first page with real data:** no time is set now. The page then shows the early data at once, and reads it a second time in the background.
+  - A (recommended): each page sets its own time when it is built, for example 30 seconds for news.
+  - B: one time for the whole app.
+  - C: no time. Every visit reads twice and is always up to date.
+- **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
+  - A (recommended, built now): allow it. No data is lost, because the entry is empty.
+  - B: remove nothing. The page then shows "This page could not load." without having tried.
 
 ## Answered
 
