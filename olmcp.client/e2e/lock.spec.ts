@@ -76,6 +76,25 @@ test('Coming soon shows at every address and every size', async ({ page }) => {
   await expectComingSoonEverywhere(page);
 });
 
+test('the hills of Coming soon keep their height when the text grows', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(soon)).toBeVisible();
+
+  for (const [width, height, hills] of [
+    [390, 844, 170],
+    [834, 1194, 200],
+    [1440, 900, 250],
+    [844, 390, 100],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const size of ['100%', '200%']) {
+      await page.evaluate((text) => (document.documentElement.style.fontSize = text), size);
+      const at = `${width} by ${height}, text at ${size}`;
+      await expect(page.locator('.ridge'), at).toHaveCSS('height', `${hills}px`);
+    }
+  }
+});
+
 async function expectNoAxeFinding(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((violation) => violation.id)).toEqual([]);

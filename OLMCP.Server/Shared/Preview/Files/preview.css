@@ -89,11 +89,12 @@ p {
   line-height: 1.5;
 }
 
-/* The last strip has the page color, so that no thin navy line shows. */
+/* The last strip has the page color, so that no thin navy line shows. In px: the hills do not grow with the
+   text (D-340). */
 .ridge {
-  height: 10.625rem;
+  height: 170px;
   overflow: hidden;
-  background: linear-gradient(to top, var(--color-page-public) 0.625rem, transparent 0.625rem);
+  background: linear-gradient(to top, var(--color-page-public) 10px, transparent 10px);
 }
 
 /* It sits 2 px low. A phone shows the middle half of the drawing. */
@@ -132,8 +133,8 @@ p {
   }
 
   .ridge {
-    height: 12.5rem;
-    background: linear-gradient(to top, var(--color-page-public) 0.75rem, transparent 0.75rem);
+    height: 200px;
+    background: linear-gradient(to top, var(--color-page-public) 12px, transparent 12px);
   }
 
   .ridge img {
@@ -152,7 +153,7 @@ p {
   }
 
   .ridge {
-    height: 15.625rem;
+    height: 250px;
   }
 
   .ridge img {
@@ -164,7 +165,7 @@ p {
 /* Very low screens. */
 @media (height < 31.25rem) {
   .ridge {
-    height: 6.25rem;
+    height: 100px;
   }
 }
 
