@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "Completed 03-19-PLAN.md (03-08 stays halted: two packages wait for the owner)"
-last_updated: "2026-12-28T06:16:19.046Z"
+stopped_at: "Completed 03-23-PLAN.md (03-08 stays halted: two packages wait for the owner)"
+last_updated: "2026-12-29T11:57:17.883Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: dd41305c78692246757e61b6ca9e37cd6e48b321
+state_head: 5b88e4dd0915b227fb20105fda2e12fbfe629d3c
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 68
+  completed_plans: 69
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-28T00:16:29-06:00"
+updated: "2026-12-29T05:57:23-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 17 of 35
+Plan: 18 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -124,6 +124,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P15 | 12 min | 2 tasks | 5 files |
 | Phase 03 P16 | 22min | 2 tasks | 19 files |
 | Phase 03 P19 | 17 min | 3 tasks | 11 files |
+| Phase 03 P23 | 18min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -271,6 +272,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-19: the card title is the tab title, og:type is website and admin pages get the card too; the owner has not ruled
 - [Phase 03]: 03-19: Site:Address may end with one slash; the owner has not ruled
 - [Phase 03]: 03-19: a page is listed by search engines only with Listed: true in PageList
+- [Phase 03]: 03-23: the lock opens only GET and HEAD on its named addresses; every other method without a pass gets Coming soon, so plan 25 must let POST /preview through
+- [Phase 03]: 03-23: the package check also refuses a web.config that sets Preview, Site or the environment name
 
 ### Pending Todos
 
@@ -321,6 +324,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-28T06:16:17.922Z
-Stopped at: Completed 03-19-PLAN.md (03-08 stays halted: two packages wait for the owner)
+Last session: 2026-12-29T11:57:16.303Z
+Stopped at: Completed 03-23-PLAN.md (03-08 stays halted: two packages wait for the owner)
 Resume file: None
