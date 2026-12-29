@@ -44,7 +44,7 @@ test('the footer links are in the order of D-290', () => {
 test('every item opens a page of the page list', () => {
   const known = innerPages.map((page) => page.address);
 
-  for (const item of [...mainMenu, massTimes, giveOnline, ...phoneMenu, ...footerLinks]) {
-    expect(known, item.name).toContain(item.address);
-  }
+  const items = [...mainMenu, massTimes, giveOnline, ...phoneMenu, ...footerLinks];
+
+  expect(items.filter((item) => !known.includes(item.address))).toEqual([]);
 });

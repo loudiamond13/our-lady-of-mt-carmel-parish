@@ -1,14 +1,14 @@
 import { Outlet } from 'react-router';
 
-import { PageLink } from '@/core/routes/PageLink';
+import { mainId, SkipLink } from '@/components/SkipLink';
+import { PublicHeader } from '@/modules/public/components/PublicHeader';
 
 export default function PublicLayout() {
   return (
     <>
-      <header>
-        <PageLink to="/">Our Lady of Mt. Carmel Parish</PageLink>
-      </header>
-      <main>
+      <SkipLink className="surface-navy" />
+      <PublicHeader />
+      <main id={mainId} tabIndex={-1}>
         <Outlet />
       </main>
     </>

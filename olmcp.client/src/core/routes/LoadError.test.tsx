@@ -22,7 +22,8 @@ vi.mock('./openFresh', () => ({ openFresh: vi.fn<() => void>() }));
 
 const couldNotLoad = 'This page could not load.';
 const checkAndTry = 'Check your connection and try again.';
-const parish = 'Our Lady of Mt. Carmel Parish';
+// The home link of the header, at the phone width these tests run at.
+const homeLinkName = 'Our Lady of Mt. Carmel';
 
 function Page({ name }: { name: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -106,7 +107,7 @@ test('the message stands in the page area, under the same header, and its links 
   expect(document.title).toBe('News | Parish');
   expect(document.body.textContent).not.toContain('detail');
 
-  await app.screen.getByRole('banner').getByRole('link', { name: parish }).click();
+  await app.screen.getByRole('banner').getByRole('link', { name: homeLinkName }).click();
   await expect.element(app.heading('Home')).toHaveFocus();
 });
 

@@ -42,7 +42,9 @@ export default defineConfig(({ command, mode }) => ({
     ...(command === 'serve' && mode !== 'test' && !env.VITEST ? { https: devCertificate() } : {}),
   },
   // Bundled up front, or Vite reloads a test while it runs.
-  optimizeDeps: { include: ['@tanstack/react-query', 'react-dom/client', 'react-router', 'react-router/dom'] },
+  optimizeDeps: {
+    include: ['@tanstack/react-query', 'lucide-react', 'react-dom/client', 'react-router', 'react-router/dom'],
+  },
   build: {
     outDir: '../OLMCP.Server/wwwroot',
     emptyOutDir: true,

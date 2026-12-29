@@ -31,6 +31,8 @@ vi.mock('@/modules/public/pages/NotFoundPage', (original) => {
 });
 
 const parish = 'Our Lady of Mt. Carmel Parish';
+// The home link of the header, at the phone width these tests run at.
+const homeLinkName = 'Our Lady of Mt. Carmel';
 const notFound = 'We could not find that page.';
 
 // "Pages and titles" of the UI contract.
@@ -62,7 +64,7 @@ async function openAt(address: string) {
     screen,
     heading,
     toNews: () => screen.getByRole('main').getByRole('link', { name: 'News' }).click(),
-    toHome: () => screen.getByRole('banner').getByRole('link', { name: parish }).click(),
+    toHome: () => screen.getByRole('banner').getByRole('link', { name: homeLinkName }).click(),
   };
 }
 
@@ -80,7 +82,7 @@ test('a page file is not asked for before its page opens', async () => {
   await expect.element(app.heading('News')).toBeVisible();
   expect(asked).toEqual(['not found', 'not ready']);
 
-  await app.screen.getByRole('banner').getByRole('link', { name: parish }).hover();
+  await app.screen.getByRole('banner').getByRole('link', { name: homeLinkName }).hover();
   await expect.poll(() => asked).toEqual(['not found', 'not ready', 'home']);
   await expect.element(app.heading('News')).toBeVisible();
   await app.toHome();

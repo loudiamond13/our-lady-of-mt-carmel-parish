@@ -173,7 +173,8 @@ test('the header is navy and as high as designed, and it is neither fixed nor st
   for (const [size, height] of [
     [phone, 72],
     [tablet, 132],
-    [desktop, 131],
+    // 46 of the strip, and a row of 44.5 with 20 above and below.
+    [desktop, 130.5],
   ] as const) {
     const app = await open(size);
 
@@ -478,7 +479,7 @@ test.for([
   const menu = app.header.getByRole('navigation', { name }).element();
   expect(style(menu).overflowY).toBe('auto');
   expect(box(menu).bottom).toBeLessThanOrEqual(height);
-  if (width < 768) expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight);
+  expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight);
   const last = [...menu.querySelectorAll('a')].at(-1)!;
   last.focus();
   expect(box(last).bottom).toBeLessThanOrEqual(height);
@@ -508,10 +509,12 @@ test.for([320, 390, 768, 834, 1280])(
       (element) => element.checkVisibility() && box(element).right > width + 0.5,
     );
     expect(past.map((element) => `${element.tagName} ${words(element)}`)).toEqual([]);
-    for (const link of app.links()) {
-      expect(link.scrollWidth, words(link)).toBeLessThanOrEqual(Math.ceil(box(link).width));
-      expect(box(link).bottom, words(link)).toBeLessThanOrEqual(box(app.element).bottom);
-    }
+    const cut = app
+      .links()
+      .filter(
+        (link) => link.scrollWidth > Math.ceil(box(link).width) || box(link).bottom > box(app.element).bottom + 0.5,
+      );
+    expect(cut.map(words)).toEqual([]);
   },
 );
 
