@@ -28,6 +28,16 @@ internal static class PreviewFiles
             page.Replace("<!-- page-head -->", PageHead.Tags(card, site), StringComparison.Ordinal));
     }
 
+    // The code page, plain or with the sentence about a mistake. The field is always empty.
+    public static string CodePage(string? mistake)
+    {
+        var page = Encoding.UTF8.GetString(Held("preview.html"));
+        var error = mistake is null ? "" : $"""<p class="error" id="code-error">{mistake}</p>""";
+        var state = mistake is null ? "" : """ aria-invalid="true" aria-describedby="code-error" autofocus""";
+        return page.Replace("<!-- error -->", error, StringComparison.Ordinal)
+            .Replace(" data-field-state", state, StringComparison.Ordinal);
+    }
+
     // Read once, at the start. Nothing when the client is not built.
     public static byte[]? ShareCard(IFileProvider webRoot)
     {

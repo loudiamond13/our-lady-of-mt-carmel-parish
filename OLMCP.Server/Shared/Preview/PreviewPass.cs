@@ -15,7 +15,8 @@ internal sealed class PreviewPass
     // A pass is an end time, a dot and a signature. That is shorter than this.
     private const int LongestPass = 64;
 
-    private static readonly TimeSpan Life = TimeSpan.FromDays(30);
+    // How long a browser stays open (D-245).
+    public static readonly TimeSpan Life = TimeSpan.FromDays(30);
 
     // Letters and digits without 0, O, 1, I and L (D-287).
     private static readonly SearchValues<char> Allowed = SearchValues.Create("ABCDEFGHJKMNPQRSTUVWXYZ23456789");

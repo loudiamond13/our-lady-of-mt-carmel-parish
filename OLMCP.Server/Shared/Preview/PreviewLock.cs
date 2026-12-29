@@ -28,26 +28,34 @@ internal static partial class PreviewLock
             ["/health"] = null,
             ["/robots.txt"] = null,
             ["/share-card.png"] = card is null ? null : Results.Bytes(card, "image/png"),
-            // The code page takes this place later.
-            ["/preview"] = comingSoon,
         };
         foreach (var (name, type) in PreviewFiles.OfThePage)
         {
             open.Add("/preview-files/" + name, Results.Bytes(PreviewFiles.Held(name), type));
         }
 
+        // One counter for the whole app, so for every visitor together (D-281).
+        var form = new PreviewForm(
+            settings.Pass, new TryCounter(app.Services.GetRequiredService<TimeProvider>()));
+
         app.Use((context, next) =>
         {
             var request = context.Request;
-            if (settings.Pass?.IsValid(request.Cookies[Cookie]) == true)
+            var reading = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
+            var path = request.Path.Value ?? "";
+            // The code page, by its exact name, is the only address that takes a form.
+            var codePage = string.Equals(path, "/preview", StringComparison.Ordinal)
+                && (reading || HttpMethods.IsPost(request.Method));
+            // The cookie comes first, so an open browser is never counted.
+            var unlocked = settings.Pass?.IsValid(request.Cookies[Cookie]) == true;
+            if (unlocked && !codePage)
             {
                 return next(context);
             }
 
             var answer = comingSoon;
-            // Only reading opens anything.
-            if ((HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
-                && open.TryGetValue(request.Path.Value ?? "", out var own))
+            // Else only reading opens anything.
+            if (!codePage && reading && open.TryGetValue(path, out var own))
             {
                 if (own is null)
                 {
@@ -59,7 +67,18 @@ internal static partial class PreviewLock
 
             context.Response.Headers["X-Robots-Tag"] = "noindex";
             context.Response.Headers.CacheControl = "no-store";
-            return answer.ExecuteAsync(context);
+            if (!codePage)
+            {
+                return answer.ExecuteAsync(context);
+            }
+
+            // An open browser has nothing to type.
+            if (unlocked)
+            {
+                return PreviewForm.GoHome(context);
+            }
+
+            return reading ? form.Show(context) : form.Send(context);
         });
     }
 
