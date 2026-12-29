@@ -48,3 +48,8 @@ export const innerPages: readonly PageEntry[] = [
 export const pageList: readonly PageEntry[] = [homePage, ...innerPages];
 
 export const notFoundTitle = `Page not found | ${parish}`;
+
+// The words of the message pages. Their shapes are made of the same ones.
+export const notReadyText = 'This page is not ready yet.';
+export const notFoundHeading = 'We could not find that page.';
+export const notFoundText = 'It may have moved, or the address may be mistyped.';

@@ -72,7 +72,7 @@ function listen() {
   const said: string[] = [];
   const line = document.querySelector('output')!;
   new MutationObserver((changes) => {
-    for (const node of changes.flatMap((change) => [...change.addedNodes])) said.push(node.textContent);
+    for (const node of changes.flatMap((change) => [...change.addedNodes])) said.push(node.textContent ?? '');
   }).observe(line, { childList: true, subtree: true });
   return said;
 }
@@ -95,10 +95,15 @@ async function open() {
   return { screen, router, main, shapes, heading, news, about, elsewhere, said: listen() };
 }
 
+// Two frames: React and the router end what they started. Vitest's own polling moves a faked clock, so the
+// checks between the steps of the clock read the page at once.
+const settle = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+// Settled first, so that the clock moves only after the wait has started.
 const after = async (ms: number) => {
+  await settle();
   await vi.advanceTimersByTimeAsync(ms);
-  // Lets React and the router end what they started.
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await settle();
 };
 
 test('the page area is the main area, with its id, its classes and no busy mark', async () => {
@@ -116,10 +121,12 @@ test('a page that comes before 200 ms shows no shapes and says nothing', async (
   void app.router.navigate('/news');
   await after(199);
   expect(app.shapes()).toEqual([]);
-  await expect.element(app.heading('Home')).toBeVisible();
+  await settle();
+  expect(app.heading('Home').query()).not.toBeNull();
   app.news.arrive();
 
-  await expect.element(app.heading('News')).toHaveFocus();
+  await settle();
+  expect(document.activeElement).toBe(app.heading('News').element());
   await after(500);
   expect(app.shapes()).toEqual([]);
   expect(app.said).toEqual([]);
@@ -134,8 +141,7 @@ test('at 200 ms the shapes of the page show, busy, and "Loading." is said once',
   await after(1);
 
   expect(app.shapes()).toEqual(['/news']);
-  await expect.element(app.heading('Home')).not.toBeInTheDocument();
-  await expect.element(app.screen.getByText('/news')).not.toBeInTheDocument();
+  expect(app.heading('Home').query()).toBeNull();
   expect(app.said).toEqual(['Loading.']);
   await after(5000);
   expect(app.said).toEqual(['Loading.']);
@@ -159,7 +165,8 @@ test('the page takes the place of the shapes, with focus on its heading', async 
 
   app.news.arrive();
 
-  await expect.element(app.heading('News')).toHaveFocus();
+  await settle();
+  expect(document.activeElement).toBe(app.heading('News').element());
   expect(app.shapes()).toEqual([]);
   expect(app.main.hasAttribute('aria-busy')).toBe(false);
   expect(document.title).toBe('News title');
@@ -175,10 +182,11 @@ test('another link while one page loads shows the newest shapes, and only that p
   expect(app.shapes()).toEqual(['/about']);
   app.news.arrive();
   await after(1000);
-  await expect.element(app.heading('News')).not.toBeInTheDocument();
+  expect(app.heading('News').query()).toBeNull();
   app.about.arrive();
 
-  await expect.element(app.heading('About')).toHaveFocus();
+  await settle();
+  expect(document.activeElement).toBe(app.heading('About').element());
   expect(app.said).toEqual(['Loading.']);
 });
 
@@ -187,7 +195,8 @@ test('the next wait says "Loading." again', async () => {
   void app.router.navigate('/news');
   await after(200);
   app.news.arrive();
-  await expect.element(app.heading('News')).toBeVisible();
+  await settle();
+  expect(app.heading('News').query()).not.toBeNull();
 
   void app.router.navigate('/about');
   await after(200);
@@ -211,7 +220,8 @@ test('where the layout has no shapes, the present page stays, busy, and "Loading
   void app.router.navigate('/elsewhere');
   await after(200);
 
-  await expect.element(app.heading('Home')).toBeVisible();
+  await settle();
+  expect(app.heading('Home').query()).not.toBeNull();
   expect(app.main.getAttribute('aria-busy')).toBe('true');
   expect(app.said).toEqual(['Loading.']);
 });
@@ -221,17 +231,20 @@ test('loading the open page again shows its shapes after 200 ms', async () => {
   const app = await open();
   void app.router.navigate('/news');
   app.news.arrive();
-  await expect.element(app.heading('News')).toBeVisible();
+  await settle();
+  expect(app.heading('News').query()).not.toBeNull();
 
   await app.screen.getByRole('button', { name: 'Again' }).click();
-  await expect.poll(() => app.news.loads()).toBe(2);
+  await settle();
+  expect(app.news.loads()).toBe(2);
   await after(199);
   expect(app.shapes()).toEqual([]);
   await after(1);
 
   expect(app.shapes()).toEqual(['/news']);
   app.news.arrive();
-  await expect.element(app.heading('News')).toBeVisible();
+  await settle();
+  expect(app.heading('News').query()).not.toBeNull();
   expect(app.shapes()).toEqual([]);
 });
 

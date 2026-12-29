@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 
+import { notReadyText } from '@/core/routes/pageList';
 import { useArrival } from '@/hooks/useArrival';
 
 import { AdminMessage } from '../components/AdminMessage';
@@ -10,5 +11,5 @@ export default function DashboardPage() {
   const { heading, title } = adminPage('/admin');
   const headingRef = useRef<HTMLHeadingElement>(null);
   useArrival(title, headingRef);
-  return <AdminMessage heading={heading} headingRef={headingRef} text="This page is not ready yet." />;
+  return <AdminMessage heading={heading} headingRef={headingRef} text={notReadyText} />;
 }

@@ -3,9 +3,10 @@ import type { ReactNode, Ref } from 'react';
 import { PageHeading } from './PageHeading';
 
 export type MessagePageProps = {
-  heading: string;
+  /** Words, or the shapes of a skeleton over the same words. */
+  heading: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
-  text: string;
+  text: ReactNode;
   action?: ReactNode;
   links?: ReactNode;
 };

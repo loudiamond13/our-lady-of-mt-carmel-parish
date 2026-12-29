@@ -39,7 +39,11 @@ async function beside(width: number, real: ReactNode, address: string) {
   ]);
   const screen = await render(<RouterProvider router={router} />);
   await c.fontsReady();
-  const part = (id: string) => screen.getByTestId(id).element() as HTMLElement;
+  const part = (id: string) => {
+    const found = screen.getByTestId(id).element();
+    if (!(found instanceof HTMLElement)) throw new Error(`there is no ${id} part`);
+    return found;
+  };
   return { screen, real: part('real'), shape: part('shape') };
 }
 
@@ -72,28 +76,33 @@ test.for(widths)('at %i px the two buttons of the home skeleton have the sizes o
   expect(places(shape, '.absolute.inset-0.animate-skeleton')).toEqual(places(real, 'a'));
 });
 
-test.for([390, 1440])('at %i px every word of the home skeleton is under a shape, and nothing takes focus', async (width) => {
-  const { shape } = await beside(width, <WelcomeArea />, '/');
-  const lines = [...shape.querySelectorAll('h1, p')];
+test.for([390, 1440])(
+  'at %i px every word of the home skeleton is under a shape, and nothing takes focus',
+  async (width) => {
+    const { shape } = await beside(width, <WelcomeArea />, '/');
+    const lines = [...shape.querySelectorAll('h1, p')];
 
-  expect(lines).toHaveLength(width < 768 ? 2 : 3);
-  for (const line of lines) {
-    const covered = line.firstElementChild!;
-    expect(covered.textContent).toBe(line.textContent);
-    expect(getComputedStyle(covered).color).toBe(c.clear);
-    expect(getComputedStyle(covered).backgroundColor).toBe(c.placeholderNavy);
-  }
-  expect(shape.querySelectorAll('a, button, input')).toHaveLength(0);
-  expect(shape.querySelector('img')).toBeNull();
-  // The ridgeline is drawn as it is.
-  expect(shape.querySelector('svg polygon')).not.toBeNull();
-  // The arch is a shape that fades, so its frame has no color of its own.
-  const arch = shape.querySelector('.rounded-t-arch-phone')!;
-  expect(getComputedStyle(arch).backgroundColor).toBe(c.clear);
-  expect(getComputedStyle(arch.firstElementChild!).backgroundColor).toBe(c.placeholderNavy);
-});
+    expect(lines).toHaveLength(width < 768 ? 2 : 3);
+    for (const line of lines) {
+      const covered = line.firstElementChild!;
+      expect(covered.textContent).toBe(line.textContent);
+      expect(getComputedStyle(covered).color).toBe(c.clear);
+      expect(getComputedStyle(covered).backgroundColor).toBe(c.placeholderNavy);
+    }
+    expect(shape.querySelectorAll('a, button, input')).toHaveLength(0);
+    expect(shape.querySelector('img')).toBeNull();
+    // The ridgeline is drawn as it is.
+    expect(shape.querySelector('svg polygon')).not.toBeNull();
+    // The arch is a shape that fades, so its frame has no color of its own.
+    const arch = shape.querySelector('.rounded-t-arch-phone')!;
+    expect(getComputedStyle(arch).backgroundColor).toBe(c.clear);
+    expect(getComputedStyle(arch.firstElementChild!).backgroundColor).toBe(c.placeholderNavy);
+  },
+);
 
-test.for(widths.flatMap((width) => ['/news', '/bulletin-board', '/mass-intentions'].map((address) => ({ width, address }))))(
+test.for(
+  widths.flatMap((width) => ['/news', '/bulletin-board', '/mass-intentions'].map((address) => ({ width, address }))),
+)(
   'at $width px the skeleton of $address is as high as the page, with a title and a sentence',
   async ({ width, address }) => {
     const { real, shape } = await beside(width, <NotReadyPage page={entry(address)} />, address);

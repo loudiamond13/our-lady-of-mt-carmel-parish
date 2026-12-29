@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 
 import { PageLink } from '@/core/routes/PageLink';
+import { notFoundHeading, notFoundText } from '@/core/routes/pageList';
 import { useArrival } from '@/hooks/useArrival';
 import { buttonClasses } from '@/ui/buttonClasses';
 
@@ -13,9 +14,9 @@ export default function AdminNotFoundPage() {
   useArrival(adminNotFoundTitle, heading);
   return (
     <AdminMessage
-      heading="We could not find that page."
+      heading={notFoundHeading}
       headingRef={heading}
-      text="It may have moved, or the address may be mistyped."
+      text={notFoundText}
       action={
         <PageLink to={adminPage('/admin').address} className={`${buttonClasses('main')} w-full md:w-auto`}>
           Go to the dashboard

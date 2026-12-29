@@ -33,7 +33,11 @@ async function beside(width: number, real: ReactNode, address: string) {
   ]);
   const screen = await render(<RouterProvider router={router} />);
   await c.fontsReady();
-  const part = (id: string) => screen.getByTestId(id).element() as HTMLElement;
+  const part = (id: string) => {
+    const found = screen.getByTestId(id).element();
+    if (!(found instanceof HTMLElement)) throw new Error(`there is no ${id} part`);
+    return found;
+  };
   return { screen, real: part('real'), shape: part('shape') };
 }
 

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 import { MessagePage } from '@/components/MessagePage';
 import { PageLink } from '@/core/routes/PageLink';
-import { notFoundTitle } from '@/core/routes/pageList';
+import { notFoundHeading, notFoundText, notFoundTitle } from '@/core/routes/pageList';
 import { useArrival } from '@/hooks/useArrival';
 import { buttonClasses } from '@/ui/buttonClasses';
 
@@ -15,9 +15,9 @@ export default function NotFoundPage() {
   useArrival(notFoundTitle, heading);
   return (
     <MessagePage
-      heading="We could not find that page."
+      heading={notFoundHeading}
       headingRef={heading}
-      text="It may have moved, or the address may be mistyped."
+      text={notFoundText}
       action={
         <PageLink to="/" className={`${buttonClasses('main')} w-full md:w-auto`}>
           Go to the home page
