@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T11:28:23-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T11:35:07-06:00*
 
 ## What This Is
 
@@ -465,6 +465,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-332 | The Windows job of CI also installs betterleaks, before plan 03-35 (owner, 2026-12-29) | B-90, D-325 | The install is proven before the merge, not by the first real deploy |
 | D-333 | The Run window of the deploy says "What to do" and "Full commit id of main (for deploy only)" (owner, 2026-12-29) | B-91, D-302 | Plain words instead of the raw names |
 | D-334 | The frame of D-327 is a single blue line on every page, above the content, with all four sides showing. On navy its contrast is 2.4 to 1. That is an approved exception to the 3 to 1 of the design contract, for this one frame only (owner, 2026-12-29) | B-92, D-327 | The owner wants a plain line. Every other focus frame keeps its color and its contrast |
+| D-335 | The branch of phase 3 may go to GitHub early, with an open pull request that is not for merging yet. Repairs may be pushed to it until its checks pass. The first push is the newest commit that passed the full check on the PC, not the end of wave 4 (owner, 2026-12-29) | D-318, D-332, plan 03-35 | Problems that only GitHub can show are cheaper to solve now. The whole history is scanned before each push. No merge and no deploy |
 
 ### Follow-on effects to carry into requirements
 
