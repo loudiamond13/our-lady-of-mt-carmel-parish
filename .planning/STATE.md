@@ -3,11 +3,11 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-08-PLAN.md; 03-34 stays halted until its query settings are built
-last_updated: "2026-12-29T14:19:46.556Z"
+stopped_at: Completed 03-34-PLAN.md
+last_updated: "2026-12-29T14:38:17.812Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 33a253a99d293dbc1afc4ff4d696767624a632cb
+state_head: cce9b32d39206df76809160553d8df53b34de534
 progress:
   total_phases: 12
   completed_phases: 2
@@ -15,7 +15,7 @@ progress:
   completed_plans: 72
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T08:19:54-06:00"
+updated: "2026-12-29T08:38:30-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 21 of 35
+Plan: 22 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -129,6 +129,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P27 | 37min | 2 tasks | 13 files |
 | Phase 03 P34 | 33min | 2 tasks | 18 files |
 | Phase 03 P08 | 27min | 3 tasks | 12 files |
+| Phase 03 P34 | 48 min | 2 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -288,6 +289,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-34: when the one more try fails, the page is opened fresh at once; focus reads the heading and the polite line reads the second sentence (the owner has not ruled)
 - [Phase 03]: 03-08: lucide-react 1.90.0 and @tanstack/react-query 5.108.7 are installed (D-323, D-322). The first test that imports one adds it to optimizeDeps.include in vite.config.ts
 - [Phase 03]: 03-08: new TanStack reports cannot touch the app only while the query client keeps networkMode 'always' and retry false and no mutation uses a scope (see 03-08-SUMMARY.md)
+- [Phase 03]: 03-34: a failed early read is removed from the store so the next page reads for itself (reading of D-322: removing is not a query reset; the owner has not ruled)
+- [Phase 03]: 03-34: a reading service is a plain object typed ReadingQuery; TanStack queryOptions() results do not fit, as their type allows select and initialData
+- [Phase 03]: 03-34: the first page with data sets its own staleTime (not decided), draws stored data before an error, and its Try again calls refetch, never a reset
 
 ### Pending Todos
 
@@ -314,7 +318,6 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 12, parish: real details and photos to replace the placeholders
 - Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
 - 03-14: before Plan 32 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
-- 03-34 is halted: the query client and early loading of data are still to be built. @tanstack/react-query is installed now (D-322, see 03-34-SUMMARY.md)
 
 ### Quick Tasks Completed
 
@@ -338,6 +341,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T14:19:45.454Z
-Stopped at: Completed 03-08-PLAN.md; 03-34 stays halted until its query settings are built
+Last session: 2026-12-29T14:38:16.689Z
+Stopped at: Completed 03-34-PLAN.md
 Resume file: None

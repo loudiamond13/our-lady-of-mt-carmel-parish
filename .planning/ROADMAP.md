@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T08:19:37-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T08:38:30-06:00*
 
 ## Overview
 
@@ -265,7 +265,7 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [x] 03-19-PLAN.md: Titles, descriptions and share cards of all addresses from the server (wave 5)
-- [ ] 03-34-PLAN.md: The load error, the 15 second limit and links that load early (wave 5). Halted: the query settings and early loading of data are still to be built
+- [x] 03-34-PLAN.md: The load error, the 15 second limit and links that load early (wave 5)
 - [ ] 03-35-PLAN.md: The owner's yes or no for an early push, and the results of the checks on GitHub (wave 5, needs the owner)
 
 **Wave 6** *(blocked on Wave 5 completion)*
@@ -619,7 +619,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
-| 3. Design system, shells and early deploy | 20/35 | In Progress | - |
+| 3. Design system, shells and early deploy | 21/35 | In Progress | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/TBD | Not started | - |
