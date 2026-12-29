@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-35-PLAN.md
-last_updated: "2026-12-29T16:59:35.936Z"
+stopped_at: Completed 03-22-PLAN.md
+last_updated: "2026-12-29T19:13:51.279Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 4ac5c3f9e7c13a1cb68f555c948803c6ced7577e
+state_head: "217235b4bb935790cc356bd20bf0bd2ede6d46a9"
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 77
+  completed_plans: 78
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T12:26:12-06:00"
+updated: "2026-12-29T13:22:07-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 27 of 35
+Plan: 28 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -134,6 +134,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P20 | 27 min | 3 tasks | 19 files |
 | Phase 03 P21 | 29min | 2 tasks | 9 files |
 | Phase 03 P17 | 12 min | 2 tasks | 6 files |
+| Phase 03 P22 | 45min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -307,6 +308,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Plan 03-21: a picture that failed is removed, because the browser draws a grey frame around it
 - [Phase 03]: Plan 03-17: betterleaks alone is asked for as a second argument of package-content.mjs and download-package.mjs; deploy.yml gives the login to one PowerShell step
 - [Phase 03]: Plan 03-35: the branch is in a pull request that is not for merging yet; all checks of a pull request pass on GitHub, and Web Deploy keeps the kept folders there
+- [Phase 03]: Phone menus (03-22): below 768px a fixed bottom menu and a More sheet, with the room for them kept by the footer
+- [Phase 03]: Phone menus (03-22): viewport-fit=cover added; the body keeps the sides clear of a notch and each fixed part adds its own safe area
+- [Phase 03]: Phone menus (03-22): with enlarged text the bottom menu wraps to a second row, whole words. Executor reading, the owner has not ruled
 
 ### Pending Todos
 
@@ -358,6 +362,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T16:59:33.165Z
-Stopped at: Completed 03-35-PLAN.md
+Last session: 2026-12-29T19:13:50.049Z
+Stopped at: Completed 03-22-PLAN.md
 Resume file: None
