@@ -1,5 +1,7 @@
 import { test as base, expect, type Request } from '@playwright/test';
 
+import { lockedOrigin } from '../../playwright.config';
+
 export { expect };
 
 declare global {
@@ -21,7 +23,7 @@ export interface Watch {
 }
 
 // Every test made with this one fails at its end after a console message of any level, a page error,
-// a failed request, a bad answer or content blocked by the policy.
+// a failed request, a bad answer, a request to another address or content blocked by the policy.
 export const test = base.extend<{ watch: Watch }>({
   watch: [
     async ({ context, baseURL }, provide) => {
@@ -51,7 +53,11 @@ export const test = base.extend<{ watch: Watch }>({
         problems.push(`console ${message.type()}: ${message.text()}`);
       });
       context.on('weberror', (error) => problems.push(`page error: ${error.error().message}`));
+      const own = [new URL(baseURL!).origin, lockedOrigin];
       context.on('request', (request) => {
+        const { protocol, origin } = new URL(request.url());
+        if (protocol.startsWith('http') && !own.includes(origin))
+          problems.push(`request to another address: ${origin}`);
         loading.add(request);
         changed = Date.now();
       });
