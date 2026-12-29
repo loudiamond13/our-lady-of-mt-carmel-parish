@@ -38,6 +38,9 @@ public sealed class ProxyReportTests
 
         Assert.Equal($"{Line} forwarded header {forwarded}, HTTPS {https}", Assert.Single(Lines(app)));
         Assert.DoesNotContain(app.Logs.Entries, entry => entry.Message.Contains("planted", StringComparison.Ordinal));
+        // Nothing of the request comes along unseen, as its path would.
+        var line = Assert.Single(app.Logs.Entries, entry => entry.Message.StartsWith(Line, StringComparison.Ordinal));
+        Assert.Equal(["EventId", "Forwarded", "Https", "SourceContext"], line.Fields);
     }
 
     [Fact]
