@@ -35,6 +35,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The "Coming soon" page and its files ship inside the program. -->
+    <EmbeddedResource Include="Shared\Preview\Files\*" LogicalName="preview/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The types under Shared/ are internal, and the tests use some of them. -->
     <InternalsVisibleTo Include="OLMCP.Server.Tests" />
   </ItemGroup>

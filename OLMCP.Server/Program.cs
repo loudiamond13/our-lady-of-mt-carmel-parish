@@ -6,6 +6,7 @@ using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
 using OLMCP.Server.Shared.Logging;
 using OLMCP.Server.Shared.Pages;
+using OLMCP.Server.Shared.Preview;
 using OLMCP.Server.Shared.Security;
 using OLMCP.Server.Shared.Time;
 
@@ -88,6 +89,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+var site = SiteAddress.Read(app.Configuration, app.Logger);
+// Before routing, so no page, file or call is reached without a pass (D-244).
+app.UsePreviewLock(site);
 // Named here, so that routing runs inside the error handler.
 app.UseRouting();
 app.UseAuthentication();
@@ -115,7 +119,7 @@ app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponse.WriteAsyn
 app.MapControllers();
 app.Map("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound)).AllowAnonymous();
 // Every page address. The server writes the head of the page before any script runs.
-var pages = PageAnswer.Read(app.Environment.WebRootFileProvider, SiteAddress.Read(app.Configuration, app.Logger));
+var pages = PageAnswer.Read(app.Environment.WebRootFileProvider, site);
 app.MapMethods("{*path:nonfile}", [HttpMethods.Get, HttpMethods.Head], pages.For)
     .WithOrder(int.MaxValue)
     .AllowAnonymous();
