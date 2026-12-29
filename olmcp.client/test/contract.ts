@@ -13,6 +13,7 @@ export const placeholderNavy = 'rgb(43, 69, 152)';
 export const textSecondary = 'rgb(81, 96, 127)';
 export const textBody = 'rgb(61, 75, 105)';
 export const onNavy = 'rgb(213, 222, 248)';
+export const onNavySmall = 'rgb(195, 208, 245)';
 export const divider = 'rgb(230, 236, 248)';
 export const pageAdmin = 'rgb(241, 244, 251)';
 export const textNavAdmin = 'rgb(51, 65, 95)';
