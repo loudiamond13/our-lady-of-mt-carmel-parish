@@ -85,7 +85,10 @@ test('the words of a line are hidden from sight and from screen readers', async 
   );
 
   expect(line().textContent).toBe(title);
-  expect(getComputedStyle(line()).color).toBe(c.clear);
+  // Hidden, not only clear: clear words are still words to a check of contrast (A11Y-01).
+  const words = line().firstElementChild ?? line();
+  expect(getComputedStyle(words).visibility).toBe('hidden');
+  expect(words.textContent).toBe(title);
   expect(line().getAttribute('aria-hidden')).toBe('true');
   expect(screen.getByRole('heading', { name: title }).elements()).toEqual([]);
 });
