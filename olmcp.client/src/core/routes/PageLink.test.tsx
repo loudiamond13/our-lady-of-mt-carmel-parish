@@ -1,8 +1,11 @@
-import { createMemoryRouter } from 'react-router';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { createMemoryRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+
+import { queryClient, type ReadingQuery } from '@/core/api/queryClient';
 
 import { pageFileAt } from './pageFiles';
 import { PageLink } from './PageLink';
@@ -13,27 +16,48 @@ vi.mock('./pageFiles', () => ({ pageFileAt: vi.fn<() => typeof load>(() => load)
 
 const focused = vi.fn<() => void>();
 
+// A stand-in for a service that only reads, and the page that shows what it gives.
+const read = vi.fn<() => Promise<string>>();
+const latest: ReadingQuery<string> = { queryKey: ['stand-in news'], queryFn: read, staleTime: 60_000 };
+
+function NewsPage() {
+  const { data, status } = useQuery(latest);
+  if (status === 'pending') return <p>Reading</p>;
+  return <p>{status === 'error' ? 'Could not read' : `News: ${data}`}</p>;
+}
+
 beforeEach(() => {
   load.mockReset().mockResolvedValue(undefined);
   vi.mocked(pageFileAt).mockClear();
+  read.mockReset().mockResolvedValue('first');
 });
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'connection');
+  queryClient.clear();
 });
 
-async function open(address = '/') {
+async function open(address = '/', reads: ReadingQuery = latest) {
   const links = (
     <>
       {/* The mouse rests here, away from the links. */}
       <p style={{ height: 200 }}>Rest</p>
       <PageLink to="/">Home</PageLink>{' '}
-      <PageLink to="/news" onFocus={focused}>
+      <PageLink to="/news" onFocus={focused} reads={reads}>
         News
       </PageLink>
+      <Outlet />
     </>
   );
-  const router = createMemoryRouter([{ path: '*', element: links }], { initialEntries: [address] });
-  const screen = await render(<RouterProvider router={router} />);
+  const pages = [
+    { path: 'news', element: <NewsPage /> },
+    { path: '*', element: null },
+  ];
+  const router = createMemoryRouter([{ path: '/', element: links, children: pages }], { initialEntries: [address] });
+  const screen = await render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   await userEvent.hover(screen.getByText('Rest'));
   load.mockClear();
   vi.mocked(pageFileAt).mockClear();
@@ -96,6 +120,7 @@ for (const [name, connection] of sparing) {
     focusOn(app.home);
 
     expect(load).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
   });
 }
 
@@ -115,16 +140,109 @@ for (const [name, connection] of spending) {
   });
 }
 
+// Long enough for a failure to arrive, or for a second read to start.
+const aMoment = () => new Promise((done) => setTimeout(done, 50));
+
 // The console rule of the test setup fails this test when anything is written.
 test('a failed early load shows nothing and writes nothing', async () => {
   const app = await open();
   load.mockRejectedValue(new Error('gone'));
 
   focusOn(app.news);
-  await new Promise((done) => setTimeout(done, 50));
+  await aMoment();
 
   expect(load).toHaveBeenCalledOnce();
   expect(app.screen.container.textContent).toBe('RestHome News');
+});
+
+for (const [way, reach] of ways) {
+  test(`${way} starts the read of its page's data once, before any click`, async () => {
+    const app = await open();
+    expect(read).not.toHaveBeenCalled();
+
+    await reach(app.news);
+
+    await expect.poll(() => queryClient.getQueryData(latest.queryKey)).toBe('first');
+    expect(read).toHaveBeenCalledOnce();
+    expect(app.router.state.location.pathname).toBe('/');
+  });
+}
+
+test('a link with nothing to read reads nothing', async () => {
+  const app = await open();
+
+  focusOn(app.home);
+
+  expect(read).not.toHaveBeenCalled();
+});
+
+test('the page shows what was read early, and reads nothing again', async () => {
+  const app = await open();
+  focusOn(app.news);
+  await expect.poll(() => queryClient.getQueryData(latest.queryKey)).toBe('first');
+
+  await app.news.click();
+
+  await expect.element(app.screen.getByText('News: first')).toBeVisible();
+  expect(read).toHaveBeenCalledOnce();
+});
+
+// The console rule of the test setup fails this test when anything is written.
+test('a failed early read shows nothing, and the page after it reads for itself', async () => {
+  const app = await open();
+  read.mockRejectedValueOnce(new Error('gone'));
+  focusOn(app.news);
+  await aMoment();
+  expect(app.screen.container.textContent).toBe('RestHome News');
+  expect(read).toHaveBeenCalledOnce();
+
+  await app.news.click();
+
+  await expect.element(app.screen.getByText('News: first')).toBeVisible();
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+test('a failed early read keeps what was read before', async () => {
+  const old: ReadingQuery<string> = { queryKey: latest.queryKey, queryFn: read };
+  const app = await open('/', old);
+  focusOn(app.news);
+  await expect.poll(() => queryClient.getQueryData(old.queryKey)).toBe('first');
+  read.mockRejectedValueOnce(new Error('gone'));
+
+  focusOn(app.home);
+  focusOn(app.news);
+  await aMoment();
+
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(queryClient.getQueryData(old.queryKey)).toBe('first');
+});
+
+// D-266: a pointer passing over a link is not a press.
+test('a link does not read again what the open page shows, also after a failure', async () => {
+  read.mockRejectedValue(new Error('gone'));
+  const app = await open('/news');
+  await expect.element(app.screen.getByText('Could not read')).toBeVisible();
+
+  focusOn(app.news);
+  await aMoment();
+
+  expect(read).toHaveBeenCalledOnce();
+  await expect.element(app.screen.getByText('Could not read')).toBeVisible();
+});
+
+test('a page that waits for an early read shows its failure, and reads once', async () => {
+  let fail: (cause: Error) => void = () => {};
+  read.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+  const app = await open();
+  focusOn(app.news);
+  await app.news.click();
+  await expect.element(app.screen.getByText('Reading')).toBeVisible();
+
+  fail(new Error('gone'));
+
+  await expect.element(app.screen.getByText('Could not read')).toBeVisible();
+  await aMoment();
+  expect(read).toHaveBeenCalledOnce();
 });
 
 test('the link of the open page is marked, and no other', async () => {
@@ -151,4 +269,24 @@ export const outside = [
   <PageLink key="host" to="//example.com/news" />,
   // @ts-expect-error an address that depends on where the reader is
   <PageLink key="relative" to="news" />,
+];
+
+// Services the type check must refuse: the first changes data, the others use what D-322 does not allow.
+const save = { mutationFn: () => Promise.resolve() };
+const keyedSave = { ...latest, ...save };
+const selecting = { queryKey: latest.queryKey, queryFn: read, select: (data: string) => data.length };
+const filled = { queryKey: latest.queryKey, queryFn: read, initialData: 'made up' };
+const post = () => Promise.resolve('sent');
+
+export const notReading = [
+  // @ts-expect-error a service that changes data
+  <PageLink key="save" to="/news" reads={save} />,
+  // @ts-expect-error a service that changes data, with a key
+  <PageLink key="keyed" to="/news" reads={keyedSave} />,
+  // @ts-expect-error a bare call, which could send anything
+  <PageLink key="call" to="/news" reads={post} />,
+  // @ts-expect-error D-322: no `select`
+  <PageLink key="select" to="/news" reads={selecting} />,
+  // @ts-expect-error D-322: no `initialData`
+  <PageLink key="initial" to="/news" reads={filled} />,
 ];
