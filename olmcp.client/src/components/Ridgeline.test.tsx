@@ -43,7 +43,7 @@ async function draw(width: number) {
   await page.viewport(width, 900);
   const screen = await render(<Ridgeline />);
   const box = screen.container.firstElementChild!;
-  const svg = box.querySelector('svg')!;
+  const svg = [...box.querySelectorAll('svg')].find((drawing) => drawing.checkVisibility())!;
   return { box, svg, shapes: [...svg.querySelectorAll('polygon')] };
 }
 
@@ -81,14 +81,39 @@ test.for([
   const seen = box.getBoundingClientRect();
   const whole = svg.getBoundingClientRect();
   const front = shapes.at(-1)!.getBoundingClientRect();
+  const [left, , across] = svg.getAttribute('viewBox')!.split(' ').map(Number);
 
-  expect([seen.width, seen.height, whole.height]).toEqual([width, height, height]);
-  expect(((seen.left - whole.left) / whole.width) * 1440).toBeCloseTo(from, 0);
-  expect(((seen.right - whole.left) / whole.width) * 1440).toBeCloseTo(to, 0);
+  expect([seen.width, seen.height, whole.width, whole.height]).toEqual([width, height, width, height]);
+  expect([left, left! + across!]).toEqual([from, to]);
   // The drawing is stretched to the width: the front layer spans all of it and reaches its foot.
   expect(front.width).toBeCloseTo(whole.width, 0);
   expect(front.bottom).toBeCloseTo(whole.bottom, 0);
   expect(document.documentElement.scrollWidth).toBe(width);
+});
+
+// Also what is cut off counts for a sideways scroll, so no shape reaches past the screen.
+test.for([320, 390, 768, 834, 1440])('at %i px no shape reaches past the sides', async (width) => {
+  const { box } = await draw(width);
+  const { left, right } = box.getBoundingClientRect();
+  const past = [...box.querySelectorAll('svg, polygon')]
+    .filter((part) => part.checkVisibility())
+    .map((part) => part.getBoundingClientRect())
+    .filter((part) => part.left < left - 0.5 || part.right > right + 0.5);
+
+  expect(past).toEqual([]);
+});
+
+// The part shown on a phone is cut from the drawing, so the peak between the two cuts stays where it was.
+test('a cut shape keeps its points inside the part shown', async () => {
+  const { shapes } = await draw(390);
+  const back = shapes[0]!.getAttribute('points')!.split(' ');
+
+  expect(back).toContain('735,20');
+  // The cut lies on the side from (230, 160) to (420, 90).
+  const [across, down] = back[0]!.split(',').map(Number);
+  expect(across).toBe(360);
+  expect(down).toBeCloseTo(160 - (70 * 130) / 190, 6);
+  expect(back.every((point) => Number(point.split(',')[0]) >= 360 && Number(point.split(',')[0]) <= 1080)).toBe(true);
 });
 
 test('screen readers skip it, and it ignores the pointer', async () => {
