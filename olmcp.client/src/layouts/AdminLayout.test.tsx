@@ -77,7 +77,7 @@ for (const size of [tablet, desktop]) {
 // The contract: the focus ring stands 2 px off in the admin portal, also where the public site uses 3.
 test('the focus ring keeps the narrow offset of the admin portal', async () => {
   const { screen } = await open(desktop);
-  const link = screen.getByRole('link', { name: 'Parish Information' }).element() as HTMLElement;
+  const link = screen.getByRole('link', { name: 'Parish Information' }).element();
 
   await userEvent.tab();
   await userEvent.tab();

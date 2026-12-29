@@ -6,12 +6,14 @@ import RootLayout from '@/layouts/RootLayout';
 
 import { lazyPage } from './lazyPage';
 import LoadError from './LoadError';
-import { homeFile, notFoundFile, notReadyFile } from './pageFiles';
+import { adminLayoutFile, dashboardFile, homeFile, notFoundFile, notReadyFile } from './pageFiles';
 import { homePage, innerPages, notFoundTitle, type PageEntry } from './pageList';
 
 // Each page's files load when the page is first opened, or earlier when a link to it is pointed at.
 const homeRoute = lazyPage(async () => (await homeFile()).default);
 const notFoundRoute = lazyPage(async () => (await notFoundFile()).default);
+const adminLayoutRoute = lazyPage(async () => (await adminLayoutFile()).default);
+const dashboardRoute = lazyPage(async () => (await dashboardFile()).default);
 
 // One page file for all of them. Each address has its own component, so its heading is a new one.
 const notReadyPage = (page: PageEntry) => {
@@ -48,6 +50,17 @@ const routes: RouteObject[] = [
           ...innerPages.map((page) => pageRoute(page.address, page.title, notReadyPage(page))),
           pageRoute('*', notFoundTitle, notFoundRoute),
         ],
+      },
+      // The admin titles are in the admin files. A load error here leaves the title the server sent.
+      {
+        ...adminLayoutRoute,
+        // Without the layout there is no menu to keep, so the message stands alone.
+        errorElement: (
+          <main>
+            <LoadError />
+          </main>
+        ),
+        children: [{ path: '/admin', ...dashboardRoute, errorElement: <LoadError /> }],
       },
     ],
   },

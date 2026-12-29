@@ -15,12 +15,12 @@ export function forgetVisit() {
  * Each page calls this once: its tab title, then focus on its heading. The first page takes no focus.
  * A load error passes its `failure`: its heading takes focus for each one, also on the first page.
  */
-export function useArrival(title: string, heading: RefObject<HTMLElement | null>, failure?: unknown) {
+export function useArrival(title: string | undefined, heading: RefObject<HTMLElement | null>, failure?: unknown) {
   const { key } = useLocation();
   const type = useNavigationType();
 
   useEffect(() => {
-    document.title = title;
+    if (title !== undefined) document.title = title;
   }, [title]);
 
   useEffect(() => {

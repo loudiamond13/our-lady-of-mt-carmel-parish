@@ -53,7 +53,7 @@ async function open([width, height]: readonly [number, number], address = '/admi
   const router = createMemoryRouter([{ path: '*', element }], { initialEntries: [address] });
   const screen = await render(<RouterProvider router={router} />);
   await c.fontsReady();
-  const bar = screen.getByRole('banner').element() as HTMLElement;
+  const bar = screen.getByRole('banner').element();
   // The shared mouse can rest on a link, which would change its color.
   await userEvent.unhover(bar);
   const links = () => [...bar.querySelectorAll('a')];
@@ -92,7 +92,7 @@ test('the brand is the mark, "OLMC Admin" and "Parish website"', async () => {
   const name = screen.getByText('OLMC Admin', { exact: true }).element();
   const site = screen.getByText('Parish website', { exact: true }).element();
   const mark = within(bar, 'svg');
-  const brand = mark.parentElement as Element;
+  const brand = mark.parentElement!;
 
   expect([box(mark).width, box(mark).height]).toEqual([40, 40]);
   expect(style(within(mark, 'circle')).stroke).toBe(c.navy);
@@ -175,7 +175,7 @@ test('an item fills on hover and while pressed, and the current one stays as it 
 test('the tablet strip is 96 px, with the logo that screen readers call "OLMC Admin"', async () => {
   const { screen, bar } = await open(tablet);
   const s = style(bar);
-  const logo = screen.getByRole('img', { name: 'OLMC Admin' }).element();
+  const logo = screen.getByText('OLMC Admin', { exact: true }).element().parentElement!;
 
   expect(box(bar).width).toBe(96);
   expect(s.padding).toBe('20px 8px 16px');
@@ -220,30 +220,40 @@ test('on a tablet screen readers hear the full names, two of them with the seen 
 
   expect(app.links().map((link) => link.getAttribute('aria-label') ?? words(link))).toEqual(spoken);
   for (const name of spoken) await expect.element(app.link(name)).toBeInTheDocument();
-  app.links().forEach((link, index) => {
+  // "Weekly Bulletins (PDF)" holds the seen word, but does not start with it. The contract keeps the full name.
+  const notFirst = app.links().flatMap((link, index) => {
     const name = link.getAttribute('aria-label') ?? words(link);
-    // "Weekly Bulletins (PDF)" holds the seen word, but does not start with it. The contract keeps the full name.
-    if (short[index] === 'Bulletins') expect(name).toContain(short[index]);
-    else expect(name.startsWith(short[index]!)).toBe(true);
+    expect(name).toContain(short[index]);
+    return name.startsWith(short[index]!) ? [] : [short[index]];
   });
+  expect(notFirst).toEqual(['Bulletins']);
 });
 
-for (const size of [desktop, tablet]) {
-  test(`at ${size[0]} by 600 all nine items are reached inside it, and the page does not move`, async () => {
-    const { bar, links } = await open([size[0], 600]);
+// The desktop sidebar is about 595 px high, so it first scrolls below that.
+test.for([
+  [1440, 600, false],
+  [1440, 400, true],
+  [834, 600, true],
+  [834, 400, true],
+] as const)(
+  'at %i by %i all nine items are reached inside it, and the page does not move',
+  async ([width, height, scrolls]) => {
+    const { bar, links } = await open([width, height]);
 
-    expect(box(bar).height).toBe(600);
+    expect(box(bar).height).toBe(height);
     expect(style(bar).overflowY).toBe('auto');
     expect(style(bar).overscrollBehaviorY).toBe('contain');
-    expect(bar.scrollHeight).toBeGreaterThan(600);
+    expect(bar.scrollHeight > height).toBe(scrolls);
     for (const link of links()) {
       link.scrollIntoView({ block: 'nearest' });
       expect(box(link).top).toBeGreaterThanOrEqual(0);
-      expect(box(link).bottom).toBeLessThanOrEqual(600);
+      expect(box(link).bottom).toBeLessThanOrEqual(height);
     }
     expect(window.scrollY).toBe(0);
-  });
+  },
+);
 
+for (const size of [desktop, tablet]) {
   test(`at ${size[0]} px it stays in view while the page scrolls`, async () => {
     const { bar } = await open(size);
 

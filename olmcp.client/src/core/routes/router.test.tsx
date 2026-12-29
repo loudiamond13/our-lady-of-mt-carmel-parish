@@ -186,6 +186,7 @@ test('going between pages keeps the same header', async () => {
 });
 
 test('/admin opens the dashboard inside the admin layout', async () => {
+  await page.viewport(834, 1000);
   const app = await openAt('/admin');
 
   await expect.element(app.heading('Dashboard')).toBeVisible();
@@ -193,6 +194,8 @@ test('/admin opens the dashboard inside the admin layout', async () => {
   await expect.element(app.screen.getByRole('navigation', { name: 'Admin' })).toBeInTheDocument();
   await expect.element(app.screen.getByRole('contentinfo')).not.toBeInTheDocument();
   await expect.poll(() => document.title).toBe('Dashboard | OLMC Admin');
+  // The size the other tests of this file run at.
+  await page.viewport(414, 896);
 });
 
 // Plan 03-24 builds the other admin pages. Until then the public site says it does not know them.

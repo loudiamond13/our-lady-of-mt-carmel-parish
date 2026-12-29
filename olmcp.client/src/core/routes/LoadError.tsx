@@ -23,9 +23,9 @@ export const untilTryIsDrawn = () => press?.drawn;
 
 /**
  * In the page area, when the page's file cannot load or the page breaks while it is drawn (D-266).
- * The tab keeps the `title` of the page that failed.
+ * The tab keeps the `title` of the page that failed, or the one it has when none is given.
  */
-export default function LoadError({ title }: { title: string }) {
+export default function LoadError({ title }: { title?: string }) {
   const failure = useRouteError();
   const { key } = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
