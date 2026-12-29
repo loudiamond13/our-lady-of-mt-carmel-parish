@@ -86,7 +86,7 @@ test.for([390, 1440])(
     for (const line of lines) {
       const covered = line.firstElementChild!;
       expect(covered.textContent).toBe(line.textContent);
-      expect(getComputedStyle(covered).color).toBe(c.clear);
+      expect(getComputedStyle(covered.firstElementChild!).visibility).toBe('hidden');
       expect(getComputedStyle(covered).backgroundColor).toBe(c.placeholderNavy);
     }
     expect(shape.querySelectorAll('a, button, input')).toHaveLength(0);

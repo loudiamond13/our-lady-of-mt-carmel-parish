@@ -75,7 +75,7 @@ test.for([
   const [heading, sentence] = [...shape.querySelectorAll('h1, p')].map((line) => line.firstElementChild!);
 
   expect(getComputedStyle(heading!).backgroundColor).toBe(title);
-  expect(getComputedStyle(heading!).color).toBe(c.clear);
+  expect(getComputedStyle(heading!.firstElementChild!).visibility).toBe('hidden');
   // In the white panel.
   expect(getComputedStyle(sentence!).backgroundColor).toBe(c.divider);
   expect(shape.querySelectorAll('a, button, input')).toHaveLength(0);
