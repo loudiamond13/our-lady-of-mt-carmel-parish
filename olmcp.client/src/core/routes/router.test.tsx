@@ -72,10 +72,17 @@ test('a page file is not asked for before its page opens', async () => {
   await expect.element(app.heading(notFound)).toBeVisible();
   expect(asked).toEqual(['not found']);
 
+  // Pointing at a link asks for its page's file early, and the click then asks for nothing more.
+  await app.screen.getByRole('main').getByRole('link', { name: 'News' }).hover();
+  await expect.poll(() => asked).toEqual(['not found', 'not ready']);
+  await expect.element(app.heading(notFound)).toBeVisible();
   await app.toNews();
   await expect.element(app.heading('News')).toBeVisible();
   expect(asked).toEqual(['not found', 'not ready']);
 
+  await app.screen.getByRole('banner').getByRole('link', { name: parish }).hover();
+  await expect.poll(() => asked).toEqual(['not found', 'not ready', 'home']);
+  await expect.element(app.heading('News')).toBeVisible();
   await app.toHome();
   await expect.element(app.heading(parish)).toBeVisible();
   expect(asked).toEqual(['not found', 'not ready', 'home']);
