@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T15:54:05-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T15:54:44-06:00*
 
 ## What This Is
 
@@ -468,6 +468,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-335 | The branch of phase 3 may go to GitHub early, with an open pull request that is not for merging yet. Repairs may be pushed to it until its checks pass. The first push is the newest commit that passed the full check on the PC, not the end of wave 4 (owner, 2026-12-29) | D-318, D-332, plan 03-35 | Problems that only GitHub can show are cheaper to solve now. The whole history is scanned before each push. No merge and no deploy |
 | D-336 | The ZAP warning 10027, "suspicious comments", is accepted for the built files under `/assets/` (owner, 2026-12-29) | D-121, D-205, plan 03-35 | The build takes our comments out. ZAP reads the `//` of a web address in the library code as a comment. Every other ZAP rule still applies to these files, and both secret scanners check the package |
 | D-337 | The hosting is not bought yet. The first deploy (plan 03-32) and the second deploy with the host measurements (plan 03-33) move from Phase 3 to Phase 6 (owner, 2026-12-29) | D-03, D-86, D-264, DEP-11, Phase 3 criterion 5 | The host in D-03, D-86 and D-264 is the plan to buy, not an account that exists. Until the deploy, the cautious case of D-85 stays |
+| D-338 | The test email from the real host (Phase 4 criterion 3) moves to Phase 6, right after the first deploy. Phase 4 builds the email parts and tests them on the PC, where no real email is sent (owner, 2026-12-29) | D-337, MAIL-01, Phase 4 criterion 3 | There is no host to send from before Phase 6 |
 
 ### Follow-on effects to carry into requirements
 
