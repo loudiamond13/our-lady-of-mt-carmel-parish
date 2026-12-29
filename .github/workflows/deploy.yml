@@ -1,0 +1,82 @@
+# Deploys to the live website. Only a press of "Run workflow" on GitHub starts it (D-303).
+# Nothing is built: it takes the package that ci.yml stored for a commit of main (DEP-02).
+# The tools are those of main. The typed commit id only picks the package.
+# Only the job "deploy" uses the environment "production", which holds the login of the host.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [dry-run, deploy, offline, online]
+        default: dry-run
+      sha:
+        type: string
+      database_script:
+        description: I ran the database script of this version
+        type: boolean
+        default: false
+permissions: {}
+# One deploy at a time, and a running one is never stopped (DEP-08).
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  # Stops a wrong commit id or package before any step has the login. Both scanners check it.
+  check:
+    if: ${{ inputs.action == 'deploy' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: bash tools/get-tools.sh betterleaks gitleaks
+      - run: node tools/deploy/download-package.mjs "$RUNNER_TEMP/package"
+        env:
+          DEPLOY_COMMIT: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+  deploy:
+    needs: check
+    # "check" is skipped for the other three actions, so its result counts for a deploy only.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.action != 'deploy' || needs.check.result == 'success') }}
+    runs-on: windows-2025-vs2026
+    environment: production
+    # A slow line and the wait for the app take long. A job that is stopped can leave the site unchecked.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      # The package is fetched and checked again, as nothing is handed over between the jobs.
+      # This machine has no gitleaks, so betterleaks checks alone (D-325).
+      - if: inputs.action == 'deploy'
+        run: bash tools/get-tools.sh betterleaks
+        shell: bash
+      - if: inputs.action == 'deploy'
+        run: node tools/deploy/download-package.mjs "$env:RUNNER_TEMP/package" betterleaks
+        env:
+          DEPLOY_COMMIT: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+      # The one step with the login. PowerShell, as Git Bash can rewrite a value that starts with a slash.
+      - run: node tools/deploy/deploy.mjs "$env:RUNNER_TEMP/package"
+        env:
+          DEPLOY_ACTION: ${{ inputs.action }}
+          DEPLOY_DATABASE_SCRIPT: ${{ inputs.database_script }}
+          HOST_SERVER: ${{ secrets.HOST_SERVER }}
+          HOST_SITE: ${{ secrets.HOST_SITE }}
+          HOST_USER: ${{ secrets.HOST_USER }}
+          HOST_PASSWORD: ${{ secrets.HOST_PASSWORD }}
+          SITE_ADDRESS: ${{ secrets.SITE_ADDRESS }}
