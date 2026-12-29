@@ -2,7 +2,7 @@ import '../../index.css';
 
 import axe from 'axe-core';
 import { StrictMode, useRef, type ComponentType } from 'react';
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -43,6 +43,12 @@ function Contact() {
   return <Page name="Contact" />;
 }
 
+const LoadedLayout = () => (
+  <main>
+    <Outlet />
+  </main>
+);
+
 const onPage = (name: string) => ({ errorElement: <LoadError title={`${name} | Parish`} /> });
 const routes: RouteObject[] = [
   {
@@ -57,6 +63,11 @@ const routes: RouteObject[] = [
           { path: '/about', ...lazyPage(about), ...onPage('About') },
           { path: '/contact', ...lazyPage(() => Promise.resolve(Contact)), ...onPage('Contact') },
         ],
+      },
+      // As the admin portal: the layout around the page is loaded on demand too.
+      {
+        ...lazyPage(() => Promise.resolve(LoadedLayout)),
+        children: [{ path: '/about-loaded', ...lazyPage(about), errorElement: <LoadError /> }],
       },
     ],
   },
@@ -285,4 +296,28 @@ test('axe finds nothing on the message', async () => {
   const { violations } = await axe.run(document.body);
 
   expect(violations.map((violation) => violation.id)).toEqual([]);
+});
+
+// A real file takes a while to fail, and the router draws the layout again in between.
+test('under a layout that is loaded too, a second failure opens the page fresh', async () => {
+  const failLater: ((reason: Error) => void)[] = [];
+  about.mockImplementationOnce(fails);
+  about.mockImplementationOnce(() => new Promise((_done, reject) => failLater.push(reject)));
+  const app = await open('/about-loaded');
+  await expect.element(app.heading(couldNotLoad)).toBeVisible();
+
+  await app.tryAgain.click();
+  await expect.poll(() => failLater.length).toBe(1);
+  await new Promise((done) => setTimeout(done, 100));
+  failLater[0]!(new Error('gone'));
+
+  await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
+});
+
+test('without a title of its own, the message leaves the title of the tab', async () => {
+  about.mockImplementation(fails);
+  const app = await open('/about-loaded');
+
+  await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+  expect(document.title).toBe('Before the first page');
 });

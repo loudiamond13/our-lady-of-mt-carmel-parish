@@ -29,6 +29,14 @@ vi.mock('@/modules/public/pages/NotFoundPage', (original) => {
   asked.push('not found');
   return original();
 });
+vi.mock('@/layouts/AdminLayout', (original) => {
+  asked.push('admin layout');
+  return original();
+});
+vi.mock('@/modules/admin/pages/DashboardPage', (original) => {
+  asked.push('dashboard');
+  return original();
+});
 
 const parish = 'Our Lady of Mt. Carmel Parish';
 // The home link of the header, at the phone width these tests run at.
@@ -88,6 +96,17 @@ test('a page file is not asked for before its page opens', async () => {
   await app.toHome();
   await expect.element(app.heading(parish)).toBeVisible();
   expect(asked).toEqual(['not found', 'not ready', 'home']);
+});
+
+// NET-04: this stays the second test, before any other one opens an admin address.
+test('the admin files are asked for only when an admin address opens', async () => {
+  const before = [...asked];
+  expect(before).not.toContain('admin layout');
+
+  const app = await openAt('/admin');
+  await expect.element(app.heading('Dashboard')).toBeVisible();
+
+  expect(asked.slice(before.length).toSorted()).toEqual(['admin layout', 'dashboard']);
 });
 
 for (const [address, name] of notReady) {
@@ -166,6 +185,24 @@ test('going between pages keeps the same header', async () => {
   expect(app.screen.getByRole('banner').element()).toBe(header);
 });
 
+test('/admin opens the dashboard inside the admin layout', async () => {
+  const app = await openAt('/admin');
+
+  await expect.element(app.heading('Dashboard')).toBeVisible();
+  await expect.element(app.screen.getByRole('main').getByText('This page is not ready yet.')).toBeVisible();
+  await expect.element(app.screen.getByRole('navigation', { name: 'Admin' })).toBeInTheDocument();
+  await expect.element(app.screen.getByRole('contentinfo')).not.toBeInTheDocument();
+  await expect.poll(() => document.title).toBe('Dashboard | OLMC Admin');
+});
+
+// Plan 03-24 builds the other admin pages. Until then the public site says it does not know them.
+test('another admin address shows the public not found page', async () => {
+  const app = await openAt('/admin/mass-schedule');
+
+  await expect.element(app.heading(notFound)).toBeVisible();
+  await expect.element(app.screen.getByRole('contentinfo')).toBeInTheDocument();
+});
+
 for (const [address, name] of [['/', parish], ...notReady, ['/no-such-page', notFound]] as const) {
   test(`axe finds nothing at ${address}`, async () => {
     const app = await openAt(address);
@@ -188,28 +225,35 @@ test('every page of the router sits under the one root route, which has no addre
   expect(root?.path).toBeUndefined();
   // The router keeps a route's component as an element.
   expect(isValidElement(root?.element) && root.element.type).toBe(RootLayout);
-  expect(addresses(router.routes)).toEqual(['/', ...notReady.map(([address]) => address), '*']);
+  expect(addresses(router.routes)).toEqual(['/', ...notReady.map(([address]) => address), '*', '/admin']);
   router.dispose();
 });
 
 // D-266: the error part is on the page itself, so the layout around it stays.
-test('each page route has the load error, page not found included, and no layout has it', () => {
+test('each page route has the load error, and of the layouts only the admin one, which is loaded itself', () => {
   const router = createAppRouter();
   const all = (routes: typeof router.routes): typeof router.routes =>
     routes.flatMap((route) => [route, ...all(route.children ?? [])]);
   // The title of the load error of a route, or nothing when the route has none.
-  const loadError = ({ errorElement }: (typeof router.routes)[number]) =>
-    isValidElement<{ title: string }>(errorElement) && errorElement.type === LoadError
-      ? errorElement.props.title
+  const loadError = ({ errorElement }: (typeof router.routes)[number]) => {
+    if (!isValidElement<{ title?: string; children?: unknown }>(errorElement)) return undefined;
+    // Without a layout around it, the message stands in a main area of its own.
+    const part = errorElement.type === 'main' ? errorElement.props.children : errorElement;
+    return isValidElement<{ title?: string }>(part) && part.type === LoadError
+      ? (part.props.title ?? 'the title of the tab')
       : undefined;
+  };
   const pages = all(router.routes).filter((route) => route.path);
   const others = all(router.routes).filter((route) => !route.path);
 
   expect(pages.map((route) => [route.path, loadError(route)])).toEqual([
     ...pageList.map((entry) => [entry.address, entry.title]),
     ['*', notFoundTitle],
+    // An admin title stays in the admin files. The server's title of the tab stays as it is.
+    ['/admin', 'the title of the tab'],
   ]);
-  expect(others.map(loadError)).toEqual([undefined, undefined]);
+  // The root, the public layout and the admin layout.
+  expect(others.map(loadError)).toEqual([undefined, undefined, 'the title of the tab']);
   router.dispose();
 });
 
