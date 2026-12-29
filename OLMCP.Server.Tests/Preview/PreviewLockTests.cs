@@ -312,7 +312,7 @@ public sealed class PreviewLockTests
         File.WriteAllBytes(Path.Combine(folder.Path, "share-card.png"), Picture);
         // The real one: a local build lists this file, and the list holds its length.
         File.Copy(
-            Path.Combine(RepositoryRoot(), "olmcp.client", "public", "robots.txt"),
+            RepositoryFiles.PathOf("olmcp.client", "public", "robots.txt"),
             Path.Combine(folder.Path, "robots.txt"));
         return folder;
     }
@@ -334,8 +334,7 @@ public sealed class PreviewLockTests
 
     // The tracked page with its head filled, and not one word more. No site address is set here.
     private static string ComingSoonPage() =>
-        File.ReadAllText(Path.Combine(
-                RepositoryRoot(), "OLMCP.Server", "Shared", "Preview", "Files", "coming-soon.html"))
+        RepositoryFiles.Read("OLMCP.Server", "Shared", "Preview", "Files", "coming-soon.html")
             .Replace("<!-- page-head -->", string.Join(
                 "\n    ",
                 """<meta name="description" content="Our new website is coming soon." />""",
@@ -362,19 +361,6 @@ public sealed class PreviewLockTests
     {
         Assert.Equal("noindex", Header(response, "X-Robots-Tag"));
         Assert.Equal("no-store", Header(response, "Cache-Control"));
-    }
-
-    private static string RepositoryRoot()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "OLMCP.slnx")))
-            {
-                return folder.FullName;
-            }
-        }
-
-        throw new InvalidOperationException("The repository was not found above the test program.");
     }
 
     private static string? Header(HttpResponseMessage response, string name) =>
