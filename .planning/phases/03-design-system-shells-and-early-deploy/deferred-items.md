@@ -1,6 +1,6 @@
 ---
 created: "2026-12-29T10:36:00-06:00"
-updated: "2026-12-29T15:57:43-06:00"
+updated: "2026-12-29T17:13:18-06:00"
 ---
 
 # Phase 03: found outside a plan's scope, not fixed
@@ -49,3 +49,16 @@ In one full browser run, "every admin page opens, fits 320 px also with text at 
   scripts off no frame is ever reported, so it does not wait there. No check is weaker.
 - Test: `olmcp.client/e2e/screens.spec.ts`, "a measure right after a change of size sees the layout of the new size".
   It failed on both sizes before the fix.
+
+## Two client tests fail now and then in a full run (found by plan 03-29)
+
+Both also fail without the changes of plan 03-29. Each passes when its file runs alone.
+
+| Test | Seen |
+|---|---|
+| `PageArea.test.tsx`, "the header, menu and footer are the same elements before, during and after" | 3 of 6 full runs without the new code, 2 of 6 with it. Alone: 5 of 5 passed |
+| `AdminMessage.test.tsx`, "at 390 px the button is the main one, with a blue ring" | Once. The button had its hover color, so the shared pointer of the run stood on it |
+
+- status: open
+- Likely causes, not proven: the first waits for shapes after two frames and 200 ms of a faked clock, which a busy
+  run can miss. The second needs the pointer moved away before it reads the colors.

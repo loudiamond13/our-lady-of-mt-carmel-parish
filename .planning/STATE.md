@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-28-PLAN.md
-last_updated: "2026-12-29T22:26:02.191Z"
+stopped_at: Completed 03-29-PLAN.md
+last_updated: "2026-12-29T23:45:15.223Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 53e6e567832db97afc9a1c88faaf7e69a41d7350
+state_head: d87ea82fa78663afeb3816bdcf6d4956c5711e9f
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 81
+  completed_plans: 82
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T16:28:43-06:00"
+updated: "2026-12-29T17:45:23-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 31 of 33
+Plan: 32 of 33
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -138,6 +138,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P24 | 36 min | 2 tasks | 21 files |
 | Phase 03 P26 | 40min | 3 tasks | 30 files |
 | Phase 03 P28 | 65 min | 3 tasks | 22 files |
+| Phase 03 P29 | 70min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -324,6 +325,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: B-100 is settled by the contract: the admin name wraps beside the button, and the 40 px mark and side spaces do not grow with the text
 - [Phase 03]: The offline page gives its letter sizes in rem, so it follows the reader's text size like the other pages
 - [Phase 03]: The phone browser project measures the phone sizes and the very low screen only; the desktop project measures every size
+- [Phase 03]: Focus on the header, footer or bottom menu is handed to the same control when the first page arrives (03-29)
+- [Phase 03]: The words under a loading shape are not visible, so no contrast check reads them (03-29)
+- [Phase 03]: A11Y-03 stays open: phase 3 has nothing that saves, cancels or deletes (03-29, owner to confirm)
 
 ### Pending Todos
 
@@ -375,6 +379,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T22:26:00.979Z
-Stopped at: Completed 03-28-PLAN.md
+Last session: 2026-12-29T23:45:13.371Z
+Stopped at: Completed 03-29-PLAN.md
 Resume file: None

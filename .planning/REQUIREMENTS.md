@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T16:28:43-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T17:45:23-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -97,7 +97,7 @@
 
 ### Admin shell and dashboard
 
-- [ ] **ADM-01**: The admin shell matches the design: sidebar on desktop, icon strip on tablet, header menu on phones.
+- [x] **ADM-01**: The admin shell matches the design: sidebar on desktop, icon strip on tablet, header menu on phones.
 - [ ] **ADM-02**: Navigation shows only destinations the user may open. The API still enforces access.
 - [ ] **ADM-03**: Dashboard numbers come from the same data as the management pages, never from fixed values.
 - [ ] **ADM-04**: "Needs attention" is calculated from real data: missing holy day times, notices about to end and unpublished drafts.
@@ -202,10 +202,10 @@
 
 ### Accessibility
 
-- [ ] **A11Y-01**: All pages meet WCAG 2.2 AA, with zero axe violations.
-- [ ] **A11Y-02**: Every control works by keyboard with a visible focus indicator. The focus ring is `#2446E0` on light surfaces and `#FFC857` on navy. Input borders are `#7886A6`. [D-07]
+- [x] **A11Y-01**: All pages meet WCAG 2.2 AA, with zero axe violations.
+- [x] **A11Y-02**: Every control works by keyboard with a visible focus indicator. The focus ring is `#2446E0` on light surfaces and `#FFC857` on navy. Input borders are `#7886A6`. [D-07]
 - [ ] **A11Y-03**: Save, cancel and delete results are announced to screen readers, and focus moves somewhere predictable.
-- [ ] **A11Y-04**: Reduced-motion settings are respected.
+- [x] **A11Y-04**: Reduced-motion settings are respected.
 - [ ] **A11Y-05** (derived): Each phase includes a manual keyboard and screen reader check, because axe cannot find every WCAG problem.
 
 ### Images
@@ -443,7 +443,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | PUB-18 | Phase 7 | Pending |
 | PUB-19 | Phase 3 | Pending |
 | PUB-20 | Phase 7 | Pending |
-| ADM-01 | Phase 3 | Pending |
+| ADM-01 | Phase 3 | Complete |
 | ADM-02 | Phase 6 | Pending |
 | ADM-03 | Phase 11 | Pending |
 | ADM-04 | Phase 11 | Pending |
@@ -512,10 +512,10 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | UI-04 | Phase 5 | Pending |
 | UI-05 | Phase 5 | Pending |
 | UI-06 | Phase 5 | Pending |
-| A11Y-01 | Phase 3 | Pending |
-| A11Y-02 | Phase 3 | Pending |
+| A11Y-01 | Phase 3 | Complete |
+| A11Y-02 | Phase 3 | Complete |
 | A11Y-03 | Phase 3 | Pending |
-| A11Y-04 | Phase 3 | Pending |
+| A11Y-04 | Phase 3 | Complete |
 | A11Y-05 | Phase 3 | Pending |
 | IMG-01 | Phase 7 | Pending |
 | IMG-02 | Phase 7 | Pending |
