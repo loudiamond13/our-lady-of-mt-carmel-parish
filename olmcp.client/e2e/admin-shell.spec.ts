@@ -1,0 +1,180 @@
+// The admin layout on the published app, and no admin file on any public page (NET-04).
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { AxeBuilder } from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { build } from 'vite';
+
+import { openPage, pages, screens, sidewaysScroll } from './support/screens';
+import { expect, test } from './support/watch';
+
+type Chunk = { file: string; imports?: string[]; css?: string[]; assets?: string[] };
+
+// As tools/gates/size-budgets.mjs: admin code is the admin folder and the admin layout.
+const isAdmin = (source: string) => source.startsWith('src/modules/admin/') || source === 'src/layouts/AdminLayout.tsx';
+
+let adminFiles: string[] = [];
+let publicPageFiles: string[] = [];
+
+// The list of built files says which file comes from which source. The shipped build has no such list, so the
+// report build writes one here, with the same file names.
+test.beforeAll(async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'olmcp-built-files-'));
+  try {
+    await build({
+      root: join(import.meta.dirname, '..'),
+      mode: 'report',
+      logLevel: 'silent',
+      build: { outDir: folder, emptyOutDir: true },
+    });
+    const list: Record<string, Chunk> = JSON.parse(readFileSync(join(folder, '.vite', 'manifest.json'), 'utf8'));
+    // The files of these entries and of all they import at once.
+    const filesOf = (entries: string[]) => {
+      const sources = new Set(entries);
+      // A set also visits what is added while it is walked.
+      for (const source of sources) for (const next of list[source]!.imports ?? []) sources.add(next);
+      return [...sources].flatMap((source) => {
+        const { file, css = [], assets = [] } = list[source]!;
+        return [file, ...css, ...assets].map((name) => `/${name}`);
+      });
+    };
+    const admin = Object.keys(list).filter(isAdmin);
+    const others = Object.keys(list).filter(
+      (source) => source === 'index.html' || source.startsWith('src/modules/public/'),
+    );
+    const open = new Set(filesOf(others));
+    adminFiles = filesOf(admin).filter((file) => !open.has(file));
+    publicPageFiles = others.filter((source) => source !== 'index.html').map((source) => `/${list[source]!.file}`);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+function requested(page: Page): Set<string> {
+  const paths = new Set<string>();
+  page.on('request', (request) => paths.add(new URL(request.url()).pathname));
+  return paths;
+}
+
+const sizes = [
+  { width: 390, height: 844 },
+  { width: 834, height: 1194 },
+  { width: 1440, height: 900 },
+];
+const heading = (page: Page, name: string) =>
+  page.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
+const menuButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Menu' });
+
+async function openAdmin(page: Page) {
+  const response = await page.goto('/admin');
+  expect(response?.status()).toBe(200);
+  await expect(heading(page, 'Dashboard')).toBeVisible();
+  await expect(page).toHaveTitle('Dashboard | OLMC Admin');
+}
+
+// One walk for each size, so that each stays well inside the time limit of a test.
+for (const size of sizes) {
+  test(`at ${size.width} px no public page asks for an admin file, with pointer and focus on every link`, async ({
+    page,
+  }) => {
+    expect(adminFiles.length).toBeGreaterThanOrEqual(2);
+    const paths = requested(page);
+    await page.setViewportSize(size);
+
+    for (const shown of pages) {
+      await openPage(page, shown);
+      await expect(heading(page, shown.heading)).toBeVisible();
+      // The links of a closed menu come into reach.
+      if (size.width < 1280) await menuButton(page).click();
+      const links = await page.locator('a[href^="/"]:visible').all();
+      expect(links.length, shown.address).toBeGreaterThan(3);
+      for (const link of links) {
+        expect(await link.getAttribute('href'), shown.address).not.toMatch(/^\/admin/);
+        await link.hover();
+        await link.focus();
+      }
+    }
+
+    // Pointing at a link did load page files early, so a load of an admin file would have shown.
+    expect(publicPageFiles.filter((file) => paths.has(file))).toEqual(publicPageFiles);
+    expect(adminFiles.filter((file) => paths.has(file))).toEqual([]);
+
+    // And the test does see an admin file when one is loaded.
+    await openAdmin(page);
+    expect(adminFiles.filter((file) => paths.has(file))).toEqual(adminFiles);
+  });
+}
+
+test('/admin fits every screen size, also with the menu open and with text at 200%', async ({ page }) => {
+  await openAdmin(page);
+
+  for (const text of ['100%', '200%']) {
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+    }, text);
+    for (const size of screens) {
+      await page.setViewportSize(size);
+      const where = `${size.width} by ${size.height} at ${text}`;
+      expect(await sidewaysScroll(page), where).toEqual([]);
+      if (size.width >= 768) continue;
+      await menuButton(page).click();
+      await expect(page.getByRole('navigation', { name: 'Admin' })).toBeVisible();
+      expect(await sidewaysScroll(page), `${where}, menu open`).toEqual([]);
+      await menuButton(page).click();
+    }
+  }
+});
+
+test('the admin portal shows its layout at each size, and axe finds nothing', async ({ page }) => {
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await openAdmin(page);
+    await expect(page.getByRole('main').getByText('This page is not ready yet.')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
+    if (size.width < 768) await menuButton(page).click();
+    await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('link')).toHaveCount(
+      size.width < 768 ? 9 : 7,
+    );
+
+    const { violations } = await new AxeBuilder({ page }).analyze();
+
+    expect(
+      violations.map((violation) => violation.id),
+      `${size.width} px`,
+    ).toEqual([]);
+  }
+});
+
+// What each size calls the two links of the bottom group.
+const ways = [
+  { size: sizes[0]!, view: 'View public site', menu: true },
+  { size: sizes[1]!, view: 'View site, public', menu: false },
+  { size: sizes[2]!, view: 'View public site', menu: false },
+];
+
+for (const { size, view, menu } of ways) {
+  test(`at ${size.width} px "View public site" and "Sign out" open their pages in the same tab`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(size);
+    const targets = [
+      { name: view, address: '/', title: 'Our Lady of Mt. Carmel Parish' },
+      { name: 'Sign out', address: '/sign-out', title: 'Sign out' },
+    ];
+
+    for (const { name, address, title } of targets) {
+      await openAdmin(page);
+      if (menu) await menuButton(page).click();
+
+      await page.getByRole('banner').getByRole('link', { name, exact: true }).click();
+
+      await expect(heading(page, title)).toBeFocused();
+      expect(new URL(page.url()).pathname).toBe(address);
+      await expect(page.getByRole('contentinfo')).toBeVisible();
+    }
+    expect(context.pages()).toHaveLength(1);
+  });
+}
