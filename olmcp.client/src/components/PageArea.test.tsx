@@ -147,6 +147,12 @@ test('at 200 ms the shapes of the page show, busy, and "Loading." is said once',
   expect(app.said).toEqual(['Loading.']);
 });
 
+test('nothing is put between the main area and the open page', async () => {
+  const app = await open();
+
+  expect(app.heading('Home').element().parentElement).toBe(app.main);
+});
+
 test('the shapes are hidden from screen readers, and the old page is not on screen', async () => {
   const app = await open();
 
