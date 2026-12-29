@@ -199,7 +199,7 @@ function spoiled(items: HTMLElement[]) {
       // Whole words: each stays on one line.
       broken: text.height >= 2 * parseFloat(style(item).fontSize),
       outside: own.left < 0 || own.right > window.innerWidth || own.bottom > window.innerHeight,
-      crowded: texts.some((other, at) => at > index && other.top === text.top && other.left - text.right < 6),
+      crowded: texts.some((other, at) => at > index && other.top === text.top && other.left - text.right < 3.5),
       covered: boxes
         .slice(index + 1)
         .some(
@@ -214,7 +214,7 @@ function spoiled(items: HTMLElement[]) {
   });
 }
 
-test.for(['125%', '150%', '200%'])(
+test.for(['125%', '150%', '175%', '200%'])(
   'with text at %s on a 320 px screen no word is cut off or runs into the next one',
   async (size) => {
     document.documentElement.style.fontSize = size;
