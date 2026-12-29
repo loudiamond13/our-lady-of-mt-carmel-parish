@@ -30,5 +30,13 @@
     "where": "/",
     "reason": "This only says that the page uses JavaScript.",
     "ruling": "D-204"
+  },
+  {
+    "tool": "zap",
+    "rule": "10027",
+    "alert": "10027",
+    "where": "/assets/*",
+    "reason": "The build takes our comments out. ZAP reads the // of a web address in library code as a comment.",
+    "ruling": "D-336"
   }
 ]
