@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { PageArea } from '@/components/PageArea';
 import { SkipLink } from '@/components/SkipLink';
+import { takeFocus } from '@/hooks/keptFocus';
 import { useScreenRange } from '@/hooks/useScreenRange';
 import { BottomMenu } from '@/modules/public/components/BottomMenu';
 import { PublicFooter } from '@/modules/public/components/PublicFooter';
@@ -9,12 +10,12 @@ import { PublicHeader } from '@/modules/public/components/PublicHeader';
 import { publicSkeleton } from '@/modules/public/components/PublicSkeletons';
 
 /** What stands around a public page: the skip link, header, footer and menus. */
-export function PublicFrame({ children }: { children: ReactNode }) {
+export function PublicFrame({ children, ref }: { children: ReactNode; ref: Ref<HTMLDivElement> }) {
   const range = useScreenRange();
 
   return (
     // A short page keeps the footer at the bottom of the screen.
-    <div className="flex min-h-dvh flex-col">
+    <div ref={ref} className="flex min-h-dvh flex-col">
       <SkipLink className="surface-navy" />
       <PublicHeader />
       {children}
@@ -27,7 +28,7 @@ export function PublicFrame({ children }: { children: ReactNode }) {
 
 export default function PublicLayout() {
   return (
-    <PublicFrame>
+    <PublicFrame ref={takeFocus}>
       <PageArea className="grow" skeletonFor={publicSkeleton} />
     </PublicFrame>
   );

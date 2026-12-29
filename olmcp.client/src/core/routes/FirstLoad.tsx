@@ -2,6 +2,7 @@ import { useLocation, useNavigation } from 'react-router';
 
 import { LoadingLine, plainAddress } from '@/components/PageArea';
 import { mainId } from '@/components/SkipLink';
+import { keepFocus } from '@/hooks/keptFocus';
 import { hiddenShapes, useWaited } from '@/hooks/useWaited';
 import AdminFirstLoad from '@/layouts/AdminFirstLoad';
 import { PublicFrame } from '@/layouts/PublicLayout';
@@ -14,7 +15,7 @@ function PublicFirstLoad({ address }: { address: string }) {
   const waited = useWaited(true);
   return (
     <>
-      <PublicFrame>
+      <PublicFrame ref={keepFocus}>
         <main id={mainId} tabIndex={-1} aria-busy="true" className={`grow ${waited ? '' : hiddenShapes}`}>
           <div aria-hidden="true">{publicSkeleton(address)}</div>
         </main>
