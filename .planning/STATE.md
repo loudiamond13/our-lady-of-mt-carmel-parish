@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-22-PLAN.md
-last_updated: "2026-12-29T19:13:51.279Z"
+stopped_at: Completed 03-24-PLAN.md
+last_updated: "2026-12-29T20:17:18.877Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: "217235b4bb935790cc356bd20bf0bd2ede6d46a9"
+state_head: 2b3d42ed52e6e9b5bb935114f09dc3fd23be6d1d
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 78
+  completed_plans: 79
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T13:22:07-06:00"
+updated: "2026-12-29T14:17:26-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 28 of 35
+Plan: 29 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -135,6 +135,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P21 | 29min | 2 tasks | 9 files |
 | Phase 03 P17 | 12 min | 2 tasks | 6 files |
 | Phase 03 P22 | 45min | 2 tasks | 15 files |
+| Phase 03 P24 | 36 min | 2 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -311,6 +312,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Phone menus (03-22): below 768px a fixed bottom menu and a More sheet, with the room for them kept by the footer
 - [Phase 03]: Phone menus (03-22): viewport-fit=cover added; the body keeps the sides clear of a notch and each fixed part adds its own safe area
 - [Phase 03]: Phone menus (03-22): with enlarged text the bottom menu wraps to a second row, whole words. Executor reading, the owner has not ruled
+- [Phase 03]: [03-24] The admin layout gives the tab the name of an admin page that could not load. LoadError takes the layout's look from the outlet context and imports no admin file. The owner has not ruled
+- [Phase 03]: [03-24] On a phone the admin panel's margins and padding stay in px when text grows, so long words fit at 200%. The owner has not ruled
+- [Phase 03]: [03-24] PUB-13 is marked done. WEB-09 stays open: no email exists yet. ADM-01 and LOAD-04 wait for later plans
 
 ### Pending Todos
 
@@ -362,6 +366,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T19:13:50.049Z
-Stopped at: Completed 03-22-PLAN.md
+Last session: 2026-12-29T20:17:17.635Z
+Stopped at: Completed 03-24-PLAN.md
 Resume file: None

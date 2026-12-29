@@ -1,6 +1,6 @@
 ---
 created: "2026-12-29T10:36:00-06:00"
-updated: "2026-12-29T10:47:06-06:00"
+updated: "2026-12-29T14:12:05-06:00"
 ---
 
 # Phase 03: found outside a plan's scope, not fixed
@@ -22,3 +22,12 @@ The limit is 90 (middle of five runs). Accessibility, best practices and SEO are
 - On this PC the placeholder page of plan 02-23 scored 100.
 - GitHub has not run it: no branch of phase 3 is on the remote.
 - Plan 03-30 checks this limit. The limit must not be changed (D-263).
+
+## The phone admin header hides part of its name with large text (found by plan 03-24)
+
+At 320 px with text at 200%, the menu button lies over "OLMC Admin" and "Parish website", so about half of each
+shows. The header is from plan 03-20. The contract says text at 200% cuts nothing off.
+
+- status: open
+- Where: `olmcp.client/src/modules/admin/components/AdminPhoneHeader.tsx`. The name box does not shrink or wrap.
+- Seen in the pictures of plan 03-24. No test looks for words under another part: the sideways scroll test passes.
