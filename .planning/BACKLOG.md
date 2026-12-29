@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T08:39:07-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T09:13:00-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -133,6 +133,15 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
   - A (recommended, built now): allow it. No data is lost, because the entry is empty.
   - B: remove nothing. The page then shows "This page could not load." without having tried.
+- **B-79, a blue line under the header after "Skip to main content" (plan 03-18, 2026-12-29). Blocks nothing:** someone who uses the keyboard and presses that link gets a focus frame around the whole page area. Its top edge lies on the navy header, where blue is hard to see, and the footer hides its bottom edge.
+  - A (recommended): draw this one frame inside the page area, so all four sides show. One small change in the layout.
+  - B: keep it as it is.
+- **B-80, "Give Online" on its own page (plan 03-18, 2026-12-29). Blocks nothing:** the menu shows the current page in gold with a gold line. "Give Online" is a white button, and gold words on white are too hard to read, so it shows no mark. Screen readers are told.
+  - A (recommended, built now): keep it.
+  - B: add a gold line under the button.
+- **B-81, what a screen reader calls the home link on a phone (plan 03-18, 2026-12-29). Blocks nothing:** phones show the name without "Parish", as the design says.
+  - A (recommended, built now): it reads what shows, "Our Lady of Mt. Carmel".
+  - B: add a hidden "Parish", so it is the same on every screen size.
 
 ## Answered
 
