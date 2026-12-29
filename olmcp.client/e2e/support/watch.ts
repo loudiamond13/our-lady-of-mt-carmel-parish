@@ -12,6 +12,9 @@ interface Watch {
   // The one address whose bad status a test expects. The answer and the browser's console line for it
   // must then come, once each.
   expectBadStatus: (address: string, status: number) => void;
+  // In place of the one above, for a script file that is answered with 503 `times` times. The browser then
+  // also drops the request. The answer, the console line and the dropped request must each come that often.
+  expectFailedScript: (address: string, times: number) => void;
 }
 
 // Every test made with this one fails at its end after a console message of any level, a page error,
@@ -20,25 +23,37 @@ export const test = base.extend<{ watch: Watch }>({
   watch: [
     async ({ context, baseURL }, provide) => {
       const problems: string[] = [];
-      let expected: { url: string; status: number } | undefined;
-      let answered = false;
-      let logged = false;
+      let expected: { url: string; status: number; times: number; script: boolean } | undefined;
+      let answered = 0;
+      let logged = 0;
+      let dropped = 0;
+      const expectOne = (address: string, status: number, times: number, script: boolean) => {
+        if (expected) throw new Error('A test may expect the bad status of one address only.');
+        expected = { url: new URL(address, baseURL).href, status, times, script };
+      };
 
       context.on('console', (message) => {
         const own = `Failed to load resource: the server responded with a status of ${expected?.status} (`;
         const its = message.type() === 'error' && message.location().url === expected?.url;
-        if (!logged && its && message.text().startsWith(own)) {
-          logged = true;
+        if (logged < (expected?.times ?? 0) && its && message.text().startsWith(own)) {
+          logged += 1;
           return;
         }
         problems.push(`console ${message.type()}: ${message.text()}`);
       });
       context.on('weberror', (error) => problems.push(`page error: ${error.error().message}`));
-      context.on('requestfailed', (request) => problems.push(`failed request: ${request.url()}`));
+      context.on('requestfailed', (request) => {
+        if (expected?.script && dropped < expected.times && request.url() === expected.url) {
+          dropped += 1;
+          return;
+        }
+        problems.push(`failed request: ${request.url()}`);
+      });
       context.on('response', (response) => {
         if (response.status() < 400) return;
-        if (!answered && response.url() === expected?.url && response.status() === expected.status) {
-          answered = true;
+        const its = response.url() === expected?.url && response.status() === expected.status;
+        if (its && answered < (expected?.times ?? 0)) {
+          answered += 1;
           return;
         }
         problems.push(`answer ${response.status()}: ${response.url()}`);
@@ -53,14 +68,16 @@ export const test = base.extend<{ watch: Watch }>({
       });
 
       await provide({
-        expectBadStatus: (address, status) => {
-          if (expected) throw new Error('A test may expect the bad status of one address only.');
-          expected = { url: new URL(address, baseURL).href, status };
-        },
+        expectBadStatus: (address, status) => expectOne(address, status, 1, false),
+        expectFailedScript: (address, times) => expectOne(address, 503, times, true),
       });
 
-      if (expected && !answered) problems.push(`no answer ${expected.status} came from ${expected.url}`);
-      if (expected && !logged) problems.push(`no console line came for the answer of ${expected.url}`);
+      if (expected) {
+        const { url, status, times, script } = expected;
+        if (answered < times) problems.push(`${answered} of ${times} answers ${status} came from ${url}`);
+        if (logged < times) problems.push(`${logged} of ${times} console lines came for ${url}`);
+        if (script && dropped < times) problems.push(`${dropped} of ${times} requests were dropped for ${url}`);
+      }
       expect(problems).toEqual([]);
     },
     { auto: true },
