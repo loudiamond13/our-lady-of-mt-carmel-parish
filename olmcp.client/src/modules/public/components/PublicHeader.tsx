@@ -31,7 +31,7 @@ function Strip() {
 
 function Identity({ phone }: { phone: boolean }) {
   return (
-    <PageLink to={homePage.address} className={`flex min-w-0 flex-wrap items-center gap-3 ${onNavy}`}>
+    <PageLink to={homePage.address} className={`flex min-h-11 min-w-0 flex-wrap items-center gap-3 ${onNavy}`}>
       <LogoMark surface="navy" size="size-10 md:size-11" />
       {phone ? (
         <span className="font-display text-brand-phone font-bold">
