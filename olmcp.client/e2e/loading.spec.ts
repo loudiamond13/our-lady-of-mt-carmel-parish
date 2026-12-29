@@ -3,10 +3,9 @@
 import type { Page } from '@playwright/test';
 
 import { notReadyText } from '../src/core/routes/pageList';
-// A browser test is not a public file, and it visits every address of the admin portal.
-// oxlint-disable-next-line no-restricted-imports
-import { adminPageList } from '../src/modules/admin/pages/adminPageList';
-import { openPage, pages, sidewaysScroll } from './support/screens';
+import { adminPageList } from './support/adminPages';
+import { openPage, pages } from './support/pages';
+import { sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 declare global {

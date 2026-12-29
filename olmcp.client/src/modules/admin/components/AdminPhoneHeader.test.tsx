@@ -24,6 +24,7 @@ const items = [
 
 afterEach(() => {
   window.scrollTo(0, 0);
+  document.documentElement.style.fontSize = '';
 });
 
 const found = async () => (await axe.run(document.body)).violations.map((violation) => violation.id);
@@ -40,8 +41,8 @@ function Layout() {
   );
 }
 
-async function open(height = 844, address = '/admin') {
-  await page.viewport(390, height);
+async function open(height = 844, address = '/admin', width = 390) {
+  await page.viewport(width, height);
   const router = createMemoryRouter([{ Component: Layout, children: [{ path: '*', element: <p>The page</p> }] }], {
     initialEntries: [address],
   });
@@ -89,6 +90,22 @@ test('the header is navy, with the mark, the name and a 44 px menu button in one
   // Closed, the header is its padding and the row.
   expect(box(app.element).height).toBe(58);
   expect(app.element.querySelector('h1')).toBeNull();
+});
+
+// The contract: with text at 200% nothing is cut off, words wrap and rows grow.
+test('on a narrow phone with text at 200% the name wraps beside the button, which covers none of it', async () => {
+  document.documentElement.style.fontSize = '200%';
+  const app = await open(640, '/admin', 320);
+  const button = box(app.button.element());
+  const lines = ['OLMC Admin', 'Parish website'].map((text) => app.screen.getByText(text, { exact: true }).element());
+
+  expect(lines.flatMap((line) => c.wordsOutside(line))).toEqual([]);
+  for (const line of lines) expect(box(line).right).toBeLessThanOrEqual(button.left);
+  expect(button.right).toBeLessThanOrEqual(300);
+  // The spaces at the sides stay as they are, so that the words get the room.
+  expect(style(app.element).padding).toBe('14px 20px 0px');
+  expect(style(app.element.querySelector('div')!).columnGap).toBe('12px');
+  expect(style(lines[0]!.parentElement!.parentElement!).columnGap).toBe('12px');
 });
 
 test('the menu is closed at first: no item is shown or reached by Tab', async () => {

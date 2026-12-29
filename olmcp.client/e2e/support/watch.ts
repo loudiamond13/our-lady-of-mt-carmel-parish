@@ -8,7 +8,7 @@ declare global {
   }
 }
 
-interface Watch {
+export interface Watch {
   // The one address whose bad status a test expects. The answer and the browser's console line for it
   // must then come, once each.
   expectBadStatus: (address: string, status: number) => void;

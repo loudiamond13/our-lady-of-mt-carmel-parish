@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 
 // The sizes of the design contract (03-UI-SPEC.md, "Screen sizes").
 export const screens = [
@@ -15,36 +15,10 @@ export const screens = [
   { width: 844, height: 390 },
 ];
 
-type Shown = { address: string; heading: string; unknownToServer?: true };
-
-// The pages that exist now, each with its heading. A new page is added here.
-export const pages: Shown[] = [
-  { address: '/', heading: 'Our Lady of Mt. Carmel Parish' },
-  { address: '/news', heading: 'News' },
-  { address: '/mass-times', heading: 'Mass Times' },
-  { address: '/bulletin-board', heading: 'Bulletin Board' },
-  { address: '/sacraments', heading: 'Sacraments' },
-  { address: '/about', heading: 'About' },
-  { address: '/contact', heading: 'Contact' },
-  { address: '/give', heading: 'Give' },
-  { address: '/plan-a-visit', heading: 'Plan a Visit' },
-  { address: '/mass-intentions', heading: 'Mass Intentions' },
-  { address: '/privacy', heading: 'Privacy' },
-  { address: '/staff-sign-in', heading: 'Staff sign in' },
-  { address: '/sign-out', heading: 'Sign out' },
-  { address: '/no-such-page', heading: 'We could not find that page.', unknownToServer: true },
-];
-
-// The server answers 404 for an address it does not know. There the home page is loaded, and the
-// app itself goes on to the address.
-export async function openPage(page: Page, shown: Shown, options?: Parameters<Page['goto']>[1]) {
-  await page.goto(shown.unknownToServer ? '/' : shown.address, options);
-  if (!shown.unknownToServer) return;
-  await page.evaluate((address) => {
-    history.pushState(null, '', address);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, shown.address);
-}
+// A phone project differs by touch and by how it reads the width tag of a page, which only the sizes of a phone
+// meet: it goes through those. A desktop project goes through every size.
+export const screensHere = (info: TestInfo) =>
+  info.project.use.hasTouch ? screens.filter(({ width, height }) => width < 768 || height < 500) : screens;
 
 // The app learns of a new size with the next frame of the browser, so the layout of that size is there only after
 // it. With scripts off no frame is ever reported, and no script has a layout to change.
@@ -76,7 +50,88 @@ export async function sidewaysScroll(page: Page): Promise<string[]> {
       if (seen && box.right > edge + 0.5) {
         found.push(`<${element.tagName.toLowerCase()}> ends at ${Math.round(box.right)} px, the screen at ${edge} px`);
       }
+      // A box of 1 px is the one that screen readers alone hear.
+      if (seen && box.width > 1 && box.left < -0.5) {
+        found.push(`<${element.tagName.toLowerCase()}> starts ${Math.round(-box.left)} px left of the screen`);
+      }
     }
     return found;
   }, screen);
+}
+
+// Words that are cut off or lie under something else, at the present size. Each line is scrolled into view first:
+// what can be scrolled free is not covered.
+export function hiddenWords(page: Page, within = 'body'): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const all = [...document.querySelectorAll<HTMLElement | SVGElement>('body *')];
+    // A part that lets a press pass would be passed by the look for what lies on top too.
+    const before = all.map((element) => element.style.pointerEvents);
+    for (const element of all) element.style.pointerEvents = 'auto';
+    const found = new Set<string>();
+    // Only screen readers have it: a box of 1 px or one clipped to nothing.
+    const unseen = (element: Element): boolean => {
+      const { width, height } = element.getBoundingClientRect();
+      if ((width <= 1 && height <= 1) || getComputedStyle(element).clipPath === 'inset(50%)') return true;
+      return element.parentElement !== null && unseen(element.parentElement);
+    };
+    const texts = [...document.querySelectorAll(selector)].flatMap((root) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      while (walker.nextNode()) if (walker.currentNode instanceof Text) nodes.push(walker.currentNode);
+      return nodes;
+    });
+
+    for (const node of texts) {
+      const parent = node.parentElement!;
+      const words = node.data.trim();
+      if (!words || !parent.checkVisibility({ visibilityProperty: true }) || unseen(parent)) continue;
+      const style = getComputedStyle(parent);
+      if (style.color === 'rgba(0, 0, 0, 0)') continue;
+      const say = (what: string) => found.add(`"${words}" ${what}`);
+      // The needed size against the real one.
+      const clipping = ['hidden', 'clip'];
+      if (clipping.includes(style.overflowX) && parent.scrollWidth > parent.clientWidth + 1)
+        say('needs more width than it has');
+      if (clipping.includes(style.overflowY) && parent.scrollHeight > parent.clientHeight + 1)
+        say('needs more height than it has');
+
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = () => [...range.getClientRects()].filter((line) => line.width > 1);
+      for (let at = 0; at < lines().length; at++) {
+        parent.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        window.scrollBy(0, lines()[at]!.top - window.innerHeight * 0.3);
+        const line = lines()[at]!;
+        const screen = document.documentElement.clientWidth;
+        if (line.left < -0.5 || line.right > screen + 0.5) say('ends beyond the screen');
+        const own = parent.getBoundingClientRect();
+        if (style.display !== 'inline' && (line.left < own.left - 1 || line.right > own.right + 1)) {
+          say('stands outside its own box');
+        }
+        for (let around: Element | null = parent; around; around = around.parentElement) {
+          if (around === document.body || around === document.documentElement) break;
+          const { overflowX, overflowY } = getComputedStyle(around);
+          const box = around.getBoundingClientRect();
+          // Sideways, a part that scrolls hides words too: nothing may scroll that way.
+          if (overflowX !== 'visible' && (line.left < box.left - 0.5 || line.right > box.right + 0.5)) say('is cut');
+          if (clipping.includes(overflowY) && (line.top < box.top - 1 || line.bottom > box.bottom + 1)) say('is cut');
+        }
+        // Points every 6 px along the middle of the line, a little above and below it too.
+        const across = [line.right - 1];
+        for (let x = line.left + 1; x < line.right - 1; x += 6) across.push(x);
+        for (const share of [0.35, 0.5, 0.65]) {
+          for (const x of across) {
+            const top = document.elementFromPoint(x, line.top + line.height * share);
+            if (top && (parent.contains(top) || top.contains(parent))) continue;
+            say(top ? `is covered by <${top.tagName.toLowerCase()}>` : 'cannot be brought into view');
+          }
+        }
+      }
+    }
+    all.forEach((element, index) => {
+      element.style.pointerEvents = before[index]!;
+    });
+    window.scrollTo(0, 0);
+    return [...found];
+  }, within);
 }

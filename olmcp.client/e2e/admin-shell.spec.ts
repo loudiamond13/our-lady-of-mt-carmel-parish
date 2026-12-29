@@ -8,7 +8,8 @@ import type { Page } from '@playwright/test';
 import { build } from 'vite';
 
 import { paintedFrame, places, skipToMain, wholeFrame } from './support/mainFrame';
-import { openPage, pages, screens, sidewaysScroll } from './support/screens';
+import { openPage, pages } from './support/pages';
+import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 type Chunk = { file: string; imports?: string[]; css?: string[]; assets?: string[] };

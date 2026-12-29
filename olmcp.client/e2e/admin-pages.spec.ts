@@ -6,9 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
 import { pageList } from '../src/core/routes/pageList';
-// A browser test is not a public file, and it compares this list with what the server sends.
-// oxlint-disable-next-line no-restricted-imports
-import { adminNotFoundTitle, adminPageList } from '../src/modules/admin/pages/adminPageList';
+import { adminNotFoundTitle, adminPageList } from './support/adminPages';
 import { sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 

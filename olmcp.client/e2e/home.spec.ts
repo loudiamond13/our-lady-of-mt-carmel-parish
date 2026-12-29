@@ -1,7 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-import { openPage, pages, screens, sidewaysScroll } from './support/screens';
+import { openPage, pages } from './support/pages';
+import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 const policy =

@@ -184,6 +184,21 @@ public sealed partial class ComingSoonTests
         Assert.DoesNotContain("hsl", css, StringComparison.Ordinal);
     }
 
+    // The contract: a phone keeps 20 px at each side. In px, so that large text gets the room and the heading of the
+    // code page stays inside its panel.
+    [Fact]
+    public async Task TheSideSpacesOfTheCodePageStayWhenTheTextGrows()
+    {
+        using var web = Web();
+        await using var app = Locked(web, site: null);
+        using var client = app.CreateClient();
+
+        var css = (await client.GetStringAsync("/preview-files/preview.css", Cancel)).ReplaceLineEndings("\n");
+
+        Assert.Contains(".code-page main {\n  padding: 20px;\n}", css, StringComparison.Ordinal);
+        Assert.Contains(".panel {\n  width: 100%;\n  padding: 20px;\n", css, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task TheRidgelineHasThePointsAndColorsOfTheClientDrawing()
     {

@@ -4,7 +4,8 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { frameBlue, skipToMain } from './support/mainFrame';
-import { openPage, pages, screens, sidewaysScroll } from './support/screens';
+import { openPage, pages } from './support/pages';
+import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 const parish = 'Our Lady of Mt. Carmel Parish';
