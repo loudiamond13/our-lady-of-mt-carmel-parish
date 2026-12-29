@@ -1,0 +1,232 @@
+import '../../../index.css';
+
+import axe from 'axe-core';
+import { createMemoryRouter, Outlet } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { afterEach, expect, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+
+import * as c from '../../../../test/contract';
+import { BottomMenu } from './BottomMenu';
+
+const five = ['Home', 'Mass', 'News', 'Bulletin', 'More'];
+
+afterEach(() => {
+  document.documentElement.style.fontSize = '';
+});
+
+function Layout() {
+  return (
+    <>
+      <main>
+        <Outlet />
+      </main>
+      <BottomMenu />
+    </>
+  );
+}
+
+async function open(address = '/', width = 390, height = 844) {
+  await page.viewport(width, height);
+  const router = createMemoryRouter([{ Component: Layout, children: [{ path: '*', element: <p>The page</p> }] }], {
+    initialEntries: [address],
+  });
+  const screen = await render(<RouterProvider router={router} />);
+  await c.fontsReady();
+  const menu = screen.getByRole('navigation', { name: 'Sections' });
+  const element = menu.element();
+  // The shared mouse can rest on an item, which would change its color.
+  await userEvent.unhover(element);
+  const items = () => [...element.querySelectorAll<HTMLElement>('a, button')];
+  return {
+    screen,
+    router,
+    menu,
+    element,
+    items,
+    item: (name: string) => {
+      const found = items().find((item) => item.textContent === name);
+      if (!found) throw new Error(`no item ${name}`);
+      return found;
+    },
+  };
+}
+
+const box = (element: Element) => element.getBoundingClientRect();
+const style = (element: Element) => getComputedStyle(element);
+const marked = (items: Element[]) =>
+  items.filter((item) => item.hasAttribute('aria-current')).map((i) => i.textContent);
+const words = (item: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(item.querySelector('span')!);
+  return range.getBoundingClientRect();
+};
+
+test('the menu named "Sections" holds Home, Mass, News, Bulletin and More, in this order', async () => {
+  const app = await open();
+
+  await expect.element(app.menu).toBeVisible();
+  expect(app.items().map((item) => item.textContent)).toEqual(five);
+  expect(app.items().map((item) => item.tagName)).toEqual(['A', 'A', 'A', 'A', 'BUTTON']);
+  expect(
+    app
+      .items()
+      .slice(0, 4)
+      .map((item) => item.getAttribute('href')),
+  ).toEqual(['/', '/mass-times', '/news', '/bulletin-board']);
+  expect(app.item('More').getAttribute('type')).toBe('button');
+  await expect.element(app.screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('each item has its icon of 22 px above its word, hidden from screen readers', async () => {
+  const app = await open();
+  const icons = app.items().map((item) => item.querySelector('svg')!);
+
+  expect(icons.map((icon) => [...icon.classList].find((name) => name.startsWith('lucide-')))).toEqual([
+    'lucide-house',
+    'lucide-clock',
+    'lucide-newspaper',
+    'lucide-file',
+    'lucide-ellipsis',
+  ]);
+  expect(icons.map((icon) => icon.getAttribute('stroke-width'))).toEqual(['1.9', '1.9', '1.9', '1.9', '3.4']);
+  for (const [index, icon] of icons.entries()) {
+    expect([box(icon).width, box(icon).height]).toEqual([22, 22]);
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    const item = app.items()[index]!;
+    expect(words(item).top - box(icon).bottom).toBeGreaterThanOrEqual(2);
+    expect(words(item).top - box(icon).bottom).toBeLessThanOrEqual(5);
+    expect(style(item).rowGap).toBe('3px');
+  }
+});
+
+test('the menu is white with a top line, padded 4 6 8, and stays at the bottom of the screen', async () => {
+  const app = await open();
+  const nav = style(app.element);
+
+  expect(nav.backgroundColor).toBe(c.white);
+  expect([nav.borderTopWidth, nav.borderTopColor]).toEqual(['1px', c.borderPanel]);
+  expect(nav.padding).toBe('4px 6px 8px');
+  expect(style(app.element.parentElement!).position).toBe('fixed');
+  expect([box(app.element).left, box(app.element).right, box(app.element).bottom]).toEqual([0, 390, 844]);
+  // The line, the padding and one row of 60 px.
+  expect(box(app.element).height).toBe(73);
+});
+
+test.for([320, 390, 767])(
+  'at %i px the five items are equal, at least 60 px high, with room for the words',
+  async (width) => {
+    // The current item is bold, and "Bulletin" is the longest word.
+    const app = await open('/bulletin-board', width, 700);
+    const boxes = app.items().map(box);
+
+    for (const [index, item] of app.items().entries()) {
+      expect(boxes[index]!.width).toBeCloseTo((width - 12) / 5, 0);
+      expect(boxes[index]!.height).toBeGreaterThanOrEqual(60);
+      expect(boxes[index]!.top).toBe(boxes[0]!.top);
+      // Letters are a little wider on some systems.
+      expect(boxes[index]!.width - words(item).width).toBeGreaterThan(5);
+    }
+  },
+);
+
+test('the words are 13 px, medium and grey, and bold and blue on the current page', async () => {
+  const app = await open('/news');
+
+  for (const name of five) {
+    const item = app.item(name);
+    const current = name === 'News';
+    expect([style(item).fontSize, style(item).fontWeight]).toEqual(['13px', current ? '700' : '500']);
+    expect(style(item).color).toBe(current ? c.primary : 'rgb(70, 83, 111)');
+    expect(style(item).fontFamily).toContain('Red Hat Text');
+  }
+});
+
+test.for(['Mass', 'More'])('"%s" turns blue under the pointer', async (name) => {
+  const app = await open();
+  const item = app.item(name);
+
+  await userEvent.hover(item);
+
+  await expect.poll(() => style(item).color).toBe(c.primary);
+  await userEvent.unhover(app.element);
+});
+
+test.for([
+  ['/', ['Home']],
+  ['/mass-times', ['Mass']],
+  ['/news', ['News']],
+  ['/bulletin-board', ['Bulletin']],
+  ['/privacy', []],
+  ['/about', []],
+  ['/no-such-page', []],
+] as const)('at %s these items are marked as the current page: %o', async ([address, current]) => {
+  const app = await open(address);
+
+  expect(marked(app.items())).toEqual(current);
+});
+
+test('Tab goes from the items into "More", and from "More" into the first link of its sheet', async () => {
+  const app = await open();
+  app.item('Home').focus();
+
+  for (const name of ['Mass', 'News', 'Bulletin', 'More']) {
+    await userEvent.tab();
+    await expect.element(app.item(name)).toHaveFocus();
+  }
+  // Gold is for navy only.
+  expect(style(app.item('More')).outlineColor).toBe(c.primary);
+  await userEvent.keyboard('{Enter}');
+  await expect.element(app.screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
+  await expect.element(app.item('More')).toHaveFocus();
+
+  await userEvent.tab();
+
+  await expect.element(app.screen.getByRole('link', { name: 'Sacraments' })).toHaveFocus();
+});
+
+test('with text at 200% on a 320 px screen no word is cut off and no item covers another', async () => {
+  document.documentElement.style.fontSize = '200%';
+  for (const address of ['/', '/bulletin-board']) {
+    const app = await open(address, 320, 640);
+    const boxes = app.items().map(box);
+
+    for (const [index, item] of app.items().entries()) {
+      const own = boxes[index]!;
+      const text = words(item);
+      expect(style(item).fontSize).toBe('26px');
+      expect(text.left, item.textContent).toBeGreaterThanOrEqual(own.left - 0.5);
+      expect(text.right, item.textContent).toBeLessThanOrEqual(own.right + 0.5);
+      expect(text.bottom, item.textContent).toBeLessThanOrEqual(own.bottom + 0.5);
+      // Whole words: each stays on one line.
+      expect(text.height, item.textContent).toBeLessThan(2 * 26);
+      expect(own.left).toBeGreaterThanOrEqual(0);
+      expect(own.right).toBeLessThanOrEqual(320);
+      expect(own.bottom).toBeLessThanOrEqual(640);
+      for (const other of boxes.slice(index + 1)) {
+        const apart =
+          own.right <= other.left + 0.5 ||
+          other.right <= own.left + 0.5 ||
+          own.bottom <= other.top + 0.5 ||
+          other.bottom <= own.top + 0.5;
+        expect(apart, item.textContent).toBe(true);
+      }
+    }
+    // The room below the content is 5.5 rem, which is 176 px here.
+    expect(box(app.element).height).toBeLessThanOrEqual(176);
+    await app.screen.unmount();
+  }
+});
+
+test('axe finds nothing, with the sheet closed and open', async () => {
+  const app = await open('/news');
+  const found = async () => (await axe.run(document.body)).violations.map((violation) => violation.id);
+  // A part alone has no heading and not all landmarks of a page.
+  const own = async () => (await found()).filter((id) => !['region', 'page-has-heading-one'].includes(id));
+
+  expect(await own()).toEqual([]);
+  await app.screen.getByRole('button', { name: 'More' }).click();
+  await expect.element(app.screen.getByRole('navigation', { name: 'More' })).toBeVisible();
+  expect(await own()).toEqual([]);
+});
