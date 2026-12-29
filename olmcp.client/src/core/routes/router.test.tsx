@@ -10,6 +10,7 @@ import { render } from 'vitest-browser-react';
 import { forgetVisit } from '@/hooks/useArrival';
 import RootLayout from '@/layouts/RootLayout';
 
+import { AdminLoadError } from './AdminLoadError';
 import LoadError from './LoadError';
 import { notFoundTitle, pageList } from './pageList';
 import { createAppRouter } from './router';
@@ -323,7 +324,7 @@ test('each page route has the load error, and of the layouts only the admin one,
   const loadError = ({ errorElement }: (typeof router.routes)[number]) => {
     if (!isValidElement<{ title?: string; children?: unknown }>(errorElement)) return undefined;
     // Without a layout around it, the message stands in a main area of its own.
-    const part = errorElement.type === 'main' ? errorElement.props.children : errorElement;
+    const part = errorElement.type === AdminLoadError ? errorElement.props.children : errorElement;
     return isValidElement<{ title?: string }>(part) && part.type === LoadError
       ? (part.props.title ?? 'the title of the tab')
       : undefined;

@@ -63,18 +63,27 @@ function PhoneHeader() {
 }
 
 /**
- * The first load of an admin address, before the admin files are here: shapes of the menu only. This file is
+ * The portal before its files are here: shapes of the menu, and an empty page area that is busy. This file is
  * public, so it holds no admin word and imports nothing of the admin portal (NET-04).
  */
-export default function AdminFirstLoad() {
+export function AdminShell({ shown }: { shown: boolean }) {
   const range = useScreenRange();
-  const waited = useWaited(true);
 
   return (
-    <div className={`flex min-h-dvh flex-col bg-page-admin md:flex-row ${waited ? '' : hiddenShapes}`}>
+    <div className={`flex min-h-dvh flex-col bg-page-admin md:flex-row ${shown ? '' : hiddenShapes}`}>
       {range === 'phone' ? <PhoneHeader /> : <Sidebar strip={range === 'tablet'} />}
       <main id={mainId} tabIndex={-1} aria-busy="true" className="min-w-0 grow" />
-      <LoadingLine waited={waited} />
     </div>
+  );
+}
+
+/** The first load of an admin address. */
+export default function AdminFirstLoad() {
+  const waited = useWaited(true);
+  return (
+    <>
+      <AdminShell shown={waited} />
+      <LoadingLine waited={waited} />
+    </>
   );
 }

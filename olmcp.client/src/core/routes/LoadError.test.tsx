@@ -77,7 +77,11 @@ const routes: RouteObject[] = [
       // The admin portal, with its real layout, as the router has it.
       {
         ...lazyPage(adminLayout),
-        errorElement: <AdminLoadError />,
+        errorElement: (
+          <AdminLoadError>
+            <LoadError />
+          </AdminLoadError>
+        ),
         children: [
           { path: '/admin', element: <Page name="Dashboard" />, errorElement: <LoadError /> },
           { path: '/admin/mass-schedule', ...lazyPage(massSchedule), errorElement: <LoadError /> },

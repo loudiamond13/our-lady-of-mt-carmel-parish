@@ -1,0 +1,27 @@
+import { useEffect, type ReactNode } from 'react';
+import { useRevalidator } from 'react-router';
+
+import { announce } from '@/components/Announcer';
+import { loadingWords } from '@/components/PageArea';
+import { useWaited } from '@/hooks/useWaited';
+import { AdminShell } from '@/layouts/AdminFirstLoad';
+
+/**
+ * Around the load error of the admin layout. There is no menu to keep, so the message stands alone. After a
+ * short wait "Try again" shows the shapes of the menu in its place. The message is only hidden: it still knows
+ * that it was tried, so a second failure opens the page fresh.
+ */
+export function AdminLoadError({ children }: { children: ReactNode }) {
+  const waited = useWaited(useRevalidator().state === 'loading');
+
+  useEffect(() => {
+    if (waited) announce(loadingWords);
+  }, [waited]);
+
+  return (
+    <>
+      <main hidden={waited}>{children}</main>
+      {waited && <AdminShell shown />}
+    </>
+  );
+}

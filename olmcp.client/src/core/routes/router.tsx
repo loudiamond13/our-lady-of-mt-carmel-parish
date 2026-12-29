@@ -4,6 +4,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import PublicLayout from '@/layouts/PublicLayout';
 import RootLayout from '@/layouts/RootLayout';
 
+import { AdminLoadError } from './AdminLoadError';
 import FirstLoad from './FirstLoad';
 import { lazyPage } from './lazyPage';
 import LoadError from './LoadError';
@@ -70,9 +71,9 @@ const routes: RouteObject[] = [
         ...adminLayoutRoute,
         // Without the layout there is no menu to keep, so the message stands alone.
         errorElement: (
-          <main>
+          <AdminLoadError>
             <LoadError />
-          </main>
+          </AdminLoadError>
         ),
         children: [
           adminRoute('/admin', dashboardRoute),
