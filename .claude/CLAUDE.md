@@ -1,6 +1,6 @@
 # OLMCP project guide
 
-*Created: 2026-12-22T22:46:58-06:00 · Updated: 2026-12-22T23:05:00-06:00*
+*Created: 2026-12-22T22:46:58-06:00 · Updated: 2026-12-29T16:39:07-06:00*
 
 ## Read first
 
@@ -23,7 +23,7 @@ A web app for a Catholic parish in the Philippines, with two faces. The public s
 
 - **Tech stack**: .NET 10, ASP.NET Core controllers, EF Core, SQL Server 2025, React, strict TypeScript, Vite, Tailwind CSS, `lucide-react`, zod. No axios. Stated by the owner.
 - **Design**: the design is a strict contract. Improvements are proposed first, never made silently.
-- **Budget**: free only, beyond the hosting and domain already paid for.
+- **Budget**: free only, beyond the hosting and the domain, which the owner buys before Phase 6 (D-339).
 - **Licenses**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus the named exceptions in D-05. Never GPL, AGPL, SSPL or commercial.
 - **Packages**: each exact version is checked and at least 15 days old, and the owner approves it before it is added. D-24 covers urgent fixes.
 - **Memory**: under 200 MB under load, because Basic restarts apps at 256 MB.
