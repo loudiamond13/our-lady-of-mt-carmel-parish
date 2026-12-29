@@ -32,7 +32,7 @@ const sizeOf = (element: Element) => {
   return [width, height];
 };
 
-const settled = (picture: HTMLImageElement) => expect.poll(() => picture.complete).toBe(true);
+const gone = (shape: HTMLElement) => expect.poll(() => shape.querySelector('img')).toBeNull();
 
 test('the picture is the drawing of the project, skipped by screen readers and not loaded lazily', async () => {
   const { screen, picture } = await open([1440, 900]);
@@ -47,11 +47,10 @@ test('the picture is the drawing of the project, skipped by screen readers and n
 
 for (const { screen: size, width, height, radius } of sizes) {
   test(`at ${size[0]} px the arch is ${width} by ${height}, round at the top and square at the bottom`, async () => {
-    const { picture, shape } = await open(size, broken);
-    await settled(picture);
+    const { shape } = await open(size, broken);
+    await gone(shape);
 
     expect(sizeOf(shape)).toEqual([width, height]);
-    expect(sizeOf(picture)).toEqual([width, height]);
     const style = getComputedStyle(shape);
     expect(style.backgroundColor).toBe(c.placeholderNavy);
     expect([style.borderTopLeftRadius, style.borderTopRightRadius]).toEqual([radius, radius]);
@@ -60,17 +59,34 @@ for (const { screen: size, width, height, radius } of sizes) {
   });
 }
 
+// Every pixel that a screenshot of the arch shows inside its shape, other than the color of the frame. The smooth
+// pixels of the curve itself are left out.
+async function otherPixels(shape: HTMLElement) {
+  const data = await page.elementLocator(shape).screenshot({ save: false });
+  const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+  const { width, height } = bitmap;
+  const context = new OffscreenCanvas(width, height).getContext('2d')!;
+  context.drawImage(bitmap, 0, 0);
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const radius = width / 2;
+  let other = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (y < radius && Math.hypot(x + 0.5 - radius, y + 0.5 - radius) > radius - 1.5) continue;
+      const at = (y * width + x) * 4;
+      if (`rgb(${pixels[at]}, ${pixels[at + 1]}, ${pixels[at + 2]})` !== c.placeholderNavy) other++;
+    }
+  }
+  return { size: [width, height], other };
+}
+
 // D-298.
 test('a picture that fails leaves the color, with no sign of a broken picture', async () => {
-  const { picture, shape } = await open([834, 1000], broken);
-  await settled(picture);
-  expect(picture.naturalWidth).toBe(0);
-  const take = () => page.elementLocator(shape).screenshot({ save: false });
-  const shown = await take();
+  const { shape } = await open([834, 1000], broken);
+  await gone(shape);
 
-  picture.style.visibility = 'hidden';
-
-  expect(shown).toBe(await take());
+  expect(await otherPixels(shape)).toEqual({ size: [300, 470], other: 0 });
 });
 
 test('another picture fills the same space', async () => {
@@ -82,4 +98,13 @@ test('another picture fills the same space', async () => {
   expect(sizeOf(shape)).toEqual([280, 350]);
   expect(sizeOf(picture)).toEqual([280, 350]);
   expect(getComputedStyle(picture).objectFit).toBe('cover');
+});
+
+test('a new picture is tried after one that failed', async () => {
+  const { screen, shape } = await open([390, 844], broken);
+  await gone(shape);
+
+  await screen.rerender(<ArchPicture src={arch} />);
+
+  await expect.poll(() => shape.querySelector('img')?.naturalWidth).toBe(460);
 });

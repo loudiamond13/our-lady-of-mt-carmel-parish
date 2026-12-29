@@ -14,13 +14,13 @@ const parish = 'Our Lady of Mt. Carmel Parish';
 const short = 'A Catholic community gathered in faith, prayer and service.';
 const long = `${short} Join us for Mass, the sacraments and parish life.`;
 
-// One row for each size of the contract. "below" is the room under the text, down to the block's edge.
+// One row for each size of the contract.
 const sizes = [
-  { width: 390, heading: 44, arch: [280, 350], ridge: 170, strip: 10, below: null },
-  { width: 834, heading: 58, arch: [300, 470], ridge: 200, strip: 12, below: 196 },
-  { width: 1280, heading: 69.12, arch: [460, 600], ridge: 250, strip: 12, below: 236 },
-  { width: 1440, heading: 76, arch: [460, 600], ridge: 250, strip: 12, below: 236 },
-  { width: 1920, heading: 76, arch: [460, 600], ridge: 250, strip: 12, below: 236 },
+  { width: 390, heading: 44, arch: [280, 350], ridge: 170, strip: 10 },
+  { width: 834, heading: 58, arch: [300, 470], ridge: 200, strip: 12 },
+  { width: 1280, heading: 69.12, arch: [460, 600], ridge: 250, strip: 12 },
+  { width: 1440, heading: 76, arch: [460, 600], ridge: 250, strip: 12 },
+  { width: 1920, heading: 76, arch: [460, 600], ridge: 250, strip: 12 },
 ];
 
 afterEach(() => {
@@ -54,6 +54,13 @@ async function open(width: number) {
   const arch = picture.parentElement!;
   const ridge = find('svg').parentElement!;
   return { screen, router, block, find, arch, ridge, links: () => [...block.querySelectorAll('a')] };
+}
+
+async function headingSizeAt(width: number) {
+  const app = await open(width);
+  const size = parseFloat(style(app.find('h1')).fontSize);
+  await app.screen.unmount();
+  return size;
 }
 
 // The words as they stand on the page, one entry for each part, from the top.
@@ -95,7 +102,7 @@ test('the two buttons open their pages', async () => {
   }
 });
 
-for (const { width, heading, arch, ridge, strip, below } of sizes) {
+for (const { width, heading, arch, ridge, strip } of sizes) {
   test(`at ${width} px the heading, the arch and the ridgeline have their sizes`, async () => {
     const app = await open(width);
     const h1 = app.find('h1');
@@ -115,24 +122,25 @@ for (const { width, heading, arch, ridge, strip, below } of sizes) {
     const last = app.find('[data-strip]');
     expect([box(last).height, box(last).bottom - block.bottom, box(last).width]).toEqual([strip, 0, block.width]);
     expect(style(last).backgroundColor).toBe(c.pagePublic);
+  });
+}
 
-    if (below !== null) {
-      const button = app.links()[0]!;
-      expect(block.bottom - box(button).bottom).toBeCloseTo(below, 1);
-    }
+for (const [width, below] of [
+  [834, 196],
+  [1280, 236],
+  [1440, 236],
+  [1920, 236],
+] as const) {
+  test(`at ${width} px the text ends ${below} px above the bottom of the block`, async () => {
+    const app = await open(width);
+
+    expect(box(app.block).bottom - box(app.links()[0]!).bottom).toBeCloseTo(below, 1);
   });
 }
 
 test('the desktop heading stops growing at 76 px, at about 1408 px', async () => {
-  const sizeAt = async (width: number) => {
-    const app = await open(width);
-    const size = parseFloat(style(app.find('h1')).fontSize);
-    await app.screen.unmount();
-    return size;
-  };
-
-  expect(await sizeAt(1400)).toBeCloseTo(75.6, 1);
-  expect(await sizeAt(1408)).toBeCloseTo(76, 1);
+  expect(await headingSizeAt(1400)).toBeCloseTo(75.6, 1);
+  expect(await headingSizeAt(1408)).toBeCloseTo(76, 1);
 });
 
 test('the desktop has two equal columns in the 1240 px column, with the arch centered in the second', async () => {
@@ -184,7 +192,8 @@ test('the words have the sizes, gaps and colors of the contract', async () => {
   const eyebrow = app.find('p');
   const h1 = app.find('h1');
   const paragraph = app.find('h1 + p');
-  const [main, second] = app.links() as [HTMLAnchorElement, HTMLAnchorElement];
+  const main = app.links()[0]!;
+  const second = app.links()[1]!;
 
   expect(textStyle(eyebrow)).toEqual(['18px', '500', '27px', 'normal', c.gold]);
   expect(textStyle(h1)).toEqual(['76px', '700', '77.52px', '-2.66px', c.white]);
@@ -221,16 +230,14 @@ test('the ridgeline lies in front of the arch and behind the text', async () => 
   // It ignores the pointer. With that turned around, the browser names what is in front.
   expect(style(app.ridge).pointerEvents).toBe('none');
   app.ridge.style.pointerEvents = 'auto';
-  const at = (x: number, y: number) => document.elementFromPoint(x, y);
-  const arch = box(app.arch);
-  const button = box(app.links()[0]!);
-
   app.block.scrollIntoView({ block: 'end' });
-  const archNow = box(app.arch);
-  expect(app.ridge.contains(at(archNow.left + arch.width / 2, archNow.bottom - 20))).toBe(true);
-  const buttonNow = box(app.links()[0]!);
+
+  const arch = box(app.arch);
+  expect(app.ridge.contains(document.elementFromPoint(arch.left + arch.width / 2, arch.bottom - 20))).toBe(true);
   // The top edge of the ridgeline's space reaches 2 px into the button.
-  expect(app.links()[0]!.contains(at(buttonNow.left + button.width / 2, buttonNow.bottom - 1))).toBe(true);
+  const button = app.links()[0]!;
+  const { left, width, bottom } = box(button);
+  expect(button.contains(document.elementFromPoint(left + width / 2, bottom - 1))).toBe(true);
 });
 
 test('with text at 200% nothing runs off a narrow screen or lies under the arch', async () => {
