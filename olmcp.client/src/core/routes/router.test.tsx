@@ -188,16 +188,19 @@ test('each page route has the load error, page not found included, and no layout
   const router = createAppRouter();
   const all = (routes: typeof router.routes): typeof router.routes =>
     routes.flatMap((route) => [route, ...all(route.children ?? [])]);
-  const hasLoadError = (route: (typeof router.routes)[number]) =>
-    isValidElement(route.errorElement) && route.errorElement.type === LoadError;
+  // The title of the load error of a route, or nothing when the route has none.
+  const loadError = ({ errorElement }: (typeof router.routes)[number]) =>
+    isValidElement<{ title: string }>(errorElement) && errorElement.type === LoadError
+      ? errorElement.props.title
+      : undefined;
   const pages = all(router.routes).filter((route) => route.path);
   const others = all(router.routes).filter((route) => !route.path);
 
-  expect(pages.map((route) => [route.path, hasLoadError(route), route.handle])).toEqual([
-    ...pageList.map((entry) => [entry.address, true, { title: entry.title }]),
-    ['*', true, { title: notFoundTitle }],
+  expect(pages.map((route) => [route.path, loadError(route)])).toEqual([
+    ...pageList.map((entry) => [entry.address, entry.title]),
+    ['*', notFoundTitle],
   ]);
-  expect(others.map(hasLoadError)).toEqual([false, false]);
+  expect(others.map(loadError)).toEqual([undefined, undefined]);
   router.dispose();
 });
 

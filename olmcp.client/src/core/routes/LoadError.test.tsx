@@ -14,11 +14,11 @@ import PublicLayout from '@/layouts/PublicLayout';
 import RootLayout from '@/layouts/RootLayout';
 
 import { lazyPage } from './lazyPage';
-import LoadError from './LoadError';
+import LoadError, { forgetTry } from './LoadError';
 import { openFresh } from './openFresh';
 
 // The real one leaves the page, which a test cannot do.
-vi.mock('./openFresh', () => ({ openFresh: vi.fn() }));
+vi.mock('./openFresh', () => ({ openFresh: vi.fn<() => void>() }));
 
 const couldNotLoad = 'This page could not load.';
 const checkAndTry = 'Check your connection and try again.';
@@ -42,7 +42,7 @@ function Contact() {
   return <Page name="Contact" />;
 }
 
-const onPage = (name: string) => ({ ErrorBoundary: LoadError, handle: { title: `${name} | Parish` } });
+const onPage = (name: string) => ({ errorElement: <LoadError title={`${name} | Parish`} /> });
 const routes: RouteObject[] = [
   {
     Component: RootLayout,
@@ -52,9 +52,9 @@ const routes: RouteObject[] = [
         Component: PublicLayout,
         children: [
           { path: '/', element: <Page name="Home" /> },
-          { path: '/news', lazy: lazyPage(news), ...onPage('News') },
-          { path: '/about', lazy: lazyPage(about), ...onPage('About') },
-          { path: '/contact', element: <Contact />, ...onPage('Contact') },
+          { path: '/news', ...lazyPage(news), ...onPage('News') },
+          { path: '/about', ...lazyPage(about), ...onPage('About') },
+          { path: '/contact', ...lazyPage(() => Promise.resolve(Contact)), ...onPage('Contact') },
         ],
       },
     ],
@@ -63,6 +63,7 @@ const routes: RouteObject[] = [
 
 beforeEach(() => {
   forgetVisit();
+  forgetTry();
   announce('');
   drawnWrong = false;
   document.title = 'Before the first page';
@@ -122,9 +123,9 @@ test('on the first page too, focus goes to the heading and the rest of the messa
 });
 
 test('one press tries the page once, and the button is busy until the answer', async () => {
-  let answer: (page: ComponentType) => void = () => {};
+  const waiting: ((page: ComponentType) => void)[] = [];
   news.mockImplementationOnce(fails);
-  news.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+  news.mockImplementationOnce(() => new Promise((done) => waiting.push(done)));
   const app = await open('/news');
   await expect.element(app.tryAgain).toBeVisible();
 
@@ -132,10 +133,10 @@ test('one press tries the page once, and the button is busy until the answer', a
 
   await expect.element(app.tryAgain).toHaveAttribute('aria-busy', 'true');
   // A click from code: the test's own click waits for a button that takes presses.
-  (app.tryAgain.element() as HTMLButtonElement).click();
+  app.tryAgain.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
   expect(news).toHaveBeenCalledTimes(2);
 
-  answer(News);
+  waiting[0]?.(News);
   await expect.element(app.heading('News')).toHaveFocus();
   expect(document.title).toBe('News | Parish');
   expect(news).toHaveBeenCalledTimes(2);

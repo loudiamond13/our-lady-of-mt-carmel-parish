@@ -11,8 +11,11 @@ export function forgetVisit() {
   moved = false;
 }
 
-/** Each page calls this once: its tab title, then focus on its heading. The first page takes no focus. */
-export function useArrival(title: string, heading: RefObject<HTMLElement | null>) {
+/**
+ * Each page calls this once: its tab title, then focus on its heading. The first page takes no focus.
+ * A load error passes its `failure`: its heading takes focus for each one, also on the first page.
+ */
+export function useArrival(title: string, heading: RefObject<HTMLElement | null>, failure?: unknown) {
   const { key } = useLocation();
   const type = useNavigationType();
 
@@ -23,8 +26,9 @@ export function useArrival(title: string, heading: RefObject<HTMLElement | null>
   useEffect(() => {
     opened ??= key;
     // A link moves on, also from a first screen without this hook. After a reload, Back has another key.
-    moved ||= type !== NavigationType.Pop || key !== opened;
+    // After a load error, the page that does load takes focus too.
+    moved ||= failure !== undefined || type !== NavigationType.Pop || key !== opened;
     // The router keeps the scroll place, so the focus must not scroll.
     if (moved) heading.current?.focus({ preventScroll: true });
-  }, [key, type, heading]);
+  }, [key, type, heading, failure]);
 }

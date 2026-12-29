@@ -1,19 +1,33 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import PublicLayout from '@/layouts/PublicLayout';
 import RootLayout from '@/layouts/RootLayout';
 
-import { innerPages, type PageEntry } from './pageList';
+import { lazyPage } from './lazyPage';
+import LoadError from './LoadError';
+import { homePage, innerPages, notFoundTitle, type PageEntry } from './pageList';
 
 // Each page's files load when the page is first opened.
-const homePage = async () => ({ Component: (await import('@/modules/public/pages/HomePage')).default });
-const notFoundPage = async () => ({ Component: (await import('@/modules/public/pages/NotFoundPage')).default });
+const homeFile = lazyPage(async () => (await import('@/modules/public/pages/HomePage')).default);
+const notFoundFile = lazyPage(async () => (await import('@/modules/public/pages/NotFoundPage')).default);
 
 // One page file for all of them. Each address has its own component, so its heading is a new one.
-const notReadyPage = (page: PageEntry) => async () => {
-  const { default: NotReadyPage } = await import('@/modules/public/pages/NotReadyPage');
-  return { Component: () => <NotReadyPage page={page} /> };
+const notReadyPage = (page: PageEntry) => {
+  let Page: ComponentType | undefined;
+  return lazyPage(async () => {
+    const { default: NotReadyPage } = await import('@/modules/public/pages/NotReadyPage');
+    // Made once, or going to the open page again would draw it from the start.
+    return (Page ??= () => <NotReadyPage page={page} />);
+  });
 };
+
+// D-266: a page that cannot load says so in its own place, so the layout around it stays.
+const pageRoute = (path: string, title: string, page: ReturnType<typeof lazyPage>): RouteObject => ({
+  path,
+  ...page,
+  errorElement: <LoadError title={title} />,
+});
 
 // Shown while the first page loads. Without it the router warns in the console. It belongs to the root
 // route: the scroll handling then starts with the page there, and a reload keeps its place.
@@ -29,9 +43,9 @@ const routes: RouteObject[] = [
       {
         Component: PublicLayout,
         children: [
-          { path: '/', lazy: homePage },
-          ...innerPages.map((page) => ({ path: page.address, lazy: notReadyPage(page) })),
-          { path: '*', lazy: notFoundPage },
+          pageRoute(homePage.address, homePage.title, homeFile),
+          ...innerPages.map((page) => pageRoute(page.address, page.title, notReadyPage(page))),
+          pageRoute('*', notFoundTitle, notFoundFile),
         ],
       },
     ],
