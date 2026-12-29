@@ -2,7 +2,7 @@
 phase: 03-design-system-shells-and-early-deploy
 plan: "22"
 created: "2026-12-29T13:14:00-06:00"
-updated: "2026-12-29T13:22:07-06:00"
+updated: "2026-12-29T13:36:44-06:00"
 status: complete
 subsystem: ui
 tags: [react, tailwind, navigation, bottom-menu, safe-area, lucide, accessibility, playwright]
@@ -272,3 +272,9 @@ None.
 ## Self-Check: PASSED
 
 The five new files and the eleven commits are present.
+
+## Repair after the full check
+
+- The full check after this plan failed once: 269 of 270 browser tests passed. The walk at 320 by 640 px reported the file of the home page as a dropped request.
+- Cause: a link loads its page early on focus, as planned. The test left the page before the file was there. With that file made slow on purpose, all four walk tests failed in the same way.
+- Repair, in the tests only: the walk waits until no file is loading (`allLoaded` in `e2e/support/watch.ts`). With the slow file, all four then passed and no request was dropped. No check was loosened.
