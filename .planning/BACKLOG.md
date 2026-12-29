@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T13:36:47-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T14:18:22-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -171,6 +171,19 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
   - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
   - B: keep the pale strips.
+- **B-100, the admin name on a small phone with very large text (plan 03-24, 2026-12-29). Blocks nothing, best before staff use the admin portal:** at 320 px wide with text at 200%, the menu button covers about half of "OLMC Admin" and "Parish website". At normal text size all is fine.
+  - A (recommended, because nothing is hidden then): the name wraps beside the button, and the spaces at the sides of the header stop growing with the text.
+  - B: show only the logo when there is no room for the name.
+  - C: leave it.
+- **B-101, long admin headings on a small phone with very large text (plan 03-24, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Dashboard" breaks into "Dashbo" and "ard". All letters show.
+  - A (recommended, because the heading size is from the design): leave it.
+  - B: a smaller admin heading on very narrow phones.
+- **B-102, one exception to a code rule in a browser test (plan 03-24, 2026-12-29). Blocks nothing:** the rule "public files use no admin code" also stopped the test that reads the list of admin pages. One line in that test switches the rule off for one import, with its reason. The site itself has no exception.
+  - A (recommended, because it is one visible line): keep it.
+  - B: change the rule, so that all browser tests of the admin portal may read admin files.
+- **B-103, when WEB-09 is done (plan 03-24, 2026-12-29). Blocks nothing:** WEB-09 says that every screen and every email uses the parish name. The screens do. No email exists yet.
+  - A (recommended, because half of it is not built): keep it open until the first email.
+  - B: mark it done now, for the screens.
 
 ## Answered
 
