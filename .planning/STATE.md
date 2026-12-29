@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "Completed 03-27-PLAN.md (03-08 stays halted: two packages wait for the owner)"
-last_updated: "2026-12-29T13:19:59.486Z"
+stopped_at: "03-34 halted: load error and early page loading done, the query settings wait for a package (03-08 also stays halted)"
+last_updated: "2026-12-29T13:58:11.253Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 077119ed2473ae2a6f2538df220a55d0731fd47e
+state_head: de1d6c92a128259846146e9150cd46ca18854a3f
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 71
+  completed_plans: 72
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T07:20:08-06:00"
+updated: "2026-12-29T07:58:11-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 20 of 35
+Plan: 21 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -127,6 +127,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P23 | 18min | 3 tasks | 16 files |
 | Phase 03 P25 | 26min | 3 tasks | 16 files |
 | Phase 03 P27 | 37min | 2 tasks | 13 files |
+| Phase 03 P34 | 33min | 2 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -282,6 +283,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-27: the app writes no keep/marker.txt inside a code repository, so a developer's PC gets none (the owner has not ruled)
 - [Phase 03]: 03-27: the framework's start lines that name the app's address and folder are no longer written, also not in the developer's console (the owner has not ruled)
 - [Phase 03]: 03-27: a line about the host holds numbers and yes or no only; the first request line is written outside the request so it gets no path
+- [Phase 03]: 03-34: a page file loads through the route's loader (lazyPage), not the router's lazy, which shows no error part when it fails. Plan 20 must do the same for the admin layout
+- [Phase 03]: 03-34: when the one more try fails, the page is opened fresh at once; focus reads the heading and the polite line reads the second sentence (the owner has not ruled)
 
 ### Pending Todos
 
@@ -309,6 +312,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
 - 03-08 is halted: the owner decides on lucide-react 1.90.0 and @tanstack/react-query 5.108.7 (see 03-08-SUMMARY.md). Tokens and fonts are done
 - 03-14: before Plan 32 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
+- 03-34 is halted: the query client and early loading of data wait for @tanstack/react-query (see 03-34-SUMMARY.md)
 
 ### Quick Tasks Completed
 
@@ -332,6 +336,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T13:19:58.242Z
-Stopped at: Completed 03-27-PLAN.md (03-08 stays halted: two packages wait for the owner)
+Last session: 2026-12-29T13:58:02.597Z
+Stopped at: 03-34 halted: load error and early page loading done, the query settings wait for a package (03-08 also stays halted)
 Resume file: None
