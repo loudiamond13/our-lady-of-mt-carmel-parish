@@ -20,20 +20,19 @@ async function expectLayout(page: Page, layout: NonNullable<Thing['layout']>, wi
   if (range === 'desktop') await expect(header.getByRole('navigation', { name: 'Main' }), at).toBeVisible();
 }
 
-const smallest = { width: 320, height: 640 };
+// The last look: the smallest screen with text at 200%. It is the size of the text of the page, not a zoom.
+const largeText = { width: 320, height: 640, large: true };
 
 for (const thing of everything) {
   test(`${thing.name}: fits every size, and hides no words at 200% text`, async ({ page, watch }) => {
     const sizes = screensHere(test.info());
     expect(sizes.some(({ width }) => fits(thing, width))).toBe(true);
-    await atEach(page, watch, thing, sizes, async (size, at) => {
-      if (thing.layout) await expectLayout(page, thing.layout, size.width, at);
-      expect.soft(await sidewaysScroll(page), at).toEqual([]);
-    });
-
-    // The size of the text of the page, not a zoom. A fresh start, at the size itself.
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await atEach(page, watch, thing, [smallest], async () => {
+    await atEach(page, watch, thing, [...sizes, largeText], async (size, at) => {
+      if (size !== largeText) {
+        if (thing.layout) await expectLayout(page, thing.layout, size.width, at);
+        expect.soft(await sidewaysScroll(page), at).toEqual([]);
+        return;
+      }
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%';
       });

@@ -244,12 +244,12 @@ export const fits = ({ widths: [from, below] = [0, Infinity] }: Thing, width: nu
 export type Size = { width: number; height: number };
 
 /** Opens it once, and then goes to each of the sizes at which it exists. */
-export async function atEach(
+export async function atEach<Step extends Size>(
   page: Page,
   watch: Watch,
   thing: Thing,
-  sizes: readonly Size[],
-  look: (size: Size, at: string) => Promise<void>,
+  sizes: readonly Step[],
+  look: (size: Step, at: string) => Promise<void>,
 ) {
   const here = sizes.filter(({ width }) => fits(thing, width));
   if (here.length === 0) return;

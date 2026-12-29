@@ -118,6 +118,7 @@ test('the look at controls names a small one, two on top of each other and one u
   });
 
   expect((await faults(page)).toSorted()).toEqual([
+    '"Above" (128 by 48) does not take a press on all of it: <button> does',
     '"Above" (128 by 48) overlaps "Below" (128 by 48)',
     '"Below" (128 by 48) does not take a press on all of it: <button> does',
     '"Below" (128 by 48) overlaps "Above" (128 by 48)',
