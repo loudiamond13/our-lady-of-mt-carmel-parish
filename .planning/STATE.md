@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-34-PLAN.md
-last_updated: "2026-12-29T14:38:17.812Z"
+stopped_at: Completed 03-18-PLAN.md
+last_updated: "2026-12-29T15:12:12.934Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: cce9b32d39206df76809160553d8df53b34de534
+state_head: 58c0e8555fc6cd754e707b8f34d9410079d30b45
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 72
+  completed_plans: 73
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
 updated: "2026-12-29T08:38:30-06:00"
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 22 of 35
+Plan: 23 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -130,6 +130,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P34 | 33min | 2 tasks | 18 files |
 | Phase 03 P08 | 27min | 3 tasks | 12 files |
 | Phase 03 P34 | 48 min | 2 tasks | 23 files |
+| Phase 03 P18 | 23min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -292,6 +293,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-34: a failed early read is removed from the store so the next page reads for itself (reading of D-322: removing is not a query reset; the owner has not ruled)
 - [Phase 03]: 03-34: a reading service is a plain object typed ReadingQuery; TanStack queryOptions() results do not fit, as their type allows select and initialData
 - [Phase 03]: 03-34: the first page with data sets its own staleTime (not decided), draws stored data before an error, and its Try again calls refetch, never a reset
+- [Phase 03]: 03-18: the tablet header menu is named Main, as in the designed screen; the contract gives it no name
+- [Phase 03]: 03-18: a phone reads the home link as it shows, without Parish; the owner has not ruled
+- [Phase 03]: 03-18: Give Online keeps its look on its own page, as gold words on white fail contrast
 
 ### Pending Todos
 
@@ -341,6 +345,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T14:38:16.689Z
-Stopped at: Completed 03-34-PLAN.md
+Last session: 2026-12-29T15:12:11.770Z
+Stopped at: Completed 03-18-PLAN.md
 Resume file: None
