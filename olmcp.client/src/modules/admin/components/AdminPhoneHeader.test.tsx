@@ -26,6 +26,8 @@ afterEach(() => {
   window.scrollTo(0, 0);
 });
 
+const found = async () => (await axe.run(document.body)).violations.map((violation) => violation.id);
+
 function Layout() {
   return (
     <div className="surface-admin">
@@ -221,8 +223,6 @@ test('on a very low screen the open menu scrolls inside itself and stays on the 
 
 test('axe finds nothing, closed and open', async () => {
   const app = await open();
-  const found = async () => (await axe.run(document.body)).violations.map((violation) => violation.id);
-
   expect(await found()).toEqual([]);
   await app.button.click();
   expect(await found()).toEqual([]);

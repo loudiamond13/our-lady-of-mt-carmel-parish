@@ -2,16 +2,17 @@ import { Outlet } from 'react-router';
 
 import { mainId, SkipLink } from '@/components/SkipLink';
 import { useScreenRange } from '@/hooks/useScreenRange';
+import { AdminPhoneHeader } from '@/modules/admin/components/AdminPhoneHeader';
 import { AdminSidebar } from '@/modules/admin/components/AdminSidebar';
 
 export default function AdminLayout() {
   const range = useScreenRange();
 
   return (
-    <div className="surface-admin flex min-h-dvh bg-page-admin">
-      {/* It lies on the white sidebar. */}
-      <SkipLink className="surface-light" />
-      {range !== 'phone' && <AdminSidebar strip={range === 'tablet'} />}
+    <div className="surface-admin flex min-h-dvh flex-col bg-page-admin md:flex-row">
+      {/* It lies on the navy header of a phone, else on the white sidebar. */}
+      <SkipLink className={range === 'phone' ? 'surface-navy' : 'surface-light'} />
+      {range === 'phone' ? <AdminPhoneHeader /> : <AdminSidebar strip={range === 'tablet'} />}
       {/* D-270: the work area grows with the screen. */}
       <main
         id={mainId}
