@@ -526,3 +526,15 @@ test.for([phone, tablet, desktop])('at %i by %i axe finds nothing, with the menu
 
   expect(violations.map((violation) => violation.id)).toEqual([]);
 });
+
+// The width of the letters differs a little between machines. At 200% "Sacraments" only just fits its column.
+test('at 768 px a word that is wider than its column makes the column wider', async () => {
+  const app = await open([768, 900]);
+  document.documentElement.style.fontSize = '210%';
+  await app.button.click();
+
+  const menu = app.header.getByRole('navigation', { name: 'Main' }).element();
+  const wide = [...menu.querySelectorAll('a')].filter((link) => link.scrollWidth > Math.ceil(box(link).width));
+  expect(wide.map(words)).toEqual([]);
+  expect(menu.scrollWidth).toBe(menu.clientWidth);
+});
