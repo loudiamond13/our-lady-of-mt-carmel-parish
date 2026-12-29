@@ -69,7 +69,8 @@ test('it uses only the six colors of the contract', () => {
 });
 
 test('it holds shapes and their numbers only', () => {
-  assert.equal(text().replace(/<[^>]*>/g, '').trim(), '', 'words between the tags');
+  const between = text().split(/<[^>]*>/).map((part) => part.trim());
+  assert.deepEqual(between.filter(Boolean), [], 'words between the tags');
   for (const tag of tags()) {
     assert.match(tag, /^<(\/(svg)>|(svg|rect|circle|polygon)(\s+[\w:-]+="[^"<>]*")*\s*\/?>)$/);
   }
