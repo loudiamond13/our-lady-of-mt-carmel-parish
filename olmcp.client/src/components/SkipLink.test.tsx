@@ -55,6 +55,8 @@ test('it shows only with focus, at the top left', async () => {
   const link = screen.getByRole('link', { name }).element();
   // Clipped to nothing, so no press or eye finds it.
   expect(getComputedStyle(link).clipPath).toBe('inset(50%)');
+  // An earlier test can leave the mouse at the top left, where the link appears.
+  await userEvent.unhover(link);
 
   await userEvent.tab();
 
