@@ -74,12 +74,8 @@ test('on a phone the public pages are reached by pressing links, starting at hom
   // D-290 keeps "Plan a Visit" off the phone home page. "Sign out" is a link of the admin portal.
   // No link goes to the page for an unknown address.
   const without = ['/plan-a-visit', '/sign-out', '/no-such-page'];
-  expect([...reached].sort()).toEqual(
-    pages
-      .map((shown) => shown.address)
-      .filter((address) => !without.includes(address))
-      .sort(),
-  );
+  const linked = pages.map((shown) => shown.address).filter((address) => !without.includes(address));
+  expect([...reached].toSorted()).toEqual(linked.toSorted());
 });
 
 // Walks the whole page with Tab. Lists each control that reaches under the menu, with the 5 px of its ring.
@@ -91,7 +87,7 @@ async function walk(page: Page) {
     const found = await page.evaluate(() => {
       const element = document.activeElement!;
       const menu = document.querySelector('nav[aria-label="Sections"]');
-      const name = element.getAttribute('aria-label') ?? element.textContent!.trim();
+      const name = element.getAttribute('aria-label') ?? element.textContent.trim();
       if (!menu) return { name, under: 0 };
       const own = menu.contains(element);
       return { name, under: own ? 0 : element.getBoundingClientRect().bottom + 5 - menu.getBoundingClientRect().top };
@@ -110,9 +106,7 @@ for (const [size, text] of [
 ] as const) {
   test(`at ${size.width} by ${size.height} px with text at ${text}, no focused control is under the menu`, async ({
     page,
-    watch,
   }) => {
-    watch.expectBadStatus('/no-such-page', 404);
     await page.setViewportSize(size);
 
     for (const shown of pages) {
@@ -245,13 +239,15 @@ async function painted(page: Page, x: number, y: number) {
 }
 
 test('the blue frame stays under the menu, and its bottom side can be scrolled into view (D-334)', async ({ page }) => {
-  await page.setViewportSize(phone);
+  // Low enough that the page area reaches under the menu.
+  const size = { width: 390, height: 500 };
+  await page.setViewportSize(size);
   await home(page);
   await skipToMain(page);
   const main = page.getByRole('main');
   const top = (await box(sections(page))).top;
   const start = await box(main);
-  expect(start.bottom).toBeGreaterThan(phone.height);
+  expect(start.bottom).toBeGreaterThan(size.height);
 
   // The line runs on under the menu, which stays white.
   expect(await painted(page, 1, Math.round(top) - 4)).toBe(frameBlue);
@@ -274,7 +270,7 @@ test('the menu, the sheet and the page stay clear of a notch and of the home bar
   const client = await page.context().newCDPSession(page);
   await client.send('Emulation.setSafeAreaInsetsOverride', { insets: notch });
   // A phone turned sideways, below 768 px.
-  const width = 740;
+  let width = 740;
   await page.setViewportSize({ width, height: 360 });
   const clear = async (locator: Locator, name: string) => {
     for (const element of await locator.all()) {
@@ -299,12 +295,26 @@ test('the menu, the sheet and the page stay clear of a notch and of the home bar
   await clear(heading(page, parish), 'heading');
   await toEnd(page);
   await clear(footer(page).getByRole('link'), 'footer links');
-  expect((await box(footer(page))).bottom).toBeLessThanOrEqual(menu.top);
+  for (const link of await footer(page).getByRole('link').all()) {
+    expect((await box(link)).bottom).toBeLessThanOrEqual(menu.top);
+  }
 
   await page.goto('/news');
   await expect(heading(page, 'News')).toBeVisible();
   await page.keyboard.press('Tab');
   await clear(page.getByRole('link', { name: 'Skip to main content' }), 'skip link');
+
+  // Most phones turned sideways are 768 px wide or more. There the tablet layouts show.
+  await page.setViewportSize({ width: 844, height: 390 });
+  width = 844;
+  await expect(sections(page)).toHaveCount(0);
+  expect(await sidewaysScroll(page)).toEqual([]);
+  await clear(page.getByRole('banner').locator('a:visible, button:visible'), 'tablet header');
+  await clear(heading(page, 'News'), 'heading');
+  await clear(page.getByRole('contentinfo').getByRole('link'), 'footer links');
+  await page.goto('/admin');
+  await expect(heading(page, 'Dashboard')).toBeVisible();
+  await clear(page.getByRole('navigation', { name: 'Admin' }).getByRole('link'), 'admin strip');
 });
 
 test('with the phone turned sideways the tablet layout shows', async ({ page }) => {
