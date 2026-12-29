@@ -30,7 +30,8 @@ test('a link starts at the top, and Back and a reload return to the old place', 
   await page.goto('/no-such-page');
   const heading = (name: string) => page.getByRole('heading', { level: 1, name });
   const place = () => page.evaluate(() => window.scrollY);
-  const news = page.getByRole('link', { name: 'News' });
+  // The bottom menu of a phone has a "News" link too. This is the one of the page.
+  const news = page.getByRole('main').getByRole('link', { name: 'News' });
   await news.scrollIntoViewIfNeeded();
   const left = await place();
   expect(left).toBeGreaterThan(0);

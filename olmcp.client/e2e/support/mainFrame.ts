@@ -58,11 +58,15 @@ export async function paintedFrame(page: Page, color = frameBlue) {
   );
 }
 
-// Where everything on the page stands, from the top of the page.
+// Where everything on the page stands, from the top of the page. What is fixed over the page, or not shown,
+// does not scroll with it and is taken from the top of the screen.
 export const places = (page: Page) =>
-  page.evaluate(() =>
-    [...document.body.querySelectorAll('*')].map((element) => {
+  page.evaluate(() => {
+    const fixed = (element: Element | null): boolean =>
+      element !== null && (getComputedStyle(element).position === 'fixed' || fixed(element.parentElement));
+    return [...document.body.querySelectorAll('*')].map((element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
-      return [element.tagName, x, y + scrollY, width, height].join(' ');
-    }),
-  );
+      const scrolls = element.getClientRects().length > 0 && !fixed(element);
+      return [element.tagName, x, scrolls ? y + scrollY : y, width, height].join(' ');
+    });
+  });
