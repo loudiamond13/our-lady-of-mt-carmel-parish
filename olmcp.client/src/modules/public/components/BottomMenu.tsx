@@ -15,9 +15,10 @@ const links = [
 
 const icon = { size: 22, strokeWidth: 1.9 };
 
-// The height is in px, so that two rows still fit the room below the content when text is at 200%.
+// The height is in px, so that two rows still fit the room below the content when text is at 200%. The 2 px at
+// each side keep enlarged words apart, and are no wider, so that one row lasts as long as it can.
 const item =
-  'flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
+  'flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 px-[2px] py-0.5 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
 
 // Five equal places. Where a word does not fit its place, as with enlarged text, the places wrap to a new row.
 const place = 'flex grow basis-0';
