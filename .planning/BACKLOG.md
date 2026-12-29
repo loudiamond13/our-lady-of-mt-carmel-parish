@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:51:13-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T13:22:41-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -158,6 +158,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, because it is small): repair both in a small round.
   - B: leave it for the later accessibility check.
   - C: accept it as it is.
+- **B-96, the "More" button while its sheet is open (plan 03-22, 2026-12-29). Blocks nothing:** the button looks the same with the sheet open or closed. A screen reader is told the state.
+  - A (recommended, because the design shows it so): keep it.
+  - B: a cross in place of the dots, like the menu button in the header.
+  - C: blue word and dots while the sheet is open.
+- **B-97, the bottom menu with very large text on a narrow phone (plan 03-22, 2026-12-29). Blocks nothing:** the five words no longer fit side by side, so the menu takes a second row.
+  - A (recommended, because every word stays whole): keep the second row.
+  - B: always one row, and words such as "Bulletin" are broken in two.
+- **B-98, a link of the More sheet under a mouse pointer (plan 03-22, 2026-12-29). Blocks nothing:** only a narrow window on a computer shows this. The words turn navy, which is hardly visible on the dark words.
+  - A (recommended, because phones have no pointer): keep it.
+  - B: a pale blue fill behind the row.
 
 ## Answered
 
