@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T08:08:46-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T08:20:24-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -116,6 +116,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-73, when the fresh open happens (plan 03-34, 2026-12-29). Blocks nothing:** D-307 can be read in two ways.
   - A (recommended, built now): one press of "Try again" does both. It tries once more, and when that fails it opens the page fresh by itself.
   - B: the message comes back after the failed try, and the next press opens the page fresh.
+- **B-74, a check for the rules about the data package and the router (plan 03-08, 2026-12-29). Blocks nothing:** D-321 and D-322 forbid some parts of the two packages. Today only a reviewer would notice a slip. The lint tool can refuse the parts for resetting and for saving in the browser. It has no rule for `initialData` or `select`.
+  - A (recommended): a small later change that covers all of them, with lint rules and a small check of the source files.
+  - B: lint only. Reviews cover the other two.
+  - C: no check.
+- **B-75, two more things to avoid in the data package (plan 03-08, 2026-12-29). Please answer before the first form that saves something:** new open reports from the last days are about saving data: [with a `scope`](https://github.com/TanStack/query/issues/12949), or when a save starts after its screen has closed. The app saves nothing yet.
+  - A (recommended): add both to the list of D-322. Nothing planned needs them.
+  - B: look again when the first form is built.
 
 ## Answered
 
