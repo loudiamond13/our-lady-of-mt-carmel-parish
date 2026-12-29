@@ -162,6 +162,42 @@ test('an open menu causes no sideways scroll on any size, also with text at 200%
   }
 });
 
+// D-326. Only a phone and a tablet have a menu button.
+for (const { size, home } of forms.slice(0, 2)) {
+  test(`at ${size.width} px Back and Forward close the open menu, and the page gets the focus`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await expect(heading(page, parish)).toBeVisible();
+    const identity = page.getByRole('banner').getByRole('link', { name: home, exact: true });
+    await follow(page, page.getByRole('link', { name: 'Privacy' }), footer[1]!);
+    const button = menuButton(page);
+
+    for (const [go, title] of [
+      [() => page.goBack(), parish],
+      [() => page.goForward(), 'Privacy'],
+    ] as const) {
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+
+      await go();
+
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+      await expect(heading(page, title)).toBeFocused();
+    }
+
+    // Only the query or the part after # changes: the same page.
+    await button.click();
+    for (const address of ['?page=2', '#part']) {
+      await page.evaluate((next) => {
+        history.pushState(null, '', next);
+        dispatchEvent(new PopStateEvent('popstate'));
+      }, address);
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+    }
+    await expect(identity).toBeVisible();
+  });
+}
+
 // D-271: no header is fixed, and an open menu never runs off the screen.
 test('on a very low screen the open menu fits it and scrolls inside itself', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 240 });

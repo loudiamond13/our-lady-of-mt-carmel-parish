@@ -206,6 +206,19 @@ for (const [name, address] of [items[0], items[7], items[8]]) {
   });
 }
 
+// D-326. The header stays while the page changes under it.
+test('Back closes the open menu', async () => {
+  const app = await open();
+  await app.router.navigate('/admin/mass-schedule');
+  await app.button.click();
+  await expect.element(app.button).toHaveAttribute('aria-expanded', 'true');
+
+  await app.router.navigate(-1);
+
+  await expect.element(app.button).toHaveAttribute('aria-expanded', 'false');
+  expect(app.menu().checkVisibility()).toBe(false);
+});
+
 test('on a very low screen the open menu scrolls inside itself and stays on the screen', async () => {
   const app = await open(400);
   await app.button.click();

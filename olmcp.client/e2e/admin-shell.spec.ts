@@ -178,3 +178,23 @@ for (const { size, view, menu } of ways) {
     expect(context.pages()).toHaveLength(1);
   });
 }
+
+// D-326. The portal has one page today, so Back leaves it and Forward comes back.
+test('after Back and Forward the menu of the admin portal is closed', async ({ page }) => {
+  await page.setViewportSize(sizes[0]!);
+  await openAdmin(page);
+  await menuButton(page).click();
+  await page.getByRole('banner').getByRole('link', { name: 'View public site' }).click();
+  await expect(heading(page, 'Our Lady of Mt. Carmel Parish')).toBeFocused();
+
+  await page.goBack();
+  await expect(heading(page, 'Dashboard')).toBeFocused();
+  await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+  await menuButton(page).click();
+  await page.goForward();
+  await expect(heading(page, 'Our Lady of Mt. Carmel Parish')).toBeFocused();
+  await page.goBack();
+
+  await expect(heading(page, 'Dashboard')).toBeFocused();
+  await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
+});

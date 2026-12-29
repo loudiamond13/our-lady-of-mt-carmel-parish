@@ -1,7 +1,7 @@
 import '../index.css';
 
 import { StrictMode, useRef } from 'react';
-import { createMemoryRouter, Link, Outlet } from 'react-router';
+import { createMemoryRouter, Link, MemoryRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -91,7 +91,7 @@ async function open(element = <Layout />) {
   const button = (name: string) => screen.getByRole('button', { name, exact: true });
   const link = (name: string) => screen.getByRole('link', { name, includeHidden: true });
   const isOpen = (name: string) => button(name).element().getAttribute('aria-expanded') === 'true';
-  return { screen, button, link, isOpen };
+  return { router, screen, button, link, isOpen };
 }
 
 function Swapping() {
@@ -158,7 +158,11 @@ test.for(['{Enter}', ' '])('the key "%s" opens and closes it, and focus stays on
 
 // The header swaps the menu icon for a cross. The pressed icon has then left the page.
 test('it opens by a press on an icon that changes with the state', async () => {
-  const screen = await render(<Swapping />);
+  const screen = await render(
+    <MemoryRouter>
+      <Swapping />
+    </MemoryRouter>,
+  );
   const button = screen.getByRole('button', { name: 'Menu' });
 
   await userEvent.click(screen.getByText('='));
@@ -356,6 +360,52 @@ test('a new width in the same range keeps it open', async () => {
   await new Promise(requestAnimationFrame);
 
   expect(app.isOpen('Menu')).toBe(true);
+});
+
+// D-326.
+test('Back and Forward close it, and the focus goes to the heading of the page, not to the button', async () => {
+  const app = await open();
+  await openMenu(app);
+  await app.link('Menu news').click();
+  const heading = (name: string) => app.screen.getByRole('heading', { name });
+  await expect.element(heading('News')).toHaveFocus();
+
+  for (const [steps, name] of [
+    [-1, 'Home'],
+    [1, 'News'],
+  ] as const) {
+    await openMenu(app);
+    await userEvent.tab();
+    await expect.element(app.link('Menu news')).toHaveFocus();
+
+    await app.router.navigate(steps);
+
+    await assertClosed(app);
+    await expect.element(heading(name)).toHaveFocus();
+  }
+});
+
+test('any other change of page closes it, and it stays closed on the way back', async () => {
+  const app = await open();
+  await openMenu(app);
+
+  await app.router.navigate('/about');
+  await assertClosed(app);
+
+  await app.router.navigate(-1);
+  await assertClosed(app);
+  expect(app.isOpen('Menu')).toBe(false);
+});
+
+test.for(['/?page=2', '/#part'])('the address %s is the same page, so it stays open', async (address) => {
+  const app = await open();
+  await openMenu(app);
+
+  await app.router.navigate(address);
+  await new Promise(requestAnimationFrame);
+
+  expect(app.isOpen('Menu')).toBe(true);
+  await expect.element(app.link('Menu news')).toBeVisible();
 });
 
 test('it listens only while open, and nothing stays when the part goes', async () => {
