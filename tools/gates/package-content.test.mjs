@@ -413,6 +413,69 @@ for (const key of ['ConnectionStrings', 'connectionstrings', 'CONNECTIONSTRINGS:
   });
 }
 
+// The lock is on when nothing is set, so the package brings no setting of it (D-244).
+for (const key of ['Preview', 'preview:Lock', 'PREVIEW', 'Site', 'site:Address', 'SITE']) {
+  test(`settings with the key ${key} are refused, also when the tracked file has it`, async (t) => {
+    const sample = await makePackage(t);
+    const content = `{\n  // words\n  "${key}": {},\n}\n`;
+    await sample.add('app/appsettings.json', content);
+    await write(sample.root, 'OLMCP.Server/appsettings.json', content);
+
+    const result = check(sample);
+
+    refused(result, 'app/appsettings.json');
+    assert.match(result.output, /Preview or Site/);
+    assert.ok(!result.output.includes('differs'), result.output);
+  });
+}
+
+test('the words Preview and Site as values are not a setting', async (t) => {
+  const sample = await makePackage(t);
+  const content = '{\n  "Name": "Preview",\n  "Other": ["Site"],\n  "WebSite": {}\n}\n';
+  await sample.add('app/appsettings.json', content);
+  await write(sample.root, 'OLMCP.Server/appsettings.json', content);
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
+});
+
+const published = (inside, start = '') =>
+  webConfig(`<hiddenSegments>${hidden('logs', 'keep')}</hiddenSegments>`).replace(
+    '</system.webServer>',
+    `<aspNetCore processPath=".\\OLMCP.Server.exe" ${start} hostingModel="inprocess">${inside}</aspNetCore></system.webServer>`,
+  );
+const variable = (name) =>
+  `<environmentVariables><environmentVariable name="${name}" value="words" /></environmentVariables>`;
+
+for (const [title, config] of [
+  ['a variable that switches the lock', published(variable('Preview__Lock'))],
+  ['a variable of the code in small letters', published(variable('preview__code'))],
+  ['a variable of the site address', published(variable('Site__Address'))],
+  ['a variable that names the environment', published(variable('ASPNETCORE_ENVIRONMENT'))],
+  ['the other variable that names the environment', published(variable('DOTNET_ENVIRONMENT'))],
+  ['a setting on the start command', published('', 'arguments="--Preview:Lock=off"')],
+]) {
+  test(`a web.config with ${title} is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add('app/web.config', config);
+
+    const result = check(sample);
+
+    refused(result, 'app/web.config');
+    assert.match(result.output, /could open the lock/);
+  });
+}
+
+test('the web.config of the publish step passes', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/web.config', `<!-- Preview:Lock -->\n${published('', 'stdoutLogEnabled="false"')}`);
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
+});
+
 test('a planted value in the settings and in the database script is found by both scanners', async (t) => {
   const sample = await makePackage(t);
   const inSettings = fakeSecret();
