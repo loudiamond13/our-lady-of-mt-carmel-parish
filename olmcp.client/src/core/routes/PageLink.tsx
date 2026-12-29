@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
 import { NavLink } from 'react-router';
 
+import { readEarly, type ReadingQuery } from '@/core/api/queryClient';
+
 import { pageFileAt } from './pageFiles';
 import type { PageAddress } from './pageList';
 
@@ -17,16 +19,22 @@ function sparesData() {
   return connection?.saveData === true || connection?.effectiveType === '2g' || connection?.effectiveType === 'slow-2g';
 }
 
-type PageLinkProps = Omit<ComponentProps<typeof NavLink>, 'to' | 'end' | 'reloadDocument'> & { to: PageAddress };
+type PageLinkProps = Omit<ComponentProps<typeof NavLink>, 'to' | 'end' | 'reloadDocument'> & {
+  to: PageAddress;
+  /** What the page reads. It is read early too. */
+  reads?: ReadingQuery;
+};
 
 /**
- * Every link inside the app. Its page's file starts to load on pointer, focus or touch, and it is marked as the
- * current one on its own page.
+ * Every link inside the app. Its page's file and data start to load on pointer, focus or touch, and it is marked
+ * as the current one on its own page.
  */
-export function PageLink({ to, onPointerEnter, onFocus, onTouchStart, ...props }: PageLinkProps) {
-  // It only reads, and says nothing when it fails: the click then shows the fault.
+export function PageLink({ to, reads, onPointerEnter, onFocus, onTouchStart, ...props }: PageLinkProps) {
+  // It only reads, and says nothing when it fails: the page then loads for itself.
   const loadEarly = () => {
-    if (!sparesData()) pageFileAt(to)().catch(() => {});
+    if (sparesData()) return;
+    pageFileAt(to)().catch(() => {});
+    if (reads) readEarly(reads);
   };
 
   return (

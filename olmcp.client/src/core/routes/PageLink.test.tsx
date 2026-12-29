@@ -36,6 +36,8 @@ afterEach(() => {
   queryClient.clear();
 });
 
+const pagesReading = () => queryClient.getQueryCache().find({ queryKey: latest.queryKey })?.getObserversCount();
+
 async function open(address = '/', reads: ReadingQuery = latest) {
   const links = (
     <>
@@ -59,7 +61,10 @@ async function open(address = '/', reads: ReadingQuery = latest) {
     </QueryClientProvider>,
   );
   await userEvent.hover(screen.getByText('Rest'));
+  // The mouse may have been where a link appeared, so what that started is dropped.
   load.mockClear();
+  read.mockClear();
+  queryClient.removeQueries({ type: 'inactive' });
   vi.mocked(pageFileAt).mockClear();
   return {
     screen,
@@ -226,17 +231,19 @@ test('a link does not read again what the open page shows, also after a failure'
   focusOn(app.news);
   await aMoment();
 
-  expect(read).toHaveBeenCalledOnce();
+  expect(read).not.toHaveBeenCalled();
   await expect.element(app.screen.getByText('Could not read')).toBeVisible();
 });
 
 test('a page that waits for an early read shows its failure, and reads once', async () => {
-  let fail: (cause: Error) => void = () => {};
-  read.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+  const fail = vi.fn<(cause: Error) => void>();
+  read.mockImplementation(() => new Promise((_, reject) => fail.mockImplementation(reject)));
   const app = await open();
   focusOn(app.news);
   await app.news.click();
   await expect.element(app.screen.getByText('Reading')).toBeVisible();
+  // The page joins the read a moment after it is drawn.
+  await expect.poll(pagesReading).toBe(1);
 
   fail(new Error('gone'));
 
