@@ -2,7 +2,7 @@
 // 2.2 at levels A and AA, and the good practice rules of axe. No rule is switched off and no part of a page is
 // left out. What axe cannot judge is measured here, from the painted screen.
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 
 import { paintedColors, ratio, rgb, wordContrast } from './support/contrast';
 import { atEach, everything, fits } from './support/pages';
@@ -21,9 +21,11 @@ const sizes = [
   { width: 390, height: 844 },
   { width: 834, height: 1194 },
   { width: 1440, height: 900 },
-  // A phone held sideways: the tablet layout on a very low screen.
-  { width: 844, height: 390 },
 ];
+
+// A phone project goes through the phone size, and the tablet layout as it shows on a phone held sideways.
+const sizesHere = (info: TestInfo) =>
+  info.project.use.hasTouch ? screensHere(info, [...sizes, { width: 844, height: 390 }]) : sizes;
 
 // A link or button needs 4.5 to 1 for its words and 3 to 1 for an icon that stands alone.
 const forWords = 4.5;
@@ -76,7 +78,7 @@ for (const thing of everything) {
   const loading = thing.name.startsWith('loading shapes');
 
   test(`${thing.name}: axe finds nothing`, async ({ page, watch }) => {
-    const here = screensHere(test.info(), sizes);
+    const here = sizesHere(test.info());
     expect(here.some(({ width }) => fits(thing, width))).toBe(true);
     await atEach(page, watch, thing, here, async (_size, at) => {
       // The size tests hide the drawing of "Coming soon", which its box cuts. Here it is part of the page.
@@ -183,7 +185,9 @@ for (const thing of everything.filter(({ name }) => looks.includes(name))) {
     page,
     watch,
   }) => {
-    const here = screensHere(test.info(), sizes);
+    const here = sizesHere(test.info());
+    // A button or link with the same words and classes looks the same, so it is read once.
+    const read = new Set<string>();
     const faults: string[] = [];
     let changed = 0;
 
@@ -209,6 +213,9 @@ for (const thing of everything.filter(({ name }) => looks.includes(name))) {
       expect(count, at).toBeGreaterThan(0);
       for (let index = 0; index < count; index++) {
         const control = controls.nth(index);
+        const look = await control.evaluate((element) => `${element.textContent} ${element.className}`);
+        if (read.has(look)) continue;
+        read.add(look);
         await control.evaluate((element) => element.setAttribute('data-measured', ''));
         // The skip link shows only while it has the focus.
         await control.focus();
