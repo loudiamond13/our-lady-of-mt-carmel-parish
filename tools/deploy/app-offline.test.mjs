@@ -59,6 +59,7 @@ test('the colors are the tokens of the design', () => {
   assert.doesNotMatch(style, /rgb|hsl|\b(white|black|navy)\b/i);
 });
 
+// The letter sizes are in rem, 16 px each, so that they grow with the text size of the reader (to 200%).
 test('the sizes are those of the design, for phones and for wider screens', () => {
   const body = rule(narrow, 'body');
   assert.equal(body.margin, '0');
@@ -69,10 +70,10 @@ test('the sizes are those of the design, for phones and for wider screens', () =
   const heading = rule(narrow, 'h1');
   assert.deepEqual(
     [heading['font-size'], heading['font-weight'], heading['line-height'], heading.margin],
-    ['32px', '700', '1.1', '0 0 16px'],
+    ['2rem', '700', '1.1', '0 0 16px'],
   );
-  assert.equal(rule(narrow, 'p')['font-size'], '17px');
+  assert.equal(rule(narrow, 'p')['font-size'], '1.0625rem');
   assert.equal(rule(narrow, 'p').margin, '0');
-  assert.equal(rule(wide, 'h1')['font-size'], '46px');
-  assert.equal(rule(wide, 'p')['font-size'], '19px');
+  assert.equal(rule(wide, 'h1')['font-size'], '2.875rem');
+  assert.equal(rule(wide, 'p')['font-size'], '1.1875rem');
 });
