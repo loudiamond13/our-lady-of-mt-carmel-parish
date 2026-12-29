@@ -350,6 +350,8 @@ const expected = {
             'with:',
             'persist-credentials: false',
           ),
+          lines('run: bash tools/get-tools.sh betterleaks', 'shell: bash'),
+          lines('run: tools/bin/betterleaks version', 'shell: bash'),
           lines(
             'uses: actions/setup-dotnet',
             'with:',
@@ -1000,6 +1002,9 @@ function commandProblems(name, text) {
   return withoutComments(text).filter((line) => /^\s*(- )?(run|shell):.*(\$\{\{|[|>][+-]?$)/.test(line));
 }
 
+// D-332: the Windows job of CI tries the install of the deploy machine. It scans nothing.
+const installTrial = 'ci.yml published-app: run: bash tools/get-tools.sh betterleaks';
+
 // D-325: each command that works with one scanner only, outside the job "deploy" of deploy.yml.
 function scannerProblems(name, text) {
   const oneOnly = (line) =>
@@ -1011,7 +1016,8 @@ function scannerProblems(name, text) {
       steps
         .flatMap((step) => step.split('\n'))
         .filter(oneOnly)
-        .map((line) => `${name} ${id}: ${line}`),
+        .map((line) => `${name} ${id}: ${line}`)
+        .filter((found) => found !== installTrial),
     );
 }
 
@@ -1032,7 +1038,7 @@ for (const [rule, problems] of [
   ['DEP-05: a stored secret is only the login, in the step of deploy.mjs', secretProblems],
   ['D-303: only the job "deploy" names an environment', environmentProblems],
   ['T-03-35: no command of a deploy holds a value from GitHub', commandProblems],
-  ['D-325: only the job "deploy" works with one scanner', scannerProblems],
+  ['D-325, D-332: only the job "deploy" scans with one scanner', scannerProblems],
 ]) {
   test(rule, () => {
     const names = readdirSync(folder);
@@ -1040,6 +1046,14 @@ for (const [rule, problems] of [
     for (const name of names) assert.deepEqual(problems(name, read(name)), [], name);
   });
 }
+
+test('D-332: the Windows job of CI installs betterleaks with the lines of the deploy', () => {
+  const install = (name, job) =>
+    contentOf(read(name))
+      .jobs[job].steps.filter((step) => step.includes('get-tools.sh'))
+      .map((step) => step.split('\n').filter((line) => !line.startsWith('if:')));
+  assert.deepEqual(install('ci.yml', 'published-app'), install('deploy.yml', 'deploy'));
+});
 
 const inCheck = '          DEPLOY_COMMIT: ${{ inputs.sha }}\n';
 const password = '          HOST_PASSWORD: ${{ secrets.HOST_PASSWORD }}\n';
@@ -1062,6 +1076,9 @@ for (const [what, problems, name, from, to] of [
   ['a check that installs one scanner', scannerProblems, 'deploy.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
   ['a package check with one scanner', scannerProblems, 'ci.yml', 'package-content.mjs TestResults/package\n', 'package-content.mjs TestResults/package betterleaks\n'],
   ['a package job that installs one scanner', scannerProblems, 'ci.yml', /(\n  package:\n[\s\S]*?get-tools\.sh betterleaks) gitleaks/, (all, start) => start],
+  ['a web job that installs one scanner', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
+  ['the install of the Windows job in another job', scannerProblems, 'ci.yml', /\n  lighthouse:\n[\s\S]*?\n    steps:\n/, (start) => `${start}      - run: bash tools/get-tools.sh betterleaks\n        shell: bash\n`],
+  ['another single scanner in the Windows job', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks\n', 'get-tools.sh gitleaks\n'],
 ]) {
   test(`its own rule catches ${name} with ${what}`, () => {
     const original = read(name);
