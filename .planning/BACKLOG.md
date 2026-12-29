@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T14:18:22-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T15:10:01-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -184,6 +184,15 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-103, when WEB-09 is done (plan 03-24, 2026-12-29). Blocks nothing:** WEB-09 says that every screen and every email uses the parish name. The screens do. No email exists yet.
   - A (recommended, because half of it is not built): keep it open until the first email.
   - B: mark it done now, for the screens.
+- **B-104, moving between the public site and the admin portal on a slow connection (plan 03-26, 2026-12-29). Blocks nothing:** the page that is open stays on screen until the other side has loaded. It shows no shapes. Screen readers hear "Loading."
+  - A (recommended, because it is quiet and nothing jumps): keep it.
+  - B: show the shapes of the other side after the short wait.
+- **B-105, the first load of an admin page (plan 03-26, 2026-12-29). Blocks nothing:** until the admin files arrive, only the shapes of the menu show. The page area beside it is empty. The design names only the menu for this moment.
+  - A (recommended, because it follows the design): keep it.
+  - B: also show a title bar and a white panel, without words.
+- **B-106, the two bottom shapes of the admin menu touch (plan 03-26, 2026-12-29). Blocks nothing, best answered together with B-47:** the real menu items there have no gap, so their two shapes look like one block on a computer.
+  - A (recommended, because each shape stands exactly where its item comes): keep them.
+  - B: leave 4 px between the two shapes.
 
 ## Answered
 
