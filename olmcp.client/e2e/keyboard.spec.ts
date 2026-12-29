@@ -15,6 +15,18 @@ const tablet = { width: 834, height: 1194 };
 const desktop = { width: 1440, height: 900 };
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+// WebKit on a Mac skips links with Tab and reaches them with Alt and Tab. The browser is asked which it does.
+let tab = 'Tab';
+let shiftTab = 'Shift+Tab';
+
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.setContent('<a href="#">A link</a>');
+  await page.keyboard.press('Tab');
+  if ((await page.locator('a:focus').count()) === 0) [tab, shiftTab] = ['Alt+Tab', 'Alt+Shift+Tab'];
+  await page.close();
+});
+
 const bannerMenu = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true });
 
 async function open(page: Page, address: string) {
@@ -173,7 +185,7 @@ async function checkStop(page: Page, stop: Stop, at: string) {
 }
 
 // Presses the key until the focus leaves the page. A page that never lets it go is a trap.
-async function walk(page: Page, key: 'Tab' | 'Shift+Tab', look?: (stop: Stop) => Promise<void>) {
+async function walk(page: Page, key: string, look?: (stop: Stop) => Promise<void>) {
   const stops: Stop[] = [];
   for (let presses = 0; presses < 40; presses++) {
     await page.keyboard.press(key);
@@ -187,7 +199,7 @@ async function walk(page: Page, key: 'Tab' | 'Shift+Tab', look?: (stop: Stop) =>
 
 async function tabTo(page: Page, target: Locator) {
   for (let presses = 0; presses < 40; presses++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     if (await target.evaluate((element) => element === document.activeElement)) return;
   }
   throw new Error('Tab never reached it.');
@@ -250,14 +262,14 @@ async function goTo(page: Page, watch: Watch, address: string) {
 
 // Walks to the end with Tab and back with Shift and Tab.
 async function walkBothWays(page: Page, expected: string[], at: string) {
-  const stops = await walk(page, 'Tab', (stop) => checkStop(page, stop, at));
+  const stops = await walk(page, tab, (stop) => checkStop(page, stop, at));
 
   expect(
     stops.map((stop) => stop.name),
     at,
   ).toEqual(expected);
   expect(outOfOrder(stops), at).toEqual([]);
-  const back = await walk(page, 'Shift+Tab');
+  const back = await walk(page, shiftTab);
   expect(
     back.map((stop) => stop.name),
     `${at}, back`,
@@ -304,11 +316,11 @@ for (const { name, first } of messages) {
     await page.unrouteAll();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    const stops = await walk(page, 'Tab', (stop) => checkStop(page, stop, name));
+    const stops = await walk(page, tab, (stop) => checkStop(page, stop, name));
 
     if (name === 'code page') {
       expect(stops.map((stop) => stop.words)).toEqual([first, 'Show code', 'Open the website']);
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tab);
       await expect(page.getByLabel(first)).toBeFocused();
     } else {
       expect(stops.map((stop) => stop.name)).toContain(first);
@@ -354,7 +366,7 @@ for (const size of [phone, tablet, desktop]) {
       // Out of sight until it has the focus.
       await expect(link).toHaveCSS('clip-path', 'inset(50%)');
 
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tab);
 
       await expect(link).toBeFocused();
       const box = (await link.boundingBox())!;
@@ -449,9 +461,9 @@ for (const menu of menus) {
     await tabTo(page, button);
     await expectClosed(page, menu);
     // A closed menu is not reached: the next stop is not in it.
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     expect(await page.evaluate(() => document.activeElement?.closest('[hidden]') ?? null)).toBeNull();
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(shiftTab);
 
     for (const [key, state] of [
       ['Enter', 'true'],
@@ -487,7 +499,7 @@ for (const menu of menus) {
     ).toBe(true);
     const stops: Stop[] = [];
     for (const name of menu.items) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tab);
       await expect(item(page, menu, name)).toBeFocused();
       const stop = (await focused(page))!;
       await checkStop(page, stop, menu.name);
@@ -496,10 +508,10 @@ for (const menu of menus) {
     // Each row of the menu is below the one before it, or to its right.
     expect(outOfOrder(stops)).toEqual([]);
     for (const name of menu.items.slice(0, -1).toReversed()) {
-      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press(shiftTab);
       await expect(item(page, menu, name)).toBeFocused();
     }
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(shiftTab);
     await expect(button).toBeFocused();
     await watch.allLoaded();
   });
@@ -510,7 +522,7 @@ for (const menu of menus) {
 
     for (const presses of [0, 2]) {
       if ((await button.getAttribute('aria-expanded')) === 'false') await page.keyboard.press('Enter');
-      for (let time = 0; time < presses; time++) await page.keyboard.press('Tab');
+      for (let time = 0; time < presses; time++) await page.keyboard.press(tab);
 
       await page.keyboard.press('Escape');
 
@@ -550,7 +562,7 @@ for (const menu of menus) {
     const button = await openMenu(page, menu);
     await tabTo(page, item(page, menu, menu.items.at(-1)!));
 
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
 
     await expectClosed(page, menu);
     await expect(button).not.toBeFocused();
@@ -558,7 +570,7 @@ for (const menu of menus) {
     // Backwards out of the button too.
     await open(page, menu.address);
     await openMenu(page, menu);
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(shiftTab);
     await expectClosed(page, menu);
     await expect(button).not.toBeFocused();
 
