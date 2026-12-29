@@ -186,47 +186,55 @@ test('Tab goes from the items into "More", and from "More" into the first link o
   await expect.element(app.screen.getByRole('link', { name: 'Sacraments' })).toHaveFocus();
 });
 
+// Each item whose word is cut, broken or outside the screen, or which lies over another one.
+function spoiled(items: HTMLElement[]) {
+  const boxes = items.map(box);
+  return items.flatMap((item, index) => {
+    const own = boxes[index]!;
+    const text = words(item);
+    const faults = {
+      cut: text.left < own.left - 0.5 || text.right > own.right + 0.5 || text.bottom > own.bottom + 0.5,
+      // Whole words: each stays on one line.
+      broken: text.height >= 2 * parseFloat(style(item).fontSize),
+      outside: own.left < 0 || own.right > window.innerWidth || own.bottom > window.innerHeight,
+      covered: boxes
+        .slice(index + 1)
+        .some(
+          (other) =>
+            own.right > other.left + 0.5 &&
+            other.right > own.left + 0.5 &&
+            own.bottom > other.top + 0.5 &&
+            other.bottom > own.top + 0.5,
+        ),
+    };
+    return Object.entries(faults).flatMap(([fault, found]) => (found ? [`${item.textContent}: ${fault}`] : []));
+  });
+}
+
 test('with text at 200% on a 320 px screen no word is cut off and no item covers another', async () => {
   document.documentElement.style.fontSize = '200%';
   for (const address of ['/', '/bulletin-board']) {
     const app = await open(address, 320, 640);
-    const boxes = app.items().map(box);
 
-    for (const [index, item] of app.items().entries()) {
-      const own = boxes[index]!;
-      const text = words(item);
-      expect(style(item).fontSize).toBe('26px');
-      expect(text.left, item.textContent).toBeGreaterThanOrEqual(own.left - 0.5);
-      expect(text.right, item.textContent).toBeLessThanOrEqual(own.right + 0.5);
-      expect(text.bottom, item.textContent).toBeLessThanOrEqual(own.bottom + 0.5);
-      // Whole words: each stays on one line.
-      expect(text.height, item.textContent).toBeLessThan(2 * 26);
-      expect(own.left).toBeGreaterThanOrEqual(0);
-      expect(own.right).toBeLessThanOrEqual(320);
-      expect(own.bottom).toBeLessThanOrEqual(640);
-      for (const other of boxes.slice(index + 1)) {
-        const apart =
-          own.right <= other.left + 0.5 ||
-          other.right <= own.left + 0.5 ||
-          own.bottom <= other.top + 0.5 ||
-          other.bottom <= own.top + 0.5;
-        expect(apart, item.textContent).toBe(true);
-      }
-    }
+    expect(app.items().map((item) => style(item).fontSize)).toEqual(five.map(() => '26px'));
+    expect(spoiled(app.items())).toEqual([]);
     // The room below the content is 5.5 rem, which is 176 px here.
     expect(box(app.element).height).toBeLessThanOrEqual(176);
     await app.screen.unmount();
   }
 });
 
+// A part alone has no heading and not all landmarks of a page.
+async function axeFindings() {
+  const { violations } = await axe.run(document.body);
+  return violations.map((violation) => violation.id).filter((id) => !['region', 'page-has-heading-one'].includes(id));
+}
+
 test('axe finds nothing, with the sheet closed and open', async () => {
   const app = await open('/news');
-  const found = async () => (await axe.run(document.body)).violations.map((violation) => violation.id);
-  // A part alone has no heading and not all landmarks of a page.
-  const own = async () => (await found()).filter((id) => !['region', 'page-has-heading-one'].includes(id));
 
-  expect(await own()).toEqual([]);
+  expect(await axeFindings()).toEqual([]);
   await app.screen.getByRole('button', { name: 'More' }).click();
   await expect.element(app.screen.getByRole('navigation', { name: 'More' })).toBeVisible();
-  expect(await own()).toEqual([]);
+  expect(await axeFindings()).toEqual([]);
 });

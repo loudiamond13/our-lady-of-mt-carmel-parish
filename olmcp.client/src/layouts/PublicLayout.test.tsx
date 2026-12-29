@@ -164,7 +164,8 @@ test.for(['100%', '200%'])(
     expect(box(last).bottom).toBeLessThanOrEqual(menu.top);
     // The room is the navy of the footer, so no other color shows between it and the menu.
     const footer = screen.getByRole('contentinfo').element();
-    expect(box(footer).bottom).toBe(640);
+    // A scroll to the end can stop a part of a pixel short.
+    expect(Math.abs(box(footer).bottom - 640)).toBeLessThan(1);
     expect(getComputedStyle(footer).paddingBottom).toBe(text === '100%' ? '88px' : '176px');
     tall.remove();
   },
@@ -210,7 +211,7 @@ test('the page may draw into the safe areas, so the menu can stand clear of the 
 // Every value that a style rule gives to one property, also inside media and layer blocks.
 function declared(selector: string, property: string) {
   const rules = (list: CSSRuleList): CSSRule[] =>
-    [...list].flatMap((rule) => [rule, ...('cssRules' in rule ? rules(rule.cssRules as CSSRuleList) : [])]);
+    [...list].flatMap((rule) => [rule, ...(rule instanceof CSSGroupingRule ? rules(rule.cssRules) : [])]);
   return [...document.styleSheets]
     .flatMap((sheet) => rules(sheet.cssRules))
     .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText === selector)

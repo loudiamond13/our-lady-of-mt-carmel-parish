@@ -57,7 +57,7 @@ async function open(address = '/', width = 390, height = 844) {
 
 const box = (element: Element) => element.getBoundingClientRect();
 const style = (element: Element) => getComputedStyle(element);
-const closed = () => expect.poll(() => document.querySelector('[aria-expanded]')?.getAttribute('aria-expanded'));
+const expanded = () => document.querySelector('[aria-expanded]')?.getAttribute('aria-expanded');
 
 async function opened(...args: Parameters<typeof open>) {
   const app = await open(...args);
@@ -107,7 +107,7 @@ test('the page behind stays usable', async () => {
   await app.outside.click();
 
   expect(pressed).toHaveBeenCalledOnce();
-  await closed().toBe('false');
+  await expect.poll(expanded).toBe('false');
 });
 
 test('the sheet has the look of the contract', async () => {
@@ -166,7 +166,7 @@ test('Escape closes the sheet and focus returns to "More"', async () => {
 
   await userEvent.keyboard('{Escape}');
 
-  await closed().toBe('false');
+  await expect.poll(expanded).toBe('false');
   await expect.element(app.more).toHaveFocus();
 });
 
@@ -176,7 +176,7 @@ test('choosing a link closes the sheet and opens the page', async () => {
   await app.link('Contact').click();
 
   await expect.poll(() => app.router.state.location.pathname).toBe('/contact');
-  await closed().toBe('false');
+  await expect.poll(expanded).toBe('false');
 });
 
 test('a link to the page already shown closes the sheet too', async () => {
@@ -184,7 +184,7 @@ test('a link to the page already shown closes the sheet too', async () => {
 
   await app.link('About').click();
 
-  await closed().toBe('false');
+  await expect.poll(expanded).toBe('false');
 });
 
 test('Tab out of the last link closes the sheet', async () => {
@@ -195,7 +195,7 @@ test('Tab out of the last link closes the sheet', async () => {
 
   await userEvent.tab();
 
-  await closed().toBe('false');
+  await expect.poll(expanded).toBe('false');
 });
 
 test('a change of page closes the sheet, also without a link', async () => {
@@ -203,7 +203,7 @@ test('a change of page closes the sheet, also without a link', async () => {
 
   await app.router.navigate('/news');
 
-  await closed().toBe('false');
+  await expect.poll(expanded).toBe('false');
 });
 
 test('at 640 by 320 px the open sheet stays on the screen, above the menu', async () => {
@@ -228,7 +228,7 @@ test('on a lower screen the sheet scrolls inside itself, and each link can be re
     await userEvent.tab();
     await expect.element(app.link(name)).toHaveFocus();
     const link = box(app.link(name).element());
-    expect(link.top, name).toBeGreaterThanOrEqual(box(sheet).top);
-    expect(link.bottom, name).toBeLessThanOrEqual(box(sheet).bottom);
+    expect(link.top).toBeGreaterThanOrEqual(box(sheet).top);
+    expect(link.bottom).toBeLessThanOrEqual(box(sheet).bottom);
   }
 });
