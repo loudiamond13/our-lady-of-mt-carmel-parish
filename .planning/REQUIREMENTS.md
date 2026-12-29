@@ -170,11 +170,11 @@
 - [x] **WEB-01**: React, TypeScript in strict mode, Vite and Tailwind CSS.
 - [x] **WEB-02**: The folders follow `design/React.ts File Structure.txt` exactly. Its sample items are examples only, and each test sits beside the file it tests. [D-12]
 - [x] **WEB-03**: No CSS files beyond Tailwind's entry, unless one is truly needed and explained.
-- [ ] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
+- [x] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
 - [ ] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
 - [ ] **WEB-06**: Icons come from `lucide-react` only.
 - [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
-- [ ] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
+- [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
 - [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". [D-21]
 
 ### API client
@@ -193,9 +193,9 @@
 
 ### Layout and forms
 
-- [ ] **UI-01**: The site works from 320 to 1920 px, portrait and landscape, with no horizontal scroll.
-- [ ] **UI-02**: Layout ranges follow the design spec: phone below 768 px, tablet from 768 to 1279 px, desktop from 1280 px.
-- [ ] **UI-03**: Touch targets are at least 44 px.
+- [x] **UI-01**: The site works from 320 to 1920 px, portrait and landscape, with no horizontal scroll.
+- [x] **UI-02**: Layout ranges follow the design spec: phone below 768 px, tablet from 768 to 1279 px, desktop from 1280 px.
+- [x] **UI-03**: Touch targets are at least 44 px.
 - [ ] **UI-04**: Client-side validation with zod mirrors every server-side rule, so errors show before a request is sent.
 - [ ] **UI-05** (derived): A test proves that client and server rules agree, so they cannot drift apart. The server always validates too.
 - [ ] **UI-06**: The client takes its validation limits from the server's API description. [D-26 (S-11)]
@@ -492,11 +492,11 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-01 | Phase 1 | Complete |
 | WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
-| WEB-04 | Phase 3 | Pending |
+| WEB-04 | Phase 3 | Complete |
 | WEB-05 | Phase 3 | Pending |
 | WEB-06 | Phase 3 | Pending |
 | WEB-07 | Phase 3 | Deferred |
-| WEB-08 | Phase 3 | Pending |
+| WEB-08 | Phase 3 | Complete |
 | WEB-09 | Phase 3 | Pending |
 | NET-01 | Phase 3 | Deferred |
 | NET-02 | Phase 3 | Deferred |
@@ -506,9 +506,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | LOAD-02 | Phase 3 | Pending |
 | LOAD-03 | Phase 3 | Complete |
 | LOAD-04 | Phase 3 | Pending |
-| UI-01 | Phase 3 | Pending |
-| UI-02 | Phase 3 | Pending |
-| UI-03 | Phase 3 | Pending |
+| UI-01 | Phase 3 | Complete |
+| UI-02 | Phase 3 | Complete |
+| UI-03 | Phase 3 | Complete |
 | UI-04 | Phase 5 | Pending |
 | UI-05 | Phase 5 | Pending |
 | UI-06 | Phase 5 | Pending |
