@@ -1,6 +1,6 @@
 ---
 created: "2026-12-29T10:36:00-06:00"
-updated: "2026-12-29T14:12:05-06:00"
+updated: "2026-12-29T15:00:26-06:00"
 ---
 
 # Phase 03: found outside a plan's scope, not fixed
@@ -31,3 +31,13 @@ shows. The header is from plan 03-20. The contract says text at 200% cuts nothin
 - status: open
 - Where: `olmcp.client/src/modules/admin/components/AdminPhoneHeader.tsx`. The name box does not shrink or wrap.
 - Seen in the pictures of plan 03-24. No test looks for words under another part: the sideways scroll test passes.
+
+## The admin 320 px browser test can measure before the phone layout is drawn (found by plan 03-26)
+
+In one full browser run, "every admin page opens, fits 320 px also with text at 200%" failed once, on
+`/admin/users-and-roles`: the desktop sidebar was still on screen, 560 px wide at 200%. Run alone, it passed
+12 of 12 times (6 on each size).
+
+- status: open
+- Where: `olmcp.client/e2e/admin-pages.spec.ts`. The test sets the small size and measures at once.
+- Possible fix: wait for the phone header's "Menu" button before measuring. This makes the test no weaker.
