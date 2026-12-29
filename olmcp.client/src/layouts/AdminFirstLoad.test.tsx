@@ -143,3 +143,15 @@ test('the shapes keep their room but do not show for 200 ms, and then "Loading."
   // Outside the busy area, or it may not be read.
   expect(app.line?.closest('[aria-busy]')).toBeNull();
 });
+
+test('on a small phone with text at 200% the shapes stay on the screen', async ({ onTestFinished }) => {
+  onTestFinished(() => {
+    document.documentElement.style.fontSize = '';
+  });
+  document.documentElement.style.fontSize = '200%';
+
+  const app = await open(320, 640, 'first load');
+
+  expect(app.shapes().filter((shape) => shape.getBoundingClientRect().right > 320)).toEqual([]);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+});
