@@ -291,9 +291,9 @@ test('the header, menu and footer are the same elements before, during and after
   const before = shell();
 
   void router.navigate('/news');
-  await after(200);
+  // This whole layout can need more than two frames to start its wait, and polling moves the faked clock.
   const main = screen.getByRole('main').element();
-  expect(main.querySelector('.animate-skeleton')).not.toBeNull();
+  await expect.poll(() => main.querySelector('.animate-skeleton'), { timeout: 10_000 }).not.toBeNull();
   expect(shell()).toEqual(before);
   done?.();
 

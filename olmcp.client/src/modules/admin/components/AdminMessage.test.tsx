@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeEach, expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { Button } from '@/ui/Button';
@@ -69,7 +69,9 @@ test.for([390, 834, 1440])('at %i px one heading of 34 px, and the words in a wh
 });
 
 test.for([390, 834, 1440])('at %i px the button is the main one, with a blue ring', async (width) => {
-  const { button } = await open(width);
+  const { heading, button } = await open(width);
+  // An earlier test can leave the pointer where the button is.
+  await userEvent.hover(heading);
   const s = style(button());
 
   expect([s.backgroundColor, s.color, s.borderRadius]).toEqual([c.primary, c.white, '10px']);
