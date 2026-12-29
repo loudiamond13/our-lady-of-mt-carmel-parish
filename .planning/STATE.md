@@ -368,6 +368,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 | 261229-fr1 | Build rulings D-326, D-328 and D-330; D-327 waits for the owner | 2026-12-29 | 953965e | [261229-fr1-build-rulings-d-326-to-d-330](./quick/261229-fr1-build-rulings-d-326-to-d-330/) |
 | 261229-gw2 | Build rulings D-332 and D-333 | 2026-12-29 | e3b2773 | [261229-gw2-build-rulings-d-332-and-d-333](./quick/261229-gw2-build-rulings-d-332-and-d-333/) |
 | 261229-hk3 | Build ruling D-334: the blue frame after "Skip to main content" | 2026-12-29 | 05662e6 | [261229-hk3-build-ruling-d-334](./quick/261229-hk3-build-ruling-d-334/) |
+| 261229-orb | Build ruling D-340 and steady two client tests | 2026-12-29 | c1e3525 | [261229-orb-build-ruling-d-340-and-steady-two-client](./quick/261229-orb-build-ruling-d-340-and-steady-two-client/) |
 
 ## Deferred Items
 

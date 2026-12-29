@@ -59,6 +59,6 @@ Both also fail without the changes of plan 03-29. Each passes when its file runs
 | `PageArea.test.tsx`, "the header, menu and footer are the same elements before, during and after" | 3 of 6 full runs without the new code, 2 of 6 with it. Alone: 5 of 5 passed |
 | `AdminMessage.test.tsx`, "at 390 px the button is the main one, with a blue ring" | Once. The button had its hover color, so the shared pointer of the run stood on it |
 
-- status: open
-- Likely causes, not proven: the first waits for shapes after two frames and 200 ms of a faked clock, which a busy
-  run can miss. The second needs the pointer moved away before it reads the colors.
+- status: fixed in quick round 261229-orb, both causes proven
+- The first waited for shapes after two frames and 200 ms of a faked clock, which a busy
+  run can miss. In the second the pointer stood on the button.
