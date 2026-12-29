@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T10:18:03-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T10:47:06-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -154,6 +154,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-85, the current page in the admin menu of a phone (plan 03-20, 2026-12-29). Blocks nothing:** it has no visible mark, as in the design. Screen readers are told.
   - A (recommended, built now): keep the design.
   - B: gold with a gold line, like the public menu on desktop.
+- **B-86, the speed test on the development PC (plan 03-21, 2026-12-29). Blocks nothing until plan 03-30:** Lighthouse gave 62 to 68 here, and the limit is 90. The cause is known and is not the site: Lighthouse lets the browser use the PC's graphics card, which needs 2 to 3 seconds to get ready in every fresh browser, and the page waits for it. Four runs in turn, card on, off, on, off, gave 68, 100, 62, 100. GitHub has not run this check on phase 3 yet.
+  - A (recommended, not built): turn the graphics card off in our speed test (one browser setting in `tools/run-lighthouse.mjs`), so it measures our page and not the PC. No limit changes. It would then no longer show drawing that is slow on a graphics card.
+  - B: leave the test as it is, and trust only the result on GitHub.
+- **B-87, the letter spacing of the big home heading on tablet and desktop (plan 03-21, 2026-12-29). Blocks nothing:** the plan says normal. The type table of the contract and the design screens say slightly tight. D-291 gives the parish name normal spacing, which was read as the name beside the logo.
+  - A (recommended, built now): slightly tight, as on the design screens.
+  - B: normal.
+- **B-88, the home page on a very narrow phone with text at 200% (plan 03-21, 2026-12-29). Blocks nothing:** at 320 px "Carmel" splits over two lines, and the hills grow until they hide most of the arch. No words are covered and nothing scrolls sideways.
+  - A (recommended, not built): give the hills a fixed height, so the arch shows.
+  - B: A, and also less space at the sides on very narrow screens, so "Carmel" stays whole.
+  - C: keep it as it is (built now).
 
 ## Answered
 
