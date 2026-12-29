@@ -45,6 +45,10 @@ const banned = [
 const compressedCopy = /\.(br|gz)$/i;
 const trackedSettings = 'OLMCP.Server/appsettings.json';
 const connectionStrings = /"connectionstrings(:[^"]*)?"\s*:/i;
+// The lock is on when nothing is set (D-244), so the package brings no setting of it, nor of the site.
+const lockSettings = /"(preview|site)(:[^"]*)?"\s*:/i;
+// A variable or the start command of web.config could open it too.
+const lockInWebConfig = /\b(preview|site)(__|:)|name\s*=\s*"(aspnetcore|dotnet)_environment"/i;
 const scanners = ['betterleaks', 'gitleaks'];
 const hiddenFolders = ['logs', 'keep'];
 
@@ -113,11 +117,14 @@ function checkContent(root, folder, files) {
     add(settings, `differs from the tracked ${trackedSettings}`);
   }
   for (const path of files.filter((path) => /(^|\/)appsettings[^/]*\.json$/i.test(path))) {
-    if (connectionStrings.test(read(path).toString())) add(path, 'holds connection strings');
+    const text = read(path).toString();
+    if (connectionStrings.test(text)) add(path, 'holds connection strings');
+    if (lockSettings.test(text)) add(path, 'holds a Preview or Site part');
   }
   for (const path of files.filter((path) => /(^|\/)web\.config$/i.test(path))) {
     const text = read(path).toString();
     for (const name of hiddenFolders.filter((name) => !hides(text, name))) add(path, `does not hide the folder ${name}`);
+    if (lockInWebConfig.test(withoutComments(text))) add(path, 'sets a value that could open the lock');
   }
   return findings;
 }
