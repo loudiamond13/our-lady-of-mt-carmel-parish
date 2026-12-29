@@ -157,6 +157,45 @@ test('when the one more try fails too, the page is opened fresh from the server'
   await expect.element(app.heading(couldNotLoad)).toHaveFocus();
 });
 
+// The "Skip to main content" link and a shared link can leave a "#" part, and the router then reads a try as a jump.
+test('at an address with a "#" part, "Try again" still tries once more', async () => {
+  news.mockImplementationOnce(fails);
+  news.mockImplementation(() => Promise.resolve(News));
+  const app = await open('/news?page=2#main');
+  await expect.element(app.tryAgain).toBeVisible();
+
+  await app.tryAgain.click();
+
+  await expect.element(app.heading('News')).toHaveFocus();
+  expect(news).toHaveBeenCalledTimes(2);
+  expect(window.location.pathname + window.location.search).toBe('/news?page=2');
+  expect(openFresh).not.toHaveBeenCalled();
+});
+
+test('at such an address too, a second failure opens the page fresh', async () => {
+  news.mockImplementation(fails);
+  const app = await open('/news#main');
+  await expect.element(app.tryAgain).toBeVisible();
+
+  await app.tryAgain.click();
+
+  await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
+  expect(news).toHaveBeenCalledTimes(2);
+});
+
+test('a jump within the page keeps the message and tries nothing', async () => {
+  news.mockImplementation(fails);
+  const app = await open('/news');
+  await expect.element(app.heading(couldNotLoad)).toBeVisible();
+
+  await app.router.navigate('/news#main');
+
+  await expect.element(app.heading(couldNotLoad)).toBeVisible();
+  await expect.element(app.tryAgain).toBeVisible();
+  expect(news).toHaveBeenCalledOnce();
+  expect(openFresh).not.toHaveBeenCalled();
+});
+
 test('a page that works in between sets this back', async () => {
   news.mockImplementationOnce(fails);
   news.mockImplementation(() => Promise.resolve(News));
