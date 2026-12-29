@@ -40,12 +40,12 @@ const views = [
   }),
 }));
 
-/** The hills at the foot of a navy block, stretched to its width. */
+/** The hills at the foot of a navy block, stretched to its width. Their height does not grow with the text (D-330). */
 export function Ridgeline({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none h-42.5 overflow-hidden md:h-50 xl:h-62.5 ${className ?? ''}`}
+      className={`pointer-events-none h-[170px] overflow-hidden md:h-[200px] xl:h-[250px] ${className ?? ''}`}
     >
       {views.map(({ show, box, shapes }) => (
         <svg key={box} viewBox={box} preserveAspectRatio="none" className={`h-full w-full ${show}`}>

@@ -26,7 +26,7 @@ export function WelcomeArea({ headingRef }: { headingRef?: Ref<HTMLHeadingElemen
       <div data-strip aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2.5 bg-page-public md:h-3" />
       <div className={column}>
         {/* Above the ridgeline. The room below the text is where the hills stand. */}
-        <div className="relative z-20 flex min-w-0 flex-col gap-3.5 md:flex-[1_1_22rem] md:gap-6 md:pb-49 xl:pb-59">
+        <div className="relative z-20 flex min-w-0 flex-col gap-3.5 md:flex-[1_1_22rem] md:gap-6 md:pb-[196px] xl:pb-[236px]">
           {!phone && <p className="text-eyebrow font-medium text-gold">Welcome home</p>}
           <PageHeading
             ref={headingRef}

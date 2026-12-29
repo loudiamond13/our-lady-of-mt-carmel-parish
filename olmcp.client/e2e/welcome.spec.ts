@@ -63,6 +63,30 @@ for (const size of screens) {
   });
 }
 
+// The share of the arch that no hill paints, at points 2 px apart. The hills are jagged, so their box says little.
+function archShown(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const arch = document.querySelector<HTMLElement>('main .bg-placeholder-navy')!;
+    const { left, right, top, bottom, width } = arch.getBoundingClientRect();
+    const radius = Math.min(parseFloat(getComputedStyle(arch).borderTopLeftRadius), width / 2);
+    const hills = [...document.querySelectorAll<SVGPolygonElement>('main polygon')]
+      .filter((shape) => shape.checkVisibility())
+      .map((shape) => ({ shape, toShape: shape.getScreenCTM()!.inverse() }));
+    let all = 0;
+    let shown = 0;
+    for (let y = top + 1; y < bottom; y += 2) {
+      for (let x = left + 1; x < right; x += 2) {
+        const corner = Math.min(Math.max(x, left + radius), right - radius);
+        if (y < top + radius && Math.hypot(x - corner, y - top - radius) > radius) continue;
+        all++;
+        if (!hills.some(({ shape, toShape }) => shape.isPointInFill(new DOMPoint(x, y).matrixTransform(toShape))))
+          shown++;
+      }
+    }
+    return shown / all;
+  });
+}
+
 // D-330: the hills and the room kept for them stay as high as at normal text size.
 for (const [width, height, hills, room] of [
   [320, 640, 170, 0],
@@ -80,17 +104,15 @@ for (const [width, height, hills, room] of [
     await sidewaysScroll(page);
 
     const facts = await page.evaluate(() => {
-      const arch = document.querySelector('main .bg-placeholder-navy')!.getBoundingClientRect();
       const hills = document.querySelector('main div[aria-hidden]:has(> svg)')!.getBoundingClientRect();
       const text = document.querySelector('main h1')!.parentElement!;
       return {
         hills: hills.height,
         room: parseFloat(getComputedStyle(text).paddingBottom),
-        shown: (hills.top - arch.top) / arch.height,
       };
     });
-    expect(facts).toMatchObject({ hills, room });
-    expect(facts.shown).toBeGreaterThan(0.5);
+    expect(facts).toEqual({ hills, room });
+    expect(await archShown(page)).toBeGreaterThan(0.5);
   });
 }
 
