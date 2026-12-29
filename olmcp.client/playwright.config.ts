@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,10 +7,16 @@ import { env } from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
 
 const origin = `https://127.0.0.1:${env.OLMCP_E2E_PORT ?? 7218}`;
+// A second copy of the app, with the "Coming soon" lock on (D-263).
+export const lockedOrigin = `https://127.0.0.1:${env.OLMCP_E2E_LOCKED_PORT ?? 7220}`;
 
-// The published app and its log files, in a new folder for this run. Removed once the run has stopped the server.
+// The published app and its log files, in a new folder for this run. Removed once the run has stopped the servers.
 const folder = join(tmpdir(), `olmcp-e2e-${randomUUID()}`);
 process.on('exit', () => rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
+
+const logs = join(folder, 'logs');
+const lockedLogs = join(folder, 'logs-locked');
+const jsonReport = '../TestResults/playwright.json';
 
 // Published, as on the host: plain build output serves no client files outside Development.
 const publish = `dotnet publish OLMCP.Server.csproj -c Release -v quiet --disable-build-servers -o "${folder}"`;
@@ -54,6 +60,25 @@ function connectionString(): string {
 // the JSON report holds webServer.env, so it is not named there.
 env.ConnectionStrings__AppDb = connectionString();
 
+// The preview code of this run, made by chance. It reaches the app as the database setting does. A
+// worker reads this file again and keeps the code of the process that started it.
+const codeLetters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+if (env.TEST_WORKER_INDEX === undefined) {
+  env.Preview__Code = Array.from({ length: 20 }, () => codeLetters[randomInt(codeLetters.length)]).join('');
+}
+
+// One copy of the published app. A busy port is an error, so another program is never tested or touched.
+const server = (address: string, command: string, settings: Record<string, string>) => ({
+  command,
+  cwd: '../OLMCP.Server',
+  url: address,
+  ignoreHTTPSErrors: true,
+  // Shows why a publish failed. The app itself writes nothing to the console.
+  stdout: 'pipe' as const,
+  reuseExistingServer: false,
+  env: { ASPNETCORE_ENVIRONMENT: 'Production', ASPNETCORE_URLS: address, ...settings },
+});
+
 const desktopSize = { width: 1280, height: 800 };
 const phoneSize = { width: 390, height: 844 };
 
@@ -81,26 +106,21 @@ export default defineConfig({
   retries: env.CI ? 1 : 0,
   forbidOnly: true,
   // tools/gates/client-reports.mjs reads the JSON report.
-  reporter: [['list'], ['json', { outputFile: '../TestResults/playwright.json' }]],
+  reporter: [
+    ['list'],
+    ['json', { outputFile: jsonReport }],
+    // Last, so the report is written and the apps are stopped when it searches for the code.
+    ['./e2e/support/codeSearch.ts', { report: jsonReport, logs: [logs, lockedLogs] }],
+  ],
   use: { baseURL: origin, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
   projects: browsers === 'all' ? [...chromium, ...firefoxAndWebkit] : chromium,
-  webServer: {
-    command: `${publish} && ${start}`,
-    cwd: '../OLMCP.Server',
-    url: origin,
-    ignoreHTTPSErrors: true,
-    // The publish comes first.
-    timeout: 180_000,
-    // Shows why a publish failed. The app itself writes nothing to the console.
-    stdout: 'pipe',
-    // A busy port is an error, so another program is never tested or touched.
-    reuseExistingServer: false,
-    env: {
-      ASPNETCORE_ENVIRONMENT: 'Production',
-      ASPNETCORE_URLS: origin,
-      Logs__Folder: join(folder, 'logs'),
-      // D-263: the tests see the site, not "Coming soon".
-      Preview__Lock: 'off',
+  // The publish comes first, once for both. Playwright starts the second app when the first answers.
+  webServer: [
+    {
+      // D-263: these tests see the site, not "Coming soon".
+      ...server(origin, `${publish} && ${start}`, { Logs__Folder: logs, Preview__Lock: 'off' }),
+      timeout: 180_000,
     },
-  },
+    server(lockedOrigin, start, { Logs__Folder: lockedLogs, Preview__Lock: 'on' }),
+  ],
 });
