@@ -17,6 +17,10 @@ export function LoadingLine({ waited }: { waited: boolean }) {
   return <output className="sr-only">{waited && loadingWords}</output>;
 }
 
+// Hides the open page while shapes show. It stays as it is when the load ends where it began, and nothing is put
+// between it and the main area.
+const hideOpenPage = '[&>:not([data-page-shapes])]:hidden';
+
 type PageAreaProps = {
   /** The shapes of the page at an address, or null where this layout cannot draw them. */
   skeletonFor: (address: string) => ReactNode;
@@ -42,12 +46,18 @@ export function PageArea({ skeletonFor, className, outletContext }: PageAreaProp
   }, [waited]);
 
   return (
-    <main id={mainId} tabIndex={-1} aria-busy={loading || undefined} className={className}>
-      {/* The open page is only hidden, so it stays as it is when the load ends where it began. */}
-      <div hidden={shapes !== null}>
-        <Outlet context={outletContext} />
-      </div>
-      {shapes !== null && <div aria-hidden="true">{shapes}</div>}
+    <main
+      id={mainId}
+      tabIndex={-1}
+      aria-busy={loading || undefined}
+      className={shapes === null ? className : `${className ?? ''} ${hideOpenPage}`}
+    >
+      <Outlet context={outletContext} />
+      {shapes !== null && (
+        <div aria-hidden="true" data-page-shapes="">
+          {shapes}
+        </div>
+      )}
     </main>
   );
 }
