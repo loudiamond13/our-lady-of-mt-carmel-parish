@@ -104,10 +104,10 @@ for (const [width, height, hills, room] of [
     await sidewaysScroll(page);
 
     const facts = await page.evaluate(() => {
-      const hills = document.querySelector('main div[aria-hidden]:has(> svg)')!.getBoundingClientRect();
+      const band = document.querySelector('main div[aria-hidden]:has(> svg)')!.getBoundingClientRect();
       const text = document.querySelector('main h1')!.parentElement!;
       return {
-        hills: hills.height,
+        hills: band.height,
         room: parseFloat(getComputedStyle(text).paddingBottom),
       };
     });
