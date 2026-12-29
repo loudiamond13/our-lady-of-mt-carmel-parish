@@ -240,7 +240,8 @@ test('loading the open page again shows its shapes after 200 ms', async () => {
   await settle();
   expect(app.heading('News').query()).not.toBeNull();
 
-  await app.screen.getByRole('button', { name: 'Again' }).click();
+  // Pressed in the page itself: Vitest moves a faked clock while its own click is under way.
+  document.querySelector('button')!.click();
   await settle();
   expect(app.news.loads()).toBe(2);
   await after(199);
