@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T05:57:26-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T06:31:26-06:00*
 
 ## Overview
 
@@ -235,7 +235,7 @@ Plans:
   3. An unknown address shows a "page not found" page in the public layout. Each public page that exists sends its own title, description and share image from the server.
   4. Loading states show skeletons that match the final layout. A link starts loading its page on hover, focus or touch. A test proves that the public bundle holds no admin code.
   5. The owner starts `deploy.yml` by hand with the SHA of a `main` build that passed. The empty app then answers `/health` on the real host with its database working. A second deploy leaves the files that must be kept in place. Visitors to the domain see only a "Coming soon" page, while the owner can open the unfinished site.
-**Plans:** 18/35 plans executed
+**Plans:** 19/35 plans executed
 
 Plans:
 **Wave 1**
@@ -277,7 +277,7 @@ Plans:
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 03-22-PLAN.md: The bottom menu and the More sheet (wave 7)
 - [ ] 03-24-PLAN.md: All admin pages and the admin messages (wave 7)
-- [ ] 03-25-PLAN.md: The code page, and browser tests with the lock on (wave 7)
+- [x] 03-25-PLAN.md: The code page, and browser tests with the lock on (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 03-26-PLAN.md: Skeletons, the first load and the start message (wave 8)
@@ -619,7 +619,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
-| 3. Design system, shells and early deploy | 18/35 | In Progress | - |
+| 3. Design system, shells and early deploy | 19/35 | In Progress | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/TBD | Not started | - |
