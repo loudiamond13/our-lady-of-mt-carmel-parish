@@ -68,8 +68,10 @@ test.for([390, 834, 1440])('at %i px the words and the button sit in the white p
   expect(panel.contains(link)).toBe(true);
   expect(getComputedStyle(link).backgroundColor).toBe(c.primary);
   expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-  if (width < 768) expect(link.getBoundingClientRect().width).toBe(panel.getBoundingClientRect().width - 50);
-  else expect(link.getBoundingClientRect().width).toBeLessThan(220);
+  const wide = link.getBoundingClientRect().width;
+  // On a phone it fills the panel, less its border and padding. From a tablet it is as wide as its words.
+  expect(wide === panel.getBoundingClientRect().width - 50).toBe(width < 768);
+  expect(wide < 220).toBe(width >= 768);
 });
 
 test('axe finds nothing', async () => {

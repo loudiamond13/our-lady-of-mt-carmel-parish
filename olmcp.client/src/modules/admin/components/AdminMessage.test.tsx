@@ -46,7 +46,7 @@ async function open(width: number, { action = true, Message = AdminMessage, addr
   });
   const screen = await render(<RouterProvider router={router} />);
   await c.fontsReady();
-  const heading = screen.getByRole('heading', { level: 1, name: 'This page could not load.' }).element() as HTMLElement;
+  const heading = screen.getByRole('heading', { level: 1, name: 'This page could not load.' }).element();
   const text = screen.getByText(words).element();
   const button = () => screen.getByRole('button', { name: 'Try again' }).element();
   return { screen, heading, text, panel: text.parentElement!, button };

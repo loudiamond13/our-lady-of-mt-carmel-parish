@@ -348,7 +348,8 @@ test.for([390, 834, 1440])(
   async (width) => {
     await page.viewport(width, 900);
     massSchedule.mockImplementation(fails);
-    const app = await open('/admin');
+    // Without StrictMode, which runs the effects of a new part twice and so would read the line out twice.
+    const app = await open('/admin', { strict: false });
     await expect.element(app.heading('Dashboard')).toBeVisible();
     const header = app.screen.getByRole('banner').element();
 
@@ -377,7 +378,7 @@ test('in the admin portal the menu still works, and the other page shows', async
   const app = await open('/admin/mass-schedule');
   await expect.element(app.heading(couldNotLoad)).toBeVisible();
 
-  await app.screen.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Dashboard' }).click();
+  await app.screen.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Home, Dashboard' }).click();
 
   await expect.element(app.heading('Dashboard')).toHaveFocus();
   expect(openFresh).not.toHaveBeenCalled();

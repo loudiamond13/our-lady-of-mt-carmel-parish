@@ -17,6 +17,8 @@ type Chunk = { file: string; imports?: string[]; css?: string[]; assets?: string
 const isAdmin = (source: string) => source.startsWith('src/modules/admin/') || source === 'src/layouts/AdminLayout.tsx';
 
 let adminFiles: string[] = [];
+// Those of them that /admin itself needs. Each other admin page has a file of its own.
+let dashboardFiles: string[] = [];
 let publicPageFiles: string[] = [];
 
 // The list of built files says which file comes from which source. The shipped build has no such list, so the
@@ -47,6 +49,8 @@ test.beforeAll(async () => {
     );
     const open = new Set(filesOf(others));
     adminFiles = filesOf(admin).filter((file) => !open.has(file));
+    const dashboard = ['src/layouts/AdminLayout.tsx', 'src/modules/admin/pages/DashboardPage.tsx'];
+    dashboardFiles = filesOf(dashboard).filter((file) => !open.has(file));
     publicPageFiles = others.filter((source) => source !== 'index.html').map((source) => `/${list[source]!.file}`);
   } finally {
     rmSync(folder, { recursive: true, force: true });
@@ -104,7 +108,8 @@ for (const size of sizes) {
 
     // And the test does see an admin file when one is loaded.
     await openAdmin(page);
-    expect(adminFiles.filter((file) => paths.has(file))).toEqual(adminFiles);
+    expect(dashboardFiles.length).toBeGreaterThanOrEqual(2);
+    expect(adminFiles.filter((file) => paths.has(file)).toSorted()).toEqual(dashboardFiles.toSorted());
   });
 }
 
