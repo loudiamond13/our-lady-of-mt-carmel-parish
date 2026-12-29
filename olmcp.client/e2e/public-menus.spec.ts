@@ -106,6 +106,7 @@ for (const [size, text] of [
 ] as const) {
   test(`at ${size.width} by ${size.height} px with text at ${text}, no focused control is under the menu`, async ({
     page,
+    watch,
   }) => {
     await page.setViewportSize(size);
 
@@ -129,6 +130,7 @@ for (const [size, text] of [
         'Bulletin',
         'More',
       ]);
+      await watch.allLoaded();
     }
   });
 }

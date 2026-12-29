@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Request } from '@playwright/test';
 
 export { expect };
 
@@ -15,6 +15,9 @@ interface Watch {
   // In place of the one above, for a script file that is answered with 503 `times` times. The browser then
   // also drops the request. The answer, the console line and the dropped request must each come that often.
   expectFailedScript: (address: string, times: number) => void;
+  // Waits until no file is loading. A link loads its page early on focus or pointer, and leaving the page
+  // before that is done drops the request.
+  allLoaded: () => Promise<void>;
 }
 
 // Every test made with this one fails at its end after a console message of any level, a page error,
@@ -27,6 +30,12 @@ export const test = base.extend<{ watch: Watch }>({
       let answered = 0;
       let logged = 0;
       let dropped = 0;
+      const loading = new Set<Request>();
+      let changed = Date.now();
+      const ended = (request: Request) => {
+        loading.delete(request);
+        changed = Date.now();
+      };
       const expectOne = (address: string, status: number, times: number, script: boolean) => {
         if (expected) throw new Error('A test may expect the bad status of one address only.');
         expected = { url: new URL(address, baseURL).href, status, times, script };
@@ -42,7 +51,13 @@ export const test = base.extend<{ watch: Watch }>({
         problems.push(`console ${message.type()}: ${message.text()}`);
       });
       context.on('weberror', (error) => problems.push(`page error: ${error.error().message}`));
+      context.on('request', (request) => {
+        loading.add(request);
+        changed = Date.now();
+      });
+      context.on('requestfinished', ended);
       context.on('requestfailed', (request) => {
+        ended(request);
         if (expected?.script && dropped < expected.times && request.url() === expected.url) {
           dropped += 1;
           return;
@@ -70,6 +85,8 @@ export const test = base.extend<{ watch: Watch }>({
       await provide({
         expectBadStatus: (address, status) => expectOne(address, status, 1, false),
         expectFailedScript: (address, times) => expectOne(address, 503, times, true),
+        // A file can ask for the next one, so the quiet has to last a moment.
+        allLoaded: () => expect.poll(() => loading.size === 0 && Date.now() - changed >= 100).toBe(true),
       });
 
       if (expected) {
