@@ -401,8 +401,8 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
             Pooling = false,
         });
         // The server's own texts do name them.
-        Assert.True(noSuchDatabase.Message.Contains(missing, StringComparison.Ordinal), "The database is not named.");
-        Assert.True(noSuchUser.Message.Contains(user, StringComparison.Ordinal), "The user is not named.");
+        Assert.True(noSuchDatabase.Message.Contains(missing, StringComparison.Ordinal), $"The database is not named: number {noSuchDatabase.Number}.");
+        Assert.True(noSuchUser.Message.Contains(user, StringComparison.Ordinal), $"The user is not named: number {noSuchUser.Number}.");
         await using var app = App();
         using var client = app.CreateClient();
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Planted");

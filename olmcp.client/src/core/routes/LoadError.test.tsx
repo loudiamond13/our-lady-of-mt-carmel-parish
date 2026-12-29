@@ -104,7 +104,7 @@ test('the message stands in the page area, under the same header, and its links 
   await expect.element(app.main.getByText(checkAndTry)).toBeVisible();
   await expect.element(app.tryAgain).toBeVisible();
   expect(app.screen.getByRole('banner').element()).toBe(header);
-  expect(document.title).toBe('News | Parish');
+  await expect.poll(() => document.title).toBe('News | Parish');
   expect(document.body.textContent).not.toContain('detail');
 
   await app.screen.getByRole('banner').getByRole('link', { name: homeLinkName }).click();
