@@ -21,7 +21,8 @@ async function failPageFile(page: Page, watch: Watch, name: string, times: numbe
 }
 
 const heading = (page: Page, name: string) => page.getByRole('main').getByRole('heading', { level: 1, name });
-const homeLink = (page: Page) => page.getByRole('banner').getByRole('link', { name: parish });
+// A phone shows the name without "Parish". This match holds for both forms.
+const homeLink = (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Our Lady of Mt. Carmel' });
 const tryAgain = (page: Page) => page.getByRole('button', { name: 'Try again' });
 
 // Goes to an address as the app does, without a pointer on any link.

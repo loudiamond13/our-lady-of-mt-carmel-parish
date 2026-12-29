@@ -18,7 +18,8 @@ test('the news page shows in the public layout', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'News' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('main').getByText('This page is not ready yet.')).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Our Lady of Mt. Carmel Parish' })).toBeVisible();
+  // A phone shows the name without "Parish".
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Our Lady of Mt. Carmel' })).toBeVisible();
 });
 
 // D-295, on the published app: the content policy is in force here, and a blocked script fails the test.
