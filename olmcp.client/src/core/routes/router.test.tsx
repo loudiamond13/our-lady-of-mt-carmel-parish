@@ -10,6 +10,8 @@ import { render } from 'vitest-browser-react';
 import { forgetVisit } from '@/hooks/useArrival';
 import RootLayout from '@/layouts/RootLayout';
 
+import LoadError from './LoadError';
+import { notFoundTitle, pageList } from './pageList';
 import { createAppRouter } from './router';
 
 // A page file is noted the first time anything asks for it.
@@ -178,6 +180,24 @@ test('every page of the router sits under the one root route, which has no addre
   // The router keeps a route's component as an element.
   expect(isValidElement(root?.element) && root.element.type).toBe(RootLayout);
   expect(addresses(router.routes)).toEqual(['/', ...notReady.map(([address]) => address), '*']);
+  router.dispose();
+});
+
+// D-266: the error part is on the page itself, so the layout around it stays.
+test('each page route has the load error, page not found included, and no layout has it', () => {
+  const router = createAppRouter();
+  const all = (routes: typeof router.routes): typeof router.routes =>
+    routes.flatMap((route) => [route, ...all(route.children ?? [])]);
+  const hasLoadError = (route: (typeof router.routes)[number]) =>
+    isValidElement(route.errorElement) && route.errorElement.type === LoadError;
+  const pages = all(router.routes).filter((route) => route.path);
+  const others = all(router.routes).filter((route) => !route.path);
+
+  expect(pages.map((route) => [route.path, hasLoadError(route), route.handle])).toEqual([
+    ...pageList.map((entry) => [entry.address, true, { title: entry.title }]),
+    ['*', true, { title: notFoundTitle }],
+  ]);
+  expect(others.map(hasLoadError)).toEqual([false, false]);
   router.dispose();
 });
 
