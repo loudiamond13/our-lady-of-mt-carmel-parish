@@ -1,5 +1,6 @@
-// Checks the deploy package: its files, their names, its settings, and both secret scanners.
-// Usage: node tools/gates/package-content.mjs <package folder>
+// Checks the deploy package: its files, their names, its settings, and the secret scanners.
+// Usage: node tools/gates/package-content.mjs <package folder> [betterleaks]
+// Both scanners check, unless betterleaks is named to check alone (D-325).
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,6 +52,13 @@ const lockSettings = /"(preview|site)(:[^"]*)?"\s*:/i;
 const lockInWebConfig = /\b(preview|site)(__|:)|name\s*=\s*"(aspnetcore|dotnet)_environment"/i;
 const scanners = ['betterleaks', 'gitleaks'];
 const hiddenFolders = ['logs', 'keep'];
+
+// D-325: the Windows deploy machine has no gitleaks, so it names betterleaks. Nothing else can be named.
+export function scannersFor(...choice) {
+  if (choice.length === 0) return scanners;
+  if (choice.length === 1 && choice[0] === 'betterleaks') return ['betterleaks'];
+  throw new Error('the one scanner that can be named is betterleaks');
+}
 
 const isPageScript = (path) => path.startsWith(pageFolder) && /\.js$/i.test(path);
 
@@ -145,8 +153,10 @@ function copyForScan(folder, files, into) {
 export function run(args, { root, scan = scanFolder, log = console.log, report = console.error }) {
   let work;
   try {
-    if (args.length !== 1 || !args[0]) throw new Error('name the package folder');
-    const folder = resolve(args[0]);
+    const [named, ...choice] = args;
+    if (!named) throw new Error('name the package folder');
+    const chosen = scannersFor(...choice);
+    const folder = resolve(named);
     const entries = existsSync(folder) ? walk(folder) : [];
     if (entries.length === 0) {
       report('the package folder is empty or missing');
@@ -164,7 +174,7 @@ export function run(args, { root, scan = scanFolder, log = console.log, report =
     mkdirSync(copies);
     copyForScan(folder, files, copies);
     const found = new Set();
-    for (const scanner of scanners) {
+    for (const scanner of chosen) {
       for (const { File: file, RuleID: rule } of scan(scanner, copies, join(work, `${scanner}.json`))) {
         const path = files[Number(/(\d+)-\d+\.txt$/.exec(file)?.[1])] ?? 'unknown file';
         // The value and the line are never printed.

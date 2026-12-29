@@ -1,6 +1,7 @@
 // Downloads the package of a commit of main, checks that it is the one CI made, unpacks it and
 // checks its content. Nothing is built or changed (DEP-02, D-300).
-// Usage: node tools/deploy/download-package.mjs <new folder>, with the full commit id in DEPLOY_COMMIT.
+// Usage: node tools/deploy/download-package.mjs <new folder> [betterleaks], with the full commit id in
+// DEPLOY_COMMIT. Both secret scanners check, unless betterleaks is named to check alone (D-325).
 // Exit codes: 0 ready, 1 refused, 2 could not run or could not read.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -8,7 +9,7 @@ import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run as checkContent } from '../gates/package-content.mjs';
+import { run as checkContent, scannersFor } from '../gates/package-content.mjs';
 import { ghClient, originRepo, readOrigin } from '../repo-settings/repo-settings.mjs';
 import { failed, findPackage, Refused } from './find-package.mjs';
 
@@ -94,11 +95,10 @@ function sizeOf(folder) {
 }
 
 // Anything that is already there would be sent to the host with the package.
-function newFolder(args) {
-  const [folder, ...rest] = args;
+function newFolder(folder) {
   const into = resolve(folder ?? '');
   const isFree = !existsSync(into) || (statSync(into).isDirectory() && readdirSync(into).length === 0);
-  if (!folder || rest.length > 0 || !isFree) throw new Error('name one new or empty folder for the package');
+  if (!folder || !isFree) throw new Error('name one new or empty folder for the package');
   return into;
 }
 
@@ -107,7 +107,10 @@ export function run(args, { commit, origin, gh, execute, root, scan, log, error 
   // Set while the folder may hold something that has not passed every check.
   let unproven;
   try {
-    const into = newFolder(args);
+    const [folder, ...choice] = args;
+    const into = newFolder(folder);
+    // A wrong choice stops before anything is downloaded.
+    scannersFor(...choice);
     const repo = originRepo(origin());
     const { id, digest } = findPackage(gh, repo, commit);
     work = mkdtempSync(join(tmpdir(), 'olmcp-deploy-'));
@@ -116,7 +119,7 @@ export function run(args, { commit, origin, gh, execute, root, scan, log, error 
     checkZip(zip, digest);
     unproven = into;
     unpack(execute, { zip, into, work });
-    const status = checkContent([into], { root, scan, log: () => {}, report: error });
+    const status = checkContent([into, ...choice], { root, scan, log: () => {}, report: error });
     if (status === 1) throw new Refused('The content check refused the package.');
     if (status !== 0) throw new Error('the content check could not run');
     unproven = undefined;
