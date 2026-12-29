@@ -646,10 +646,12 @@ const expected = {
       '  workflow_dispatch:',
       '    inputs:',
       '      action:',
+      '        description: What to do',
       '        type: choice',
       '        options: [dry-run, deploy, offline, online]',
       '        default: dry-run',
       '      sha:',
+      '        description: Full commit id of main (for deploy only)',
       '        type: string',
       '      database_script:',
       '        description: I ran the database script of this version',
@@ -1053,6 +1055,17 @@ test('D-332: the Windows job of CI installs betterleaks with the lines of the de
       .jobs[job].steps.filter((step) => step.includes('get-tools.sh'))
       .map((step) => step.split('\n').filter((line) => !line.startsWith('if:')));
   assert.deepEqual(install('ci.yml', 'published-app'), install('deploy.yml', 'deploy'));
+});
+
+test('D-333: each field of the Run window has plain words', () => {
+  const words = withoutComments(read('deploy.yml'))
+    .filter((line) => /^ {8}description:/.test(line))
+    .map((line) => line.trim());
+  assert.deepEqual(words, [
+    'description: What to do',
+    'description: Full commit id of main (for deploy only)',
+    'description: I ran the database script of this version',
+  ]);
 });
 
 const inCheck = '          DEPLOY_COMMIT: ${{ inputs.sha }}\n';
