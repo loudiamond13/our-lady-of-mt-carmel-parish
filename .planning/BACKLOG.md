@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T13:22:41-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T13:36:47-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -168,6 +168,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-98, a link of the More sheet under a mouse pointer (plan 03-22, 2026-12-29). Blocks nothing:** only a narrow window on a computer shows this. The words turn navy, which is hardly visible on the dark words.
   - A (recommended, because phones have no pointer): keep it.
   - B: a pale blue fill behind the row.
+- **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
+  - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
+  - B: keep the pale strips.
 
 ## Answered
 
