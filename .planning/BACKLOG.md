@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:28:23-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T11:51:13-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -148,6 +148,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-85, the current page in the admin menu of a phone (plan 03-20, 2026-12-29). Blocks nothing:** it has no visible mark, as in the design. Screen readers are told.
   - A (recommended, built now): keep the design.
   - B: gold with a gold line, like the public menu on desktop.
+- **B-93, the frame on a page taller than the screen (quick round 261229-hk3, 2026-12-29). Blocks nothing:** the blue frame of D-334 goes around the whole page area. On a tall page the first screen shows the top and both sides. The bottom shows after scrolling.
+  - A (recommended, because the frame then marks what it is meant to mark): keep it.
+  - B: the frame follows the visible part of the screen, so all four sides show at once.
+- **B-94, the frame after a mouse press and then a key (quick round 261229-hk3, 2026-12-29). Blocks nothing:** after a press in the page area, a key such as the down arrow shows the blue frame. This is the browser's own rule for keyboard use. The old frame did the same, mostly out of sight.
+  - A (recommended, because it is the standard behavior): keep it.
+  - B: show the frame only after "Skip to main content" is used.
+- **B-95, high contrast mode of Windows (quick round 261229-hk3, 2026-12-29). Blocks nothing:** with forced colors, "See Mass Times" and "Give Online" lose their button shape, and the lines of the logo mark disappear. This is older than the round.
+  - A (recommended, because it is small): repair both in a small round.
+  - B: leave it for the later accessibility check.
+  - C: accept it as it is.
 
 ## Answered
 
