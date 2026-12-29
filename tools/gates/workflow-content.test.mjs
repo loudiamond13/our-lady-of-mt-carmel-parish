@@ -79,6 +79,16 @@ const resultSteps = [
   ),
 ];
 
+// Checkout without a kept key, and the pinned Node.
+const toolSteps = resultSteps.slice(0, 2);
+
+// DEP-05: the stored login of the host and the address of the website.
+const login = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
+const loginLines = login.map((key) => `${key}: \${{ secrets.${key} }}`);
+
+// What both jobs of deploy.yml hand to the download of the package.
+const packageValues = ['env:', 'DEPLOY_COMMIT: ${{ inputs.sha }}', 'GH_TOKEN: ${{ github.token }}'];
+
 const expected = {
   'ci.yml': {
     head: [
@@ -626,6 +636,74 @@ const expected = {
       },
     },
   },
+  // DEP-01, D-303: only the owner starts a deploy. D-325: "check" scans with both scanners, and the
+  // Windows machine of "deploy" with betterleaks only.
+  'deploy.yml': {
+    head: [
+      'on:',
+      '  workflow_dispatch:',
+      '    inputs:',
+      '      action:',
+      '        type: choice',
+      '        options: [dry-run, deploy, offline, online]',
+      '        default: dry-run',
+      '      sha:',
+      '        type: string',
+      '      database_script:',
+      '        description: I ran the database script of this version',
+      '        type: boolean',
+      '        default: false',
+      'permissions: {}',
+      'concurrency:',
+      '  group: deploy',
+      '  cancel-in-progress: false',
+    ].join('\n'),
+    jobs: {
+      check: {
+        settings: [
+          'if: ${{ inputs.action == \'deploy\' && github.ref == \'refs/heads/main\' }}',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 15',
+          'permissions:',
+          'contents: read',
+          'actions: read',
+        ],
+        steps: [
+          ...toolSteps,
+          'run: bash tools/get-tools.sh betterleaks gitleaks',
+          lines('run: node tools/deploy/download-package.mjs "$RUNNER_TEMP/package"', ...packageValues),
+        ],
+      },
+      deploy: {
+        settings: [
+          'needs: check',
+          'if: ${{ !cancelled() && github.ref == \'refs/heads/main\' && (inputs.action != \'deploy\' || needs.check.result == \'success\') }}',
+          'runs-on: windows-2025-vs2026',
+          'environment: production',
+          'timeout-minutes: 45',
+          'permissions:',
+          'contents: read',
+          'actions: read',
+        ],
+        steps: [
+          ...toolSteps,
+          lines('if: inputs.action == \'deploy\'', 'run: bash tools/get-tools.sh betterleaks', 'shell: bash'),
+          lines(
+            'if: inputs.action == \'deploy\'',
+            'run: node tools/deploy/download-package.mjs "$env:RUNNER_TEMP/package" betterleaks',
+            ...packageValues,
+          ),
+          lines(
+            'run: node tools/deploy/deploy.mjs "$env:RUNNER_TEMP/package"',
+            'env:',
+            'DEPLOY_ACTION: ${{ inputs.action }}',
+            'DEPLOY_DATABASE_SCRIPT: ${{ inputs.database_script }}',
+            ...loginLines,
+          ),
+        ],
+      },
+    },
+  },
   'hygiene.yml': {
     head: [
       'on:',
@@ -892,10 +970,109 @@ test('D-197: every part of the CodeQL action is at the approved commit', () => {
   assert.deepEqual(found, [use('codeql.yml', 'init'), use('codeql.yml', 'analyze'), use('zap.yml', 'upload-sarif')]);
 });
 
-test('no workflow uses a stored secret', () => {
+// Each line that names a stored secret, but for the login in the one step of deploy.yml that needs it.
+function secretProblems(name, text) {
+  const naming = (all) => all.map((line) => line.trim()).filter((line) => /\bsecrets\b/i.test(line));
+  const found = naming(withoutComments(text));
+  if (name !== 'deploy.yml') return found;
+  const steps = contentOf(text).jobs.deploy?.steps ?? [];
+  const given = steps.find((step) => step.startsWith('run: node tools/deploy/deploy.mjs '))?.split('\n') ?? [];
+  for (const line of loginLines) {
+    const at = found.indexOf(line);
+    if (at >= 0 && given.includes(line)) found.splice(at, 1);
+  }
+  return found;
+}
+
+// D-303: each job that names an environment, but for "deploy" with "production".
+function environmentProblems(name, text) {
+  return Object.entries(contentOf(text).jobs).flatMap(([id, { settings }]) =>
+    settings
+      .filter((line) => line.startsWith('environment'))
+      .map((line) => `${name} ${id}: ${line}`)
+      .filter((found) => found !== 'deploy.yml deploy: environment: production'),
+  );
+}
+
+// T-03-35: a command of a deploy is one line, and GitHub fills nothing into its text.
+function commandProblems(name, text) {
+  if (name !== 'deploy.yml') return [];
+  return withoutComments(text).filter((line) => /^\s*(- )?(run|shell):.*(\$\{\{|[|>][+-]?$)/.test(line));
+}
+
+// D-325: each command that works with one scanner only, outside the job "deploy" of deploy.yml.
+function scannerProblems(name, text) {
+  const oneOnly = (line) =>
+    (line.includes('get-tools.sh') && !(line.includes('betterleaks') && line.includes('gitleaks'))) ||
+    /(package-content|download-package)\.mjs +("[^"]*"|[^ "]+) +\S/.test(line);
+  return Object.entries(contentOf(text).jobs)
+    .filter(([id]) => !(name === 'deploy.yml' && id === 'deploy'))
+    .flatMap(([id, { steps }]) =>
+      steps
+        .flatMap((step) => step.split('\n'))
+        .filter(oneOnly)
+        .map((line) => `${name} ${id}: ${line}`),
+    );
+}
+
+test('DEP-01: the deploy workflow is there, and only a press of Run starts it', () => {
   const names = readdirSync(folder);
-  assert.ok(names.length >= 3);
-  for (const name of names) assert.doesNotMatch(withoutComments(read(name)).join('\n'), /\bsecrets\b/i, name);
+  assert.ok(names.includes('deploy.yml'), 'the deploy workflow is missing');
+  const on = blocks(withoutComments(read('deploy.yml')), 0).get('on');
+  assert.deepEqual(
+    on.filter((line) => /^ {2}\S/.test(line)),
+    ['  workflow_dispatch:'],
+  );
+  for (const name of names.filter((name) => name !== 'deploy.yml')) {
+    assert.doesNotMatch(withoutComments(read(name)).join('\n'), /deploy\.yml|gh workflow/i, name);
+  }
+});
+
+for (const [rule, problems] of [
+  ['DEP-05: a stored secret is only the login, in the step of deploy.mjs', secretProblems],
+  ['D-303: only the job "deploy" names an environment', environmentProblems],
+  ['T-03-35: no command of a deploy holds a value from GitHub', commandProblems],
+  ['D-325: only the job "deploy" works with one scanner', scannerProblems],
+]) {
+  test(rule, () => {
+    const names = readdirSync(folder);
+    assert.ok(names.length >= 3);
+    for (const name of names) assert.deepEqual(problems(name, read(name)), [], name);
+  });
+}
+
+const inCheck = '          DEPLOY_COMMIT: ${{ inputs.sha }}\n';
+const password = '          HOST_PASSWORD: ${{ secrets.HOST_PASSWORD }}\n';
+
+for (const [what, problems, name, from, to] of [
+  ['a stored secret in the check job', secretProblems, 'deploy.yml', inCheck, inCheck + password],
+  ['a secret that is not on the list', secretProblems, 'deploy.yml', 'secrets.HOST_PASSWORD', 'secrets.OTHER_PASSWORD'],
+  ['a listed name with another secret', secretProblems, 'deploy.yml', 'secrets.HOST_USER', 'secrets.HOST_PASSWORD'],
+  ['one secret given twice', secretProblems, 'deploy.yml', password, password + password],
+  ['the login given to the whole job', secretProblems, 'deploy.yml', '    environment: production\n', `    environment: production\n    env:\n      HOST_PASSWORD: \${{ secrets.HOST_PASSWORD }}\n`],
+  ['all secrets at once', secretProblems, 'deploy.yml', '${{ secrets.HOST_SITE }}', '${{ toJSON(secrets) }}'],
+  ['a stored secret', secretProblems, 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      HOST_PASSWORD: ${{ secrets.HOST_PASSWORD }}\n'],
+  ['secrets handed to a called workflow', secretProblems, 'weekly.yml', '      browsers: all\n', '      browsers: all\n    secrets: inherit\n'],
+  ['the environment on the check', environmentProblems, 'deploy.yml', '    runs-on: ubuntu-24.04\n', '    runs-on: ubuntu-24.04\n    environment: production\n'],
+  ['the environment on another job', environmentProblems, 'ci.yml', '  web:\n', '  web:\n    environment: production\n'],
+  ['another environment', environmentProblems, 'deploy.yml', 'environment: production', 'environment: other'],
+  ['an input inside a command', commandProblems, 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" ${{ inputs.sha }}\n'],
+  ['a command in a block', commandProblems, 'deploy.yml', 'run: bash tools/get-tools.sh betterleaks gitleaks', 'run: |\n          echo ok'],
+  ['a check with one scanner', scannerProblems, 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" betterleaks\n'],
+  ['a check that installs one scanner', scannerProblems, 'deploy.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
+  ['a package check with one scanner', scannerProblems, 'ci.yml', 'package-content.mjs TestResults/package\n', 'package-content.mjs TestResults/package betterleaks\n'],
+  ['a package job that installs one scanner', scannerProblems, 'ci.yml', /(\n  package:\n[\s\S]*?get-tools\.sh betterleaks) gitleaks/, (all, start) => start],
+]) {
+  test(`its own rule catches ${name} with ${what}`, () => {
+    const original = read(name);
+    const changed = original.replace(from, typeof to === 'function' ? to : () => to);
+    assert.notEqual(changed, original, 'the sample no longer matches the workflow');
+    assert.notDeepEqual(problems(name, changed), []);
+  });
+}
+
+test('its own rule catches the login in a workflow of another name', () => {
+  assert.deepEqual(secretProblems('other.yml', read('deploy.yml')), loginLines);
 });
 
 for (const [what, name, from, to] of [
@@ -1019,6 +1196,34 @@ for (const [what, name, from, to] of [
   ['an init step that limits the scan again', 'codeql.yml', '          build-mode: none\n', '          build-mode: none\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
   ['an analyze step that limits the scan again', 'codeql.yml', '          upload-database: false\n', '          upload-database: false\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
   ['the overlay mode forced on', 'codeql.yml', 'QUERIES: "false"\n', 'QUERIES: "false"\n      CODEQL_OVERLAY_DATABASE_MODE: overlay\n'],
+  // DEP-01, DEP-08.
+  ['a push trigger', 'deploy.yml', '  workflow_dispatch:\n', '  push:\n    branches: [main]\n  workflow_dispatch:\n'],
+  ['a schedule', 'deploy.yml', '  workflow_dispatch:\n', '  schedule:\n    - cron: "17 4 * * 1"\n  workflow_dispatch:\n'],
+  ['a start from another workflow', 'deploy.yml', '  workflow_dispatch:\n', '  workflow_call:\n  workflow_dispatch:\n'],
+  ['a running deploy that is cancelled', 'deploy.yml', 'cancel-in-progress: false', 'cancel-in-progress: true'],
+  ['a group for each branch', 'deploy.yml', 'group: deploy', 'group: deploy-${{ github.ref }}'],
+  ['no time limit', 'deploy.yml', '    timeout-minutes: 45\n', ''],
+  ['deploy first in the choices', 'deploy.yml', '[dry-run, deploy, offline, online]\n        default: dry-run', '[deploy, dry-run, offline, online]\n        default: deploy'],
+  ['a box that is ticked at the start', 'deploy.yml', 'default: false', 'default: true'],
+  ['a tick that is not handed over', 'deploy.yml', '${{ inputs.database_script }}', '"true"'],
+  // DEP-02: nothing is built or handed over, and the package is the one of the typed commit.
+  ['a build step', 'deploy.yml', '      - run: node tools/deploy/deploy.mjs', '      - run: dotnet publish OLMCP.Server/OLMCP.Server.csproj\n      - run: node tools/deploy/deploy.mjs'],
+  ['an upload step', 'deploy.yml', /$/, '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: package\n'],
+  ['the tools of the typed commit', 'deploy.yml', 'persist-credentials: false\n', 'persist-credentials: false\n          ref: ${{ inputs.sha }}\n'],
+  ['the package of another commit', 'deploy.yml', 'DEPLOY_COMMIT: ${{ inputs.sha }}', 'DEPLOY_COMMIT: ${{ github.sha }}'],
+  ['an input inside a command', 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" ${{ inputs.sha }}\n'],
+  // DEP-05, D-303: who gets the login.
+  ['a stored secret in the check job', 'deploy.yml', inCheck, inCheck + password],
+  ['a secret with a name that is not on the list', 'deploy.yml', 'secrets.HOST_PASSWORD', 'secrets.OTHER_PASSWORD'],
+  ['a wider permission', 'deploy.yml', 'contents: read', 'contents: write'],
+  ['one more permission', 'deploy.yml', '      actions: read\n', '      actions: read\n      id-token: write\n'],
+  ['a check from any branch', 'deploy.yml', " && github.ref == 'refs/heads/main' }}", ' }}'],
+  ['a deploy from any branch', 'deploy.yml', " && github.ref == 'refs/heads/main' && (", ' && ('],
+  ['a deploy without a passed check', 'deploy.yml', "needs.check.result == 'success'", "needs.check.result != 'cancelled'"],
+  ['no environment', 'deploy.yml', '    environment: production\n', ''],
+  // D-325: only the Windows machine of "deploy" scans with betterleaks alone.
+  ['a check with one scanner', 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" betterleaks\n'],
+  ['a package check with one scanner', 'ci.yml', 'package-content.mjs TestResults/package\n', 'package-content.mjs TestResults/package betterleaks\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = read(name);
