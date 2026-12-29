@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-28T00:17:32-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T05:58:22-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -90,6 +90,18 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-61, share cards for admin addresses (plan 03-19, 2026-12-28). Blocks nothing:** the server sends a title and a description for them, such as "Mass Schedule | OLMC Admin". They hold no data.
   - A (recommended, built now): the same tags as other pages.
   - B: no share tags below `/admin`.
+- **B-62, the small icon in the browser tab on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** the page has none now, because the icon file is behind the lock. The contract names an "icon" among the open files, and the logo mark was meant by that as we read it.
+  - A (recommended): open a copy of the approved tab icon (D-62) too. The tab then looks finished, and the icon gives nothing away.
+  - B (built now): no icon until launch.
+- **B-63, the line break in the parish name on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** on tablet and desktop, "Parish" stands alone on the second line, because the text is at most 720 px wide.
+  - A (recommended): let the browser make the two lines about the same length. No word or size changes.
+  - B (built now): keep it as it is.
+- **B-64, numbers the contract does not give for "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** the gap between the logo and the name, and the weight and spacing of the letters in the name.
+  - A (recommended, built now): the gap is the same as the one above the sentence (14 px on phones, 24 px on wider screens), and the letters are those of the home heading.
+  - B: give your own numbers.
+- **B-65, the front hill on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** it has the light page color, so a nearly white strip closes the navy page at the bottom.
+  - A (recommended, built now): keep it. It is the drawing as you approved it.
+  - B: make the front hill navy on this page.
 
 ## Answered
 
