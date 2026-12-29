@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T12:15:11-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T15:54:05-06:00*
 
 ## What This Is
 
@@ -467,6 +467,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-334 | The frame of D-327 is a single blue line on every page, above the content, with all four sides showing. On navy its contrast is 2.4 to 1. That is an approved exception to the 3 to 1 of the design contract, for this one frame only (owner, 2026-12-29) | B-92, D-327 | The owner wants a plain line. Every other focus frame keeps its color and its contrast |
 | D-335 | The branch of phase 3 may go to GitHub early, with an open pull request that is not for merging yet. Repairs may be pushed to it until its checks pass. The first push is the newest commit that passed the full check on the PC, not the end of wave 4 (owner, 2026-12-29) | D-318, D-332, plan 03-35 | Problems that only GitHub can show are cheaper to solve now. The whole history is scanned before each push. No merge and no deploy |
 | D-336 | The ZAP warning 10027, "suspicious comments", is accepted for the built files under `/assets/` (owner, 2026-12-29) | D-121, D-205, plan 03-35 | The build takes our comments out. ZAP reads the `//` of a web address in the library code as a comment. Every other ZAP rule still applies to these files, and both secret scanners check the package |
+| D-337 | The hosting is not bought yet. The first deploy (plan 03-32) and the second deploy with the host measurements (plan 03-33) move from Phase 3 to Phase 6 (owner, 2026-12-29) | D-03, D-86, D-264, DEP-11, Phase 3 criterion 5 | The host in D-03, D-86 and D-264 is the plan to buy, not an account that exists. Until the deploy, the cautious case of D-85 stays |
 
 ### Follow-on effects to carry into requirements
 
