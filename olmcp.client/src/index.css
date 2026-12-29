@@ -193,6 +193,24 @@
     outline-offset: var(--focus-offset);
   }
 
+  /* D-327, D-334: the frame of the main area, after "Skip to main content", is one blue line inside it and above
+     its content. On navy it is below 3 to 1, which D-334 allows for this frame only. */
+  main:focus-visible {
+    position: relative;
+    /* Keeps the line under whatever is fixed over the page. */
+    isolation: isolate;
+    outline: none;
+  }
+
+  main:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    border: 3px solid var(--color-focus-light);
+    pointer-events: none;
+  }
+
   body {
     min-height: 100dvh;
     background-color: var(--color-page-public);

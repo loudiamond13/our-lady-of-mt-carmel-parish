@@ -285,7 +285,7 @@ test('the frame shows for the keyboard only, takes no click and goes when the fo
   await page.keyboard.press('Tab');
   const next = main.getByRole('link', { name: 'See Mass Times' });
   await expect(next).toBeFocused();
-  await expect(next).toHaveCSS('outline', 'rgb(255, 200, 87) solid 3px');
+  await expect(next).toHaveCSS('outline', '3px solid rgb(255, 200, 87)');
   await expect(next).toHaveCSS('outline-offset', '3px');
   expect(await paintedFrame(page)).toEqual(noFrame);
 });
