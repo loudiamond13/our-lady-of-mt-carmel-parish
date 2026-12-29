@@ -14,6 +14,7 @@ import { forgetVisit, useArrival } from '@/hooks/useArrival';
 import PublicLayout from '@/layouts/PublicLayout';
 import RootLayout from '@/layouts/RootLayout';
 
+import { AdminLoadError } from './AdminLoadError';
 import { lazyPage } from './lazyPage';
 import LoadError, { forgetTry } from './LoadError';
 import { openFresh } from './openFresh';
@@ -76,11 +77,7 @@ const routes: RouteObject[] = [
       // The admin portal, with its real layout, as the router has it.
       {
         ...lazyPage(adminLayout),
-        errorElement: (
-          <main>
-            <LoadError />
-          </main>
-        ),
+        errorElement: <AdminLoadError />,
         children: [
           { path: '/admin', element: <Page name="Dashboard" />, errorElement: <LoadError /> },
           { path: '/admin/mass-schedule', ...lazyPage(massSchedule), errorElement: <LoadError /> },
@@ -408,4 +405,46 @@ test('when the admin layout cannot load, the message stands alone, and "Try agai
   await expect.element(app.heading('News')).toBeVisible();
   await expect.element(app.screen.getByRole('banner')).toBeInTheDocument();
   expect(openFresh).not.toHaveBeenCalled();
+});
+
+test('when the admin layout cannot load, "Try again" shows the menu shapes after 200 ms', async () => {
+  adminLayout.mockImplementation(fails);
+  const app = await open('/admin', { strict: false });
+  await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+  let arrive: (() => void) | undefined;
+  adminLayout.mockImplementation(async () => {
+    await new Promise<void>((done) => (arrive = done));
+    return realAdminLayout();
+  });
+  const shapes = () => app.screen.container.querySelectorAll('.animate-skeleton');
+  const said: string[] = [];
+  const listening = new MutationObserver((changes) => {
+    for (const node of changes.flatMap((change) => [...change.addedNodes])) said.push(node.textContent ?? '');
+  });
+  listening.observe(document.body, { childList: true, subtree: true });
+  const pressed = performance.now();
+
+  await app.tryAgain.click();
+
+  await expect.poll(() => shapes().length).toBeGreaterThan(0);
+  expect(performance.now() - pressed).toBeGreaterThanOrEqual(200);
+  expect(app.screen.getByRole('main').element().getAttribute('aria-busy')).toBe('true');
+  await expect.element(app.screen.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  expect(said.filter((words) => words === 'Loading.')).toHaveLength(1);
+  listening.disconnect();
+  arrive?.();
+  await expect.element(app.heading('Dashboard')).toBeVisible();
+  expect(shapes()).toHaveLength(0);
+});
+
+test('when the admin layout fails again after "Try again", the page opens fresh', async () => {
+  adminLayout.mockImplementation(fails);
+  const app = await open('/admin');
+  await expect.element(app.tryAgain).toBeVisible();
+  // Slow enough for the shapes to stand in the place of the message.
+  adminLayout.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(new Error('again')), 500)));
+
+  await app.tryAgain.click();
+
+  await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
 });
