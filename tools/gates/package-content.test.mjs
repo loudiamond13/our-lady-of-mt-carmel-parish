@@ -555,3 +555,76 @@ test('a missing scanner ends with 2, and so does a missing folder name', async (
   assert.match(missing.stderr, /tools\/get-tools\.sh betterleaks/);
   assert.equal(unnamed.status, 2, unnamed.stderr);
 });
+
+// The names of the scanners that a run asks for, and how it ends.
+async function scannersUsed(t, ...choice) {
+  const { root, folder } = await makePackage(t);
+  const used = [];
+  const lines = [];
+  const say = (line) => lines.push(line);
+  const scan = (scanner) => {
+    used.push(scanner);
+    return [];
+  };
+  const status = run([folder, ...choice], { root, scan, log: say, report: say });
+  return { status, used, output: lines.join('\n') };
+}
+
+test('D-325: with no choice both scanners check the package', async (t) => {
+  const { status, used, output } = await scannersUsed(t);
+
+  assert.equal(status, 0, output);
+  assert.deepEqual(used, ['betterleaks', 'gitleaks']);
+});
+
+test('D-325: betterleaks alone checks the package when it is asked for by name', async (t) => {
+  const { status, used, output } = await scannersUsed(t, 'betterleaks');
+
+  assert.equal(status, 0, output);
+  assert.deepEqual(used, ['betterleaks']);
+});
+
+test('D-325: any other choice ends with 2, and nothing is scanned', async (t) => {
+  for (const choice of [
+    [''],
+    ['gitleaks'],
+    ['both'],
+    ['BetterLeaks'],
+    ['betterleaks '],
+    ['betterleaks,gitleaks'],
+    ['--betterleaks'],
+    [undefined],
+    ['betterleaks', 'gitleaks'],
+    ['betterleaks', 'betterleaks'],
+  ]) {
+    const { status, used, output } = await scannersUsed(t, ...choice);
+
+    assert.equal(status, 2, `${JSON.stringify(choice)}\n${output}`);
+    assert.deepEqual(used, [], JSON.stringify(choice));
+    assert.match(output, /could not run/);
+  }
+});
+
+// The Windows deploy machine: the tools, with betterleaks and no gitleaks.
+test('D-325: a machine with betterleaks only can check, when betterleaks is named', async (t) => {
+  const { folder } = await makePackage(t);
+  const copy = await mkdtemp(join(tmpdir(), 'olmcp-tools-'));
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  await cp(toolsDir, join(copy, 'tools'), {
+    recursive: true,
+    filter: (source) => !basename(source).startsWith('gitleaks'),
+  });
+  await write(copy, 'OLMCP.Server/appsettings.json', settings);
+  const start = (...args) =>
+    spawnSync(process.execPath, [join(copy, 'tools', 'gates', 'package-content.mjs'), ...args], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+
+  const named = start(folder, 'betterleaks');
+  const unnamed = start(folder);
+
+  assert.equal(named.status, 0, named.stderr);
+  assert.equal(unnamed.status, 2, unnamed.stderr);
+  assert.match(unnamed.stderr, /tools\/get-tools\.sh gitleaks/);
+});

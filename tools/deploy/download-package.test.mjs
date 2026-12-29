@@ -1,7 +1,7 @@
 // Unpacks sample packages for real, so it needs PowerShell and both scanners in tools/bin.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -136,6 +136,7 @@ function setUp(t, { files = goodFiles, bytes = zipOf(files), digest = digestOf(b
       gh: github(digest, more.artifacts),
       execute,
       root,
+      scan: more.scan,
       log: (line) => lines.push(line),
       error: (line) => errors.push(line),
     });
@@ -328,4 +329,52 @@ test('the script runs and refuses a wrong commit id', (t) => {
 
   assert.equal(result.status, 1, result.stderr);
   assert.equal(result.stderr.trim(), 'Give the full commit id: 40 small hex letters.');
+});
+
+// The names of the scanners that a download asks for.
+function scannersUsed(t, ...choice) {
+  const { into, download } = setUp(t);
+  const used = [];
+  const scan = (scanner) => {
+    used.push(scanner);
+    return [];
+  };
+  const { status, errors } = download({ args: [into, ...choice], scan });
+  return { status, errors, used };
+}
+
+test('D-325: with no choice both scanners check the downloaded package', (t) => {
+  assert.deepEqual(scannersUsed(t), { status: 0, errors: [], used: ['betterleaks', 'gitleaks'] });
+});
+
+test('D-325: betterleaks alone checks the downloaded package when it is asked for by name', (t) => {
+  assert.deepEqual(scannersUsed(t, 'betterleaks'), { status: 0, errors: [], used: ['betterleaks'] });
+});
+
+test('D-325: with betterleaks alone, a planted value still stops the deploy', (t) => {
+  // Built at run time so that no secret-looking text is stored in this file.
+  const value = Array.from({ length: 32 }, () => `${'bcdfghjkqz'[randomInt(10)]}${randomInt(10)}`).join('');
+  const files = { ...goodFiles, 'database/migrations.sql': `-- ${['api', 'key'].join('_')} = "${value}"\n` };
+  const { into, download } = setUp(t, { files });
+
+  const { status, errors } = download({ args: [into, 'betterleaks'] });
+
+  assert.equal(status, 1, errors.join('\n'));
+  assert.match(errors.join('\n'), /^betterleaks: \S+ in "database\/migrations\.sql"$/m);
+  assert.doesNotMatch(errors.join('\n'), /gitleaks/);
+  assert.equal(existsSync(into), false, 'something was left to deploy');
+});
+
+test('D-325: an unknown or empty scanner choice stops with 2 before anything is downloaded', (t) => {
+  const { into, calls, download } = setUp(t);
+
+  for (const choice of [[''], ['gitleaks'], ['both'], ['BetterLeaks'], ['betterleaks', 'gitleaks']]) {
+    const { status, lines, errors } = download({ args: [into, ...choice] });
+
+    assert.equal(status, 2, JSON.stringify(choice));
+    assert.deepEqual(lines, []);
+    assert.match(errors.join('\n'), /^the package could not be checked: /, JSON.stringify(choice));
+  }
+  assert.deepEqual(calls, []);
+  assert.equal(existsSync(into), false);
 });
