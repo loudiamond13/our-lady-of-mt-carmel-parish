@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T06:32:27-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T07:20:44-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -114,6 +114,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-69, a link to the code page shared in a chat (plan 03-25, 2026-12-29). Blocks nothing:**
   - A (recommended, built now): it shows the same "Coming soon" card as every other address, so it gives nothing away.
   - B: no card for this page.
+- **B-70, the marker file when the app runs on your own PC (plan 03-27, 2026-12-29). Blocks nothing:** on the host the app writes one small file into the folder `keep`, to show that it can write there (D-304).
+  - A (recommended, built now): write nothing when the app runs inside a code folder, as on your PC. The project stays clean, and the log says why there is no file.
+  - B: skip it only in Development mode.
+  - C: always write it. Git ignores the file.
+- **B-71, two start lines of .NET that are gone (plan 03-27, 2026-12-29). Blocks nothing:** "Now listening on ..." and "Content root path ..." are no longer written, because on a host they can hold the website's name and the name of the account's folder. They are also gone from the console on your PC. This was not in the plan.
+  - A (recommended, built now): leave them out everywhere. One rule, and no address in any log.
+  - B: show them again, but only in the console on your PC.
 
 ## Answered
 
