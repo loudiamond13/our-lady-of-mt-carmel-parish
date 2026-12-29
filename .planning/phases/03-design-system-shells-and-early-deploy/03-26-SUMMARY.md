@@ -2,7 +2,7 @@
 phase: 03-design-system-shells-and-early-deploy
 plan: "26"
 created: "2026-12-29T15:03:00-06:00"
-updated: "2026-12-29T15:07:42-06:00"
+updated: "2026-12-29T15:19:30-06:00"
 status: complete
 subsystem: ui
 tags: [react-router, skeleton, loading, first-load, start-message, reduced-motion, accessibility]
@@ -245,6 +245,14 @@ B-100 (the phone admin header at 320 px with large text) shows in this plan's pi
 Outside the repo, in the session scratch folder `loading/`: shapes beside the real page at 390, 834 and 1440 px,
 both first loads, the start message, and 320 px with text at 200%. Compared with the UI contract. The design
 screens hold no loading state.
+
+## Repair after the full check
+
+The first full check of all steps failed on one client test: "loading the open page again shows its shapes after 200 ms". The shapes were there too early.
+
+- Cause: the test controls the clock, but Vitest moves a faked clock forward while its own click is under way. On the busy computer the click took 411 ms, so the wait of 200 ms was over before the test looked. The site was right.
+- Proof: with a click made 400 ms slow on purpose, the old test failed in the same way, and the new one passed.
+- Fix: this one test presses the button in the page itself. What it checks did not change.
 
 ## Self-Check: PASSED
 
