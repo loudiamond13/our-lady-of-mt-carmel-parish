@@ -3,11 +3,11 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: "03-34 halted: load error and early page loading done, the query settings wait for a package (03-08 also stays halted)"
-last_updated: "2026-12-29T13:58:11.253Z"
+stopped_at: Completed 03-08-PLAN.md; 03-34 stays halted until its query settings are built
+last_updated: "2026-12-29T14:19:46.556Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: de1d6c92a128259846146e9150cd46ca18854a3f
+state_head: 33a253a99d293dbc1afc4ff4d696767624a632cb
 progress:
   total_phases: 12
   completed_phases: 2
@@ -15,7 +15,7 @@ progress:
   completed_plans: 72
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T07:58:11-06:00"
+updated: "2026-12-29T08:19:54-06:00"
 ---
 
 # Project State
@@ -128,6 +128,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P25 | 26min | 3 tasks | 16 files |
 | Phase 03 P27 | 37min | 2 tasks | 13 files |
 | Phase 03 P34 | 33min | 2 tasks | 18 files |
+| Phase 03 P08 | 27min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -285,6 +286,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-27: a line about the host holds numbers and yes or no only; the first request line is written outside the request so it gets no path
 - [Phase 03]: 03-34: a page file loads through the route's loader (lazyPage), not the router's lazy, which shows no error part when it fails. Plan 20 must do the same for the admin layout
 - [Phase 03]: 03-34: when the one more try fails, the page is opened fresh at once; focus reads the heading and the polite line reads the second sentence (the owner has not ruled)
+- [Phase 03]: 03-08: lucide-react 1.90.0 and @tanstack/react-query 5.108.7 are installed (D-323, D-322). The first test that imports one adds it to optimizeDeps.include in vite.config.ts
+- [Phase 03]: 03-08: new TanStack reports cannot touch the app only while the query client keeps networkMode 'always' and retry false and no mutation uses a scope (see 03-08-SUMMARY.md)
 
 ### Pending Todos
 
@@ -310,9 +313,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
 - Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
-- 03-08 is halted: the owner decides on lucide-react 1.90.0 and @tanstack/react-query 5.108.7 (see 03-08-SUMMARY.md). Tokens and fonts are done
 - 03-14: before Plan 32 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
-- 03-34 is halted: the query client and early loading of data wait for @tanstack/react-query (see 03-34-SUMMARY.md)
+- 03-34 is halted: the query client and early loading of data are still to be built. @tanstack/react-query is installed now (D-322, see 03-34-SUMMARY.md)
 
 ### Quick Tasks Completed
 
@@ -336,6 +338,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T13:58:02.597Z
-Stopped at: 03-34 halted: load error and early page loading done, the query settings wait for a package (03-08 also stays halted)
+Last session: 2026-12-29T14:19:45.454Z
+Stopped at: Completed 03-08-PLAN.md; 03-34 stays halted until its query settings are built
 Resume file: None
