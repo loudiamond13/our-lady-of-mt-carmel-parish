@@ -2,7 +2,7 @@ import '../../index.css';
 
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { cdp, page } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { forgetVisit } from '@/hooks/useArrival';
@@ -60,6 +60,11 @@ const after = async (ms: number) => {
 };
 
 const seen = (element: Element) => element.checkVisibility({ visibilityProperty: true });
+
+function focus(element: Element) {
+  if (!(element instanceof HTMLElement)) throw new Error('This part cannot take the focus.');
+  element.focus();
+}
 
 // Every time "Loading." was put on the page.
 let heard: number;
@@ -174,6 +179,38 @@ test('a link chosen during the first load shows the shapes of its page, and only
   await app.arrive('About');
   expect(app.heading('News').query()).toBeNull();
   expect(heard).toBe(1);
+});
+
+// The frame of the page is drawn anew when the first page arrives. The focus of a keyboard user stays.
+test.for([
+  { width: 390, part: 'the home link', role: 'link', name: 'Our Lady of Mt. Carmel' },
+  { width: 390, part: 'the button "More"', role: 'button', name: 'More' },
+  { width: 1440, part: 'a link of the footer', role: 'link', name: 'Privacy' },
+  { width: 1440, part: 'the skip link', role: 'link', name: 'Skip to main content' },
+  { width: 390, part: 'the page area', role: 'main', name: '' },
+] as const)('focus on $part stays when the first page arrives', async ({ width, role, name }) => {
+  const app = await open('/news', width);
+  const part = () => app.screen.getByRole(role, name ? { name, exact: true } : {}).element();
+  const first = part();
+  focus(first);
+
+  await app.arrive('News');
+  await settle();
+
+  // Booleans, so that a failure prints no page.
+  expect(part() === first, 'the frame was drawn anew').toBe(false);
+  expect(document.activeElement === part(), `${part().tagName} has the focus`).toBe(true);
+});
+
+test('a link chosen with the keyboard during the first load gives the heading of its page the focus', async () => {
+  const app = await open('/news', 1440);
+  focus(app.screen.getByRole('banner').getByRole('link', { name: 'About' }).element());
+
+  await userEvent.keyboard('{Enter}');
+  await settle();
+  await app.arrive('About');
+
+  await expect.element(app.heading('About')).toHaveFocus();
 });
 
 // The message that index.html holds until the app takes its place (D-296).
