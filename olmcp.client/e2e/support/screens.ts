@@ -46,9 +46,21 @@ export async function openPage(page: Page, shown: Shown, options?: Parameters<Pa
   }, shown.address);
 }
 
+// The app learns of a new size with the next frame of the browser, so the layout of that size is there only after
+// it. With scripts off no frame is ever reported, and no script has a layout to change.
+export const drawn = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        if (matchMedia('(scripting: none)').matches) done();
+        else requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      }),
+  );
+
 // Empty when the page has no sideways scroll. A page can hide its scroll, so each visible element is
 // measured too.
 export async function sidewaysScroll(page: Page): Promise<string[]> {
+  await drawn(page);
   // Words have another width before their font is there. Leaving the page too early also cuts the font off.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const screen = page.viewportSize()?.width ?? 0;

@@ -1,6 +1,6 @@
 ---
 created: "2026-12-29T10:36:00-06:00"
-updated: "2026-12-29T15:00:26-06:00"
+updated: "2026-12-29T15:38:50-06:00"
 ---
 
 # Phase 03: found outside a plan's scope, not fixed
@@ -38,6 +38,12 @@ In one full browser run, "every admin page opens, fits 320 px also with text at 
 `/admin/users-and-roles`: the desktop sidebar was still on screen, 560 px wide at 200%. Run alone, it passed
 12 of 12 times (6 on each size).
 
-- status: open
-- Where: `olmcp.client/e2e/admin-pages.spec.ts`. The test sets the small size and measures at once.
-- Possible fix: wait for the phone header's "Menu" button before measuring. This makes the test no weaker.
+- status: resolved
+- Cause, proven by plan 03-28: the app learns of a new size from a `matchMedia` change event, which the browser
+  sends with its next frame. Right after the change of size, 14 of 60 measures saw the desktop sidebar (280 px) on a
+  320 px screen, while the browser already reported the new width. After one frame: 0 of 60. With the processor
+  slowed 20 times: 0 of 60, because the measure itself then comes after the frame.
+- Fix: the shared measure `sidewaysScroll` in `olmcp.client/e2e/support/screens.ts` waits for two frames first. With
+  scripts off no frame is ever reported, so it does not wait there. No check is weaker.
+- Test: `olmcp.client/e2e/screens.spec.ts`, "a measure right after a change of size sees the layout of the new size".
+  It failed on both sizes before the fix.
