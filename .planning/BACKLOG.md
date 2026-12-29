@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T07:59:23-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T08:08:46-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -9,9 +9,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
-- **B-39, the second secret scanner on the Windows deploy machine (plan 03-04, 2026-12-27). Needed before plan 03-17:** the deploy checks the package again with two scanners, betterleaks and gitleaks. We only have an approved download of gitleaks for Linux, and the deploy runs on Windows. There the check would stop with "gitleaks is missing".
-  - A (recommended): add the Windows file of the same gitleaks 8.30.1, with its checksum. It is free (MIT), and the check stays the same everywhere. It is a new download, so it needs your yes. Its checksum and open bugs are not looked up yet.
-  - B: use only betterleaks on the deploy machine. CI has already run both scanners on the same files.
 - **B-40, going back to an older package (plan 03-04, 2026-12-27). Needed before the first deploy, plan 03-32:** the deploy checks every package against the rules and the settings file of today. When those change later, an older good package can be refused. D-255 counts on going back to an earlier package when a deploy fails.
   - A (recommended): check an older package against the rules and settings of its own commit. Then going back keeps working. An old package then also skips any newer rule.
   - B: keep it as built. A problem is then fixed with a new commit instead of going back.
@@ -19,14 +16,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): keep it as it is. Two checks together cover it.
   - B: also list the source files inside each built file and check that list. It closes the gap, but adds code and a build setting to look after.
   - C: search for more admin-only words. Cheap, but it only finds files that hold those words.
-- **B-42, the data package TanStack Query 5.108.7 (plan 03-08, 2026-12-27). Needed before the shared data part of plan 03-34, and so before the menus and the admin portal (03-18, 03-20, 03-21, 03-22 and later):** you approved it in D-260. The check on the day of the install found new things, so it is not installed. [Version 5.108.11](https://github.com/TanStack/query/blob/main/packages/query-core/CHANGELOG.md) came out on 2026-12-27 and fixes faults in 5.108.7 around picking a part of the data (`select`), resetting, and saving data in the browser. A new [open report](https://github.com/TanStack/query/issues/12929) says a reset can bring old starting data back, for example after sign-out. No security notice. No code uses any of this today.
-  - A (recommended): install 5.108.7 as approved, with a rule: no `initialData`, no `select`, no query reset and no saving in the browser, and sign-out empties all stored data. Nothing planned needs these, and D-321 treated the router the same way.
-  - B: wait for 5.108.11. It is 15 days old on 2027-01-11 and then needs a new check and your yes.
-  - C: do without this package in Phase 3. The plan for loading data then changes.
-- **B-43, the icon package lucide-react 1.90.0 (plan 03-08, 2026-12-27). Needed before the menus (03-18, 03-20, 03-22 and later):** you approved it in D-260. New reports showed, so it is not installed. Building the icons from their own source [fails on Windows](https://github.com/lucide-icons/lucide/issues/5494), and the tools for its contributors [have faults](https://github.com/lucide-icons/lucide/issues/5493). Version 1.95.0 also [fixes a style name](https://github.com/lucide-icons/lucide/pull/5376) of six "3d" icons. We use the ready-built package and none of those icons, so none of it touches this site. No security notice.
-  - A (recommended): install 1.90.0 as approved.
-  - B: wait for 1.95.0. It is 15 days old on 2027-01-06 and then needs a new check and your yes.
-  - C: wait for a version that also fixes the build on Windows. There is no date for it.
 - **B-44, where the words of the offline page sit (plan 03-09, 2026-12-27). Blocks nothing:** the design says the text is centered, but not how high on the screen. It is in the middle now.
   - A (recommended): keep the middle, the same as the "Coming soon" page.
   - B: near the top, with a gap you choose.
@@ -166,6 +155,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-19, a reference on smaller errors:** only server errors carry one (D-73).
 - **B-21, code that server coverage counts:** all but code marked as written by a tool (D-78).
 - **B-22, key files of the published app test:** the test stays as it is (D-79). The files are not deleted without a yes.
+- **B-42, the data package:** TanStack Query 5.108.7 goes in, without the parts that have faults (D-322).
+- **B-43, the icon package:** lucide-react 1.90.0 goes in (D-323).
+- **B-39, the second secret scanner on the deploy machine:** the Windows file of the same version is added, once the owner has seen its checksum and open bugs (D-324).
 
 ## Good to know
 

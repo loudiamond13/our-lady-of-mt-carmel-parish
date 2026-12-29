@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-27T20:18:50-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T08:08:46-06:00*
 
 ## What This Is
 
@@ -452,6 +452,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-319 | NET-02 stays open after Phase 3. It is marked done when the first real public and admin data calls exist and are proven separate (owner, 2026-12-27) | NET-02 | Phase 3 has the client and the rule, but nothing real to separate yet |
 | D-320 | The small second change after the first deploy also gets a code review and a security review before its own merge (owner, 2026-12-27) | D-316 | It also goes to the real host |
 | D-321 | `react-router` 8.5.4 stays, with three new bug reports open (16019, 16020 and 16024 of its repo). While they are open, the app uses no view transitions, no background form sends (fetchers) and not `react-router-serve` (owner, 2026-12-27) | D-260, SUP-04 | The app uses none of these today, and no security warning was found |
+| D-322 | `@tanstack/react-query` 5.108.7 goes in as approved in D-260. The app uses no `initialData`, no `select`, no query reset and no saving of data in the browser, and sign-out empties all stored data (owner, 2026-12-29) | B-42, D-260, SUP-04 | The known faults of this version sit in those parts, and nothing planned needs them |
+| D-323 | `lucide-react` 1.90.0 goes in as approved in D-260 (owner, 2026-12-29) | B-43, D-260, SUP-04 | The new reports are about building it from source and about icons the design does not use |
+| D-324 | The Windows deploy machine also gets gitleaks 8.30.1, the version CI uses, pinned by its checksum. The owner sees its checksum and open bugs before it is added (owner, 2026-12-29) | B-39, SUP-04 | The deploy checks the package with the same two scanners as CI |
 
 ### Follow-on effects to carry into requirements
 
