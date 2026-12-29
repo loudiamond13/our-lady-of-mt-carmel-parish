@@ -45,7 +45,8 @@ for name in "$@"; do
 
   mkdir "$dir/out"
   case "$path" in
-    *.zip) unzip -q "$dir/archive" -d "$dir/out" ;;
+    # The tar of Windows reads zip files. GitHub's Windows machine has no unzip.
+    *.zip) "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$dir/archive")" -C "$(cygpath -w "$dir/out")" ;;
     *) tar -xzf "$dir/archive" -C "$dir/out" ;;
   esac
 
