@@ -18,8 +18,8 @@ export function AdminPhoneHeader() {
   const icon = { size: 22, strokeWidth: 1.9 };
 
   return (
-    // It is drawn over what follows it, so the navy below does not paint over the ring of its last control.
-    <header className="surface-navy relative bg-navy px-[20px] pt-3.5 text-surface">
+    // The focused control is drawn above what follows, so the navy below does not paint over its ring.
+    <header className="surface-navy bg-navy px-[20px] pt-3.5 text-surface [&_:focus-visible]:relative">
       {/* The spaces and the mark are in px, so that with large text the name gets the room and wraps by words. */}
       <div className="flex items-center justify-between gap-[12px]">
         <div className="flex min-w-0 items-center gap-[12px]">
