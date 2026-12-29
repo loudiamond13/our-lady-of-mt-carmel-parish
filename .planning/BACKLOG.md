@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T10:47:06-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T10:53:28-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -42,9 +42,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): keep it. The button exists already and reads well on navy and on white.
   - B: the gold button. It is harder to see on the white sidebar of the admin portal.
   - C: your own look.
-- **B-52, an open menu when a visitor goes Back or Forward (plan 03-12, 2026-12-27). Please answer before the menus, plan 03-18:** D-295 lists what closes a menu, and Back is not on the list. So the menu now stays open over the new page.
-  - A (recommended): every change of page closes the menu, so it never hangs over a new page.
-  - B: keep it as it is built.
 - **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 03-32:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
   - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
   - B: accept small and capital letters in both settings.
@@ -133,9 +130,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
   - A (recommended, built now): allow it. No data is lost, because the entry is empty.
   - B: remove nothing. The page then shows "This page could not load." without having tried.
-- **B-79, a blue line under the header after "Skip to main content" (plan 03-18, 2026-12-29). Blocks nothing:** someone who uses the keyboard and presses that link gets a focus frame around the whole page area. Its top edge lies on the navy header, where blue is hard to see, and the footer hides its bottom edge.
-  - A (recommended): draw this one frame inside the page area, so all four sides show. One small change in each layout. In the admin portal the frame cannot be seen at all on tablet and desktop (found in plan 03-20), and A fixes that too.
-  - B: keep it as it is.
 - **B-80, "Give Online" on its own page (plan 03-18, 2026-12-29). Blocks nothing:** the menu shows the current page in gold with a gold line. "Give Online" is a white button, and gold words on white are too hard to read, so it shows no mark. Screen readers are told.
   - A (recommended, built now): keep it.
   - B: add a gold line under the button.
@@ -154,16 +148,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-85, the current page in the admin menu of a phone (plan 03-20, 2026-12-29). Blocks nothing:** it has no visible mark, as in the design. Screen readers are told.
   - A (recommended, built now): keep the design.
   - B: gold with a gold line, like the public menu on desktop.
-- **B-86, the speed test on the development PC (plan 03-21, 2026-12-29). Blocks nothing until plan 03-30:** Lighthouse gave 62 to 68 here, and the limit is 90. The cause is known and is not the site: Lighthouse lets the browser use the PC's graphics card, which needs 2 to 3 seconds to get ready in every fresh browser, and the page waits for it. Four runs in turn, card on, off, on, off, gave 68, 100, 62, 100. GitHub has not run this check on phase 3 yet.
-  - A (recommended, not built): turn the graphics card off in our speed test (one browser setting in `tools/run-lighthouse.mjs`), so it measures our page and not the PC. No limit changes. It would then no longer show drawing that is slow on a graphics card.
-  - B: leave the test as it is, and trust only the result on GitHub.
-- **B-87, the letter spacing of the big home heading on tablet and desktop (plan 03-21, 2026-12-29). Blocks nothing:** the plan says normal. The type table of the contract and the design screens say slightly tight. D-291 gives the parish name normal spacing, which was read as the name beside the logo.
-  - A (recommended, built now): slightly tight, as on the design screens.
-  - B: normal.
-- **B-88, the home page on a very narrow phone with text at 200% (plan 03-21, 2026-12-29). Blocks nothing:** at 320 px "Carmel" splits over two lines, and the hills grow until they hide most of the arch. No words are covered and nothing scrolls sideways.
-  - A (recommended, not built): give the hills a fixed height, so the arch shows.
-  - B: A, and also less space at the sides on very narrow screens, so "Carmel" stays whole.
-  - C: keep it as it is (built now).
 
 ## Answered
 
@@ -206,6 +190,11 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-42, the data package:** TanStack Query 5.108.7 goes in, without the parts that have faults (D-322).
 - **B-43, the icon package:** lucide-react 1.90.0 goes in (D-323).
 - **B-39, the second secret scanner on the deploy machine:** the deploy machine uses betterleaks only, and the other checks on GitHub keep both (D-325, which replaces D-324).
+- **B-52, an open menu on Back or Forward:** every change of page closes the menu (D-326).
+- **B-79, the frame after "Skip to main content":** it is drawn inside the page area, on the public site and in the admin portal (D-327).
+- **B-86, the speed test:** it runs with the graphics card off. No limit changes (D-328).
+- **B-87, the big home heading:** slightly tight letter spacing on tablet and desktop, as built (D-329).
+- **B-88, the hills on a very narrow phone with large text:** they get a fixed height, so the arch shows (D-330).
 
 ## Good to know
 

@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T10:18:03-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T10:53:28-06:00*
 
 ## What This Is
 
@@ -456,6 +456,11 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-323 | `lucide-react` 1.90.0 goes in as approved in D-260 (owner, 2026-12-29) | B-43, D-260, SUP-04 | The new reports are about building it from source and about icons the design does not use |
 | D-324 | The Windows deploy machine also gets gitleaks 8.30.1, the version CI uses, pinned by its checksum. The owner sees its checksum and open bugs before it is added (owner, 2026-12-29) | B-39, SUP-04 | The deploy checks the package with the same two scanners as CI |
 | D-325 | On the Windows deploy machine only betterleaks 1.10.1 scans the package. All other checks on GitHub keep both scanners. This replaces D-324, so gitleaks for Windows is not added (owner, 2026-12-29) | D-324, D-43, D-59, B-39 | betterleaks for Windows is approved and pinned already, and CI has scanned the same package with both before it is downloaded |
+| D-326 | Every change of page closes an open menu, also Back and Forward. This adds to the list in D-295 (owner, 2026-12-29) | B-52, D-295 | A menu never hangs over a new page |
+| D-327 | The focus frame after "Skip to main content" is drawn inside the page area, in both layouts (owner, 2026-12-29) | B-79 | All four sides of the frame can be seen |
+| D-328 | Our Lighthouse test runs with the graphics card off. No limit changes (owner, 2026-12-29) | B-86, D-263 | It then measures the page and not the start of the graphics card of one PC. It no longer shows drawing that is slow on a graphics card |
+| D-329 | The big home heading keeps slightly tight letter spacing on tablet and desktop. The normal spacing of D-291 is for the name beside the logo (owner, 2026-12-29) | B-87, D-291 | The design screens and the type table of the contract show it |
+| D-330 | The hills of the ridgeline get a fixed height that does not grow with the text size (owner, 2026-12-29) | B-88 | At 320 px with text at 200% they hid most of the arch |
 
 ### Follow-on effects to carry into requirements
 
