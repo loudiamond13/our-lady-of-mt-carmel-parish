@@ -2,6 +2,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
+import { frameBlue, noFrame, paintedFrame, places, skipToMain, wholeFrame } from './support/mainFrame';
 import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
@@ -218,4 +219,89 @@ test('on a very low screen the open menu fits it and scrolls inside itself', asy
   expect(facts.header).toBe('static');
   await menu.getByRole('link', { name: 'Give Online' }).click();
   await expect(heading(page, 'Give')).toBeFocused();
+});
+
+// D-327, D-334: the home page starts navy, the News page is light.
+for (const { size } of forms) {
+  test(`at ${size.width} px "Skip to main content" draws one blue line inside the page area (D-334)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    for (const [address, title] of [
+      ['/', parish],
+      ['/news', 'News'],
+    ] as const) {
+      await page.goto(address);
+      await expect(heading(page, title)).toBeVisible();
+      expect(await sidewaysScroll(page), address).toEqual([]);
+      const before = await places(page);
+
+      await skipToMain(page);
+
+      expect(await paintedFrame(page), address).toEqual(wholeFrame);
+      expect(await places(page), address).toEqual(before);
+      expect(await sidewaysScroll(page), address).toEqual([]);
+    }
+  });
+}
+
+test('the frame shows for the keyboard only, takes no click and goes when the focus moves on (D-334)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(heading(page, parish)).toBeVisible();
+  await sidewaysScroll(page);
+  const main = page.getByRole('main');
+
+  // A press with the mouse also gives the page area the focus.
+  await main.click({ position: { x: 40, y: 40 } });
+  await expect(main).toBeFocused();
+  expect(await paintedFrame(page)).toEqual(noFrame);
+
+  await page.reload();
+  await expect(heading(page, parish)).toBeVisible();
+  await skipToMain(page);
+
+  // A press on the line reaches what lies under it.
+  const under = await main.evaluate((element) => {
+    const hit = document.elementFromPoint(1, element.getBoundingClientRect().top + 100);
+    return hit !== element && element.contains(hit);
+  });
+  expect(under).toBe(true);
+
+  // A bar that is fixed over the page area later lies above the line.
+  await main.evaluate((element) => {
+    const bar = document.body.appendChild(document.createElement('div'));
+    bar.id = 'later-bar';
+    const top = element.getBoundingClientRect().bottom - 20;
+    Object.assign(bar.style, { position: 'fixed', inset: `${top}px 0 auto`, height: '40px', zIndex: '1' });
+    bar.style.background = 'white';
+  });
+  expect(await paintedFrame(page)).toMatchObject({ top: [3], bottom: [0] });
+  await page.locator('#later-bar').evaluate((bar) => bar.remove());
+
+  // The next control has its own ring, gold on navy as before, and the line is gone.
+  await page.keyboard.press('Tab');
+  const next = main.getByRole('link', { name: 'See Mass Times' });
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS('outline', 'rgb(255, 200, 87) solid 3px');
+  await expect(next).toHaveCSS('outline-offset', '3px');
+  expect(await paintedFrame(page)).toEqual(noFrame);
+});
+
+test('the frame also shows in forced colors (D-334)', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/');
+  await expect(heading(page, parish)).toBeVisible();
+  await sidewaysScroll(page);
+
+  await skipToMain(page);
+
+  // The browser puts its own text color in place of the blue.
+  const color = await page
+    .getByRole('main')
+    .evaluate((element) => getComputedStyle(element, '::after').borderTopColor.match(/\d+/g)!.slice(0, 3).join());
+  expect(color).not.toBe(frameBlue);
+  expect(await paintedFrame(page, color)).toEqual(wholeFrame);
 });

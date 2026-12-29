@@ -7,6 +7,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { build } from 'vite';
 
+import { paintedFrame, places, skipToMain, wholeFrame } from './support/mainFrame';
 import { openPage, pages, screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
@@ -198,3 +199,21 @@ test('after Back and Forward the menu of the admin portal is closed', async ({ p
   await expect(heading(page, 'Dashboard')).toBeFocused();
   await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
 });
+
+// D-327, D-334.
+for (const size of sizes) {
+  test(`at ${size.width} px "Skip to main content" draws one blue line inside the admin page area (D-334)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openAdmin(page);
+    expect(await sidewaysScroll(page)).toEqual([]);
+    const before = await places(page);
+
+    await skipToMain(page);
+
+    expect(await paintedFrame(page)).toEqual(wholeFrame);
+    expect(await places(page)).toEqual(before);
+    expect(await sidewaysScroll(page)).toEqual([]);
+  });
+}
