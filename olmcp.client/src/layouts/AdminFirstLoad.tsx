@@ -20,14 +20,14 @@ function Items({ count, strip }: { count: number; strip: boolean }) {
   ));
 }
 
-// The place of the logo and the two lines beside it.
+// The place of the logo and the two lines beside it. The lines give way where the screen is narrow.
 function Brand({ surface }: { surface: 'panel' | 'navy' }) {
   return (
-    <div className="flex items-center gap-3">
-      <SkeletonBlock surface={surface} size="size-10" radius="rounded-full" />
-      <div className="flex flex-col gap-1.5">
-        <SkeletonBlock surface={surface} size="h-4.5 w-28" radius="rounded-line" />
-        <SkeletonBlock surface={surface} size="h-3.5 w-24" radius="rounded-line" />
+    <div className="flex min-w-0 items-center gap-3">
+      <SkeletonBlock surface={surface} size="size-10 shrink-0" radius="rounded-full" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <SkeletonBlock surface={surface} size="h-4.5 w-28 max-w-full" radius="rounded-line" />
+        <SkeletonBlock surface={surface} size="h-3.5 w-24 max-w-full" radius="rounded-line" />
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ function PhoneHeader() {
   return (
     <header aria-hidden="true" className="flex items-center justify-between gap-3 bg-navy px-5 pt-3.5">
       <Brand surface="navy" />
-      <SkeletonBlock surface="navy" size="size-11" radius="rounded-control-large" />
+      <SkeletonBlock surface="navy" size="size-11 shrink-0" radius="rounded-control-large" />
     </header>
   );
 }
