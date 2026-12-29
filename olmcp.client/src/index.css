@@ -145,7 +145,7 @@
   /* Room below the content of a phone page that has the bottom menu. */
   --spacing-menu-room: calc(5.5rem + env(safe-area-inset-bottom));
 
-  /* The only animation. */
+  /* The fade of a skeleton. */
   --animate-skeleton: skeleton-fade 1.8s ease-in-out infinite;
 
   @keyframes skeleton-fade {
@@ -174,6 +174,28 @@
 
 @utility surface-admin {
   --focus-offset: 2px;
+}
+
+/* D-296: index.html holds a message that the app takes the place of. It shows when the app has not started
+   after 15 seconds, and at once where scripts are off. Nothing moves. */
+@layer components {
+  .start-message {
+    visibility: hidden;
+    animation: start-message 0s linear 15s forwards;
+  }
+
+  @media (scripting: none) {
+    .start-message {
+      visibility: visible;
+      animation: none;
+    }
+  }
+}
+
+@keyframes start-message {
+  to {
+    visibility: visible;
+  }
 }
 
 @layer base {

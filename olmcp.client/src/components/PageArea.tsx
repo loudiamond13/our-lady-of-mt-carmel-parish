@@ -12,6 +12,11 @@ export const loadingWords = 'Loading.';
 /** An address as the router matches it: any letter case, and a slash at the end. */
 export const plainAddress = (pathname: string): string => pathname.toLowerCase().replace(/(?<=.)\/+$/, '');
 
+/** The line of a first load. The app's one line is not on the page yet. */
+export function LoadingLine({ waited }: { waited: boolean }) {
+  return <output className="sr-only">{waited && loadingWords}</output>;
+}
+
 type PageAreaProps = {
   /** The shapes of the page at an address, or null where this layout cannot draw them. */
   skeletonFor: (address: string) => ReactNode;

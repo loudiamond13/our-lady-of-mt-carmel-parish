@@ -1,8 +1,13 @@
 import type { ComponentType } from 'react';
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, useLocation, useNavigation, type RouteObject } from 'react-router';
 
-import PublicLayout from '@/layouts/PublicLayout';
+import { LoadingLine, plainAddress } from '@/components/PageArea';
+import { mainId } from '@/components/SkipLink';
+import { hiddenShapes, useWaited } from '@/hooks/useWaited';
+import AdminFirstLoad from '@/layouts/AdminFirstLoad';
+import PublicLayout, { PublicFrame } from '@/layouts/PublicLayout';
 import RootLayout from '@/layouts/RootLayout';
+import { publicSkeleton } from '@/modules/public/components/PublicSkeletons';
 
 import { lazyPage } from './lazyPage';
 import LoadError from './LoadError';
@@ -13,6 +18,7 @@ import {
   adminNotReadyFile,
   dashboardFile,
   homeFile,
+  isAdminAddress,
   notFoundFile,
   notReadyFile,
 } from './pageFiles';
@@ -49,10 +55,28 @@ const adminRoute = (path: string, page: ReturnType<typeof lazyPage>): RouteObjec
   errorElement: <LoadError />,
 });
 
+// The real header and footer, with the shapes of the page between them.
+function PublicFirstLoad({ address }: { address: string }) {
+  const waited = useWaited(true);
+  return (
+    <>
+      <PublicFrame>
+        <main id={mainId} tabIndex={-1} aria-busy="true" className={`grow ${waited ? '' : hiddenShapes}`}>
+          <div aria-hidden="true">{publicSkeleton(address)}</div>
+        </main>
+      </PublicFrame>
+      <LoadingLine waited={waited} />
+    </>
+  );
+}
+
 // Shown while the first page loads. Without it the router warns in the console. It belongs to the root
 // route: the scroll handling then starts with the page there, and a reload keeps its place.
 function FirstLoad() {
-  return null;
+  const location = useLocation();
+  // A link chosen meanwhile moves the shapes to its page.
+  const address = plainAddress((useNavigation().location ?? location).pathname);
+  return isAdminAddress(address) ? <AdminFirstLoad /> : <PublicFirstLoad address={address} />;
 }
 
 const routes: RouteObject[] = [

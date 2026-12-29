@@ -10,6 +10,8 @@ export const adminNotReadyAddresses = [
   '/admin/users-and-roles',
 ] as const;
 export type AdminAddress = '/admin' | (typeof adminNotReadyAddresses)[number];
+/** True for an address of the admin portal, known or not. */
+export const isAdminAddress = (address: string): boolean => address === '/admin' || address.startsWith('/admin/');
 
 // The file of each page. The routes and the early load of a link use the same ones, so each is loaded once.
 export const homeFile = () => import('@/modules/public/pages/HomePage');
@@ -30,6 +32,6 @@ export function pageFileAt(address: string): () => Promise<unknown> {
   if (address === homePage.address) return homeFile;
   if (address === '/admin') return adminFiles;
   if (adminNotReadyAddresses.some((known) => known === address)) return adminNotReadyFiles;
-  if (address.startsWith('/admin/')) return adminNotFoundFiles;
+  if (isAdminAddress(address)) return adminNotFoundFiles;
   return innerPages.some((page) => page.address === address) ? notReadyFile : notFoundFile;
 }

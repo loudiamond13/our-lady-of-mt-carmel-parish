@@ -237,7 +237,8 @@ test('the message goes when the app takes its place', async () => {
   window.history.replaceState(null, '', '/news');
 
   // A new query gives a new copy of main.tsx, so its code runs again.
-  await import(/* @vite-ignore */ `../../main.tsx?${'first-load'}`);
+  const copy: string = '../../main.tsx?first-load';
+  await import(/* @vite-ignore */ copy);
   await expect.poll(() => message.isConnected).toBe(false);
 
   expect(root.textContent).not.toContain(sentence);

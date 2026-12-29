@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { isAdminAddress } from '@/core/routes/pageFiles';
 import { notFoundHeading, notFoundText, notReadyText } from '@/core/routes/pageList';
 import { useScreenRange } from '@/hooks/useScreenRange';
 import { SkeletonLine } from '@/ui/Skeleton';
@@ -22,5 +23,5 @@ function AdminSkeleton({ address }: { address: string }) {
 
 /** The shapes of the admin page at an address. None for an address outside the admin portal. */
 export function adminSkeleton(address: string): ReactNode {
-  return address === '/admin' || address.startsWith('/admin/') ? <AdminSkeleton address={address} /> : null;
+  return isAdminAddress(address) ? <AdminSkeleton address={address} /> : null;
 }

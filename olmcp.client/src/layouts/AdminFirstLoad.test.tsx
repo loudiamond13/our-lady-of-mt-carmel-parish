@@ -79,7 +79,9 @@ test.for(sizes.filter(({ name }) => name !== 'phone'))(
 
     expect(items).toHaveLength(9);
     expect(shapes.map(box)).toEqual(items);
-    expect(shapes.map((shape) => style(shape).borderRadius)).toEqual(Array(9).fill(name === 'tablet' ? '12px' : '10px'));
+    expect(shapes.map((shape) => style(shape).borderRadius)).toEqual(
+      Array(9).fill(name === 'tablet' ? '12px' : '10px'),
+    );
   },
 );
 
