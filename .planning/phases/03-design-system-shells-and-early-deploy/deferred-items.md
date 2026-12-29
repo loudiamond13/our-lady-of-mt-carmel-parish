@@ -1,6 +1,6 @@
 ---
 created: "2026-12-29T10:36:00-06:00"
-updated: "2026-12-29T15:38:50-06:00"
+updated: "2026-12-29T15:57:43-06:00"
 ---
 
 # Phase 03: found outside a plan's scope, not fixed
@@ -28,9 +28,11 @@ The limit is 90 (middle of five runs). Accessibility, best practices and SEO are
 At 320 px with text at 200%, the menu button lies over "OLMC Admin" and "Parish website", so about half of each
 shows. The header is from plan 03-20. The contract says text at 200% cuts nothing off.
 
-- status: open
-- Where: `olmcp.client/src/modules/admin/components/AdminPhoneHeader.tsx`. The name box does not shrink or wrap.
-- Seen in the pictures of plan 03-24. No test looks for words under another part: the sideways scroll test passes.
+- status: resolved
+- Fixed by plan 03-28, because the contract asks it ("Words wrap and rows grow, with nothing cut off"): the name
+  wraps beside the button. The side spaces of the header and the 40 px mark are in px, so they stop growing with
+  the text. At normal text size nothing changes.
+- Tests: a unit test in `AdminPhoneHeader.test.tsx`, and every admin page in `e2e/screens.spec.ts`.
 
 ## The admin 320 px browser test can measure before the phone layout is drawn (found by plan 03-26)
 

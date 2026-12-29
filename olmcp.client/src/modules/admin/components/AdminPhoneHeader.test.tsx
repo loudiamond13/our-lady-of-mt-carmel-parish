@@ -100,10 +100,20 @@ test('on a narrow phone with text at 200% the name wraps beside the button, whic
   const lines = ['OLMC Admin', 'Parish website'].map((text) => app.screen.getByText(text, { exact: true }).element());
 
   expect(lines.flatMap((line) => c.wordsOutside(line))).toEqual([]);
+  // No word is split: each stands on one line. The mark is a picture and keeps its 40 px.
+  for (const line of lines) {
+    for (const word of line.textContent.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(line.firstChild!, word.index);
+      range.setEnd(line.firstChild!, word.index + word[0].length);
+      expect([word[0], range.getClientRects().length]).toEqual([word[0], 1]);
+    }
+  }
+  expect(box(app.element.querySelector('svg')!).width).toBe(40);
   for (const line of lines) expect(box(line).right).toBeLessThanOrEqual(button.left);
   expect(button.right).toBeLessThanOrEqual(300);
   // The spaces at the sides stay as they are, so that the words get the room.
-  expect(style(app.element).padding).toBe('14px 20px 0px');
+  expect([style(app.element).paddingLeft, style(app.element).paddingRight]).toEqual(['20px', '20px']);
   expect(style(app.element.querySelector('div')!).columnGap).toBe('12px');
   expect(style(lines[0]!.parentElement!.parentElement!).columnGap).toBe('12px');
 });

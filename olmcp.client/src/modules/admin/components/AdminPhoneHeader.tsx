@@ -18,11 +18,12 @@ export function AdminPhoneHeader() {
   const icon = { size: 22, strokeWidth: 1.9 };
 
   return (
-    <header className="surface-navy bg-navy px-5 pt-3.5 text-surface">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <LogoMark surface="navy" size="size-10" />
-          <div>
+    <header className="surface-navy bg-navy px-[20px] pt-3.5 text-surface">
+      {/* The spaces and the mark are in px, so that with large text the name gets the room and wraps by words. */}
+      <div className="flex items-center justify-between gap-[12px]">
+        <div className="flex min-w-0 items-center gap-[12px]">
+          <LogoMark surface="navy" size="size-[40px]" />
+          <div className="min-w-0 wrap-break-word">
             <p className="font-display text-brand-admin font-bold">OLMC Admin</p>
             <p className="text-small leading-tight text-on-navy-small">Parish website</p>
           </div>
