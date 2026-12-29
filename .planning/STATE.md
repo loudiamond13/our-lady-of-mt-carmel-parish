@@ -15,7 +15,7 @@ progress:
   completed_plans: 76
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T10:59:41-06:00"
+updated: "2026-12-29T11:23:00-06:00"
 ---
 
 # Project State
@@ -343,6 +343,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 | 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
 | 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
 | 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-240 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
+| 261229-fr1 | Build rulings D-326, D-328 and D-330; D-327 waits for the owner | 2026-12-29 | 953965e | [261229-fr1-build-rulings-d-326-to-d-330](./quick/261229-fr1-build-rulings-d-326-to-d-330/) |
 
 ## Deferred Items
 
