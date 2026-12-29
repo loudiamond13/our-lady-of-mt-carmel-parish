@@ -170,8 +170,12 @@ public sealed partial class ComingSoonTests
 
         var tokens = Tokens();
         var declared = ColorToken().Matches(css).ToList();
+        // The Coming soon page and the code page share this one file.
         Assert.Equal(
-            ["navy", "on-navy", "page-public", "surface"],
+            [
+                "border-input", "border-panel", "error", "focus-light", "ink", "navy", "on-navy", "page-public",
+                "primary", "primary-small", "surface", "text-body",
+            ],
             declared.Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
         Assert.All(declared, match => Assert.Equal(tokens[match.Groups[1].Value], match.Groups[2].Value));
         // No other color is written anywhere.

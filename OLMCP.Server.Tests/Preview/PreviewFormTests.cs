@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using OLMCP.Server.Shared.Preview;
 using OLMCP.Server.Tests.Support;
 using Xunit;
@@ -7,7 +8,7 @@ using Xunit;
 namespace OLMCP.Server.Tests.Preview;
 
 // The code page and its form, with the lock on.
-public sealed class PreviewFormTests
+public sealed partial class PreviewFormTests
 {
     // Made up for these tests. They open nothing.
     private const string Code = "AAAAA-BBBBB-CCCCC-SSSSS";
@@ -18,6 +19,10 @@ public sealed class PreviewFormTests
     private const string FormType = "application/x-www-form-urlencoded";
 
     // The words of the UI contract, "Code page".
+    private const string Heading = "Preview the new website";
+    private const string Sentence = "Enter the code to see the website before it opens.";
+    private const string Label = "Preview code";
+    private const string Button = "Open the website";
     private const string EnterTheCode = "Enter the code.";
     private const string NotRight = "That code is not right. Check it and try again.";
     private const string TooMany = "Too many tries. Wait 15 minutes, then try again.";
@@ -316,13 +321,210 @@ public sealed class PreviewFormTests
         }
     }
 
+    [Fact]
+    public async Task ThePageHasTheWordsOfTheContractInTheirOrder()
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+
+        var page = await client.GetStringAsync(Address, Cancel);
+
+        Assert.Equal($"{Heading} {Sentence} {Label} {Button}", Words(page));
+        Assert.Contains($"<title>{Heading}</title>", page, StringComparison.Ordinal);
+        Assert.Contains("<html lang=\"en\">", page, StringComparison.Ordinal);
+        Assert.Contains($"<h1>{Heading}</h1>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p>{Sentence}</p>", page, StringComparison.Ordinal);
+        Assert.Contains($"<label for=\"code\">{Label}</label>", page, StringComparison.Ordinal);
+        Assert.Contains($"<button type=\"submit\">{Button}</button>", page, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(page, "<main"));
+    }
+
+    [Theory]
+    [InlineData("", 0, EnterTheCode)]
+    [InlineData(WrongCode, 0, NotRight)]
+    [InlineData(Code, 20, TooMany)]
+    public async Task AfterAMistakeTheErrorStandsAboveTheFieldAndTheTabTitleSaysSo(
+        string typed, int wrongBefore, string sentence)
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+        for (var time = 0; time < wrongBefore; time++)
+        {
+            using var wrong = await Send(client, WrongCode);
+        }
+
+        using var response = await Send(client, typed);
+        var page = await response.Content.ReadAsStringAsync(Cancel);
+
+        Assert.Equal($"{Heading} {Sentence} {Label} {sentence} {Button}", Words(page));
+        Assert.Contains($"<title>Error: {Heading}</title>", page, StringComparison.Ordinal);
+        var error = page.IndexOf($"<p class=\"error\" id=\"code-error\">{sentence}</p>", StringComparison.Ordinal);
+        Assert.InRange(error, 0, page.IndexOf("<input", StringComparison.Ordinal));
+        // Tied to the field, the field marked as wrong, and focus in it without any script.
+        var field = Assert.Single(Field().Matches(page)).Value;
+        Assert.Contains(" aria-describedby=\"code-error\"", field, StringComparison.Ordinal);
+        Assert.Contains(" aria-invalid=\"true\"", field, StringComparison.Ordinal);
+        Assert.Contains(" autofocus", field, StringComparison.Ordinal);
+    }
+
+    // Focus starts at the top of the page, and no field is marked.
+    [Theory]
+    [InlineData("autofocus")]
+    [InlineData("aria-invalid")]
+    [InlineData("aria-describedby")]
+    [InlineData("class=\"error\"")]
+    [InlineData("Error:")]
+    [InlineData("tabindex")]
+    public async Task ThePlainPageHasNo(string text)
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+
+        var page = await client.GetStringAsync(Address, Cancel);
+
+        Assert.Contains("<input", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(text, page, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // It hides the code, takes a paste and a password manager, and never stops the form in the browser.
+    [Fact]
+    public async Task TheFieldHidesTheCodeAndLetsTheFormGo()
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+
+        var page = await client.GetStringAsync(Address, Cancel);
+        var field = Assert.Single(Field().Matches(page)).Value;
+
+        Assert.Equal(
+            "<input id=\"code\" name=\"code\" type=\"password\" autocomplete=\"current-password\" />", field);
+        Assert.Contains("<form method=\"post\" action=\"/preview\">", page, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("<style")]
+    [InlineData("style=")]
+    [InlineData(" on[a-z]+=")]
+    [InlineData("<a ")]
+    [InlineData("/assets/")]
+    [InlineData("type=\"checkbox\"")]
+    [InlineData("Show code")]
+    public async Task ThePageHoldsNone(string pattern)
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+
+        var page = await client.GetStringAsync(Address, Cancel);
+
+        Assert.Contains("/preview-files/preview.css", page, StringComparison.Ordinal);
+        Assert.DoesNotMatch(pattern, page);
+    }
+
+    // "Show code" comes from this one file, so without scripts nothing useless shows.
+    [Fact]
+    public async Task TheOnlyScriptIsAFileThatOpensWithoutAPass()
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+
+        var page = await client.GetStringAsync(Address, Cancel);
+        using var script = await client.GetAsync(Site + "/preview-files/show-code.js", Cancel);
+
+        Assert.Single(Regex.Matches(page, "<script"));
+        Assert.Contains(
+            "<script src=\"/preview-files/show-code.js\" defer></script>", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, script.StatusCode);
+        Assert.Equal("text/javascript; charset=utf-8", script.Content.Headers.ContentType?.ToString());
+        AssertNotKeptNotListed(script);
+        Assert.Contains("Show code", await script.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EveryFileOfThePageIsOurOwnAndAnswersWithoutAPass()
+    {
+        using var web = Web();
+        await using var app = Locked(web);
+        using var client = app.CreateDefaultClient();
+
+        var page = await client.GetStringAsync(Address, Cancel);
+        var named = FileAddress().Matches(page).Select(match => match.Groups[1].Value).ToList();
+
+        Assert.Equal(["/preview-files/preview.css", "/preview-files/show-code.js"], named);
+        foreach (var path in named)
+        {
+            using var response = await client.GetAsync(Site + path, Cancel);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.NotEqual("text/html", response.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
+    // Search engines are told not to list it, and a shared link shows the card of every address (D-247).
+    [Fact]
+    public async Task ThePageIsNotListedAndItsShareCardSaysNothingOfIt()
+    {
+        using var web = Web();
+        await using var app = Locked(web, site: Site);
+        using var client = app.CreateDefaultClient();
+
+        using var response = await client.GetAsync(Address, Cancel);
+        var page = await response.Content.ReadAsStringAsync(Cancel);
+        var comingSoon = await client.GetStringAsync(Site + "/", Cancel);
+
+        AssertNotKeptNotListed(response);
+        Assert.Contains("<meta name=\"robots\" content=\"noindex\" />", page, StringComparison.Ordinal);
+        var card = Metas(page);
+        Assert.Contains("og:title", card, StringComparison.Ordinal);
+        Assert.Equal(Metas(comingSoon), card);
+    }
+
     private static PageFolder Web() => new();
 
     // As on a host: the code is set and nothing switches the lock.
-    private static AppFactory Locked(PageFolder web, string? code = Code) => AppFactory.WithoutDatabase(
-        webRoot: web.Path,
-        settings: code is null ? null : new Dictionary<string, string> { ["Preview:Code"] = code },
-        previewLock: null);
+    private static AppFactory Locked(PageFolder web, string? code = Code, string? site = null)
+    {
+        var settings = new Dictionary<string, string>();
+        if (code is not null)
+        {
+            settings["Preview:Code"] = code;
+        }
+
+        if (site is not null)
+        {
+            settings["Site:Address"] = site;
+        }
+
+        return AppFactory.WithoutDatabase(webRoot: web.Path, settings: settings, previewLock: null);
+    }
+
+    // Every word that shows on the screen.
+    private static string Words(string page)
+    {
+        var body = page[page.IndexOf("<body", StringComparison.Ordinal)..];
+        return Spaces().Replace(Tag().Replace(body, " "), " ").Trim();
+    }
+
+    private static string Metas(string page) => string.Join('\n', Meta().Matches(page).Select(match => match.Value));
+
+    [GeneratedRegex("<input [^>]*>")]
+    private static partial Regex Field();
+
+    [GeneratedRegex("<meta (?:name|property)=\"(?:description|robots|og:[a-z:]+)\"[^>]*>")]
+    private static partial Regex Meta();
+
+    [GeneratedRegex("\\s(?:src|href)=\"([^\"]*)\"")]
+    private static partial Regex FileAddress();
+
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex Tag();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
 
     private static string Pass() => PreviewPass.For(Code, TimeProvider.System)!.Issue();
 

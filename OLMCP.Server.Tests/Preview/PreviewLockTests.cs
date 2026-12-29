@@ -46,6 +46,8 @@ public sealed class PreviewLockTests
     [InlineData("/preview-files/")]
     [InlineData("/preview-files/nothing.css")]
     [InlineData("/preview-files/coming-soon.html")]
+    [InlineData("/preview-files/preview.html")]
+    [InlineData("/preview-files/Show-Code.js")]
     [InlineData("/preview-files%2Fpreview.css")]
     [InlineData("/share-card.png/x")]
     [InlineData("/share-card.png/")]
