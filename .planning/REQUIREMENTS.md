@@ -186,9 +186,9 @@
 
 ### Loading
 
-- [ ] **LOAD-01**: Every loading state has a skeleton that matches the final layout, so nothing jumps.
+- [x] **LOAD-01**: Every loading state has a skeleton that matches the final layout, so nothing jumps.
 - [ ] **LOAD-02**: Routes and images load lazily, except the hero image and other first-screen images.
-- [ ] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link.
+- [x] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link.
 - [ ] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting.
 
 ### Layout and forms
@@ -502,9 +502,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |
 | NET-04 | Phase 3 | Pending |
-| LOAD-01 | Phase 3 | Pending |
+| LOAD-01 | Phase 3 | Complete |
 | LOAD-02 | Phase 3 | Pending |
-| LOAD-03 | Phase 3 | Pending |
+| LOAD-03 | Phase 3 | Complete |
 | LOAD-04 | Phase 3 | Pending |
 | UI-01 | Phase 3 | Pending |
 | UI-02 | Phase 3 | Pending |
