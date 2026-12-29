@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T07:20:44-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T07:59:23-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -33,7 +33,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 03-32:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
   - A (recommended): accept it.
   - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
-- **B-46, how a busy button looks (plan 03-10, 2026-12-27). Needed before the button "Try again" in plan 03-34:** the design says the button shows that it is busy, but not how. Now a screen reader says it, and nothing changes to the eye.
+- **B-46, how a busy button looks (plan 03-10, 2026-12-27). The button "Try again" of plan 03-34 is built and uses this look now:** the design says the button shows that it is busy, but not how. Now a screen reader says it, and nothing changes to the eye.
   - A (recommended): use the look of a disabled button while it is busy: pale, with grey words. Those colors are in the design already, and no words change.
   - B: keep it as it is. The loading shapes show after a moment anyway.
   - C: keep the normal colors, but stop the changes on hover and press.
@@ -121,6 +121,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-71, two start lines of .NET that are gone (plan 03-27, 2026-12-29). Blocks nothing:** "Now listening on ..." and "Content root path ..." are no longer written, because on a host they can hold the website's name and the name of the account's folder. They are also gone from the console on your PC. This was not in the plan.
   - A (recommended, built now): leave them out everywhere. One rule, and no address in any log.
   - B: show them again, but only in the console on your PC.
+- **B-72, "Try again" with no connection at all (plan 03-34, 2026-12-29). Blocks nothing:** when the second try fails too, the app opens the page fresh from the server (D-307). With no internet at all, the visitor then gets the browser's own "no internet" page, without our header and button.
+  - A (recommended): when the browser says it is offline, show our message again. The header and the button stay.
+  - B (built now): open it fresh each time, as D-307 says.
+- **B-73, when the fresh open happens (plan 03-34, 2026-12-29). Blocks nothing:** D-307 can be read in two ways.
+  - A (recommended, built now): one press of "Try again" does both. It tries once more, and when that fails it opens the page fresh by itself.
+  - B: the message comes back after the failed try, and the next press opens the page fresh.
 
 ## Answered
 
