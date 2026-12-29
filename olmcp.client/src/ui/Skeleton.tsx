@@ -21,10 +21,11 @@ export function SkeletonLine({ surface, children }: { surface: Surface; children
   return (
     <span
       aria-hidden="true"
-      className={`animate-skeleton rounded-line box-decoration-clone text-transparent ${colors[surface]}`}
+      className={`animate-skeleton rounded-line box-decoration-clone ${colors[surface]}`}
       onAnimationStart={fadeTogether}
     >
-      {children}
+      {/* Not only clear: a check of contrast reads clear words too. */}
+      <span className="invisible">{children}</span>
     </span>
   );
 }
