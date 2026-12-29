@@ -8,6 +8,7 @@ import type { Page } from '@playwright/test';
 import { lockedOrigin } from '../../playwright.config';
 import { notFoundHeading, pageList } from '../../src/core/routes/pageList';
 import { adminPageList } from './adminPages';
+import { drawn } from './screens';
 import { expect, type Watch } from './watch';
 
 type Shown = { address: string; heading: string; unknownToServer?: true };
@@ -237,3 +238,29 @@ export const everything: readonly Thing[] = [
     },
   },
 ];
+
+export const fits = ({ widths: [from, below] = [0, Infinity] }: Thing, width: number) => width >= from && width < below;
+
+export type Size = { width: number; height: number };
+
+/** Opens it once, and then goes to each of the sizes at which it exists. */
+export async function atEach(
+  page: Page,
+  watch: Watch,
+  thing: Thing,
+  sizes: readonly Size[],
+  look: (size: Size, at: string) => Promise<void>,
+) {
+  const here = sizes.filter(({ width }) => fits(thing, width));
+  if (here.length === 0) return;
+  await page.setViewportSize(here[0]!);
+  const close = await thing.open(page, watch);
+  for (const size of here) {
+    await page.setViewportSize(size);
+    await drawn(page);
+    await thing.again?.(page);
+    await look(size, `${size.width} by ${size.height}`);
+  }
+  await close?.();
+  await watch.allLoaded();
+}

@@ -226,6 +226,16 @@ test('a phone shows the name in two lines without "Parish"', async () => {
   expect(box(first).left - box(within(app.element, 'a svg')).right).toBe(12);
 });
 
+test.each([
+  ['phone', phone],
+  ['tablet', tablet],
+  ['desktop', desktop],
+])('on a %s the identity link is at least 44 px high (UI-03)', async (_, size) => {
+  const app = await open(size);
+
+  expect(box(app.links().find((link) => link.getAttribute('href') === '/')!).height).toBeGreaterThanOrEqual(44);
+});
+
 test('the identity link opens the home page', async () => {
   const app = await open(desktop, '/news');
 

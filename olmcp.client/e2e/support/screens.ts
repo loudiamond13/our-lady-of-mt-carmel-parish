@@ -17,8 +17,8 @@ export const screens = [
 
 // A phone project differs by touch and by how it reads the width tag of a page, which only the sizes of a phone
 // meet: it goes through those. A desktop project goes through every size.
-export const screensHere = (info: TestInfo) =>
-  info.project.use.hasTouch ? screens.filter(({ width, height }) => width < 768 || height < 500) : screens;
+export const screensHere = (info: TestInfo, sizes = screens) =>
+  info.project.use.hasTouch ? sizes.filter(({ width, height }) => width < 768 || height < 500) : sizes;
 
 // The app learns of a new size with the next frame of the browser, so the layout of that size is there only after
 // it. With scripts off no frame is ever reported, and no script has a layout to change.

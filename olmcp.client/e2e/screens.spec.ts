@@ -1,8 +1,8 @@
 // Everything that can be seen, at every size of the design contract, and at 320 px with text at 200%.
 import type { Page } from '@playwright/test';
 
-import { everything, type Thing } from './support/pages';
-import { drawn, hiddenWords, screensHere, sidewaysScroll } from './support/screens';
+import { atEach, everything, fits, type Thing } from './support/pages';
+import { hiddenWords, screensHere, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 // The layout changes at 768 and at 1280 px (UI-02).
@@ -20,38 +20,26 @@ async function expectLayout(page: Page, layout: NonNullable<Thing['layout']>, wi
   if (range === 'desktop') await expect(header.getByRole('navigation', { name: 'Main' }), at).toBeVisible();
 }
 
+const smallest = { width: 320, height: 640 };
+
 for (const thing of everything) {
   test(`${thing.name}: fits every size, and hides no words at 200% text`, async ({ page, watch }) => {
-    const [from, below] = thing.widths ?? [0, Infinity];
-    const fits = (width: number) => width >= from && width < below;
-    const sizes = screensHere(test.info()).filter(({ width }) => fits(width));
-    expect(sizes.length).toBeGreaterThan(0);
-    await page.setViewportSize(sizes[0]!);
-    const close = await thing.open(page, watch);
-
-    for (const size of sizes) {
-      const at = `${size.width} by ${size.height}`;
-      await page.setViewportSize(size);
-      await drawn(page);
-      await thing.again?.(page);
+    const sizes = screensHere(test.info());
+    expect(sizes.some(({ width }) => fits(thing, width))).toBe(true);
+    await atEach(page, watch, thing, sizes, async (size, at) => {
       if (thing.layout) await expectLayout(page, thing.layout, size.width, at);
       expect.soft(await sidewaysScroll(page), at).toEqual([]);
-    }
+    });
 
-    if (fits(320)) {
-      await page.setViewportSize({ width: 320, height: 640 });
-      await drawn(page);
-      await thing.again?.(page);
-      // The size of the text of the page, not a zoom.
+    // The size of the text of the page, not a zoom. A fresh start, at the size itself.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await atEach(page, watch, thing, [smallest], async () => {
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%';
       });
       expect.soft(await sidewaysScroll(page), '320 px at 200%').toEqual([]);
       expect.soft(await hiddenWords(page, thing.words), '320 px at 200%').toEqual([]);
-    }
-
-    await close?.();
-    await watch.allLoaded();
+    });
   });
 }
 
