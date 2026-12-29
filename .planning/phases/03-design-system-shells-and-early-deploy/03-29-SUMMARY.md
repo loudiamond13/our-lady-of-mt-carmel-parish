@@ -2,7 +2,7 @@
 phase: 03-design-system-shells-and-early-deploy
 plan: "29"
 created: "2026-12-29T17:33:00-06:00"
-updated: "2026-12-29T17:45:30-06:00"
+updated: "2026-12-29T17:45:59-06:00"
 status: complete
 subsystem: testing
 tags: [playwright, axe, accessibility, keyboard, focus, contrast]
@@ -94,7 +94,7 @@ axe now reads every page, message, open menu and lock page, and both shells are 
 
 ## What was built
 
-- `accessibility.spec.ts`: axe on every entry of `everything` at 390, 834 and 1440 px (a phone project also takes 844 by 390, held sideways). Where axe says it cannot tell the contrast, the test measures it from the painted pixels. The welcome area is measured by hand. Hover and pressed colors of every button and link are measured against 4.5 to 1 for words and 3 to 1 for icons.
+- `accessibility.spec.ts`: axe on every entry of `everything` at 390, 834 and 1440 px. The phone project takes 390 px and 844 by 390, a phone held sideways. Where axe says it cannot tell the contrast, the test measures it from the painted pixels. The welcome area is measured by hand. Hover and pressed colors of every button and link are measured against 4.5 to 1 for words and 3 to 1 for icons.
 - `keyboard.spec.ts`: a walk with Tab and back on home, a page that is not ready, not found and `/admin` at each layout, the messages, the code page, and every row of the contract's table.
 - `support/contrast.ts`: reads the color behind words from a picture of the page.
 
@@ -216,7 +216,7 @@ None. No new endpoint, file access or data.
 
 ## Open for the owner
 
-1. **A menu that is open when the first page arrives closes.** The frame is drawn anew at that moment. Focus now stays on the menu button. It lasts only for the first load of a slow phone.
+1. **A menu that is open when the first page arrives closes.** The frame is drawn anew at that moment. Focus on the menu button now stays. Focus on an item inside the open menu is still lost, because the new menu is closed. It can only happen during the first load, on a slow connection.
    - A (recommended, because it is rare and nothing is lost but one press): leave it.
    - B: keep one frame for the first load and the page. It changes how the router draws the first load, with its tests.
 2. **A11Y-03 (save, cancel and delete are announced) stays open.** Phase 3 has nothing that saves or deletes. The one polite line that will say the results is built and tested (03-12).
