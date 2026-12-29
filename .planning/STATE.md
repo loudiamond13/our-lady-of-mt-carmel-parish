@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-21-PLAN.md
-last_updated: "2026-12-29T16:36:54.348Z"
+stopped_at: Completed 03-17-PLAN.md
+last_updated: "2026-12-29T16:59:35.936Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: f9797255a66fa9ffbe863543e0ac3d172c99ac13
+state_head: 4ac5c3f9e7c13a1cb68f555c948803c6ced7577e
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 75
+  completed_plans: 76
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T10:37:00-06:00"
+updated: "2026-12-29T10:59:41-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 25 of 35
+Plan: 26 of 35
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -133,6 +133,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P18 | 23min | 2 tasks | 14 files |
 | Phase 03 P20 | 27 min | 3 tasks | 19 files |
 | Phase 03 P21 | 29min | 2 tasks | 9 files |
+| Phase 03 P17 | 12 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -304,6 +305,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Plan 03-21: the home heading keeps letter spacing -0.035em at every size, as the type table and screens give it (reading, the owner has not ruled)
 - [Phase 03]: Plan 03-21: the ridgeline draws one cut picture for each screen range, so it cannot cause sideways scroll
 - [Phase 03]: Plan 03-21: a picture that failed is removed, because the browser draws a grey frame around it
+- [Phase 03]: Plan 03-17: betterleaks alone is asked for as a second argument of package-content.mjs and download-package.mjs; deploy.yml gives the login to one PowerShell step
 
 ### Pending Todos
 
@@ -328,7 +330,6 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
-- Before Plan 17: the content check needs gitleaks, and tools/get-tools.sh has no Windows build of it. Owner's answer needed (see 03-04-SUMMARY.md)
 - 03-14: before Plan 32 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
 
 ### Quick Tasks Completed
@@ -353,6 +354,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T16:36:53.180Z
-Stopped at: Completed 03-21-PLAN.md
+Last session: 2026-12-29T16:59:33.165Z
+Stopped at: Completed 03-17-PLAN.md
 Resume file: None
