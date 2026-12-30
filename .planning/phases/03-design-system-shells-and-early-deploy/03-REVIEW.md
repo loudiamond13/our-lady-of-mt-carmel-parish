@@ -296,7 +296,7 @@ None.
 | IN-10 | `olmcp.client/e2e/accessibility.spec.ts` | The contrast helper gave no fault when it had measured no words. | No words measured is now a fault | `b719e72` |
 | IN-11 | `olmcp.client/e2e/targets.spec.ts` | The button size helper gave no fault when it had found no buttons. | No controls found is now a fault, except in a named list of screens that have none | `b719e72` |
 | IN-12 | `olmcp.client/src/modules/admin/components/AdminSidebar.tsx` | The logo mark in the sidebar grows with large text. D-341 says 40 px. | Fixed after the owner's answer (D-379) | `8fa0dd1` |
-| IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | All but one wait for an event. The last one is named, with its reason beside it (D-385) | `fa86693` |
+| IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | All but two wait for an event. Both are named, each with its reason beside it (D-385) | `fa86693` |
 | IN-14 | `tools/deploy/web-deploy.mjs` | A deploy that is stopped with Ctrl+Break ended at once, without its cleanup. | Ctrl+Break is cleaned up after, in both deploy scripts | `ef34b7a` |
 | IN-15 | `tools/repo-settings/settings.json` | Nothing checks that the host login is stored in the environment and not for the whole repo. | The settings check reports it. It reads names only (D-388) | `3c678bc` |
 
