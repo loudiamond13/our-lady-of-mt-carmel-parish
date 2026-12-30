@@ -8,7 +8,7 @@ import type { Locator, Page } from '@playwright/test';
 import { build } from 'vite';
 
 import { paintedFrame, places, skipToMain, wholeFrame } from './support/mainFrame';
-import { openPage, pages } from './support/pages';
+import { arrived, openPage, pages } from './support/pages';
 import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
@@ -128,8 +128,10 @@ test('/admin fits every screen size, also with the menu open and with text at 20
       if (size.width >= 768) continue;
       await menuButton(page).click();
       await expect(page.getByRole('navigation', { name: 'Admin' })).toBeVisible();
+      await arrived(page);
       expect(await sidewaysScroll(page), `${where}, menu open`).toEqual([]);
       await menuButton(page).click();
+      await arrived(page);
     }
   }
 });
