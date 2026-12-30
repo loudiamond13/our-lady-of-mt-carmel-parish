@@ -24,7 +24,8 @@ export const untilTryIsDrawn = () => press?.drawn;
 type Look = ComponentType<MessagePageProps>;
 
 // The layout's look comes as a prop, so that no part is made while another one is drawn.
-function InLayoutLook({ look: Message = MessagePage, ...props }: MessagePageProps & { look: Look | undefined }) {
+function InLayoutLook({ look, ...props }: MessagePageProps & { look: Look | null | undefined }) {
+  const Message = look ?? MessagePage;
   return <Message {...props} />;
 }
 
@@ -35,7 +36,7 @@ function InLayoutLook({ look: Message = MessagePage, ...props }: MessagePageProp
  */
 export default function LoadError({ title }: { title?: string }) {
   const failure = useRouteError();
-  const look = useOutletContext<Look | undefined>();
+  const look = useOutletContext<Look | null | undefined>();
   const { key } = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
   const { revalidate, state } = useRevalidator();

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
+import { Announcer } from '@/components/Announcer';
 import PublicLayout from '@/layouts/PublicLayout';
 import RootLayout from '@/layouts/RootLayout';
 
@@ -57,6 +58,16 @@ const routes: RouteObject[] = [
   {
     Component: RootLayout,
     HydrateFallback: FirstLoad,
+    // D-384: a layout that breaks leaves nothing to stand in, so the message stands alone. It takes the place of
+    // the root layout too, so the line that reads out messages comes with it.
+    errorElement: (
+      <>
+        <main>
+          <LoadError />
+        </main>
+        <Announcer />
+      </>
+    ),
     children: [
       {
         Component: PublicLayout,
