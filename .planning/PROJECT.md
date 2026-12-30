@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T05:27:27-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:00:50-06:00*
 
 ## What This Is
 
@@ -484,6 +484,17 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-351 | Every button shows the hand pointer of the mouse. It stays as built (owner, 2026-12-30) | B-48 | The size of the secondary button is still open in B-48 |
 | D-352 | The menu of the public header, on a phone and a tablet, slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. Nothing moves with reduced motion. This replaces "at once" of D-295 for this menu only (owner, 2026-12-30) | UP-14, D-295, A11Y-04 | The owner asked for it. A closing menu can no longer be used, though it shows for a moment. On a very low screen it opens at once, because it scrolls inside itself there |
 | D-353 | The admin menu of a phone has no visible mark for the current page. Screen readers are told (owner, 2026-12-30) | B-85 | As designed |
+| D-354 | On a phone the admin menu is a white side panel with the icons of the sidebar. It slides in from the left in 200 ms over a page that turns dark, and the current page is pale blue. The tablet strip and the desktop sidebar do not change. Nothing moves with reduced motion. This replaces D-353, and "at once" of D-295 for this menu (owner, 2026-12-30) | B-85, D-295, D-353 | The owner asked for a side panel. The button at the top right stays above the dark area and closes it |
+| D-355 | With very large text on a narrow phone the bottom menu keeps its second row (owner, 2026-12-30) | B-97 | Every word stays whole |
+| D-356 | At 320 px with text at 200% the admin heading may break inside a word. Its size does not change (owner, 2026-12-30) | B-101 | The heading size is from the design, and all letters show |
+| D-357 | The words of the offline page stay in the middle of the screen (owner, 2026-12-30) | B-44 | The same as the "Coming soon" page |
+| D-358 | On the picture for shared links the name breaks after "Our Lady of" (owner, 2026-12-30) | B-50 | The two lines are closer in length, and the phone header breaks there too |
+| D-359 | In high contrast mode the buttons keep their shape and the logo keeps its lines. The normal look does not change (owner, 2026-12-30) | B-95 | It is a small repair |
+| D-360 | "Coming soon" and the code page show the parish icon in the browser tab. A copy of the approved icon (D-62) is open in front of the lock (owner, 2026-12-30) | B-62 | The tab then looks finished, and the icon gives nothing away |
+| D-361 | On "Coming soon" the browser makes the two lines of the parish name about the same length (owner, 2026-12-30) | B-63 | It looks more balanced. No word or size changes |
+| D-362 | The gap under the logo and the letters of the name on "Coming soon" stay as built (owner, 2026-12-30) | B-64 | They follow the home page |
+| D-363 | The front hill on "Coming soon" stays light (owner, 2026-12-30) | B-65 | It is the drawing as approved |
+| D-364 | The code page keeps its look: the gaps, the normal weight of the error, the check box of the browser, and no logo (owner, 2026-12-30) | B-66 | It is plain and clear, and only the owner uses it |
 
 ### Follow-on effects to carry into requirements
 

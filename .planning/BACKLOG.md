@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T05:27:27-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T06:00:50-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -16,9 +16,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): keep it as it is. Two checks together cover it.
   - B: also list the source files inside each built file and check that list. It closes the gap, but adds code and a build setting to look after.
   - C: search for more admin-only words. Cheap, but it only finds files that hold those words.
-- **B-44, where the words of the offline page sit (plan 03-09, 2026-12-27). Blocks nothing:** the design says the text is centered, but not how high on the screen. It is in the middle now.
-  - A (recommended): keep the middle, the same as the "Coming soon" page.
-  - B: near the top, with a gap you choose.
 - **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 06-01 in Phase 6:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
   - A (recommended): accept it.
   - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
@@ -35,9 +32,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-49, the colors of the hills in the arch (plan 03-11, 2026-12-27). Blocks nothing. You look at the picture in plan 03-31:** the design gives the colors, but not which one is the ground and which are the hills.
   - A (recommended, built now): bright blue ground with dark hills. The ridgeline of the page then stays whole in front of it.
   - B: dark ground with bright hills. Calmer, but on the phone the middle mountain of the ridgeline is lost in the arch.
-- **B-50, where the name breaks on the picture for shared links (plan 03-11, 2026-12-27). Blocks nothing. The picture is `olmcp.client/public/share-card.png`:** the design says two lines, but not where the break is.
-  - A (recommended, built now): "Our Lady of" and "Mt. Carmel Parish". Both lines are about as long, and the phone header breaks there too.
-  - B: "Our Lady of Mt. Carmel" and "Parish", as in the desktop header. The first line then comes close to the edge.
 - **B-51, how the link "Skip to main content" looks (plan 03-12, 2026-12-27). Blocks nothing:** the design says where it shows, but not how it looks. Only people who use the Tab key see it. It is built as the white secondary button, 8 px from the top and the left.
   - A (recommended): keep it. The button exists already and reads well on navy and on white.
   - B: the gold button. It is harder to see on the white sidebar of the admin portal.
@@ -69,21 +63,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-61, share cards for admin addresses (plan 03-19, 2026-12-28). Blocks nothing:** the server sends a title and a description for them, such as "Mass Schedule | OLMC Admin". They hold no data.
   - A (recommended, built now): the same tags as other pages.
   - B: no share tags below `/admin`.
-- **B-62, the small icon in the browser tab on "Coming soon" and on the code page (plans 03-23 and 03-25, 2026-12-29). Blocks nothing:** the page has none now, because the icon file is behind the lock. The contract names an "icon" among the open files, and the logo mark was meant by that as we read it.
-  - A (recommended): open a copy of the approved tab icon (D-62) too. The tab then looks finished, and the icon gives nothing away.
-  - B (built now): no icon until launch.
-- **B-63, the line break in the parish name on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** on tablet and desktop, "Parish" stands alone on the second line, because the text is at most 720 px wide.
-  - A (recommended): let the browser make the two lines about the same length. No word or size changes.
-  - B (built now): keep it as it is.
-- **B-64, numbers the contract does not give for "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** the gap between the logo and the name, and the weight and spacing of the letters in the name.
-  - A (recommended, built now): the gap is the same as the one above the sentence (14 px on phones, 24 px on wider screens), and the letters are those of the home heading.
-  - B: give your own numbers.
-- **B-65, the front hill on "Coming soon" (plan 03-23, 2026-12-29). Blocks nothing:** it has the light page color, so a nearly white strip closes the navy page at the bottom.
-  - A (recommended, built now): keep it. It is the drawing as you approved it.
-  - B: make the front hill navy on this page.
-- **B-66, looks the contract does not give for the code page (plan 03-25, 2026-12-29). Blocks nothing:** the gaps between the parts (8, 24, 8 and 16 px), the error in normal weight between the label and the field, the browser's own check box, and no logo.
-  - A (recommended, built now): keep them. The page is plain and clear, and only you use it.
-  - B: give your own numbers or looks.
 - **B-67, a broken or much too long form sent to the code page (plan 03-25, 2026-12-29). Blocks nothing:** our page cannot send one, only a program can. It is refused with "That code is not right" and does not count as one of the 20 tries. The limit is 1 KB, about 40 times a code.
   - A (recommended, built now): do not count it. No code is compared, so nobody can guess with it, and it does not use up your tries.
   - B: count it as a try.
@@ -141,19 +120,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-94, the frame after a mouse press and then a key (quick round 261229-hk3, 2026-12-29). Blocks nothing:** after a press in the page area, a key such as the down arrow shows the blue frame. This is the browser's own rule for keyboard use. The old frame did the same, mostly out of sight.
   - A (recommended, because it is the standard behavior): keep it.
   - B: show the frame only after "Skip to main content" is used.
-- **B-95, high contrast mode of Windows (quick round 261229-hk3, 2026-12-29). Blocks nothing:** with forced colors, "See Mass Times" and "Give Online" lose their button shape, and the lines of the logo mark disappear. This is older than the round.
-  - A (recommended, because it is small): repair both in a small round.
-  - B: leave it for the later accessibility check.
-  - C: accept it as it is.
-- **B-97, the bottom menu with very large text on a narrow phone (plan 03-22, 2026-12-29). Blocks nothing:** the five words no longer fit side by side, so the menu takes a second row.
-  - A (recommended, because every word stays whole): keep the second row.
-  - B: always one row, and words such as "Bulletin" are broken in two.
 - **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
   - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
   - B: keep the pale strips.
-- **B-101, long admin headings on a small phone with very large text (plan 03-24, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Dashboard" breaks into "Dashbo" and "ard". All letters show.
-  - A (recommended, because the heading size is from the design): leave it.
-  - B: a smaller admin heading on very narrow phones.
 - **B-102, one exception to a code rule in a browser test (plan 03-24, 2026-12-29). Blocks nothing:** the rule "public files use no admin code" also stopped the test that reads the list of admin pages. One line in `e2e/support/adminPages.ts` switches the rule off for one import, with its reason. All browser tests take the list from there. The site itself has no exception.
   - A (recommended, because it is one visible line): keep it.
   - B: change the rule, so that all browser tests of the admin portal may read admin files.
@@ -262,7 +231,17 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-80, "Give Online" on its own page:** it stays without a mark (D-348).
 - **B-58, where the text starts on wide screens:** it stays as the design screens show (D-349).
 - **B-57, size of the two links on "We could not find that page.":** they stay at 16 px (D-350).
-- **B-85, the current page in the admin menu of a phone:** no mark (D-353).
+- **B-85, the current page in the admin menu of a phone:** pale blue in the side panel (D-354, which replaces D-353).
+- **B-97, the bottom menu with very large text:** keep the second row (D-355).
+- **B-101, long admin headings on a small phone:** leave it (D-356).
+- **B-44, where the words of the offline page sit:** keep the middle (D-357).
+- **B-50, where the name breaks on the picture for shared links:** keep the break (D-358).
+- **B-95, high contrast mode of Windows:** repair both now (D-359).
+- **B-62, the small icon in the browser tab:** show the icon (D-360).
+- **B-63, the line break in the parish name:** two balanced lines (D-361).
+- **B-64, numbers the contract does not give for "Coming soon":** keep them (D-362).
+- **B-65, the front hill on "Coming soon":** keep it (D-363).
+- **B-66, looks the contract does not give for the code page:** keep them (D-364).
 
 ## Good to know
 
