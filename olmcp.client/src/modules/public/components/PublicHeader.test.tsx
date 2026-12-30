@@ -4,10 +4,11 @@ import axe from 'axe-core';
 import { createMemoryRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
+import { aCross, lines, motion, slidesOpenAndShut } from '../../../../test/menuMovement';
 import { PublicHeader } from './PublicHeader';
 
 const phone = [390, 844] as const;
@@ -24,9 +25,6 @@ const addresses: Record<string, string> = {
   Contact: '/contact',
   'Give Online': '/give',
 };
-
-const motion = (value: 'reduce' | 'no-preference' | '') =>
-  cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
 
 // The sizes are measured with nothing on the move.
 beforeEach(() => motion('reduce'));
@@ -304,23 +302,6 @@ test('the menu button has its size, fill and icon, and shows a cross while open'
   expect([box(icon()).width, icon().getAttribute('stroke-width')]).toEqual([22, '1.9']);
 });
 
-// The three lines of the icon: how far each one is turned, and how much of it shows.
-const lines = (button: Element) =>
-  [...button.querySelectorAll('path')].map((line) => {
-    const { a, b } = new DOMMatrix(style(line).transform);
-    return [Math.round((Math.atan2(b, a) * 180) / Math.PI), Number(style(line).opacity)];
-  });
-const threeLines = [
-  [0, 1],
-  [0, 1],
-  [0, 1],
-];
-const aCross = [
-  [45, 1],
-  [0, 0],
-  [-45, 1],
-];
-
 test.for([
   [...phone, 'Menu'],
   [...tablet, 'Main'],
@@ -328,39 +309,11 @@ test.for([
   const [width, height, name] = row;
   await motion('no-preference');
   const app = await open([width, height]);
-  const button = app.button.element();
   const menu = app.element.querySelector(`nav[aria-label="${name}"]`)!;
-  // Each step of the movement is set by hand, so the speed of the computer plays no part.
-  const moving = () => app.element.getAnimations({ subtree: true });
-  const goTo = (time: number) =>
-    moving().forEach((animation) => {
-      animation.pause();
-      animation.currentTime = time;
-    });
-  const finish = () => moving().forEach((animation) => animation.finish());
-  expect(lines(button)).toEqual(threeLines);
 
-  button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  await expect.poll(() => moving().length).toBeGreaterThan(0);
-  goTo(80);
-  const half = box(menu).height;
-  finish();
-  await expect.poll(() => moving().length).toBe(0);
-  const full = box(menu).height;
-  expect(half).toBeGreaterThan(10);
-  expect(half).toBeLessThan(full - 1);
-  expect(lines(button)).toEqual(aCross);
+  await slidesOpenAndShut(app.element, app.button.element(), menu);
 
-  button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  await expect.poll(() => moving().length).toBeGreaterThan(0);
-  goTo(80);
-  expect(box(menu).height).toBeGreaterThan(1);
-  expect(box(menu).height).toBeLessThan(full - 1);
-  // A closing menu can no longer be used, though a part of it still shows.
-  expect(menu.matches('[inert]')).toBe(true);
-  finish();
-  await expect.poll(() => menu.checkVisibility()).toBe(false);
-  expect(lines(button)).toEqual(threeLines);
+  expect(menu.checkVisibility()).toBe(false);
 });
 
 test('with less motion the menu and its icon change at once', async () => {

@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T05:20:33-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T05:27:27-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -135,9 +135,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
-- **B-85, the current page in the admin menu of a phone (plan 03-20, 2026-12-29). Blocks nothing:** it has no visible mark, as in the design. Screen readers are told.
-  - A (recommended, built now): keep the design.
-  - B: gold with a gold line, like the public menu on desktop.
 - **B-93, the frame on a page taller than the screen (quick round 261229-hk3, 2026-12-29). Blocks nothing:** the blue frame of D-334 goes around the whole page area. On a tall page the first screen shows the top and both sides. The bottom shows after scrolling.
   - A (recommended, because the frame then marks what it is meant to mark): keep it.
   - B: the frame follows the visible part of the screen, so all four sides show at once.
@@ -265,6 +262,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-80, "Give Online" on its own page:** it stays without a mark (D-348).
 - **B-58, where the text starts on wide screens:** it stays as the design screens show (D-349).
 - **B-57, size of the two links on "We could not find that page.":** they stay at 16 px (D-350).
+- **B-85, the current page in the admin menu of a phone:** no mark (D-353).
 
 ## Good to know
 

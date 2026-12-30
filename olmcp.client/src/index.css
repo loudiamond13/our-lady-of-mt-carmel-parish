@@ -181,7 +181,7 @@
 @utility menu-slide {
   @media (prefers-reduced-motion: no-preference) and (height >= 31.25rem) {
     display: grid;
-    grid-template-rows: 1fr;
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     clip-path: inset(-6px);
     transition:
@@ -193,11 +193,11 @@
     }
 
     &[hidden] {
-      grid-template-rows: 0fr;
+      grid-template-rows: minmax(0, 0fr);
     }
 
     @starting-style {
-      grid-template-rows: 0fr;
+      grid-template-rows: minmax(0, 0fr);
     }
   }
 }

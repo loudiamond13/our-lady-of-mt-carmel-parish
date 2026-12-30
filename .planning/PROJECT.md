@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T05:24:24-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T05:27:27-06:00*
 
 ## What This Is
 
@@ -483,6 +483,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-350 | The two links on "We could not find that page." are 16 px. They stay as built (owner, 2026-12-30) | B-57 | The size of normal text |
 | D-351 | Every button shows the hand pointer of the mouse. It stays as built (owner, 2026-12-30) | B-48 | The size of the secondary button is still open in B-48 |
 | D-352 | The menu of the public header, on a phone and a tablet, slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. Nothing moves with reduced motion. This replaces "at once" of D-295 for this menu only (owner, 2026-12-30) | UP-14, D-295, A11Y-04 | The owner asked for it. A closing menu can no longer be used, though it shows for a moment. On a very low screen it opens at once, because it scrolls inside itself there |
+| D-353 | The admin menu of a phone has no visible mark for the current page. Screen readers are told (owner, 2026-12-30) | B-85 | As designed |
 
 ### Follow-on effects to carry into requirements
 
