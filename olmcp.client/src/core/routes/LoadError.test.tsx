@@ -464,7 +464,8 @@ test('when the admin layout cannot load, "Try again" shows the menu shapes after
   arrive?.();
   await expect.element(app.heading('Dashboard')).toBeVisible();
   expect(shapes()).toHaveLength(0);
-  expect(app.readOut.element().textContent).toBe('');
+  // It is taken off just after the page shows.
+  await expect.poll(() => app.readOut.element().textContent).toBe('');
 });
 
 test('without a connection the message of the admin portal comes back after the menu shapes', async () => {
