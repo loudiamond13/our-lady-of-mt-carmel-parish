@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T06:34:30-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T07:05:43-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -88,9 +88,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
   - A (recommended, built now): allow it. No data is lost, because the entry is empty.
   - B: remove nothing. The page then shows "This page could not load." without having tried.
-- **B-81, what a screen reader calls the home link on a phone (plan 03-18, 2026-12-29). Blocks nothing:** phones show the name without "Parish", as the design says.
-  - A (recommended, built now): it reads what shows, "Our Lady of Mt. Carmel".
-  - B: add a hidden "Parish", so it is the same on every screen size.
 - **B-82, a server test that failed once (full check after plan 03-18, 2026-12-29). Blocks nothing:** `ARefusedLoginIsLoggedWithoutTheNames` failed in one full run. The database refused the login within 149 ms, but with another error than expected, and the test did not say which. It passed three times alone and in the next full run. The cause is unknown. The test now prints the error number.
   - A (recommended, done now): wait for the next failure and use its number to find the cause.
   - B: look for the cause now, by running the server tests many times under load.
@@ -224,6 +221,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-51, how the link "Skip to main content" looks:** keep it (D-370).
 - **B-93, the frame on a page taller than the screen:** keep it (D-371).
 - **B-94, the frame after a mouse press and then a key:** keep it (D-372).
+- **B-81, what a screen reader calls the home link on a phone:** it reads what shows (D-373).
 
 ## Good to know
 

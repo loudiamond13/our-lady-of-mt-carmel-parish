@@ -1,6 +1,6 @@
 # Phase 3: your look at the finished layouts
 
-*Created: 2026-12-29T19:33:10-06:00 · Updated: 2026-12-30T06:34:30-06:00*
+*Created: 2026-12-29T19:33:10-06:00 · Updated: 2026-12-30T07:05:43-06:00*
 
 This takes about half an hour. It has two tables, "Look" and "Keyboard and screen reader".
 
@@ -54,9 +54,9 @@ In each row ask: Can you always see where you are? Can you reach everything? Is 
 | Row | What to open | How to get there | What to look and listen for | UI contract | Your answer | Outcome |
 |---|---|---|---|---|---|---|
 | K1 | The skip link, on home and on News | Copy 1 at 1440 and at 390, on the home page and on `https://localhost:65319/news`. Press Tab once, then Enter | "Skip to main content" shows at the top left (its look is B-51). After Enter a blue line frames the page area, and Tab goes on from there. On a long page the bottom of the frame shows after scrolling (B-93). A mouse press and then an arrow key also shows it (B-94) | Keyboard and screen reader rules; Focus ring | "Yes" (B-51, B-93, B-94) | |
-| K2 | Header menu on a phone | Copy 1 at 390. Tab to the square button, press Enter, Tab into the menu, then press Escape | It says open or closed. Escape closes it and you are back on the button. The home link is read without "Parish" (B-81) | Keyboard and screen reader rules | | |
-| K3 | More sheet | Copy 1 at 390. Tab to "More", press Enter, Tab, then Escape | The same, with the sheet at the bottom | Keyboard and screen reader rules; More sheet | | |
-| K4 | Header menu on a tablet | Copy 1 at 834. Tab to the square button, press Enter, Tab, then Escape | The same | Keyboard and screen reader rules; Header, tablet | | |
+| K2 | Header menu on a phone | Copy 1 at 390. Tab to the square button, press Enter, Tab into the menu, then press Escape | It says open or closed. Escape closes it and you are back on the button. The home link is read without "Parish" (B-81) | Keyboard and screen reader rules | "Yes" (B-81) | |
+| K3 | More sheet | Copy 1 at 390. Tab to "More", press Enter, Tab, then Escape | The same, with the sheet at the bottom | Keyboard and screen reader rules; More sheet | "Yes" | |
+| K4 | Header menu on a tablet | Copy 1 at 834. Tab to the square button, press Enter, Tab, then Escape | The same | Keyboard and screen reader rules; Header, tablet | "Yes" | |
 | K5 | The heading after a link | Copy 1 at 1440: Tab to "News" and press Enter. At 390: open the menu, Tab to "About" and press Enter | The menu closes, you land on the heading of the new page, and you hear that a new page opened | Keyboard and screen reader rules | | |
 | K6 | Admin portal | Copy 1, `/admin` at 1440, 834 and 390 (there open the menu). Tab through, press Enter on a page, and try Escape on the phone menu | Every entry can be reached, and the new title is read. On the tablet Narrator says the full names, such as "Weekly Bulletins (PDF)" for "Bulletins" (B-83) | Admin shell; Keyboard and screen reader rules | | |
 | K7 | Error of the code page | Copy 2. Close all private windows, open a new one and type `https://127.0.0.1:7220/preview`. Tab to the box, type a wrong word, press Enter. Type the made-up code afterwards | The error is read, and you are back in the box | Code page | | |
