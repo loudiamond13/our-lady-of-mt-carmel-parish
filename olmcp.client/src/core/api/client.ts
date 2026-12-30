@@ -4,6 +4,8 @@ export interface CallOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** False for the calls of the sign-in refresh itself. A refused one would wait for the refresh it is part of. */
+  refresh?: boolean;
 }
 
 // Throws when the answer has another shape.
@@ -73,7 +75,7 @@ export function createClient() {
   function request(path: string, options?: CallOptions): Promise<void>;
   async function request(
     path: string,
-    { method = 'GET', body, signal, read }: CallOptions & { read?: Read<unknown> } = {},
+    { method = 'GET', body, signal, refresh = true, read }: CallOptions & { read?: Read<unknown> } = {},
   ): Promise<unknown> {
     if (!OWN_PATH.test(path)) throw new Error(`An address must start with one slash: ${path}`);
 
@@ -103,7 +105,7 @@ export function createClient() {
 
     const mark = signIn?.mark() ?? 0;
     let response = await send();
-    if (response.status === 401 && signIn) {
+    if (response.status === 401 && signIn && refresh) {
       const signedIn = await until(signIn.after(mark), stop).catch((cause: unknown) => {
         throw stop.aborted ? stopped(cause) : cause;
       });
@@ -116,6 +118,10 @@ export function createClient() {
       throw answerError(response.status, problem);
     }
 
+    // A web page, such as "Coming soon", is no answer of the server's API.
+    if (/^text\/html\b/i.test(response.headers.get('Content-Type') ?? '')) {
+      throw new ApiError('wrong-shape', { status: response.status });
+    }
     if (!read) return undefined;
     try {
       return read(response.status === 204 ? undefined : await response.json());

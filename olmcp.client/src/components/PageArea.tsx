@@ -41,9 +41,8 @@ export function PageArea({ skeletonFor, className, outletContext }: PageAreaProp
   const waited = useWaited(loading);
   const shapes = waited ? skeletonFor(plainAddress((navigation.location ?? location).pathname)) : null;
 
-  useEffect(() => {
-    if (waited) announce(loadingWords);
-  }, [waited]);
+  // Taken off when the wait ends.
+  useEffect(() => (waited ? announce(loadingWords) : undefined), [waited]);
 
   return (
     <main

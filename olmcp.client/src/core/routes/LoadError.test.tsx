@@ -439,6 +439,7 @@ test('when the admin layout cannot load, "Try again" shows the menu shapes after
   arrive?.();
   await expect.element(app.heading('Dashboard')).toBeVisible();
   expect(shapes()).toHaveLength(0);
+  expect(app.readOut.element().textContent).toBe('');
 });
 
 test('when the admin layout fails again after "Try again", the page opens fresh', async () => {

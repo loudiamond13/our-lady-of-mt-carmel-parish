@@ -129,6 +129,15 @@ describe('errors', () => {
     expect(error).toMatchObject({ kind: 'rejected', detail: 'Check the fields.', fieldErrors: problem.errors });
   });
 
+  // The "Coming soon" lock and the page of the app answer 200 with a web page.
+  test.each(['text/html', 'text/html; charset=utf-8'])('a web page (%s) in place of an answer is no success', async (type) => {
+    answers(() => new Response('<h1>Coming soon</h1>', { headers: { 'Content-Type': type } }));
+
+    const error = await failure(createClient().request('/things', { method: 'DELETE' }));
+
+    expect(error).toMatchObject({ kind: 'wrong-shape', status: 200 });
+  });
+
   test('an error page that is not JSON still gives the kind of its status', async () => {
     answers(() => new Response('<h1>Bad Gateway</h1>', { status: 502 }));
 
@@ -306,6 +315,23 @@ describe('sign-in refresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(server).toHaveBeenCalledTimes(1);
   });
+
+  // Its own call would otherwise wait for the refresh that it is part of.
+  test('a refresh that is itself refused ends the call as "refused" at once', async () => {
+    answers(expired);
+    const client = createClient();
+    const refresh = vi.fn<() => Promise<boolean>>(async () => {
+      await client.request('/refresh', { method: 'POST', refresh: false });
+      return true;
+    });
+    client.onSignInExpired(refresh);
+
+    const error = await failure(client.request('/things'));
+
+    expect(error).toMatchObject({ kind: 'refused', status: 401 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(server).toHaveBeenCalledTimes(2);
+  }, 3000);
 
   test('a second 401 after the refresh ends as "refused", with no loop', async () => {
     answers(expired);

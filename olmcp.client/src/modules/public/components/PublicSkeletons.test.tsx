@@ -7,7 +7,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { pageList } from '@/core/routes/pageList';
+import { innerPages, notReadyText, pageList } from '@/core/routes/pageList';
 
 import * as c from '../../../../test/contract';
 import NotFoundPage from '../pages/NotFoundPage';
@@ -115,6 +115,13 @@ test.for(
     ]);
   },
 );
+
+// D-248: a page that is built needs shapes of its own.
+test.for(innerPages)('the shapes of $address say "not ready" exactly when its mark does', async ({ address, ready }) => {
+  const { shape } = await beside(1440, null, address);
+
+  expect(shape.textContent.includes(notReadyText)).toBe(!ready);
+});
 
 test.for([
   { width: 1440, title: 50.59, sentence: 25.5 },

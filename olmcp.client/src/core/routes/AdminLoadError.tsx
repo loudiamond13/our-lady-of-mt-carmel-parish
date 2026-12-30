@@ -14,9 +14,8 @@ import { AdminShell } from '@/layouts/AdminFirstLoad';
 export function AdminLoadError({ children }: { children: ReactNode }) {
   const waited = useWaited(useRevalidator().state === 'loading');
 
-  useEffect(() => {
-    if (waited) announce(loadingWords);
-  }, [waited]);
+  // Taken off when the wait ends.
+  useEffect(() => (waited ? announce(loadingWords) : undefined), [waited]);
 
   return (
     <>

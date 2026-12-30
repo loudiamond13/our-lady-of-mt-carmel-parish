@@ -1,12 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import type { DataRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import { queryClient } from '@/core/api/queryClient';
-import { createAppRouter } from '@/core/routes/router';
 
-export default function App() {
-  const [router] = useState(createAppRouter);
+/** The router is made outside React, once. StrictMode would make a second one that nothing stops. */
+export default function App({ router }: { router: DataRouter }) {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

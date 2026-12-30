@@ -196,6 +196,20 @@ test('another link while one page loads shows the newest shapes, and only that p
   expect(app.said).toEqual(['Loading.']);
 });
 
+test('once the page is there, the hidden line no longer says "Loading."', async () => {
+  const app = await open();
+  const line = app.screen.getByRole('status').element();
+  void app.router.navigate('/news');
+  await after(200);
+  expect(line.textContent).toBe('Loading.');
+
+  app.news.arrive();
+  await settle();
+
+  expect(app.heading('News').query()).not.toBeNull();
+  expect(line.textContent).toBe('');
+});
+
 test('the next wait says "Loading." again', async () => {
   const app = await open();
   void app.router.navigate('/news');

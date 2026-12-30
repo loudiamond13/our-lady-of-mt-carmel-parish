@@ -56,6 +56,19 @@ test('an empty message clears the line', async () => {
   await expect.poll(app.texts).toEqual([]);
 });
 
+test('a message can be taken back, and the others stay', async () => {
+  const app = await open();
+  const takeBack = announce('Loading.');
+  await expect.poll(app.texts).toEqual(['Loading.']);
+
+  takeBack();
+  await expect.poll(app.texts).toEqual([]);
+
+  announce('Saved.');
+  takeBack();
+  await expect.poll(app.texts).toEqual(['Saved.']);
+});
+
 test('two messages close together are said in order, and the newest stays', async () => {
   const app = await open();
 

@@ -59,9 +59,14 @@
     ]
   },
   "overrides": [
-    // The admin's own files.
+    // The admin's own files. AdminFirstLoad.tsx is not one: every visitor's first file holds it.
     {
-      "files": ["src/modules/admin/**", "src/layouts/Admin*"],
+      "files": [
+        "src/modules/admin/**",
+        "src/layouts/AdminLayout.tsx",
+        "src/layouts/AdminLayout.test.tsx",
+        "src/layouts/AdminFirstLoad.test.tsx"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",

@@ -103,6 +103,8 @@ const bad = [
   [IMPORTS, 'src/core/api/client.ts', take('../../modules/admin/services/users')],
   [IMPORTS, 'src/layouts/PublicLayout.tsx', take('./AdminLayout')],
   [IMPORTS, 'src/layouts/PublicFooter.tsx', take('@/layouts/AdminLayout')],
+  // The first load of the portal is a public file.
+  [IMPORTS, 'src/layouts/AdminFirstLoad.tsx', take('@/modules/admin/components/AdminSidebar')],
   [IMPORTS, 'src/App.tsx', take('./modules/admin/pages/DashboardPage')],
   [IMPORTS, 'src/main.tsx', "import './layouts/AdminLayout';"],
   [IMPORTS, 'src/lib/format.ts', `export type { Row } from '${adminPage}';`],
@@ -123,6 +125,7 @@ const good = [
   ['src/modules/admin/pages/DashboardPage.tsx', take('../components/Table')],
   ['src/modules/admin/pages/DashboardPage.tsx', take('@/modules/admin/services/users')],
   ['src/layouts/AdminLayout.tsx', take('@/modules/admin/components/Sidebar')],
+  ['src/layouts/AdminLayout.test.tsx', take('@/modules/admin/pages/DashboardPage')],
   ['src/ui/Menu.tsx', "import { Menu, type LucideIcon } from 'lucide-react';\nexport const icon: LucideIcon = Menu;"],
   // The project's own drawings are not an icon package.
   ['src/ui/Logo.tsx', take('./icons/LogoMark')],
