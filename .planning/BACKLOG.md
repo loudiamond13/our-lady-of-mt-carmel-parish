@@ -243,7 +243,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-100, the admin name on a small phone with very large text:** settled by the design contract ("Words wrap and rows grow, with nothing cut off"). The name wraps beside the button. Built in plan 03-28.
 - **B-107, the hills on "Coming soon" with very large text:** a fixed height, as on the home page (D-340). Built in quick round 261229-orb.
 - **B-108, the logo mark in the admin portal with very large text:** it stays at 40 px, as built (D-341).
-- **B-109, the time limit of the weekly run:** one job for each browser (D-342). To build in a small round before plan 03-30.
+- **B-109, the time limit of the weekly run:** one job for each browser (D-342). Built in quick round 261229-pws.
 - **B-110, a menu that is open when the first page arrives:** it may close, as built (D-343).
 - **B-111, "save, cancel and delete are announced" (A11Y-03):** open until the first phase with a save (D-344).
 

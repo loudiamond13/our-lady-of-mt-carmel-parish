@@ -369,6 +369,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 | 261229-gw2 | Build rulings D-332 and D-333 | 2026-12-29 | e3b2773 | [261229-gw2-build-rulings-d-332-and-d-333](./quick/261229-gw2-build-rulings-d-332-and-d-333/) |
 | 261229-hk3 | Build ruling D-334: the blue frame after "Skip to main content" | 2026-12-29 | 05662e6 | [261229-hk3-build-ruling-d-334](./quick/261229-hk3-build-ruling-d-334/) |
 | 261229-orb | Build ruling D-340 and steady two client tests | 2026-12-29 | c1e3525 | [261229-orb-build-ruling-d-340-and-steady-two-client](./quick/261229-orb-build-ruling-d-340-and-steady-two-client/) |
+| 261229-pws | Build ruling D-342: one job for each browser in the weekly run | 2026-12-29 | 8a313d3 | [261229-pws-build-ruling-d-342](./quick/261229-pws-build-ruling-d-342/) |
 
 ## Deferred Items
 
