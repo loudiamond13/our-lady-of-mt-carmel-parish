@@ -3,7 +3,7 @@ import '../../../index.css';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { fontsReady, navy, primary, white } from '../../../../test/contract';
@@ -50,7 +50,9 @@ test('the tab title says that the page was not found', async () => {
 
 // "Page not found" of the UI contract.
 test('the button is the main button of the contract', async () => {
-  const { button } = await shownAt(834);
+  const { heading, button } = await shownAt(834);
+  // An earlier test can leave the pointer where the button is.
+  await userEvent.hover(heading);
 
   expect(style(button).backgroundColor).toBe(primary);
   expect(style(button).color).toBe(white);
