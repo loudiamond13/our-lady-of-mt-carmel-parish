@@ -1,5 +1,6 @@
 // Approved settings that no other check reads. A loosened one must fail here.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { withoutComments } from './comments.mjs';
@@ -24,6 +25,25 @@ for (const [name, bad] of [
     assert.ok(iconProblem(bad));
   });
 }
+
+// On Linux git tells capitals apart, so the check does too.
+const ignored = (path) =>
+  spawnSync('git', ['-c', 'core.ignorecase=false', 'check-ignore', '--quiet', '--no-index', path], {
+    cwd: new URL('../../', import.meta.url),
+    stdio: 'ignore',
+  }).status;
+
+test('D-387: git ignores the login files of a host', () => {
+  for (const path of [
+    'site.PublishSettings',
+    'example/site.publishsettings',
+    'OLMCP.Server/Properties/PublishProfiles/host.pubxml',
+    'OLMCP.Server/Properties/PublishProfiles/host.pubxml.user',
+  ]) {
+    assert.equal(ignored(path), 0, path);
+  }
+  assert.equal(ignored('OLMCP.Server/Program.cs'), 1);
+});
 
 test('npm installs are locked down', () => {
   assert.deepEqual(linesOf('olmcp.client/.npmrc').sort(), [

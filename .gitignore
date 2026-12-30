@@ -35,6 +35,8 @@ id_dsa
 id_ecdsa
 id_ed25519
 appsettings.*.local.json
+*.[Pp]ublish[Ss]ettings
+*.pubxml
 
 # Database backups
 *.bak
