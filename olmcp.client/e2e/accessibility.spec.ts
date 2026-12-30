@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 
 import { paintedColors, ratio, rgb, wordContrast } from './support/contrast';
 import { atEach, everything } from './support/pages';
-import { drawn, layoutsHere } from './support/screens';
+import { drawn, fontsThere, layoutsHere } from './support/screens';
 import { expect, test } from './support/watch';
 
 declare global {
@@ -83,7 +83,7 @@ for (const thing of everything) {
         for (const drawing of document.querySelectorAll<HTMLElement>('.ridge img')) drawing.style.visibility = '';
       });
       await page.mouse.move(0, 0);
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await fontsThere(page);
       await drawn(page);
 
       const found = await axe(page);
@@ -152,7 +152,7 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await fontsThere(page);
     await drawn(page);
 
     const measures = await wordContrast(page, 'header, main');
@@ -193,7 +193,7 @@ for (const thing of everything.filter(({ name }) => looks.includes(name))) {
     await atEach(page, watch, thing, here, async (_size, at) => {
       // What the row held back is let go: pointing at a link to the page that failed loads it again.
       await page.unrouteAll();
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await fontsThere(page);
       // A press is not let through, so that no page changes and no menu closes.
       await page.evaluate(() => {
         const held = new AbortController();

@@ -1,5 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 
+import { expect, runsScripts } from './watch';
+
 // The sizes of the design contract (03-UI-SPEC.md, "Screen sizes").
 export const screens = [
   { width: 320, height: 640 },
@@ -26,21 +28,25 @@ export const layoutsHere = (info: TestInfo, sizes: typeof screens) =>
 
 // The app learns of a new size with the next frame of the browser, so the layout of that size is there only after
 // it. With scripts off no frame is ever reported, and no script has a layout to change.
-export const drawn = (page: Page) =>
-  page.evaluate(
+export async function drawn(page: Page) {
+  if (!runsScripts(page)) return;
+  await page.evaluate(
     () =>
       new Promise<void>((done) => {
-        if (matchMedia('(scripting: none)').matches) done();
-        else requestAnimationFrame(() => requestAnimationFrame(() => done()));
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
       }),
   );
+}
+
+// The browser's own promise for this can wait for the whole page in WebKit, and never ends with scripts off.
+export const fontsThere = (page: Page) => expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
 
 // Empty when the page has no sideways scroll. A page can hide its scroll, so each visible element is
 // measured too.
 export async function sidewaysScroll(page: Page): Promise<string[]> {
   await drawn(page);
   // Words have another width before their font is there. Leaving the page too early also cuts the font off.
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await fontsThere(page);
   const screen = page.viewportSize()?.width ?? 0;
   return page.evaluate((width) => {
     const root = document.documentElement;

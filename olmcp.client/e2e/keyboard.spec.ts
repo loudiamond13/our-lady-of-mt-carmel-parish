@@ -6,7 +6,8 @@ import type { Locator, Page } from '@playwright/test';
 import { ratio, rgb } from './support/contrast';
 import { paintedFrame, wholeFrame } from './support/mainFrame';
 import { arrived, everything } from './support/pages';
-import { drawn } from './support/screens';
+import { pictureOf } from './support/picture';
+import { drawn, fontsThere } from './support/screens';
 import { expect, test, type Watch } from './support/watch';
 
 const parish = 'Our Lady of Mt. Carmel Parish';
@@ -32,7 +33,7 @@ const bannerMenu = (page: Page) => page.getByRole('banner').getByRole('button', 
 async function open(page: Page, address: string) {
   await page.goto(address);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await fontsThere(page);
   await drawn(page);
 }
 
@@ -134,7 +135,7 @@ async function ringFaults(page: Page): Promise<string[]> {
   );
   if (cut) return [`the ring leaves the screen at the ${cut.side}`];
 
-  const picture = await page.screenshot({ clip, scale: 'css' });
+  const picture = await pictureOf(page, clip);
   const colors = await page.evaluate(
     async ({ data, wanted }) => {
       const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
@@ -259,7 +260,7 @@ const walked = [
 async function goTo(page: Page, watch: Watch, address: string) {
   if (address.startsWith('/')) await open(page, address);
   else await everything.find((thing) => thing.name === address)!.open(page, watch);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await fontsThere(page);
 }
 
 // Walks to the end with Tab and back with Shift and Tab.
@@ -316,7 +317,7 @@ for (const { name, first } of messages) {
     await everything.find((thing) => thing.name === name)!.open(page, watch);
     // The file that failed is let go: focus on a link to its page loads it again.
     await page.unrouteAll();
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await fontsThere(page);
 
     const stops = await walk(page, tab, (stop) => checkStop(page, stop, name));
 
@@ -680,7 +681,7 @@ for (const { size, name } of [
       await held;
       await route.continue();
     });
-    await page.goto('/news');
+    await page.goto('/news', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
     const link = page.getByRole('banner').getByRole('link', { name, exact: true });
     await tabTo(page, link);

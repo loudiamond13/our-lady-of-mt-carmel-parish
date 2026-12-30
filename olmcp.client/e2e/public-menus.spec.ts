@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { frameBlue, skipToMain } from './support/mainFrame';
 import { openPage, pages } from './support/pages';
+import { pictureOf } from './support/picture';
 import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
@@ -89,12 +90,17 @@ async function walk(page: Page) {
       const element = document.activeElement!;
       const menu = document.querySelector('nav[aria-label="Sections"]');
       const name = element.getAttribute('aria-label') ?? element.textContent.trim();
-      if (!menu) return { name, under: 0 };
+      if (!menu) return { name, under: 0, place: '' };
       const own = menu.contains(element);
-      return { name, under: own ? 0 : element.getBoundingClientRect().bottom + 5 - menu.getBoundingClientRect().top };
+      const { top, bottom } = element.getBoundingClientRect();
+      const under = own ? 0 : bottom + 5 - menu.getBoundingClientRect().top;
+      const root = document.documentElement;
+      const room = getComputedStyle(root).scrollPaddingBottom;
+      const at = `${Math.round(scrollY)} of ${root.scrollHeight - root.clientHeight}`;
+      return { name, under, place: `from ${Math.round(top)} to ${Math.round(bottom)}, scrolled ${at}, room ${room}` };
     });
     seen.push(found.name);
-    if (found.under > 0.5) covered.push(`${found.name}: ${Math.round(found.under)} px`);
+    if (found.under > 0.5) covered.push(`${found.name}: ${Math.round(found.under)} px, ${found.place}`);
   }
   return { seen, covered };
 }
@@ -232,7 +238,7 @@ test('on a very low screen the open header menu ends above the bottom menu', asy
 
 // The color of one point of the screen, as painted.
 async function painted(page: Page, x: number, y: number) {
-  const picture = await page.screenshot({ clip: { x, y, width: 1, height: 1 }, scale: 'css' });
+  const picture = await pictureOf(page, { x, y, width: 1, height: 1 });
   return page.evaluate(async (data) => {
     const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
     const context = new OffscreenCanvas(1, 1).getContext('2d')!;

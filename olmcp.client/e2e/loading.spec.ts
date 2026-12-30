@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { notReadyText } from '../src/core/routes/pageList';
 import { adminPageList } from './support/adminPages';
 import { openPage, pages } from './support/pages';
-import { sidewaysScroll } from './support/screens';
+import { fontsThere, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 declare global {
@@ -48,6 +48,7 @@ function gate() {
 }
 
 // A built file that does not come until the test lets it, as on a very slow connection.
+// Firefox and WebKit call a page loaded only when the held file is there, so the tests do not wait for that.
 async function holdFile(page: Page, name: string) {
   const { held, release } = gate();
   await page.route(`**/assets/${name}-*.js`, async (route) => {
@@ -78,7 +79,7 @@ const shiftSum = (page: Page) =>
 
 // Where the heading and the part around the page stand, with the fonts in place.
 async function places(page: Page, around: 'footer' | 'header') {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await fontsThere(page);
   return {
     heading: await page.locator('main h1').filter({ visible: true }).boundingBox(),
     around: await page.locator(around).boundingBox(),
@@ -93,7 +94,7 @@ for (const { address, file, name } of [
     await page.addInitScript(countShifts);
     const release = await holdFile(page, file);
 
-    await page.goto(address);
+    await page.goto(address, { waitUntil: 'domcontentloaded' });
 
     await expect(shapes(page).first()).toBeVisible();
     await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true');
@@ -133,7 +134,7 @@ test('a slow admin address shows the shapes of the menu, then of the page, in th
   await page.addInitScript(countShifts);
   const release = await holdFile(page, 'AdminLayout');
 
-  await page.goto('/admin/mass-schedule');
+  await page.goto('/admin/mass-schedule', { waitUntil: 'domcontentloaded' });
 
   await expect(page.locator('header .animate-skeleton').first()).toBeVisible();
   await expect(loadingLine(page)).toHaveCount(1);
@@ -239,7 +240,7 @@ test('after "Try again" the shapes show until the page is there', async ({ page,
 test('a page file that never answers shows the message after 15 seconds', async ({ page, watch }) => {
   await page.clock.install();
   const release = await holdFile(page, 'NotReadyPage');
-  await page.goto('/news');
+  await page.goto('/news', { waitUntil: 'domcontentloaded' });
   await expect(shapes(page).first()).toBeVisible();
   await expect(heading(page, couldNotLoad)).toBeHidden();
 
@@ -303,7 +304,7 @@ const movement = (page: Page) =>
 
 test('the shapes of a slow page fade, and stand still with reduced motion', async ({ page }) => {
   const release = await holdFile(page, 'NotReadyPage');
-  await page.goto('/news');
+  await page.goto('/news', { waitUntil: 'domcontentloaded' });
   await expect(shapes(page).first()).toBeVisible();
   // So the check below can fail.
   expect((await movement(page)).animations).toBeGreaterThan(0);
@@ -324,7 +325,7 @@ test('with reduced motion nothing on any page moves', async ({ page, watch }) =>
     await expect(heading(page, shown.heading)).toBeVisible();
     expect(await movement(page), shown.address).toEqual({ animations: 0, transitions: 0 });
     // Leaving a page too early cuts off its font.
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await fontsThere(page);
     await watch.allLoaded();
   }
 });

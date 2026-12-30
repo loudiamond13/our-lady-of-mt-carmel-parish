@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { atEach, everything } from './support/pages';
-import { layoutsHere, screens } from './support/screens';
+import { fontsThere, layoutsHere, screens } from './support/screens';
 import { expect, test } from './support/watch';
 
 const color = {
@@ -67,8 +67,14 @@ const rgb = (name: Color) => {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(color[name].slice(at, at + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
 };
-// The small addition keeps a half, such as 1.15 times 17, from rounding down on one side only.
-const round = (value: number) => Math.round(value * 10 + 1e-6) / 10;
+// Each browser keeps a length in small steps of its own, so a twentieth of a pixel is no difference.
+const same = (value: number, wish: number) => Math.abs(value - wish) <= 0.05;
+const near = (value: number, wish: unknown) => (typeof wish === 'number' && same(value, wish) ? wish : value);
+const nearAll = (value: string, wishes: string[]) =>
+  value
+    .split(' ')
+    .map((one, at) => (same(parseFloat(one), parseFloat(wishes[at] ?? '')) ? wishes[at] : one))
+    .join(' ');
 
 const line = ([width, name]: Line) => `${width}px ${rgb(name)}`;
 const fontNames = { Display: 'Red Hat Display Variable', Text: 'Red Hat Text Variable', device: 'system-ui' };
@@ -80,16 +86,16 @@ function wanted({ color: ink, fill, font, lineHeight, tracking, lineTop, lineRig
   if (ink) found.color = rgb(ink);
   if (fill) found.fill = rgb(fill);
   if (font) found.font = fontNames[font];
-  if (lineHeight !== undefined) found.lineHeight = round(lineHeight * size);
-  if (tracking !== undefined) found.tracking = round(tracking * size);
+  if (lineHeight !== undefined) found.lineHeight = lineHeight * size;
+  if (tracking !== undefined) found.tracking = tracking * size;
   for (const [key, value] of Object.entries({ lineTop, lineRight, lineBottom, border })) {
     if (value) found[key] = line(value);
   }
   return found;
 }
 
-// The same values of the part on screen. The lengths are compared to a tenth of a pixel.
-async function seen(part: Locator, keys: string[]) {
+// The same values of the part on screen. A length that is near enough is given as the wanted one.
+async function seen(part: Locator, expected: Record<string, unknown>) {
   const all = await part.evaluate((element) => {
     const style = getComputedStyle(element);
     const box = element.getBoundingClientRect();
@@ -117,12 +123,14 @@ async function seen(part: Locator, keys: string[]) {
       underlined: String(style.textDecorationLine === 'underline'),
     };
   });
-  const texts = new Set(['color', 'fill', 'font', 'padding', 'lineTop', 'lineRight', 'lineBottom', 'border']);
+  const texts = new Set(['color', 'fill', 'font', 'lineTop', 'lineRight', 'lineBottom', 'border']);
   return Object.fromEntries(
-    keys.map((key) => {
+    Object.entries(expected).map(([key, wish]) => {
       const value = new Map(Object.entries(all)).get(key)!;
       if (texts.has(key)) return [key, value];
-      return [key, key === 'underlined' ? value === 'true' : round(parseFloat(value) || 0)];
+      if (key === 'underlined') return [key, value === 'true'];
+      if (typeof wish === 'string') return [key, nearAll(value, wish.split(' '))];
+      return [key, near(parseFloat(value) || 0, wish)];
     }),
   );
 }
@@ -702,12 +710,10 @@ const rangeOf = (width: number): Range => (width < 768 ? 'phone' : width < 1280 
 // The fonts of the headings and of the text are drawn from the files that were loaded, not only named. Chromium
 // can say which font drew the letters of an element. The other browsers can say which files are loaded.
 async function fontsLoaded(page: Page, families: string[]) {
-  const loaded = await page.evaluate(async () => {
-    await document.fonts.ready;
-    return [...document.fonts]
-      .filter((font) => font.status === 'loaded')
-      .map((font) => font.family.replaceAll('"', ''));
-  });
+  await fontsThere(page);
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replaceAll('"', '')),
+  );
   for (const family of families) expect(loaded, family).toContain(family);
 }
 
@@ -740,7 +746,7 @@ for (const [at, { thing: name, only, parts }] of design.entries()) {
         const look = { ...part.all, ...part[range], ...(height < 500 ? part.low : {}) };
         const expected = wanted(look);
         await expect.soft(part.on(page), `${part.name} at ${width}`).toBeVisible();
-        expect.soft(await seen(part.on(page), Object.keys(expected)), `${part.name} at ${width}`).toEqual(expected);
+        expect.soft(await seen(part.on(page), expected), `${part.name} at ${width}`).toEqual(expected);
         if (look.font && look.font !== 'device') used.add(`Red Hat ${look.font} Variable`);
       }
       await fontsLoaded(page, [...used]);

@@ -1,6 +1,7 @@
 // The frame after "Skip to main content" (D-327, D-334): one blue line inside the page area, above its content.
 import type { Page } from '@playwright/test';
 
+import { pictureOfPart } from './picture';
 import { expect } from './watch';
 
 // focus-light. On navy its contrast is 2.4 to 1: D-334 approves that for this one frame only.
@@ -20,7 +21,7 @@ export async function skipToMain(page: Page) {
 // For each side of the page area, how many pixels of one color lie in a row at its edge, as painted. Every
 // point along a side is looked at, apart from the corners, and each width that occurs is listed once.
 export async function paintedFrame(page: Page, color = frameBlue) {
-  const picture = await page.getByRole('main').screenshot({ scale: 'css' });
+  const picture = await pictureOfPart(page.getByRole('main'));
   return page.evaluate(
     async ({ data, wanted }) => {
       const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
@@ -59,7 +60,8 @@ export async function paintedFrame(page: Page, color = frameBlue) {
 }
 
 // Where everything on the page stands, from the top of the page. What is fixed over the page, or not shown,
-// does not scroll with it and is taken from the top of the screen.
+// does not scroll with it and is taken from the top of the screen. To a hundredth of a pixel: a sum of two
+// lengths can end in other digits.
 export const places = (page: Page) =>
   page.evaluate(() => {
     const fixed = (element: Element | null): boolean =>
@@ -67,6 +69,7 @@ export const places = (page: Page) =>
     return [...document.body.querySelectorAll('*')].map((element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
       const scrolls = element.getClientRects().length > 0 && !fixed(element);
-      return [element.tagName, x, scrolls ? y + scrollY : y, width, height].join(' ');
+      const lengths = [x, scrolls ? y + scrollY : y, width, height];
+      return [element.tagName, ...lengths.map((length) => Math.round(length * 100) / 100)].join(' ');
     });
   });

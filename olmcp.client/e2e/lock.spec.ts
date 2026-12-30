@@ -7,7 +7,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { lockedOrigin } from '../playwright.config';
-import { screens, sidewaysScroll } from './support/screens';
+import { fontsThere, screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 // WRONG CODES. The app counts them for everyone together, and after 20 every new try waits (D-281). All
@@ -80,7 +80,7 @@ test('the two lines of the parish name on Coming soon are about the same length 
   for (const width of [834, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    await page.evaluate(() => document.fonts.ready);
+    await fontsThere(page);
 
     const lines = await page.getByRole('heading', { level: 1 }).evaluate((element) => {
       const range = document.createRange();

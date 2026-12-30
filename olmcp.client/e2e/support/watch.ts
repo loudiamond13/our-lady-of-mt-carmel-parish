@@ -1,4 +1,4 @@
-import { test as base, expect, type Request } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page, type Request } from '@playwright/test';
 
 import { lockedOrigin } from '../../playwright.config';
 
@@ -22,12 +22,42 @@ export interface Watch {
   allLoaded: () => Promise<void>;
 }
 
+// What the helpers tell the watch, and learn from it, about the browser window of a test.
+type Notes = { pictures: number; scripts: boolean };
+const notes = new WeakMap<BrowserContext, Notes>();
+// A window that a test opens for itself has no watch, and runs scripts.
+const notesOf = (page: Page) => notes.get(page.context()) ?? { pictures: 0, scripts: true };
+
+export const runsScripts = (page: Page) => notesOf(page).scripts;
+
+/** Told before each picture. In WebKit Playwright puts a style of its own into the page for it, which the policy stops. */
+export const expectPicture = (page: Page) => (notesOf(page).pictures += 1);
+
+const pictureProblems = [
+  "console error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+  'blocked by the policy: style-src-elem inline',
+];
+
+// Lines that Firefox writes about the test itself: about code that Playwright runs in the page, and about the
+// address of this computer.
+const firefoxLines = [
+  /^\[JavaScript Warning: "Layout was forced before the page was fully loaded\. .*\{file: "debugger eval code"/,
+  /^\[JavaScript Warning: "“127\.0\.0\.1” has been classified as a bounce tracker\. /,
+];
+
+// React sets the address of a picture twice, and a page can be left before its picture is there. Firefox and
+// WebKit then report the request that they stop themselves. Any other failure has other words.
+const stopped = /^NS_BINDING_ABORTED$|cancell?ed/i;
+
 // Every test made with this one fails at its end after a console message of any level, a page error,
 // a failed request, a bad answer, a request to another address or content blocked by the policy.
 export const test = base.extend<{ watch: Watch }>({
   watch: [
-    async ({ context, baseURL, browserName }, provide) => {
+    async ({ context, baseURL, browserName, javaScriptEnabled }, provide) => {
       const problems: string[] = [];
+      const own = [new URL(baseURL!).origin, lockedOrigin];
+      const note: Notes = { pictures: 0, scripts: javaScriptEnabled };
+      notes.set(context, note);
       let expected: { url: string; status: number; times: number; script: boolean } | undefined;
       let answered = 0;
       let logged = 0;
@@ -44,16 +74,21 @@ export const test = base.extend<{ watch: Watch }>({
       };
 
       context.on('console', (message) => {
-        const own = `Failed to load resource: the server responded with a status of ${expected?.status} (`;
-        const its = message.type() === 'error' && message.location().url === expected?.url;
-        if (logged < (expected?.times ?? 0) && its && message.text().startsWith(own)) {
+        const text = message.text();
+        if (browserName === 'firefox' && firefoxLines.some((line) => line.test(text))) return;
+        const answer = `Failed to load resource: the server responded with a status of ${expected?.status} (`;
+        const script = `[JavaScript Warning: "Loading failed for the module with source “${expected?.url}”."`;
+        const its =
+          browserName === 'firefox' && expected?.script
+            ? text.startsWith(script)
+            : message.type() === 'error' && message.location().url === expected?.url && text.startsWith(answer);
+        if (logged < (expected?.times ?? 0) && its) {
           logged += 1;
           return;
         }
-        problems.push(`console ${message.type()}: ${message.text()}`);
+        problems.push(`console ${message.type()}: ${text}`);
       });
       context.on('weberror', (error) => problems.push(`page error: ${error.error().message}`));
-      const own = [new URL(baseURL!).origin, lockedOrigin];
       context.on('request', (request) => {
         const { protocol, origin } = new URL(request.url());
         if (protocol.startsWith('http') && !own.includes(origin))
@@ -68,7 +103,9 @@ export const test = base.extend<{ watch: Watch }>({
           dropped += 1;
           return;
         }
-        problems.push(`failed request: ${request.url()}`);
+        const why = request.failure()?.errorText ?? '';
+        if (browserName !== 'chromium' && request.resourceType() === 'image' && stopped.test(why)) return;
+        problems.push(`failed request: ${request.url()} (${why})`);
       });
       context.on('response', (response) => {
         if (response.status() < 400) return;
@@ -97,10 +134,17 @@ export const test = base.extend<{ watch: Watch }>({
 
       if (expected) {
         const { url, status, times, script } = expected;
-        if (answered < times) problems.push(`${answered} of ${times} answers ${status} came from ${url}`);
+        // Firefox reports no answer for a script that a test answers itself. The dropped request stands for it.
+        if (answered < times && !(script && browserName === 'firefox'))
+          problems.push(`${answered} of ${times} answers ${status} came from ${url}`);
         if (browserName === 'chromium' && logged < times)
           problems.push(`${logged} of ${times} console lines came for ${url}`);
         if (script && dropped < times) problems.push(`${dropped} of ${times} requests were dropped for ${url}`);
+      }
+      for (const problem of browserName === 'webkit' ? pictureProblems : []) {
+        for (let left = note.pictures; left > 0 && problems.includes(problem); left--) {
+          problems.splice(problems.indexOf(problem), 1);
+        }
       }
       expect(problems).toEqual([]);
     },

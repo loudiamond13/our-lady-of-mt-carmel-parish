@@ -77,7 +77,8 @@ async function hold(page: Page, name: string, address: string): Promise<Close> {
     await held;
     await route.continue();
   });
-  await page.goto(address);
+  // Firefox and WebKit call the page loaded only when the held file is there.
+  await page.goto(address, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.animate-skeleton').filter({ visible: true }).first()).toBeVisible();
   return async () => {
     release();
@@ -128,6 +129,8 @@ async function codePageWithError(page: Page, watch: Watch) {
   watch.expectBadStatus(`${lockedOrigin}/preview`, 400);
   await codePage(page);
   await page.getByRole('button', { name: 'Open the website' }).click();
+  // The next page can have its button under the pointer.
+  await page.mouse.move(0, 0);
   await expect(page.getByText('Enter the code.')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Show code' })).toBeVisible();
 }

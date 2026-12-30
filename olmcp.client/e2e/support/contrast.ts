@@ -2,6 +2,8 @@
 // behind it. It is for what axe cannot judge, such as words over a drawing, and for states axe does not see.
 import type { Page } from '@playwright/test';
 
+import { pictureOf } from './picture';
+
 declare global {
   interface Window {
     measuredWords?: Text[];
@@ -32,7 +34,7 @@ export type Box = { x: number; y: number; width: number; height: number };
 
 /** Each color painted in a box of the screen, once. */
 export async function paintedColors(page: Page, clip: Box): Promise<Rgb[]> {
-  const picture = await page.screenshot({ clip, scale: 'css' });
+  const picture = await pictureOf(page, clip);
   return page.evaluate(async (data) => {
     const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));

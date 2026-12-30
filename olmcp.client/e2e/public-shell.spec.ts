@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { frameBlue, noFrame, paintedFrame, places, skipToMain, wholeFrame } from './support/mainFrame';
+import { arrived } from './support/pages';
 import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
@@ -87,6 +88,8 @@ for (const { size, home, menu, row, inMenu } of forms) {
     expect(await page.getByRole('contentinfo').evaluate((element) => 'sameElement' in element)).toBe(true);
     if (menu) await menuButton(page).click();
     await expect(page.getByRole('navigation', { name: menu ?? 'Main' })).toBeVisible();
+    // While the menu slides, the page still shows through where its words are.
+    await arrived(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((violation) => violation.id)).toEqual([]);
   });
@@ -285,12 +288,14 @@ test('the frame shows for the keyboard only, takes no click and goes when the fo
   await page.keyboard.press('Tab');
   const next = main.getByRole('link', { name: 'See Mass Times' });
   await expect(next).toBeFocused();
-  await expect(next).toHaveCSS('outline', '3px solid rgb(255, 200, 87)');
+  await expect(next).toHaveCSS('outline-width', '3px');
+  await expect(next).toHaveCSS('outline-style', 'solid');
+  await expect(next).toHaveCSS('outline-color', 'rgb(255, 200, 87)');
   await expect(next).toHaveCSS('outline-offset', '3px');
   expect(await paintedFrame(page)).toEqual(noFrame);
 });
 
-test('the frame also shows in forced colors (D-334)', async ({ page }) => {
+test('the frame also shows in forced colors (D-334)', async ({ page, browserName }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/');
   await expect(heading(page, parish)).toBeVisible();
@@ -298,10 +303,10 @@ test('the frame also shows in forced colors (D-334)', async ({ page }) => {
 
   await skipToMain(page);
 
-  // The browser puts its own text color in place of the blue.
+  // The browser puts its own text color in place of the blue. Safari has no forced colors and keeps the blue.
   const color = await page
     .getByRole('main')
     .evaluate((element) => getComputedStyle(element, '::after').borderTopColor.match(/\d+/g)!.slice(0, 3).join());
-  expect(color).not.toBe(frameBlue);
+  expect(color === frameBlue).toBe(browserName === 'webkit');
   expect(await paintedFrame(page, color)).toEqual(wholeFrame);
 });

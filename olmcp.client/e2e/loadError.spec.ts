@@ -11,10 +11,14 @@ type Watch = { expectFailedScript: (address: string, times: number) => void };
 // The first answers for a page's file fail, as on a weak connection. The count of all asks is handed back.
 async function failPageFile(page: Page, watch: Watch, name: string, times: number) {
   const asked = { count: 0 };
-  await page.route(`**/assets/${name}-*.js`, async (route) => {
+  // Counted here: with no connection Firefox does not come to the answer below.
+  page.on('request', (request) => {
+    if (!request.url().includes(`/assets/${name}-`)) return;
     asked.count += 1;
+    if (asked.count === 1) watch.expectFailedScript(request.url(), times);
+  });
+  await page.route(`**/assets/${name}-*.js`, async (route) => {
     if (asked.count > times) return route.continue();
-    if (asked.count === 1) watch.expectFailedScript(route.request().url(), times);
     return route.fulfill({ status: 503, body: '' });
   });
   return asked;
@@ -132,12 +136,12 @@ test('pointing at a link loads its page, and the click asks for it no more', asy
   expect(asked).toBe(1);
 });
 
-test('a failed early load shows nothing, and the click after it works', async ({ page, watch }) => {
+test('a failed early load shows nothing, and the click after it works', async ({ page, watch, browserName }) => {
   const asked = await failPageFile(page, watch, 'HomePage', 1);
   await page.goto('/news');
   await expect(heading(page, 'News')).toBeVisible();
 
-  const failed = page.waitForResponse((response) => response.status() === 503);
+  const failed = page.waitForEvent('requestfailed');
   await homeLink(page).hover();
   await failed;
   await expect(heading(page, 'News')).toBeVisible();
@@ -145,5 +149,6 @@ test('a failed early load shows nothing, and the click after it works', async ({
   await homeLink(page).click();
 
   await expect(heading(page, parish)).toBeFocused();
-  expect(asked.count).toBe(2);
+  // After a failure WebKit does not share one request between the focus on the link and the click.
+  expect(browserName === 'webkit' ? [2, 3] : [2]).toContain(asked.count);
 });

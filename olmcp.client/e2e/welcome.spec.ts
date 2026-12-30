@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import type { Locator, Page, Route } from '@playwright/test';
 
-import { screens, sidewaysScroll } from './support/screens';
+import { pictureOfPart } from './support/picture';
+import { fontsThere, screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
 
 const parish = 'Our Lady of Mt. Carmel Parish';
@@ -208,7 +209,7 @@ for (const size of [
     await page.goto('/', { waitUntil: 'commit' });
     await expect(heading(page)).toBeVisible();
     // The letters of the font before it have other widths on each computer, so the places are taken after it.
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await fontsThere(page);
     expect(await page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
     const before = await tops(page);
     sendPicture?.();
@@ -238,7 +239,7 @@ for (const size of [
 // The pixels of the arch above the ridgeline that are not the color of its frame. The smooth pixels of the curve
 // are left out. The arch can start between two rows of pixels, so that edge is a few pixels wide.
 async function otherPixels(page: Page) {
-  const picture = await frame(page).screenshot({ scale: 'css' });
+  const picture = await pictureOfPart(frame(page));
   const above = await page.evaluate(() => {
     const top = document.querySelector('main .bg-placeholder-navy')!.getBoundingClientRect().top;
     const hills = document.querySelector('main div[aria-hidden]:has(> svg)')!.getBoundingClientRect().top;
@@ -281,6 +282,7 @@ for (const [width, height, size] of [
   test(`at ${width} px the arch keeps its size and color while the picture loads, and after it failed`, async ({
     page,
     watch,
+    browserName,
   }) => {
     const address = drawing();
     watch.expectBadStatus(address, 404);
@@ -297,8 +299,10 @@ for (const [width, height, size] of [
     expect(await archSize(page)).toEqual(size);
     expect(await otherPixels(page)).toMatchObject({ other: 0 });
 
-    await expect.poll(() => held).toHaveLength(1);
-    await held[0]!.fulfill({ status: 404, body: '' });
+    // React sets the address of the picture twice, and Firefox then drops the first request for a second one.
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    expect(held.length).toBeLessThanOrEqual(browserName === 'firefox' ? 2 : 1);
+    await held.at(-1)!.fulfill({ status: 404, body: '' });
     await expect(page.locator('main img')).toHaveCount(0);
 
     expect(await archSize(page)).toEqual(size);
