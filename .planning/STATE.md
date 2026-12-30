@@ -4,10 +4,10 @@ current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
 stopped_at: Completed 03-30-PLAN.md
-last_updated: "2026-12-30T01:02:59.148Z"
+last_updated: "2026-12-30T01:15:09.809Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: 4de9f55d2e9d125625e0db6f484d3277001876ba
+state_head: 37921935bc5c252611c5ab7b24f8f86b87eff2a3
 progress:
   total_phases: 12
   completed_phases: 2
@@ -373,6 +373,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 | 261229-hk3 | Build ruling D-334: the blue frame after "Skip to main content" | 2026-12-29 | 05662e6 | [261229-hk3-build-ruling-d-334](./quick/261229-hk3-build-ruling-d-334/) |
 | 261229-orb | Build ruling D-340 and steady two client tests | 2026-12-29 | c1e3525 | [261229-orb-build-ruling-d-340-and-steady-two-client](./quick/261229-orb-build-ruling-d-340-and-steady-two-client/) |
 | 261229-pws | Build ruling D-342: one job for each browser in the weekly run | 2026-12-29 | 8a313d3 | [261229-pws-build-ruling-d-342](./quick/261229-pws-build-ruling-d-342/) |
+| 13 | Server test of a failed start no longer depends on the timing of the test host | 2026-12-29 | 3792193 | — |
 
 ## Deferred Items
 
