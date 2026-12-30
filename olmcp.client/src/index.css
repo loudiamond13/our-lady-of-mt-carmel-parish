@@ -350,10 +350,11 @@
   }
 
   /* The bottom menu never covers a focused control. Firefox leaves one where it is when a part of it shows above
-     this space, so the space holds the menu, a whole link and its ring (D-394). */
+     this space, so the space holds the menu, a whole link and its ring (D-394). In em, as WebKit does not follow
+     the text size of the page with rem here. */
   @media (width < 48rem) {
     html {
-      scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom));
+      scroll-padding-bottom: calc(8em + env(safe-area-inset-bottom));
     }
   }
 

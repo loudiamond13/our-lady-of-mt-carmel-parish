@@ -340,9 +340,11 @@ test('the menu, the sheet and the page stay clear of a notch and of the home bar
 });
 
 test('beside a notch the colors run to the edge of the screen (D-377)', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Only Chromium can be given safe areas.');
-  const client = await page.context().newCDPSession(page);
-  await client.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } });
+  // Only Chromium can be given safe areas. In the others the same colors must reach the edge without them.
+  if (browserName === 'chromium') {
+    const client = await page.context().newCDPSession(page);
+    await client.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } });
+  }
   const navy = '11,27,69';
   // The color in the strip at each side, at the middle of a part.
   const strips = async (part: Locator, width: number) => {
