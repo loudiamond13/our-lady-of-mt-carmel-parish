@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T07:05:43-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T07:06:36-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -91,9 +91,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-82, a server test that failed once (full check after plan 03-18, 2026-12-29). Blocks nothing:** `ARefusedLoginIsLoggedWithoutTheNames` failed in one full run. The database refused the login within 149 ms, but with another error than expected, and the test did not say which. It passed three times alone and in the next full run. The cause is unknown. The test now prints the error number.
   - A (recommended, done now): wait for the next failure and use its number to find the cause.
   - B: look for the cause now, by running the server tests many times under load.
-- **B-83, what a screen reader calls "Bulletins" on a tablet (plan 03-20, 2026-12-29). Blocks nothing:** the narrow menu shows "Bulletins", and a screen reader says "Weekly Bulletins (PDF)". The plan says a name starts with the words on screen. The design contract changes only two other names.
-  - A (recommended, built now): keep the contract.
-  - B: say "Bulletins, Weekly Bulletins (PDF)". One line in `adminMenu.ts`.
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
@@ -222,6 +219,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-93, the frame on a page taller than the screen:** keep it (D-371).
 - **B-94, the frame after a mouse press and then a key:** keep it (D-372).
 - **B-81, what a screen reader calls the home link on a phone:** it reads what shows (D-373).
+- **B-83, what a screen reader calls "Bulletins" on a tablet:** keep the full name (D-374).
 
 ## Good to know
 

@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T07:05:43-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T07:06:36-06:00*
 
 ## What This Is
 
@@ -504,6 +504,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-371 | The blue frame goes around the whole page area, also on a page taller than the screen (owner, 2026-12-30) | B-93 | The frame marks what it is meant to mark |
 | D-372 | The blue frame may show after a mouse press and then a key (owner, 2026-12-30) | B-94 | It is the standard behavior of browsers |
 | D-373 | On a phone a screen reader reads the home link as it shows, without "Parish" (owner, 2026-12-30) | B-81 | What people see and what they hear are the same |
+| D-374 | On a tablet a screen reader calls "Bulletins" by its full name, "Weekly Bulletins (PDF)" (owner, 2026-12-30) | B-83 | It follows the design |
 
 ### Follow-on effects to carry into requirements
 
