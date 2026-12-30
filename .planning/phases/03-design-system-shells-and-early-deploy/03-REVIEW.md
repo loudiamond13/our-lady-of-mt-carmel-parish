@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-30T08:32:49-06:00"
+updated: "2026-12-30T08:36:15-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -286,7 +286,7 @@ None.
 |---|---|---|---|---|
 | IN-01 | `OLMCP.Server.Tests/Preview/PreviewLockTests.cs` | A test about log lines did not show that the lines it reads are the right ones. | The test looks for a line that must be there | `e0993f8` |
 | IN-02 | `OLMCP.Server.Tests/Shared/Logging/LogSafetyTests.cs` | Another way to steady the database tests of backlog item B-82. | Kept with B-82 | none |
-| IN-03 | `(given in private)` | One note was given to the owner in private (D-45, D-101). | Waits for the owner's answer, given in private | none |
+| IN-03 | `(given in private)` | One note was given to the owner in private (D-45, D-101). | Accepted by the owner (D-383) | none |
 | IN-04 | `olmcp.client/src/core/routes/LoadError.tsx` | "Try again" loads the page file again, not data that failed. No page reads data yet. | Put off to the first plan that reads data. The owner decides then (D-322, B-78) | none |
 | IN-05 | `olmcp.client/src/core/routes/router.tsx` | A break in a layout would show the technical error page of the router. | Waits for the owner (B-115) | none |
 | IN-06 | `olmcp.client/src/components/Announcer.tsx` | The word "Loading." stayed in the hidden line for screen readers after the page had come. | The word is taken off when the page has come | `9b3c573`, `ebb9bc1` |
@@ -295,7 +295,7 @@ None.
 | IN-09 | `olmcp.client/e2e/admin-shell.spec.ts` | One test could not fail. | Renamed to what it shows. The rule itself (D-326) is proven in `AdminPhoneHeader.test.tsx` | `b719e72` |
 | IN-10 | `olmcp.client/e2e/accessibility.spec.ts` | The contrast helper gave no fault when it had measured no words. | No words measured is now a fault | `b719e72` |
 | IN-11 | `olmcp.client/e2e/targets.spec.ts` | The button size helper gave no fault when it had found no buttons. | No controls found is now a fault, except in a named list of screens that have none | `b719e72` |
-| IN-12 | `olmcp.client/src/modules/admin/components/AdminSidebar.tsx` | The logo mark in the sidebar grows with large text. D-341 says 40 px. | Waits for the owner (B-116) | none |
+| IN-12 | `olmcp.client/src/modules/admin/components/AdminSidebar.tsx` | The logo mark in the sidebar grows with large text. D-341 says 40 px. | Fixed after the owner's answer (D-379) | `8fa0dd1` |
 | IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | Waits for the owner (B-117) | none |
 | IN-14 | `tools/deploy/web-deploy.mjs` | A deploy that is stopped with Ctrl+Break ended at once, without its cleanup. | Ctrl+Break is cleaned up after, in both deploy scripts | `ef34b7a` |
 | IN-15 | `tools/repo-settings/settings.json` | Nothing checks that the host login is stored in the environment and not for the whole repo. | Waits for the owner, before Phase 6 (B-120) | none |
@@ -322,11 +322,11 @@ One reviewer read the changes made during the owner's check, `ebb9bc1` to `79f8f
 
 | Id | What was wrong | Outcome |
 |---|---|---|
-| S2-01 | The logo in the side panel of the admin phone grew to 80 px with large text, against D-341, and left too little room for the name | Fixed in `d33fc2c`. The sidebar and the tablet strip wait for the owner (B-116) |
-| S2-02 | With text at 200% the side panel covers a part of the menu button | Waits for the owner (B-122) |
+| S2-01 | The logo in the side panel of the admin phone grew to 80 px with large text, against D-341, and left too little room for the name | Fixed in `d33fc2c`. The sidebar and the tablet strip followed after the owner's answer (D-379) |
+| S2-02 | With text at 200% the side panel covers a part of the menu button | Fixed after the owner's answer (D-380) |
 | S2-03 | In high contrast a busy button did not look like a disabled one (D-365) | Fixed in `d33fc2c` |
-| S2-04 | In high contrast the side panel has no edge | Waits for the owner (B-123), with the marks of the current page |
+| S2-04 | In high contrast the side panel has no edge | Fixed after the owner's answer (D-381), with the marks of the current page |
 | S2-05 | Each client test got the styles of the site without asking for them | Fixed in `d33fc2c` |
-| S2-06 | Loading shapes can be too large when the browser has a smallest font size | Waits for the owner (B-124) |
+| S2-06 | Loading shapes can be too large when the browser has a smallest font size | Accepted by the owner (D-382) |
 | S2-07 | The tests of the sliding menus could fail on a slow computer | Fixed in `d33fc2c`. The movement is stopped in the same moment as the press |
 | S2-08 | A failed test could leave the next ones "offline", and one place of the notch test was measured above the footer link | Fixed in `d33fc2c` |

@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T08:10:29-06:00"
+updated: "2026-12-30T08:36:15-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -192,7 +192,7 @@ WCAG AA needs 4.5 to 1 for text, and 3 to 1 for control borders and focus rings.
 | Gold words on white ("Give Online" hover in the screens) | 1.54 | **Fails. Not used** |
 | Wrong ring on wrong surface: blue on navy / gold on white | 2.41 / 1.54 | **Fails. The ring color must follow the surface** |
 
-**High contrast mode (D-359):** the system replaces the colors. Buttons then show a border, and the lines of the logo take the text color. The normal look does not change.
+**High contrast mode (D-359):** the system replaces the colors. Buttons then show a border, and the lines of the logo take the text color. A busy button is grey, as a disabled one. A line stands around the current page in the bottom menu and the admin menus, around an open "More", and at the edge of the side panel (D-381). The normal look does not change.
 
 ---
 
@@ -540,7 +540,7 @@ On tablet, screen readers hear the full name (screens). Two items need a small c
 ### Desktop
 
 - **Sidebar:** 280 px, white, right line `border-panel`, padding 24 16, gap 28. It stays in view and scrolls by itself when low (UP-10).
-- **Brand:** padding 0 8, gap 12, logo 40 px (navy lines, blue cross), "OLMC Admin" 18 px Display 700, "Parish website" 14 px `text-secondary`.
+- **Brand:** padding 0 8, gap 12, logo 40 px (navy lines, blue cross), also when the text grows (D-379), "OLMC Admin" 18 px Display 700, "Parish website" 14 px `text-secondary`.
 - **Menu "Admin":** gap 4. Items at least 46 px, padding 0 14, radius 10, icon 20, gap 12, 15 px, weight 500.
 - **Bottom group:** at the bottom, top line `divider`, 12 px above the items.
 - **Work area:** padding 32, then 16 to 40 at the sides (2.6% of the window), then 40. Heading 34 px. Description `text-secondary`, 6 px below. 26 px below the heading block.
@@ -555,7 +555,7 @@ On tablet, screen readers hear the full name (screens). Two items need a small c
 
 ### Phone
 
-- **Header:** navy, scrolls away, padding 14 20 20 (UP-11). Logo 40 px (white, gold cross), "OLMC Admin" 18 px, "Parish website" 14 px `on-navy-small`. Menu button 44 by 44.
+- **Header:** navy, scrolls away, padding 14 20 20 (UP-11). Logo 40 px (white, gold cross), "OLMC Admin" 18 px, "Parish website" 14 px `on-navy-small`. Menu button 44 by 44, also when the text grows (D-380).
 - **Open menu (D-354):** a white side panel at the left, named "Admin", 280 px wide and as high as the screen. It leaves at least 76 px at the right, for the button. Inside it looks like the desktop sidebar: brand, the seven items with icons, and the bottom group. The current page is `pale-blue`. The rest of the page is under `ink` at 55% and does not scroll. The menu button stays above it and shows the cross. The cross, a press on the dark area, Escape or a chosen link closes it. It scrolls by itself on a low screen.
 - The page heading sits in the navy header, 34 px, white, 26 px below the row. Main has padding 28 20.
 - There is no bottom menu in the admin portal.

@@ -70,7 +70,7 @@ findings:
     title: "Another way to steady the database tests of backlog item B-82."
   - id: IN-03
     severity: info
-    disposition: deferred
+    disposition: skipped
     title: "One note was given to the owner in private (D-45, D-101)."
   - id: IN-04
     severity: info
@@ -106,7 +106,7 @@ findings:
     title: "The button size helper gave no fault when it had found no buttons."
   - id: IN-12
     severity: info
-    disposition: deferred
+    disposition: fixed
     title: "The logo mark in the sidebar grows with large text. D-341 says 40 px."
   - id: IN-13
     severity: info
@@ -123,7 +123,7 @@ findings:
 open: 0
 total: 29
 recorded: "2026-12-29T20:26:59-06:00"
-updated: "2026-12-30T08:32:49-06:00"
+updated: "2026-12-30T08:36:15-06:00"
 ---
 
 # Phase 03: Code Review Disposition
@@ -148,7 +148,7 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | WR-14 | warning | deferred | Waits for the owner, before Phase 6 (B-119) |
 | IN-01 | info | fixed | The test looks for a line that must be there |
 | IN-02 | info | deferred | Kept with B-82 |
-| IN-03 | info | deferred | Waits for the owner's answer, given in private |
+| IN-03 | info | skipped | Accepted by the owner (D-383) |
 | IN-04 | info | deferred | Put off to the first plan that reads data. The owner decides then (D-322, B-78) |
 | IN-05 | info | deferred | Waits for the owner (B-115) |
 | IN-06 | info | fixed | The word is taken off when the page has come |
@@ -157,13 +157,13 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | IN-09 | info | fixed | Renamed to what it shows. The rule itself (D-326) is proven in `AdminPhoneHeader.test.tsx` |
 | IN-10 | info | fixed | No words measured is now a fault |
 | IN-11 | info | fixed | No controls found is now a fault, except in a named list of screens that have none |
-| IN-12 | info | deferred | Waits for the owner (B-116) |
+| IN-12 | info | fixed | 40 px everywhere in the admin portal (D-379) |
 | IN-13 | info | deferred | Waits for the owner (B-117) |
 | IN-14 | info | fixed | Ctrl+Break is cleaned up after, in both deploy scripts |
 | IN-15 | info | deferred | Waits for the owner, before Phase 6 (B-120) |
 
-`fixed`: 19. `skipped` (no change was needed, or the owner accepted it): 1. `deferred`: 9. `open`: 0.
+`fixed`: 20. `skipped` (no change was needed, or the owner accepted it): 2. `deferred`: 7. `open`: 0.
 
 ## The second look, after the owner's check
 
-Eight findings, S2-01 to S2-08 in `03-REVIEW.md`: 5 fixed, 3 deferred to the owner (B-122, B-123, B-124). None is open.
+Eight findings, S2-01 to S2-08 in `03-REVIEW.md`: 7 fixed, 1 accepted by the owner (S2-06, D-382). None is open.

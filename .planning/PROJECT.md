@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T08:09:37-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T08:36:15-06:00*
 
 ## What This Is
 
@@ -509,6 +509,11 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-376 | The arch has a bright blue ground with dark hills (owner, 2026-12-30) | B-49 | The ridgeline of the page stays whole in front of it |
 | D-377 | On a phone with a notch, held sideways, the colors run to the edge of the screen. Only the words and buttons stay clear of the notch (owner, 2026-12-30) | B-99 | The navy bands then reach the edges as on every other screen |
 | D-378 | One line in `e2e/support/adminPages.ts` may read the list of admin pages, as an exception to the rule "public files use no admin code" (owner, 2026-12-30) | B-102 | It is one visible line with its reason |
+| D-379 | With very large text the logo mark stays at 40 px in the admin sidebar and on the tablet strip too (owner, 2026-12-30) | B-116 | The words beside it get the room, and it is one rule for the whole admin portal. This widens D-341 |
+| D-380 | The menu button of the admin phone stays 44 px when the text grows (owner, 2026-12-30) | B-122 | The open side panel then never covers it, and no word loses room |
+| D-381 | In high contrast mode only, a line stands around the current page in the menus and around an open "More", and at the edge of the side panel. The normal look does not change (owner, 2026-12-30) | B-123 | That mode takes the fills away, so the marks were lost |
+| D-382 | When a visitor sets a smallest font size in the browser, the loading shapes of small text may be a little too large. This is accepted (owner, 2026-12-30) | B-124 | Few people use that setting, and nothing is lost |
+| D-383 | The two low findings of the phase 3 review that were given in private are accepted. One of them is accepted until launch, and is looked at again before it (owner, 2026-12-30) | 03-REVIEW IN-03, 03-SECURITY N-3 | Neither gives a stranger a way in. The details stay out of the repo (D-45, D-101) |
 
 ### Follow-on effects to carry into requirements
 

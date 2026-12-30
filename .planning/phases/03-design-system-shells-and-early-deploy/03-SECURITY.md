@@ -6,7 +6,7 @@ status: open
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-29T20:27:11-06:00"
+updated: "2026-12-30T08:36:15-06:00"
 ---
 
 # Phase 3: Security
@@ -122,6 +122,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 |---|---|---|---|---|
 | R-01 | T-03-26 | A stranger can use up the 20 tries, again and again, so new tries wait, for the owner too. Browsers that are open stay open. A restart sets the count to zero | Owner (D-281, D-308) | 2026-12-27 |
 | R-02 | T-03-41 | Until Phase 5, anyone with the preview code may open the empty admin layout on the real host. It holds no data | Owner (D-253) | 2026-12-26 |
+| R-03 | none (N-3, and IN-03 of the code review) | Two low findings given in private. One is looked at again before launch (B-125) | Owner (D-383) | 2026-12-30 |
 
 ## Findings beyond the list
 
@@ -148,7 +149,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 ### N-3. One finding was given to the owner in private.
 
 - **Severity:** low.
-- **Outcome:** waits for the owner's answer.
+- **Outcome:** accepted by the owner (D-383).
 
 ## Unregistered Flags
 
@@ -205,7 +206,7 @@ The list is the one in `01-CWE-REVIEW.md`. Only rows that Phase 3 changed are he
 - [x] All threats have a disposition
 - [x] Accepted risks are in the log
 - [x] `threats_open: 0` for Phase 3
-- [ ] The owner has answered the findings
+- [ ] The owner has answered the findings (N-3 is answered, N-2 waits as B-121)
 - [ ] `status: verified` set in the frontmatter
 
 **Approval:** not yet

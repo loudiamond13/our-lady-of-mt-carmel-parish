@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:32:49-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:36:15-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -104,9 +104,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, because it uses words and a look you already approved): show the "This page could not load." message there too, on its own, without the header and footer.
   - B: write other words for this case.
   - C: leave it as it is.
-- **B-116, the logo mark in the admin sidebar with very large text (review of phase 3, IN-12, 2026-12-29). Blocks nothing:** your answer D-341 keeps the mark at 40 px. That is built for the phone header only. In the sidebar and on the tablet strip the mark grows to 80 px when text is at 200%.
-  - A (recommended, because it is what D-341 says in words): 40 px there too.
-  - B: the ruling is for the phone header only, and the sidebar mark may grow.
 - **B-117, tests that wait a fixed short time (review of phase 3, IN-13, 2026-12-29). Blocks nothing:** the house rule is no fixed waits in tests. Four tests wait 50 to 500 ms to show that nothing happens: `queryClient.test.ts`, `PageLink.test.tsx`, `LoadError.test.tsx` and `loading.spec.ts`. On a slow machine such a test could pass wrongly.
   - A (recommended, because "nothing happened" often has no event to wait for): change each one that can wait for a later event, and allow the rest as named exceptions.
   - B: allow all four as they are.
@@ -122,16 +119,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-121, two rules for the real host that no plan holds (security review of phase 3, N-2, 2026-12-29). Answer before Phase 6:** Phase 1 noted two things for the first deploy: the app must accept only the real site names (`AllowedHosts`), and the answers of the host must not name the server software. No plan of Phase 6 has them.
   - A (recommended, because both are short): add both to the steps of plan 06-01.
   - B: put them off until launch.
-- **B-122, the menu button of the admin phone with very large text (second look at the code, S2-02, 2026-12-30). Blocks nothing:** with text at 200% on a phone 320 px wide, the menu button is 88 px. The open side panel then covers its left 32 px. The other 56 px still close the menu.
-  - A (recommended, because the logo beside it does the same, and no word loses room): the button stays 44 px when the text grows.
-  - B: leave it as it is.
-  - C: a narrower panel. Long words would then split.
-- **B-123, the menus in high contrast mode (second look at the code, S2-04, 2026-12-30). Blocks nothing:** Windows high contrast takes the fills away. Measured: the current page is then only a little bolder than the others, except on the public site of a desktop, where its line stays. The yellow "More" looks like the other buttons. The side panel of the admin phone has no edge. Screen readers still hear the current page and the open menu.
-  - A (recommended, because it is small, and the normal look does not change): in this mode only, a line around the current page and around an open "More", and a line at the edge of the side panel.
-  - B: leave it as it is.
-- **B-124, loading shapes when a visitor sets a smallest font size in the browser (second look at the code, S2-06, 2026-12-30). Blocks nothing:** the shapes of small text can then be a little larger than the text, so the page may move a little when it arrives. Found by reading, not measured.
-  - A (recommended, because few people use that setting, and nothing is lost): accept it.
-  - B: make the shapes another way.
+- **B-125, before launch: look again at the private finding IN-03 of phase 3 (D-383).** Nothing to answer now. It is accepted until launch, and the details are with the owner's private notes.
 
 ## Answered
 
@@ -220,6 +208,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-99, the strips beside the notch when a phone is turned sideways:** the colors run to the edge (D-377).
 - **B-102, one exception to a code rule in a browser test:** keep it (D-378).
 - **B-113, your look at the finished layouts:** done on 2026-12-30. The answers are in `03-OWNER-CHECK.md`.
+- **B-116, the logo mark in the admin sidebar with very large text:** 40 px there too (D-379).
+- **B-122, the menu button of the admin phone with very large text:** the button stays 44 px (D-380).
+- **B-123, the menus in high contrast mode:** lines in that mode only (D-381).
+- **B-124, loading shapes with a smallest font size in the browser:** accepted (D-382).
 
 ## Good to know
 
