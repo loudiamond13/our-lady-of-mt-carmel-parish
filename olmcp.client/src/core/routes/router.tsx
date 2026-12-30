@@ -9,6 +9,7 @@ import { AdminLoadError } from './AdminLoadError';
 import FirstLoad from './FirstLoad';
 import { lazyPage } from './lazyPage';
 import LoadError from './LoadError';
+import { MessageAlone } from './MessageAlone';
 import {
   adminLayoutFile,
   adminNotFoundFile,
@@ -58,19 +59,18 @@ const routes: RouteObject[] = [
   {
     Component: RootLayout,
     HydrateFallback: FirstLoad,
-    // D-384: a layout that breaks leaves nothing to stand in, so the message stands alone. It takes the place of
-    // the root layout too, so the line that reads out messages comes with it.
+    // For a break in the first shapes, above every layout. The line that reads out messages comes with it.
     errorElement: (
       <>
-        <main>
-          <LoadError />
-        </main>
+        <MessageAlone />
         <Announcer />
       </>
     ),
     children: [
       {
         Component: PublicLayout,
+        // Here the root layout stays, and with it the line that reads out messages.
+        errorElement: <MessageAlone />,
         children: [
           pageRoute(homePage.address, homePage.title, homeRoute),
           // The mark picks the page: one that is not ready says so (D-248).

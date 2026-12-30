@@ -12,6 +12,7 @@ import RootLayout from '@/layouts/RootLayout';
 
 import { AdminLoadError } from './AdminLoadError';
 import LoadError from './LoadError';
+import { MessageAlone } from './MessageAlone';
 import { notFoundTitle, pageList } from './pageList';
 import { createAppRouter } from './router';
 
@@ -328,13 +329,14 @@ test('every page of the router sits under the one root route, which has no addre
 });
 
 // D-266: the error part is on the page itself, so the layout around it stays.
-test('each page route has the load error, and of the layouts only the admin one, which is loaded itself', () => {
+test('each page route has the load error, and each layout has a message that stands alone', () => {
   const router = createAppRouter();
   const all = (routes: typeof router.routes): typeof router.routes =>
     routes.flatMap((route) => [route, ...all(route.children ?? [])]);
   // The title of the load error of a route, or nothing when the route has none.
   const loadError = ({ errorElement }: (typeof router.routes)[number]) => {
     if (!isValidElement<{ title?: string; children?: unknown }>(errorElement)) return undefined;
+    if (errorElement.type === MessageAlone) return 'alone';
     // Without a layout around it, the message stands in a main area of its own.
     const part = errorElement.type === AdminLoadError ? errorElement.props.children : errorElement;
     return isValidElement<{ title?: string }>(part) && part.type === LoadError
@@ -350,8 +352,9 @@ test('each page route has the load error, and of the layouts only the admin one,
     // An admin title stays in the admin files. The admin layout gives the tab its title.
     ...[...adminPages.map(([address]) => address), '/admin/*'].map((address) => [address, 'the title of the tab']),
   ]);
-  // The root, the public layout and the admin layout.
-  expect(others.map(loadError)).toEqual([undefined, undefined, 'the title of the tab']);
+  // The root, the public layout and the admin layout. The root has its message together with the line that reads out.
+  expect(others.map(loadError)).toEqual([undefined, 'alone', 'the title of the tab']);
+  expect(isValidElement(others[0]?.errorElement)).toBe(true);
   router.dispose();
 });
 

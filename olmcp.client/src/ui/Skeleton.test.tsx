@@ -162,6 +162,7 @@ test('shapes that show at different times fade together', async () => {
       <SkeletonLine surface="page">{title}</SkeletonLine>
     </p>,
   );
+  // D-385: a fixed wait. The second shape has to start later, or the test shows nothing.
   const shown = Number(document.timeline.currentTime);
   await expect.poll(() => Number(document.timeline.currentTime)).toBeGreaterThan(shown + 100);
   const second = await render(<SkeletonBlock surface="navy" size="h-11 w-11" radius="rounded-control" />);

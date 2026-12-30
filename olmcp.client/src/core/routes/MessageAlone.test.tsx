@@ -114,10 +114,14 @@ for (const [part, address, first, next] of [
     const app = await open(address);
     await expect.element(app.heading(first)).toBeVisible();
 
+    // A line that comes with its words already in it is often not read out, so the same one stays.
+    const line = app.screen.getByRole('status').element();
+
     broken.part = part;
     await app.router.navigate(next);
 
     await expectMessageAlone(app);
+    expect(app.screen.getByRole('status').element()).toBe(line);
     broken.part = '';
     await app.tryAgain.click();
     await expect.element(app.screen.getByRole('banner')).toBeVisible();

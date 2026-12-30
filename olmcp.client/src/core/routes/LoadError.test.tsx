@@ -16,7 +16,7 @@ import RootLayout from '@/layouts/RootLayout';
 
 import { AdminLoadError } from './AdminLoadError';
 import { lazyPage } from './lazyPage';
-import LoadError, { forgetTry } from './LoadError';
+import LoadError, { forgetTry, untilTryIsDrawn } from './LoadError';
 import { openFresh } from './openFresh';
 
 // The real one leaves the page, which a test cannot do.
@@ -355,8 +355,7 @@ test('under a layout that is loaded too, a second failure opens the page fresh',
 
   await app.tryAgain.click();
   await expect.poll(() => failLater.length).toBe(1);
-  expect(app.router.state.revalidation).toBe('loading');
-  await expect.element(app.tryAgain).toHaveAttribute('aria-disabled', 'true');
+  await untilTryIsDrawn();
   failLater[0]!(new Error('gone'));
 
   await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
