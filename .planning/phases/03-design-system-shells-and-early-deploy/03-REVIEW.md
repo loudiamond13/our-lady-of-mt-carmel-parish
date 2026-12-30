@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-30T09:49:32-06:00"
+updated: "2026-12-30T10:04:33-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -330,3 +330,21 @@ One reviewer read the changes made during the owner's check, `ebb9bc1` to `79f8f
 | S2-06 | Loading shapes can be too large when the browser has a smallest font size | Accepted by the owner (D-382) |
 | S2-07 | The tests of the sliding menus could fail on a slow computer | Fixed in `d33fc2c`. The movement is stopped in the same moment as the press |
 | S2-08 | A failed test could leave the next ones "offline", and one place of the notch test was measured above the footer link | Fixed in `d33fc2c` |
+
+## The third look, after the last answers
+
+One reviewer read the changes for D-384 to D-393, `863db7e` to `6e2f5f5`. No critical finding, 4 warnings and 6 notes. The full check found one more (S3-11).
+
+| Id | What was wrong | Outcome |
+|---|---|---|
+| S3-01 | Plan 06-01 proved `AllowedHosts` with a made-up name, which the web server of the host may refuse by itself | Fixed in the plan: one real name is left out for a moment, and must be refused |
+| S3-02 | The stylesheet check missed a color after an escaped quote | Fixed, with two samples in the test |
+| S3-03 | It missed a color function with deep brackets | Fixed, with a sample in the test |
+| S3-04 | A fixed wait in `Skeleton.test.tsx` had no reason beside it (D-385) | Fixed: the reason is there |
+| S3-05 | Plan 06-01 still spoke of ten answers | Fixed: twelve |
+| S3-06 | The test of the ignored login files could pass because of the user's own ignore list | Fixed: that list does not count |
+| S3-07 | When a layout broke, the line that reads out messages was new, and a screen reader could miss its words | Fixed: the same line stays, and a test checks it. Not heard in a screen reader yet. A break in the first shapes still brings a new line |
+| S3-08 | A test in `LoadError.test.tsx` waited for something earlier than what it needs | Fixed: it waits until the try is drawn |
+| S3-09 | The flight mode step in plan 06-02 could show nothing, because the page file was already loaded | Fixed in the plan |
+| S3-10 | The settings check looked only at logins stored for the whole repo, and D-388 says any place other than `production` | Fixed: it looks in the other environments too |
+| S3-11 | `layoutBreak.test.tsx` had no file of its name beside it, and the layout check refused it | Fixed: the message has its own part, `MessageAlone.tsx` |

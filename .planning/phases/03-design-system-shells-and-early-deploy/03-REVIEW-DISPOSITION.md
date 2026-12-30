@@ -123,7 +123,7 @@ findings:
 open: 0
 total: 29
 recorded: "2026-12-29T20:26:59-06:00"
-updated: "2026-12-30T09:49:32-06:00"
+updated: "2026-12-30T10:04:33-06:00"
 ---
 
 # Phase 03: Code Review Disposition
@@ -158,7 +158,7 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | IN-10 | info | fixed | No words measured is now a fault |
 | IN-11 | info | fixed | No controls found is now a fault, except in a named list of screens that have none |
 | IN-12 | info | fixed | 40 px everywhere in the admin portal (D-379) |
-| IN-13 | info | fixed | All but one wait for an event. The last one is named, with its reason beside it (D-385) |
+| IN-13 | info | fixed | All but two wait for an event. Both are named, each with its reason beside it (D-385) |
 | IN-14 | info | fixed | Ctrl+Break is cleaned up after, in both deploy scripts |
 | IN-15 | info | fixed | The settings check reports it. It reads names only (D-388) |
 
@@ -167,3 +167,7 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 ## The second look, after the owner's check
 
 Eight findings, S2-01 to S2-08 in `03-REVIEW.md`: 7 fixed, 1 accepted by the owner (S2-06, D-382). None is open.
+
+## The third look, after the last answers
+
+Eleven findings, S3-01 to S3-11 in `03-REVIEW.md`: all fixed. None is open.
