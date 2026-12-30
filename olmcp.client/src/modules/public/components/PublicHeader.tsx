@@ -74,7 +74,7 @@ export function PublicHeader() {
   const { buttonProps, panelProps } = useMenu();
 
   return (
-    <header className="surface-navy bg-navy text-surface">
+    <header className="surface-navy to-edges bg-navy text-surface">
       <div className="mx-auto max-w-310 px-5 md:px-8 xl:px-6">
         {range !== 'phone' && <Strip />}
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5 md:py-5">

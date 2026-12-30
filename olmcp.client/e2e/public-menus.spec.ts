@@ -323,6 +323,40 @@ test('the menu, the sheet and the page stay clear of a notch and of the home bar
   await clear(page.getByRole('navigation', { name: 'Admin' }).getByRole('link'), 'admin strip');
 });
 
+test('beside a notch the colors run to the edge of the screen (D-377)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can be given safe areas.');
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } });
+  const navy = '11,27,69';
+  // The color in the strip at each side, at the middle of a part.
+  const strips = async (part: Locator, width: number) => {
+    await part.scrollIntoViewIfNeeded();
+    const { top, bottom } = await box(part);
+    const y = Math.round((Math.max(top, 0) + Math.min(bottom, 300)) / 2);
+    return [await painted(page, 3, y), await painted(page, width - 4, y)];
+  };
+
+  for (const width of [740, 844]) {
+    await page.setViewportSize({ width, height: 390 });
+    await home(page);
+    expect(await strips(page.getByRole('banner'), width), `header at ${width}`).toEqual([navy, navy]);
+    expect(await strips(heading(page, parish), width), `welcome area at ${width}`).toEqual([navy, navy]);
+    const hills = await box(page.locator('main svg:visible').last());
+    expect([hills.left, hills.right], `hills at ${width}`).toEqual([0, width]);
+    expect(await sidewaysScroll(page)).toEqual([]);
+    await toEnd(page);
+    expect(await strips(footer(page).getByRole('link').first(), width), `footer at ${width}`).toEqual([navy, navy]);
+
+    await page.goto('/admin');
+    await expect(heading(page, 'Dashboard')).toBeVisible();
+    const sides = await strips(heading(page, 'Dashboard'), width);
+    // The navy of the phone header, or the white menu at the left and the page color at the right.
+    expect(sides[0], `admin, left at ${width}`).toBe(width === 740 ? navy : '255,255,255');
+    expect(sides[1], `admin, right at ${width}`).toBe(width === 740 ? navy : await painted(page, width - 60, 380));
+    expect(await sidewaysScroll(page)).toEqual([]);
+  }
+});
+
 test('with the phone turned sideways the tablet layout shows', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await home(page);

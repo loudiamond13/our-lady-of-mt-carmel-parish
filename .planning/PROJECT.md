@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T07:06:36-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T08:09:37-06:00*
 
 ## What This Is
 
@@ -505,6 +505,10 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-372 | The blue frame may show after a mouse press and then a key (owner, 2026-12-30) | B-94 | It is the standard behavior of browsers |
 | D-373 | On a phone a screen reader reads the home link as it shows, without "Parish" (owner, 2026-12-30) | B-81 | What people see and what they hear are the same |
 | D-374 | On a tablet a screen reader calls "Bulletins" by its full name, "Weekly Bulletins (PDF)" (owner, 2026-12-30) | B-83 | It follows the design |
+| D-375 | The secondary button keeps the size of the button "Go to the home page" (owner, 2026-12-30) | B-48 | The buttons then match |
+| D-376 | The arch has a bright blue ground with dark hills (owner, 2026-12-30) | B-49 | The ridgeline of the page stays whole in front of it |
+| D-377 | On a phone with a notch, held sideways, the colors run to the edge of the screen. Only the words and buttons stay clear of the notch (owner, 2026-12-30) | B-99 | The navy bands then reach the edges as on every other screen |
+| D-378 | One line in `e2e/support/adminPages.ts` may read the list of admin pages, as an exception to the rule "public files use no admin code" (owner, 2026-12-30) | B-102 | It is one visible line with its reason |
 
 ### Follow-on effects to carry into requirements
 

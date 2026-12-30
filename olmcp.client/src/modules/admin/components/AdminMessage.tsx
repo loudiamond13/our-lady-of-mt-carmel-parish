@@ -14,7 +14,7 @@ export function AdminMessage({ heading, headingRef, text, action }: AdminMessage
   return (
     <>
       {/* On a phone the heading stands on the navy of the header above it. */}
-      <div className="surface-navy bg-navy px-5 pt-6.5 pb-5 md:surface-light md:bg-transparent md:p-0">
+      <div className="surface-navy max-md:to-edges bg-navy pt-6.5 [--edge-room:1.25rem] pb-5 md:surface-light md:bg-transparent md:p-0">
         <PageHeading
           ref={headingRef}
           className="font-display text-admin-title font-bold wrap-break-word text-surface md:text-ink"

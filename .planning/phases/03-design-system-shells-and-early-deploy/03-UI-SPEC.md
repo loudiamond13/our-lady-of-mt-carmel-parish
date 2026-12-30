@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T06:16:02-06:00"
+updated: "2026-12-30T08:10:29-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -312,6 +312,7 @@ The Normal column comes from the design. The other columns are UP-12, except the
 - No sideways scroll from 320 to 1920 px, upright or sideways (UI-01).
 - Check at 320, 390, 767, 768, 834, 1180, 1279, 1280, 1440 and 1920 px, and at 844 by 390.
 - **Wider than 1440 px, public (D-269):** navy bands and the ridgeline reach both edges (UP-18). The content keeps its designed place: the 1240 px column stays centered.
+- **Beside a notch, a phone held sideways (D-377):** the colors of the header, the welcome area with its hills, the footer and the admin portal run to the edge of the screen. Words and buttons stay clear of the notch.
 - **Wider than 1440 px, admin (D-270):** the sidebar stays 280 px at the left. The work area grows. Forms stop at 720 px (UP-20).
 - **Very low, below 500 px high (D-271, UP-06):** no header is fixed. Only the bottom menu is, and only below 768 px wide (UP-07). An open menu or sheet scrolls inside itself and never runs off the screen.
 - Text may be enlarged to 200% with nothing cut off. Labels wrap and rows grow.

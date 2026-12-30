@@ -48,7 +48,7 @@ export function WelcomeArea({ headingRef, skeleton = false }: WelcomeAreaProps) 
   const words = (text: string) => (skeleton ? <SkeletonLine surface="navy">{text}</SkeletonLine> : text);
 
   return (
-    <div className="surface-navy relative overflow-hidden bg-navy text-surface">
+    <div className="surface-navy to-edges relative overflow-hidden bg-navy text-surface">
       {/* The block ends in the page color, so that no thin navy line shows under the ridgeline. */}
       <div data-strip aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2.5 bg-page-public md:h-3" />
       <div className={column}>

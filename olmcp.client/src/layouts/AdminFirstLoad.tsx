@@ -40,7 +40,7 @@ function Sidebar({ strip }: { strip: boolean }) {
   return (
     <header
       aria-hidden="true"
-      className={`sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-hidden border-r border-border-panel bg-surface ${strip ? 'w-24 gap-5.5 px-2 pt-5 pb-4' : 'w-70 gap-7 px-4 py-6'}`}
+      className={`to-left-edge sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-hidden border-r border-border-panel bg-surface ${strip ? 'w-24 gap-5.5 px-2 pt-5 pb-4' : 'w-70 gap-7 px-4 py-6'}`}
     >
       <div className={strip ? 'flex justify-center' : 'px-2'}>
         {strip ? <SkeletonBlock surface="panel" size="size-10" radius="rounded-full" /> : <Brand surface="panel" />}
@@ -57,7 +57,10 @@ function Sidebar({ strip }: { strip: boolean }) {
 
 function PhoneHeader() {
   return (
-    <header aria-hidden="true" className="flex items-center justify-between gap-[12px] bg-navy px-[20px] pt-3.5">
+    <header
+      aria-hidden="true"
+      className="to-edges flex items-center justify-between gap-[12px] bg-navy pt-3.5 [--edge-room:20px]"
+    >
       <Brand surface="navy" />
       <SkeletonBlock surface="navy" size="size-11 shrink-0" radius="rounded-control-large" />
     </header>
@@ -72,7 +75,7 @@ export function AdminShell({ shown }: { shown: boolean }) {
   const range = useScreenRange();
 
   return (
-    <div className={`flex min-h-dvh flex-col bg-page-admin md:flex-row ${shown ? '' : hiddenShapes}`}>
+    <div className={`to-edges flex min-h-dvh flex-col bg-page-admin md:flex-row ${shown ? '' : hiddenShapes}`}>
       {range === 'phone' ? <PhoneHeader /> : <Sidebar strip={range === 'tablet'} />}
       <main id={mainId} tabIndex={-1} aria-busy="true" className="min-w-0 grow" />
     </div>

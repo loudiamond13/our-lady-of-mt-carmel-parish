@@ -8,7 +8,7 @@ const yearInPhilippines = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila
 /** The footer of every public page. A test gives its own `now`. */
 export function PublicFooter({ now = () => new Date(), className }: { now?: () => Date; className?: string }) {
   return (
-    <footer className={`surface-navy bg-navy text-control text-on-navy ${className ?? ''}`}>
+    <footer className={`surface-navy to-edges bg-navy text-control text-on-navy ${className ?? ''}`}>
       <div className="mx-auto flex max-w-310 flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-6 md:px-8 xl:px-6 xl:py-7">
         <p>© {yearInPhilippines.format(now())} Our Lady of Mt. Carmel Parish</p>
         <ul aria-label="Footer" className="flex flex-wrap gap-x-7">

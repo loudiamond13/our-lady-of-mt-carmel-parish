@@ -10,7 +10,7 @@ export default function AdminLayout() {
   const range = useScreenRange();
 
   return (
-    <div className="surface-admin flex min-h-dvh flex-col bg-page-admin md:flex-row">
+    <div className="surface-admin to-edges flex min-h-dvh flex-col bg-page-admin md:flex-row">
       {/* It lies on the navy header of a phone, else on the white sidebar. */}
       <SkipLink className={range === 'phone' ? 'surface-navy' : 'surface-light'} />
       {range === 'phone' ? <AdminPhoneHeader /> : <AdminSidebar strip={range === 'tablet'} />}

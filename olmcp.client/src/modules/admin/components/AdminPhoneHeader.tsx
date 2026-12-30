@@ -17,7 +17,7 @@ export function AdminPhoneHeader() {
 
   return (
     // The focused control is drawn above what follows, so the navy below does not paint over its ring.
-    <header className="surface-navy bg-navy px-[20px] pt-3.5 text-surface [&_:focus-visible]:relative">
+    <header className="surface-navy to-edges bg-navy [--edge-room:20px] pt-3.5 text-surface [&_:focus-visible]:relative">
       {/* The spaces and the mark are in px, so that with large text the name gets the room and wraps by words. */}
       <div className="flex items-center justify-between gap-[12px]">
         <div className="flex min-w-0 items-center gap-[12px]">

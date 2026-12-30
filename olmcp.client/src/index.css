@@ -176,6 +176,20 @@
   --focus-offset: 2px;
 }
 
+/* D-377: beside a notch the color of a part runs to the edge of the screen, and its content stays clear. The body
+   keeps the room. A part with room of its own at the sides gives it as --edge-room. */
+@utility to-edges {
+  margin-right: calc(-1 * env(safe-area-inset-right));
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  padding-right: calc(var(--edge-room, 0px) + env(safe-area-inset-right));
+  padding-left: calc(var(--edge-room, 0px) + env(safe-area-inset-left));
+}
+
+/* The same for the white menu at the left of the admin portal, which keeps its place and width. */
+@utility to-left-edge {
+  box-shadow: calc(-1 * env(safe-area-inset-left)) 0 0 var(--color-surface);
+}
+
 /* D-352: the menu of the public header slides open and shut. With less motion, on a very low screen and in older
    browsers it opens at once. The clip leaves room for the focus ring. */
 @utility menu-slide {

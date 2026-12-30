@@ -62,7 +62,7 @@ export function AdminSidebar({ strip }: { strip: boolean }) {
   return (
     // D-276: it stays in view, and scrolls inside itself on a low screen.
     <header
-      className={`surface-light sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-y-auto overscroll-contain border-r border-border-panel bg-surface ${strip ? 'w-24 gap-5.5 px-2 pt-5 pb-4' : 'w-70 gap-7 px-4 py-6'}`}
+      className={`surface-light to-left-edge sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-y-auto overscroll-contain border-r border-border-panel bg-surface ${strip ? 'w-24 gap-5.5 px-2 pt-5 pb-4' : 'w-70 gap-7 px-4 py-6'}`}
     >
       {strip ? (
         <div className="flex justify-center">

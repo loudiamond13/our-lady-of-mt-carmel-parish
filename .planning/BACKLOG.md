@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T07:06:36-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:09:37-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -19,12 +19,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 06-01 in Phase 6:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
   - A (recommended): accept it.
   - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
-- **B-48, the size of the secondary button (plan 03-10, 2026-12-27). Blocks nothing:** the design gives the secondary button its colors but no size. It now has the size of the button "Go to the home page". The hand pointer is settled (D-351).
-  - A (recommended): keep it.
-  - B: another size. Say which.
-- **B-49, the colors of the hills in the arch (plan 03-11, 2026-12-27). Blocks nothing. You look at the picture in plan 03-31:** the design gives the colors, but not which one is the ground and which are the hills.
-  - A (recommended, built now): bright blue ground with dark hills. The ridgeline of the page then stays whole in front of it.
-  - B: dark ground with bright hills. Calmer, but on the phone the middle mountain of the ridgeline is lost in the arch.
 - **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 06-01 in Phase 6:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
   - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
   - B: accept small and capital letters in both settings.
@@ -94,12 +88,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
-- **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
-  - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
-  - B: keep the pale strips.
-- **B-102, one exception to a code rule in a browser test (plan 03-24, 2026-12-29). Blocks nothing:** the rule "public files use no admin code" also stopped the test that reads the list of admin pages. One line in `e2e/support/adminPages.ts` switches the rule off for one import, with its reason. All browser tests take the list from there. The site itself has no exception.
-  - A (recommended, because it is one visible line): keep it.
-  - B: change the rule, so that all browser tests of the admin portal may read admin files.
 - **B-103, when WEB-09 is done (plan 03-24, 2026-12-29). Blocks nothing:** WEB-09 says that every screen and every email uses the parish name. The screens do. No email exists yet.
   - A (recommended, because half of it is not built): keep it open until the first email.
   - B: mark it done now, for the screens.
@@ -220,6 +208,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-94, the frame after a mouse press and then a key:** keep it (D-372).
 - **B-81, what a screen reader calls the home link on a phone:** it reads what shows (D-373).
 - **B-83, what a screen reader calls "Bulletins" on a tablet:** keep the full name (D-374).
+- **B-48, the size of the secondary button:** keep it (D-375).
+- **B-49, the colors of the hills in the arch:** keep them (D-376).
+- **B-99, the strips beside the notch when a phone is turned sideways:** the colors run to the edge (D-377).
+- **B-102, one exception to a code rule in a browser test:** keep it (D-378).
 
 ## Good to know
 
