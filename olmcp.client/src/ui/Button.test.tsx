@@ -109,6 +109,32 @@ test('a busy button keeps its size and focus, says it is busy, and a second pres
   expect([after.width, after.height]).toEqual([before.width, before.height]);
 });
 
+const colors = (element: Element) => {
+  const { backgroundColor, color, cursor } = getComputedStyle(element);
+  return [backgroundColor, color, cursor];
+};
+
+// D-365: the look of a disabled button, also under the pointer.
+test.for(['main', 'secondary'] as const)('$0: a busy button is pale with grey words', async (look) => {
+  const screen = await render(
+    <>
+      <Button look={look} busy>
+        Working
+      </Button>
+      <Button look={look} disabled>
+        Off
+      </Button>
+    </>,
+  );
+  const busy = screen.getByRole('button', { name: 'Working' });
+  const off = screen.getByRole('button', { name: 'Off' }).element();
+
+  expect(colors(busy.element())).toEqual(colors(off));
+  await userEvent.hover(busy, { force: true });
+  expect(busy.element().matches(':hover')).toBe(true);
+  expect(colors(busy.element())).toEqual(colors(off));
+});
+
 test('a busy submit button does not send its form again, also on Enter in a field', async () => {
   const { spy, onSubmit } = sent();
   const screen = await render(

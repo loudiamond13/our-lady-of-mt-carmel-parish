@@ -9,7 +9,7 @@ import { AdminShell } from '@/layouts/AdminFirstLoad';
 /**
  * Around the load error of the admin layout. There is no menu to keep, so the message stands alone. After a
  * short wait "Try again" shows the shapes of the menu in its place. The message is only hidden: it still knows
- * that it was tried, so a second failure opens the page fresh.
+ * that it was tried, so a second failure opens the page fresh, or shows it again without a connection (D-366).
  */
 export function AdminLoadError({ children }: { children: ReactNode }) {
   const waited = useWaited(useRevalidator().state === 'loading');

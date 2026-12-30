@@ -87,6 +87,33 @@ test('a second failure in a row opens the same address fresh from the server', a
   expect(await sidewaysScroll(page)).toEqual([]);
 });
 
+// D-366: the browser's own page would have no header and no button.
+test('with no connection "Try again" shows the message again, and works once it is back', async ({
+  page,
+  context,
+  watch,
+}) => {
+  const asked = await failPageFile(page, watch, 'NotReadyPage', 2);
+  await page.goto('/');
+  await expect(heading(page, parish)).toBeVisible();
+  await mark(page);
+  await context.setOffline(true);
+  await goInApp(page, '/news');
+  await expect(heading(page, couldNotLoad)).toBeFocused();
+  await tryAgain(page).focus();
+
+  await page.keyboard.press('Enter');
+
+  await expect.poll(() => asked.count).toBe(2);
+  await expect(heading(page, couldNotLoad)).toBeFocused();
+  await expect(homeLink(page)).toBeVisible();
+  expect(await marked(page)).toBe(true);
+
+  await context.setOffline(false);
+  await tryAgain(page).click();
+  await expect(heading(page, 'News')).toBeFocused();
+});
+
 test('pointing at a link loads its page, and the click asks for it no more', async ({ page }) => {
   let asked = 0;
   page.on('request', (request) => {

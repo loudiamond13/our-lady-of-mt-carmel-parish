@@ -190,6 +190,31 @@ test('when the one more try fails too, the page is opened fresh from the server'
   await expect.element(app.heading(couldNotLoad)).toHaveFocus();
 });
 
+// D-366: the browser would show its own page, without the header and the button.
+test('without a connection a second failure shows the message again, and a press with one goes on', async () => {
+  const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  news.mockImplementation(fails);
+  const app = await open('/news', { strict: false });
+  await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+
+  for (const times of [2, 3]) {
+    announce('');
+    await app.tryAgain.click();
+
+    await expect.poll(() => news.mock.calls.length).toBe(times);
+    await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+    await expect.element(app.readOut).toHaveTextContent(checkAndTry);
+    await expect.element(app.tryAgain).not.toHaveAttribute('aria-busy');
+  }
+  expect(openFresh).not.toHaveBeenCalled();
+
+  // The connection is back, and the page's file still fails.
+  connection.mockReturnValue(true);
+  await app.tryAgain.click();
+  await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
+  connection.mockRestore();
+});
+
 // The "Skip to main content" link and a shared link can leave a "#" part, and the router then reads a try as a jump.
 test('at an address with a "#" part, "Try again" still tries once more', async () => {
   news.mockImplementationOnce(fails);
@@ -440,6 +465,23 @@ test('when the admin layout cannot load, "Try again" shows the menu shapes after
   await expect.element(app.heading('Dashboard')).toBeVisible();
   expect(shapes()).toHaveLength(0);
   expect(app.readOut.element().textContent).toBe('');
+});
+
+test('without a connection the message of the admin portal comes back after the menu shapes', async () => {
+  const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  adminLayout.mockImplementation(fails);
+  const app = await open('/admin');
+  await expect.element(app.tryAgain).toBeVisible();
+  adminLayout.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(new Error('again')), 500)));
+
+  await app.tryAgain.click();
+
+  await expect.poll(() => app.screen.container.querySelectorAll('.animate-skeleton').length).toBeGreaterThan(0);
+  await expect.element(app.tryAgain).toBeVisible();
+  await expect.element(app.heading(couldNotLoad)).toHaveFocus();
+  await expect.element(app.readOut).toHaveTextContent(checkAndTry);
+  expect(openFresh).not.toHaveBeenCalled();
+  connection.mockRestore();
 });
 
 test('when the admin layout fails again after "Try again", the page opens fresh', async () => {

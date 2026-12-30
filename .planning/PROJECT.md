@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:00:50-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:12:23-06:00*
 
 ## What This Is
 
@@ -495,6 +495,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-362 | The gap under the logo and the letters of the name on "Coming soon" stay as built (owner, 2026-12-30) | B-64 | They follow the home page |
 | D-363 | The front hill on "Coming soon" stays light (owner, 2026-12-30) | B-65 | It is the drawing as approved |
 | D-364 | The code page keeps its look: the gaps, the normal weight of the error, the check box of the browser, and no logo (owner, 2026-12-30) | B-66 | It is plain and clear, and only the owner uses it |
+| D-365 | A busy button has the look of a disabled button: pale, with grey words. No words change (owner, 2026-12-30) | B-46 | The visitor then sees that the press worked, and the colors are already in the design |
+| D-366 | When the browser says it is offline, a failed "Try again" shows our message again. With a connection, the page still opens fresh (D-307) (owner, 2026-12-30) | B-72 | The header and the button stay, so the visitor is not thrown off the site |
 
 ### Follow-on effects to carry into requirements
 

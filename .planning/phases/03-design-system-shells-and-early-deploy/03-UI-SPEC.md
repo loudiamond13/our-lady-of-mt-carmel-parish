@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T05:50:44-06:00"
+updated: "2026-12-30T06:13:44-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -297,7 +297,7 @@ The Normal column comes from the design. The other columns are UP-12, except the
 
 - States change at once, with no movement. There are two exceptions. The menu of the public header (D-352) slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. On a screen lower than 500 px it opens at once. The admin menu of a phone (D-354) slides in from the left in 200 ms, with the same button.
 - Every target is at least 44 by 44 px (UI-03). Links with a smaller look get padding to reach it.
-- A button that is working keeps its size, cannot be pressed twice, and tells screen readers that it is busy.
+- A button that is working keeps its size, cannot be pressed twice, and tells screen readers that it is busy. It has the look of a disabled button (D-365).
 
 ---
 
@@ -668,7 +668,7 @@ Fixed by D-266. Look: UP-35.
 - Used when the page's code or its data cannot load, or when that takes longer than 15 seconds (UP-45). The app never retries by itself (D-266).
 - **Home page (UP-35):** the message uses the layout of [Other public pages](#other-public-pages), on the light page. The navy welcome area does not show.
 - **Admin (UP-35):** see [Messages in the admin layout](#messages-in-the-admin-layout).
-- **On "Try again":** the button shows it is busy and cannot be pressed twice. After 200 ms the skeleton appears. On success, focus goes to the page heading. On another failure the message returns, and focus goes back to its heading, so it is heard again.
+- **On "Try again":** the button shows it is busy and cannot be pressed twice. After 200 ms the skeleton appears. On success, focus goes to the page heading. On another failure the page opens fresh from the server (D-307). When the browser says it has no connection, the message returns instead, and focus goes back to its heading, so it is heard again (D-366).
 - **Screen reader:** the message is announced when it appears.
 
 ### Messages in the admin layout

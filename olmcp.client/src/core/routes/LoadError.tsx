@@ -45,8 +45,8 @@ export default function LoadError({ title }: { title?: string }) {
   useArrival(title, heading, failure);
 
   useEffect(() => {
-    // D-307: the one more try failed too.
-    if (press?.key === key && press.failure !== failure) openFresh();
+    // D-307: the one more try failed too. Without a connection that would only show the browser's own page (D-366).
+    if (press?.key === key && press.failure !== failure && navigator.onLine) openFresh();
     // The heading is read when it takes focus, so only the rest is said here.
     else announce(text);
     forgetTry();
