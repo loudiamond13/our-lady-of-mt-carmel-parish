@@ -1,7 +1,8 @@
 export type ButtonLook = 'main' | 'gold' | 'white' | 'outlined' | 'secondary';
 
+// High contrast takes the fill away, so a line keeps the shape (D-359).
 const every =
-  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-center disabled:cursor-default';
+  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-center disabled:cursor-default forced-colors:border';
 
 // Colors are those of the "Control states" table of the UI contract. The navy looks are never disabled.
 const looks: Record<ButtonLook, string> = {

@@ -1,6 +1,13 @@
+// In high contrast all lines take the color of the text (D-359).
 const looks = {
-  navy: { lines: 'stroke-surface', cross: 'stroke-gold' },
-  white: { lines: 'stroke-navy', cross: 'stroke-primary' },
+  navy: {
+    lines: 'stroke-surface forced-colors:stroke-[CanvasText]',
+    cross: 'stroke-gold forced-colors:stroke-[CanvasText]',
+  },
+  white: {
+    lines: 'stroke-navy forced-colors:stroke-[CanvasText]',
+    cross: 'stroke-primary forced-colors:stroke-[CanvasText]',
+  },
 };
 
 type LogoMarkProps = {

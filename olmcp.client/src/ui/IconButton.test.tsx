@@ -1,10 +1,11 @@
 import '../index.css';
 
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../test/contract';
+import { highContrast, systemColor } from '../../test/highContrast';
 import { IconButton } from './IconButton';
 
 // A drawing of the test's own, with a name that must not be heard.
@@ -95,4 +96,21 @@ test('keyboard focus shows a gold ring on navy', async () => {
   expect(document.activeElement).toBe(button);
   const style = getComputedStyle(button);
   expect([style.outlineStyle, style.outlineWidth, style.outlineColor]).toEqual(['solid', '3px', c.gold]);
+});
+
+afterEach(() => highContrast(false));
+
+test('in high contrast it keeps the shape of a button, at the same size (D-359)', async () => {
+  const screen = await render(<IconButton label="Menu" icon={icon} />);
+  const button = screen.getByRole('button').element();
+  const size = () => [button.getBoundingClientRect().width, button.getBoundingClientRect().height];
+  const normal = size();
+  expect(getComputedStyle(button).borderTopWidth).toBe('0px');
+
+  await highContrast(true);
+
+  expect(getComputedStyle(button).borderTopWidth).toBe('1px');
+  expect(getComputedStyle(button).borderTopStyle).toBe('solid');
+  expect(getComputedStyle(button).borderTopColor).not.toBe(systemColor('Canvas'));
+  expect(size()).toEqual(normal);
 });

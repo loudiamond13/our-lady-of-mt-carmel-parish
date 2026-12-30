@@ -1,9 +1,10 @@
 import '../index.css';
 
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../test/contract';
+import { highContrast, systemColor } from '../../test/highContrast';
 import { LogoMark } from './LogoMark';
 
 // The logo mark of the UI contract, on a drawing of 44 by 44.
@@ -72,3 +73,17 @@ test('screen readers skip it, and it ignores the pointer', async () => {
   expect(svg.getAttribute('aria-hidden')).toBe('true');
   expect(getComputedStyle(svg).pointerEvents).toBe('none');
 });
+
+afterEach(() => highContrast(false));
+
+test.for(looks)(
+  'in high contrast the mark for $surface is drawn in the color of the text (D-359)',
+  async ({ surface }) => {
+    await highContrast(true);
+    const { circle, shape, strokes } = await draw(surface);
+    const text = systemColor('CanvasText');
+
+    expect(text).not.toBe(systemColor('Canvas'));
+    expect([circle, shape, ...strokes].map((part) => getComputedStyle(part).stroke)).toEqual([text, text, text, text]);
+  },
+);

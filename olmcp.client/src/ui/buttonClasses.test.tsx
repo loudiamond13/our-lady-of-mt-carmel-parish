@@ -1,10 +1,11 @@
 import '../index.css';
 
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../test/contract';
+import { highContrast, systemColor } from '../../test/highContrast';
 import { buttonClasses } from './buttonClasses';
 
 // The "Control states" table of the UI contract.
@@ -152,4 +153,32 @@ test('the white button has the size of the desktop menu from 1280 px', async () 
   );
 
   expect(getComputedStyle(screen.getByRole('button').element()).fontSize).toBe('15px');
+});
+
+afterEach(() => highContrast(false));
+
+test.for(looks)('$look: in high contrast it keeps the shape of a button (D-359)', async ({ look, surface }) => {
+  await highContrast(true);
+  const screen = await render(
+    <div className={surface}>
+      <a href="/news" className={buttonClasses(look)}>
+        Press
+      </a>
+    </div>,
+  );
+  const button = screen.getByRole('link').element();
+
+  expect(getComputedStyle(button).borderTopWidth).toBe('1px');
+  expect(getComputedStyle(button).borderTopStyle).toBe('solid');
+  expect(getComputedStyle(button).borderTopColor).not.toBe(systemColor('Canvas'));
+});
+
+test.for(['main', 'gold', 'white'] as const)('%s: the normal look has no line around it', async (look) => {
+  const screen = await render(
+    <button type="button" className={buttonClasses(look)}>
+      Press
+    </button>,
+  );
+
+  expect(getComputedStyle(screen.getByRole('button').element()).borderTopWidth).toBe('0px');
 });
