@@ -9,7 +9,7 @@ import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
 import { highContrast, systemColor } from '../../../../test/highContrast';
-import { aCross, byHand, lines, motion, threeLines } from '../../../../test/menuMovement';
+import { aCross, byHand, keepsDisplay, lines, motion, threeLines } from '../../../../test/menuMovement';
 import { AdminPhoneHeader } from './AdminPhoneHeader';
 
 const items = [
@@ -244,12 +244,14 @@ test('the panel slides in from the left and out again', async () => {
   };
 
   press();
+  expect(keepsDisplay(menu)).toBe(false);
   expect(box(menu).left).toBe(-280);
   halfWay();
   await finish();
   expect(box(menu).left).toBe(0);
 
   press();
+  expect(keepsDisplay(menu)).toBe(true);
   halfWay();
   // A closing menu can no longer be used, though a part of it still shows.
   expect(menu.matches('[inert]')).toBe(true);

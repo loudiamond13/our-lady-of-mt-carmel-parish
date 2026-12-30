@@ -191,16 +191,15 @@
 }
 
 /* D-352: the menu of the public header slides open and shut. With less motion, on a very low screen and in older
-   browsers it opens at once. The clip leaves room for the focus ring. */
+   browsers it opens at once. The clip leaves room for the focus ring. Only a closing menu keeps its display: with an
+   opening one, a Tab in the wrong moment passes by its links. */
 @utility menu-slide {
   @media (prefers-reduced-motion: no-preference) and (height >= 31.25rem) {
     display: grid;
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     clip-path: inset(-6px);
-    transition:
-      grid-template-rows 200ms ease-out,
-      display 200ms allow-discrete;
+    transition: grid-template-rows 200ms ease-out;
 
     & > * {
       min-height: 0;
@@ -208,6 +207,9 @@
 
     &[hidden] {
       grid-template-rows: minmax(0, 0fr);
+      transition:
+        grid-template-rows 200ms ease-out,
+        display 200ms allow-discrete;
     }
 
     @starting-style {
@@ -219,12 +221,13 @@
 /* D-354: the admin menu of a phone slides in from the left, over a page that turns dark. */
 @utility side-panel {
   @media (prefers-reduced-motion: no-preference) {
-    transition:
-      translate 200ms ease-out,
-      display 200ms allow-discrete;
+    transition: translate 200ms ease-out;
 
     &[hidden] {
       translate: -100% 0;
+      transition:
+        translate 200ms ease-out,
+        display 200ms allow-discrete;
     }
 
     @starting-style {

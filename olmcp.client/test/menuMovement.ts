@@ -24,6 +24,9 @@ export const aCross = [
   [-45, 1],
 ];
 
+/** Only a closing menu may keep its display for a while. With an opening one, a Tab could pass by its links. */
+export const keepsDisplay = (menu: Element) => getComputedStyle(menu).transitionProperty.includes('display');
+
 /** Each step of the movement is set by hand, so the speed of the computer plays no part. */
 export function byHand(header: Element, button: Element) {
   const moving = () => header.getAnimations({ subtree: true });
@@ -54,6 +57,7 @@ export async function slidesOpenAndShut(header: Element, button: Element, menu: 
   expect(lines(button)).toEqual(threeLines);
 
   press();
+  expect(keepsDisplay(menu)).toBe(false);
   // From nothing, so the page below does not jump.
   expect(height()).toBeLessThan(1);
   goTo(80);
@@ -65,6 +69,7 @@ export async function slidesOpenAndShut(header: Element, button: Element, menu: 
   expect(lines(button)).toEqual(aCross);
 
   press();
+  expect(keepsDisplay(menu)).toBe(true);
   goTo(80);
   expect(height()).toBeGreaterThan(1);
   expect(height()).toBeLessThan(full - 1);
