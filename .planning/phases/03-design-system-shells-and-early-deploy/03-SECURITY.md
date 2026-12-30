@@ -6,7 +6,7 @@ status: open
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-30T08:53:34-06:00"
+updated: "2026-12-30T09:49:32-06:00"
 ---
 
 # Phase 3: Security
@@ -144,7 +144,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 - **How confirmed:** read the plans and searched `.planning`. The headers of IIS were not seen.
 - **Smallest fix:** two lines in the steps of plan 06-01. If the headers show, remove them in `web.config`.
 - **Needs the owner:** yes (a host setting).
-- **Outcome:** waits for the owner, before Phase 6 (B-121).
+- **Outcome:** both are steps of plan 06-01 now, as the owner decided on 2026-12-30 (D-389).
 
 ### N-3. One finding was given to the owner in private.
 
@@ -209,7 +209,7 @@ The second look: the lock now also serves the tab icon, a fixed drawing without 
 - [x] All threats have a disposition
 - [x] Accepted risks are in the log
 - [x] `threats_open: 0` for Phase 3
-- [ ] The owner has answered the findings (N-3 is answered, N-2 waits as B-121)
+- [x] The owner has answered the findings (N-2: D-389, N-3: D-383)
 - [ ] `status: verified` set in the frontmatter
 
 **Approval:** not yet

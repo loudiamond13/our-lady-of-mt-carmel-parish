@@ -54,11 +54,11 @@ findings:
     title: "The package check missed three ways to open the \"Coming soon\" lock in `web.config`."
   - id: WR-13
     severity: warning
-    disposition: deferred
+    disposition: fixed
     title: "The comment claims more than the check does."
   - id: WR-14
     severity: warning
-    disposition: deferred
+    disposition: fixed
     title: "The login file of the host is not ignored by git."
   - id: IN-01
     severity: info
@@ -78,7 +78,7 @@ findings:
     title: "\"Try again\" loads the page file again, not data that failed. No page reads data yet."
   - id: IN-05
     severity: info
-    disposition: deferred
+    disposition: fixed
     title: "A break in a layout would show the technical error page of the router."
   - id: IN-06
     severity: info
@@ -110,7 +110,7 @@ findings:
     title: "The logo mark in the sidebar grows with large text. D-341 says 40 px."
   - id: IN-13
     severity: info
-    disposition: deferred
+    disposition: fixed
     title: "Four tests wait a fixed time to show that nothing happens."
   - id: IN-14
     severity: info
@@ -118,12 +118,12 @@ findings:
     title: "A deploy that is stopped with Ctrl+Break ended at once, without its cleanup."
   - id: IN-15
     severity: info
-    disposition: deferred
+    disposition: fixed
     title: "Nothing checks that the host login is stored in the environment and not for the whole repo."
 open: 0
 total: 29
 recorded: "2026-12-29T20:26:59-06:00"
-updated: "2026-12-30T08:36:15-06:00"
+updated: "2026-12-30T09:49:32-06:00"
 ---
 
 # Phase 03: Code Review Disposition
@@ -144,13 +144,13 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | WR-10 | warning | fixed | The test must find parts to measure |
 | WR-11 | warning | fixed | The message is asked of Chromium only. Not yet proven in Firefox and WebKit, which run only on GitHub |
 | WR-12 | warning | fixed | All three ways are refused, with samples in the test |
-| WR-13 | warning | deferred | Waits for the owner (B-118) |
-| WR-14 | warning | deferred | Waits for the owner, before Phase 6 (B-119) |
+| WR-13 | warning | fixed | The check refuses colors and screen widths outside the design (D-386) |
+| WR-14 | warning | fixed | Git ignores both files, and a test checks it (D-387) |
 | IN-01 | info | fixed | The test looks for a line that must be there |
 | IN-02 | info | deferred | Kept with B-82 |
 | IN-03 | info | skipped | Accepted by the owner (D-383) |
 | IN-04 | info | deferred | Put off to the first plan that reads data. The owner decides then (D-322, B-78) |
-| IN-05 | info | deferred | Waits for the owner (B-115) |
+| IN-05 | info | fixed | The approved message shows there too, on its own (D-384) |
 | IN-06 | info | fixed | The word is taken off when the page has come |
 | IN-07 | info | fixed | The router is made once, outside the app part |
 | IN-08 | info | fixed | The exception names the admin files only |
@@ -158,11 +158,11 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | IN-10 | info | fixed | No words measured is now a fault |
 | IN-11 | info | fixed | No controls found is now a fault, except in a named list of screens that have none |
 | IN-12 | info | fixed | 40 px everywhere in the admin portal (D-379) |
-| IN-13 | info | deferred | Waits for the owner (B-117) |
+| IN-13 | info | fixed | All but one wait for an event. The last one is named, with its reason beside it (D-385) |
 | IN-14 | info | fixed | Ctrl+Break is cleaned up after, in both deploy scripts |
-| IN-15 | info | deferred | Waits for the owner, before Phase 6 (B-120) |
+| IN-15 | info | fixed | The settings check reports it. It reads names only (D-388) |
 
-`fixed`: 20. `skipped` (no change was needed, or the owner accepted it): 2. `deferred`: 7. `open`: 0.
+`fixed`: 25. `skipped` (no change was needed, or the owner accepted it): 2. `deferred`: 2. `open`: 0.
 
 ## The second look, after the owner's check
 

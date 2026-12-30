@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T08:24:18-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T09:49:32-06:00*
 
 ## Overview
 
@@ -228,7 +228,7 @@ Plans:
 ### Phase 3: Design system, shells and early deploy
 **Goal**: Visitors and staff see the designed layouts on any screen, and the deploy is built and tested, ready for the host.
 **Depends on**: Phase 2
-**Requirements**: WEB-04, WEB-05, WEB-06, WEB-07, WEB-08, WEB-09, NET-01, NET-02, NET-04, LOAD-01, LOAD-02, LOAD-03, LOAD-04, UI-01, UI-02, UI-03, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, ADM-01, PUB-13, PUB-14, PUB-19
+**Requirements**: WEB-04, WEB-05, WEB-06, WEB-07, WEB-08, WEB-09, NET-01, NET-02, NET-04, LOAD-01, LOAD-03, LOAD-04, UI-01, UI-02, UI-03, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, ADM-01, PUB-13, PUB-14, PUB-19
 **Success Criteria** (what must be TRUE):
   1. The public and admin shells match the design on phone, tablet and desktop, from 320 to 1920 px, with no sideways scroll. The admin shell shows a sidebar on desktop, an icon strip on tablet and a header menu on phones.
   2. Every control in both shells works by keyboard, with the approved focus ring in view. A manual screen reader check is recorded, and axe finds no violations.
@@ -315,7 +315,7 @@ The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316).
 **Notes**:
 - Commit one design contract first, with every token, size, label and layout rule, including the changes in D-07, D-09 and D-21.
 - Files that the app writes, such as logs, sit inside the site folder. Visitors must be blocked from them.
-- Three requirements stay open after this phase: NET-01 until Phase 5 finishes it (D-310), NET-02 until the first real public and admin calls are proven separate (D-319), and WEB-07 until all shared parts exist (D-312). Their status in `REQUIREMENTS.md` is "Deferred", and the phase that finishes one sets it back to "Pending" first.
+- Six requirements stay open after this phase: NET-01 until Phase 5 finishes it (D-310), NET-02 until the first real public and admin calls are proven separate (D-319), WEB-07 until all shared parts exist (D-312), LOAD-03 and LOAD-04 until the first page reads real data (D-392), and A11Y-03 until there are saves, cancels and deletes (D-344). LOAD-02 moved to Phase 7 (D-391). Their status in `REQUIREMENTS.md` is "Deferred", and the phase that finishes one sets it back to "Pending" first.
 
 ### Phase 4: Roles data, audit writer and email
 **Goal**: The three things that sign-in depends on are in place: roles stored as data, a safe record of changes, and email that is ready to send.
@@ -421,7 +421,7 @@ Plans:
 ### Phase 7: Parish information, pages and uploads
 **Goal**: Staff keep the parish's details, pages and photos correct, and visitors see each saved change.
 **Depends on**: Phase 6
-**Requirements**: INFO-01, INFO-02, INFO-03, INFO-04, INFO-05, INFO-06, INFO-07, INFO-08, IMG-01, IMG-02, IMG-03, IMG-04, PUB-10, PUB-12, PUB-15, PUB-16, PUB-17, PUB-18, PUB-20, NEWS-03, NEWS-04
+**Requirements**: INFO-01, INFO-02, INFO-03, INFO-04, INFO-05, INFO-06, INFO-07, INFO-08, IMG-01, IMG-02, IMG-03, IMG-04, PUB-10, PUB-12, PUB-15, PUB-16, PUB-17, PUB-18, PUB-20, NEWS-03, NEWS-04, LOAD-02
 **Success Criteria** (what must be TRUE):
   1. A staff member edits the parish details in the Philippine address format, sees the preview change while typing, and saves. The change then appears on the public site, with working phone and email links. The page shows unsaved changes, and who last saved and when. Bracketed placeholders stay until the parish supplies the real values.
   2. In "Pages and Links", staff can edit Plan a Visit, About, Privacy, the four sacrament pages, Mass Intentions and Give, and visitors can read each one. The Facebook link shows only when staff have set it.
@@ -450,6 +450,7 @@ Plans:
 **Notes**:
 - Never open a photo inside the app. One very large photo can need about 200 MB as raw pixels, and the plan allows 256 MB. Stream uploads and let Cloudinary resize.
 - The editor and text cleaner built here are reused for news.
+- LOAD-02 (D-391): a picture further down a page loads only when a visitor comes near it. Show it in a test on the first page that has one.
 
 ### Phase 8: Mass schedule
 **Goal**: Visitors always see the right Mass times, holy days included, and staff can keep them right.

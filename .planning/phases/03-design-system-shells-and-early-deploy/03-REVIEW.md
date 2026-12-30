@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-30T08:36:15-06:00"
+updated: "2026-12-30T09:49:32-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -277,8 +277,8 @@ None.
 | WR-10 | `olmcp.client/e2e/public-menus.spec.ts` | The notch test could pass with no element measured. | The test must find parts to measure | `b719e72` |
 | WR-11 | `olmcp.client/e2e/support/watch.ts` | The watch for page errors asked every browser for a message that Chromium writes. | The message is asked of Chromium only. Not yet proven in Firefox and WebKit, which run only on GitHub | `b719e72` |
 | WR-12 | `tools/gates/package-content.mjs` | The package check missed three ways to open the "Coming soon" lock in `web.config`. | All three ways are refused, with samples in the test | `ef34b7a`, `ebb9bc1` |
-| WR-13 | `tools/gates/theme-tokens.mjs` | The comment claims more than the check does. | Waits for the owner (B-118) | none |
-| WR-14 | `.gitignore` | The login file of the host is not ignored by git. | Waits for the owner, before Phase 6 (B-119) | none |
+| WR-13 | `tools/gates/theme-tokens.mjs` | The comment claims more than the check does. | The check refuses colors and screen widths outside the design (D-386) | `f1ad5f1` |
+| WR-14 | `.gitignore` | The login file of the host is not ignored by git. | Git ignores both files, and a test checks it (D-387) | `cb6e438` |
 
 ## Info
 
@@ -288,7 +288,7 @@ None.
 | IN-02 | `OLMCP.Server.Tests/Shared/Logging/LogSafetyTests.cs` | Another way to steady the database tests of backlog item B-82. | Kept with B-82 | none |
 | IN-03 | `(given in private)` | One note was given to the owner in private (D-45, D-101). | Accepted by the owner (D-383) | none |
 | IN-04 | `olmcp.client/src/core/routes/LoadError.tsx` | "Try again" loads the page file again, not data that failed. No page reads data yet. | Put off to the first plan that reads data. The owner decides then (D-322, B-78) | none |
-| IN-05 | `olmcp.client/src/core/routes/router.tsx` | A break in a layout would show the technical error page of the router. | Waits for the owner (B-115) | none |
+| IN-05 | `olmcp.client/src/core/routes/router.tsx` | A break in a layout would show the technical error page of the router. | The approved message shows there too, on its own (D-384) | `143e028` |
 | IN-06 | `olmcp.client/src/components/Announcer.tsx` | The word "Loading." stayed in the hidden line for screen readers after the page had come. | The word is taken off when the page has come | `9b3c573`, `ebb9bc1` |
 | IN-07 | `olmcp.client/src/App.tsx` | In development two routers were made and one was never used. | The router is made once, outside the app part | `9b3c573` |
 | IN-08 | `olmcp.client/.oxlintrc.json` | A lint exception for the admin layout also covered a public file. | The exception names the admin files only | `9b3c573` |
@@ -296,9 +296,9 @@ None.
 | IN-10 | `olmcp.client/e2e/accessibility.spec.ts` | The contrast helper gave no fault when it had measured no words. | No words measured is now a fault | `b719e72` |
 | IN-11 | `olmcp.client/e2e/targets.spec.ts` | The button size helper gave no fault when it had found no buttons. | No controls found is now a fault, except in a named list of screens that have none | `b719e72` |
 | IN-12 | `olmcp.client/src/modules/admin/components/AdminSidebar.tsx` | The logo mark in the sidebar grows with large text. D-341 says 40 px. | Fixed after the owner's answer (D-379) | `8fa0dd1` |
-| IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | Waits for the owner (B-117) | none |
+| IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | All but one wait for an event. The last one is named, with its reason beside it (D-385) | `fa86693` |
 | IN-14 | `tools/deploy/web-deploy.mjs` | A deploy that is stopped with Ctrl+Break ended at once, without its cleanup. | Ctrl+Break is cleaned up after, in both deploy scripts | `ef34b7a` |
-| IN-15 | `tools/repo-settings/settings.json` | Nothing checks that the host login is stored in the environment and not for the whole repo. | Waits for the owner, before Phase 6 (B-120) | none |
+| IN-15 | `tools/repo-settings/settings.json` | Nothing checks that the host login is stored in the environment and not for the whole repo. | The settings check reports it. It reads names only (D-388) | `3c678bc` |
 
 ## The fixes, looked at once more
 

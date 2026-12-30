@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T08:24:18-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T09:49:32-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -187,9 +187,9 @@
 ### Loading
 
 - [x] **LOAD-01**: Every loading state has a skeleton that matches the final layout, so nothing jumps.
-- [ ] **LOAD-02**: Routes and images load lazily, except the hero image and other first-screen images.
-- [x] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link.
-- [x] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting.
+- [ ] **LOAD-02**: Routes and images load lazily, except the hero image and other first-screen images. Pages load only when opened since Phase 3. Phase 7 has the first pictures further down a page, and checks them. [D-391]
+- [ ] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link. The code half is done in Phase 3. This is ticked when the first page reads real data. [D-392]
+- [ ] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting. Phase 3 builds it. This is ticked when the first page reads real data. [D-392]
 
 ### Layout and forms
 
@@ -503,9 +503,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | NET-03 | Phase 5 | Pending |
 | NET-04 | Phase 3 | Complete |
 | LOAD-01 | Phase 3 | Complete |
-| LOAD-02 | Phase 3 | Pending |
-| LOAD-03 | Phase 3 | Complete |
-| LOAD-04 | Phase 3 | Complete |
+| LOAD-02 | Phase 7 | Pending |
+| LOAD-03 | Phase 3 | Deferred |
+| LOAD-04 | Phase 3 | Deferred |
 | UI-01 | Phase 3 | Complete |
 | UI-02 | Phase 3 | Complete |
 | UI-03 | Phase 3 | Complete |
@@ -514,7 +514,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | UI-06 | Phase 5 | Pending |
 | A11Y-01 | Phase 3 | Complete |
 | A11Y-02 | Phase 3 | Complete |
-| A11Y-03 | Phase 3 | Pending |
+| A11Y-03 | Phase 3 | Deferred |
 | A11Y-04 | Phase 3 | Complete |
 | A11Y-05 | Phase 3 | Complete |
 | IMG-01 | Phase 7 | Pending |
