@@ -159,6 +159,7 @@ test('the real exception file is complete and names only approved exceptions', a
       'npm lightningcss-linux-x64-musl 1.33.0 license D-05',
       'npm lightningcss-win32-arm64-msvc 1.33.0 license D-05',
       'npm lightningcss-win32-x64-msvc 1.33.0 license D-05',
+      'npm ws 8.23.4 age D-395',
       'nuget Microsoft.Data.SqlClient.SNI.runtime 6.0.3 license D-38',
       'nuget Microsoft.Identity.Client.NativeInterop 0.20.6 license D-38',
     ],
