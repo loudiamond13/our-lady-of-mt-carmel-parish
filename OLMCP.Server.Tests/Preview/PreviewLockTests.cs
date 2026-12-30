@@ -303,8 +303,12 @@ public sealed class PreviewLockTests
         using var open = await Get(client, "/", $"__Host-preview={pass}");
         using var wrong = await Get(client, "/news", $"__Host-preview={pass}planted");
 
-        Assert.NotEmpty(app.Logs.Entries);
-        var lines = app.Logs.Entries.Select(entry => entry.Message).Concat(app.LogFiles.Lines()).ToList();
+        var messages = app.Logs.Entries.Select(entry => entry.Message).ToList();
+        var file = app.LogFiles.Lines();
+        // Both hold the line of the request that brought the wrong pass.
+        Assert.Contains(messages, line => line.Contains("/news", StringComparison.Ordinal));
+        Assert.Contains(file, line => line.Contains("/news", StringComparison.Ordinal));
+        var lines = messages.Concat(file).ToList();
         foreach (var secret in new[] { Code, Code.Replace("-", "", StringComparison.Ordinal), pass, pass.Split('.')[1] })
         {
             Assert.DoesNotContain(lines, line => line.Contains(secret, StringComparison.Ordinal));

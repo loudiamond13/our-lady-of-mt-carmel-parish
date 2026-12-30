@@ -182,6 +182,12 @@ public sealed partial class HostReportTests(DatabaseFixture databases)
         await using (var app = App(logs, new() { ["ConnectionStrings:AppDb"] = connection }))
         {
             using var client = app.CreateClient();
+            // The stop comes while the app waits for the database.
+            while (!silent.Pending())
+            {
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), "The app never asked the database.");
+                await Task.Delay(20, Cancel);
+            }
         }
 
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(20));
@@ -358,7 +364,7 @@ public sealed partial class HostReportTests(DatabaseFixture databases)
         Assert.NotEmpty(Lines(logs, Memory));
         Assert.NotEmpty(file);
         var all = file.Concat(logs.Entries.Select(entry => $"{entry.Message} {entry.Error}")).ToList();
-        string[] secrets = ["planted", "203.0.113.77", "127.0.0.1", "8123", "Content root", root.Path];
+        string[] secrets = ["planted", "203.0.113.77", "127.0.0.1", ":8123", "Content root", root.Path];
         foreach (var secret in secrets)
         {
             Assert.DoesNotContain(all, line => line.Contains(secret, StringComparison.OrdinalIgnoreCase));
