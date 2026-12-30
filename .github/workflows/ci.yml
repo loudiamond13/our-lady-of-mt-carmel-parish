@@ -176,6 +176,11 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: read
+    # D-342: the weekly run gives each browser a job of its own.
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(inputs.browsers == 'all' && '["chromium", "firefox", "webkit"]' || '["chromium"]') }}
     services:
       sql:
         # 2025-CU11-GDR1-ubuntu-24.04
@@ -200,7 +205,7 @@ jobs:
       RestoreLockedMode: "true"
       PLAYWRIGHT_SKIP_BROWSER_GC: "1"
       TZ: America/New_York
-      E2E_BROWSERS: ${{ inputs.browsers || 'chromium' }}
+      E2E_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -216,11 +221,8 @@ jobs:
       - run: npm ci
         working-directory: olmcp.client
       - run: node tools/gates/licenses.mjs --installed
-      - run: npm exec --no -- playwright install --with-deps chromium
-        working-directory: olmcp.client
       # D-137: Firefox and WebKit, on GitHub's machines only.
-      - if: inputs.browsers == 'all'
-        run: npm exec --no -- playwright install --with-deps firefox webkit
+      - run: npm exec --no -- playwright install --with-deps "$E2E_BROWSER"
         working-directory: olmcp.client
       - run: npm run build
         working-directory: olmcp.client

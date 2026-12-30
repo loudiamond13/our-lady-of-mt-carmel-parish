@@ -82,21 +82,30 @@ const server = (address: string, command: string, settings: Record<string, strin
 const desktopSize = { width: 1280, height: 800 };
 const phoneSize = { width: 390, height: 844 };
 
-const chromium = [
-  { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: desktopSize } },
-  { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: phoneSize, isMobile: true, hasTouch: true } },
-];
-// The phone of Firefox has touch and no isMobile.
-const firefoxAndWebkit = [
-  { name: 'desktop firefox', use: { ...devices['Desktop Firefox'], viewport: desktopSize } },
-  { name: 'phone firefox', use: { ...devices['Desktop Firefox'], viewport: phoneSize, hasTouch: true } },
-  { name: 'desktop webkit', use: { ...devices['Desktop Safari'], viewport: desktopSize } },
-  { name: 'phone webkit', use: { ...devices['Desktop Safari'], viewport: phoneSize, isMobile: true, hasTouch: true } },
-];
+const projects = {
+  chromium: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: desktopSize } },
+    { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: phoneSize, isMobile: true, hasTouch: true } },
+  ],
+  // The phone of Firefox has touch and no isMobile.
+  firefox: [
+    { name: 'desktop firefox', use: { ...devices['Desktop Firefox'], viewport: desktopSize } },
+    { name: 'phone firefox', use: { ...devices['Desktop Firefox'], viewport: phoneSize, hasTouch: true } },
+  ],
+  webkit: [
+    { name: 'desktop webkit', use: { ...devices['Desktop Safari'], viewport: desktopSize } },
+    {
+      name: 'phone webkit',
+      use: { ...devices['Desktop Safari'], viewport: phoneSize, isMobile: true, hasTouch: true },
+    },
+  ],
+};
 
 // D-137: Firefox and WebKit are installed on GitHub's machines only.
-const browsers = env.E2E_BROWSERS ?? 'chromium';
-if (browsers !== 'chromium' && browsers !== 'all') throw new Error('E2E_BROWSERS must be chromium or all.');
+const browser = env.E2E_BROWSER ?? 'chromium';
+if (browser !== 'chromium' && browser !== 'firefox' && browser !== 'webkit') {
+  throw new Error('E2E_BROWSER must be chromium, firefox or webkit.');
+}
 
 // The client must be built first. Never the dev server.
 export default defineConfig({
@@ -120,7 +129,7 @@ export default defineConfig({
     ],
   ],
   use: { baseURL: origin, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
-  projects: browsers === 'all' ? [...chromium, ...firefoxAndWebkit] : chromium,
+  projects: projects[browser],
   // The publish comes first, once for both. Playwright starts the second app when the first answers.
   webServer: [
     {

@@ -264,12 +264,17 @@ const expected = {
           'timeout-minutes: 40',
           'permissions:',
           'contents: read',
+          // D-342: one job for each browser.
+          'strategy:',
+          'fail-fast: false',
+          'matrix:',
+          'browser: ${{ fromJSON(inputs.browsers == \'all\' && \'["chromium", "firefox", "webkit"]\' || \'["chromium"]\') }}',
           ...sqlService,
           'env:',
           'RestoreLockedMode: "true"',
           'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
           'TZ: America/New_York',
-          'E2E_BROWSERS: ${{ inputs.browsers || \'chromium\' }}',
+          'E2E_BROWSER: ${{ matrix.browser }}',
         ],
         steps: [
           lines(
@@ -295,12 +300,7 @@ const expected = {
           ),
           'run: node tools/gates/licenses.mjs --installed',
           lines(
-            'run: npm exec --no -- playwright install --with-deps chromium',
-            'working-directory: olmcp.client',
-          ),
-          lines(
-            'if: inputs.browsers == \'all\'',
-            'run: npm exec --no -- playwright install --with-deps firefox webkit',
+            'run: npm exec --no -- playwright install --with-deps "$E2E_BROWSER"',
             'working-directory: olmcp.client',
           ),
           lines(
@@ -1187,7 +1187,9 @@ for (const [what, name, from, to] of [
   ['no start button', 'weekly.yml', '  workflow_dispatch:\n', ''],
   ['another time zone', 'weekly.yml', 'America/Chicago', 'America/New_York'],
   ['another browser choice', 'weekly.yml', 'browsers: all', 'browsers: chromium'],
-  ['a Firefox and WebKit install without its condition', 'ci.yml', "      - if: inputs.browsers == 'all'\n        run:", '      - run:'],
+  ['a weekly run without WebKit', 'ci.yml', '"firefox", "webkit"]', '"firefox"]'],
+  ['the same browser in each job', 'ci.yml', 'E2E_BROWSER: ${{ matrix.browser }}', 'E2E_BROWSER: chromium'],
+  ['a browser job that stops the others', 'ci.yml', '      fail-fast: false\n', ''],
   ['a group without the event name', 'ci.yml', 'ci-${{ github.event_name }}-', 'ci-'],
   ['no score check', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, ''],
   ['an upload of the Lighthouse reports', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/lighthouse\n'],
