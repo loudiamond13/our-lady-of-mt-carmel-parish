@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T19:35:49-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T19:42:31-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -198,6 +198,28 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-114, the big heading of the home page on a very small phone with very large text (plan 03-31, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Carmel" breaks into "Carm" and "el". All letters show. B-101 is the same for the admin headings. Row L7 of the checklist shows it.
   - A (recommended, because the heading size is from the design): leave it.
   - B: a smaller heading on very narrow phones.
+- **B-115, a page for a break in the header or footer (review of phase 3, IN-05, 2026-12-29). Blocks nothing:** an error on one page shows your "This page could not load." message. An error in the header, footer or menu itself has no such page, so a visitor would see the router's own technical error page with code details. No way to cause it is known today.
+  - A (recommended, because it uses words and a look you already approved): show the "This page could not load." message there too, on its own, without the header and footer.
+  - B: write other words for this case.
+  - C: leave it as it is.
+- **B-116, the logo mark in the admin sidebar with very large text (review of phase 3, IN-12, 2026-12-29). Blocks nothing:** your answer D-341 keeps the mark at 40 px. That is built for the phone header only. In the sidebar and on the tablet strip the mark grows to 80 px when text is at 200%.
+  - A (recommended, because it is what D-341 says in words): 40 px there too.
+  - B: the ruling is for the phone header only, and the sidebar mark may grow.
+- **B-117, tests that wait a fixed short time (review of phase 3, IN-13, 2026-12-29). Blocks nothing:** the house rule is no fixed waits in tests. Four tests wait 50 to 500 ms to show that nothing happens: `queryClient.test.ts`, `PageLink.test.tsx`, `LoadError.test.tsx` and `loading.spec.ts`. On a slow machine such a test could pass wrongly.
+  - A (recommended, because "nothing happened" often has no event to wait for): change each one that can wait for a later event, and allow the rest as named exceptions.
+  - B: allow all four as they are.
+- **B-118, how strict the stylesheet check is (review of phase 3, WR-13, 2026-12-29). Blocks nothing:** the comment at the top of `tools/gates/theme-tokens.mjs` says no other color, size or screen width exists in the built styles. The check only looks at the named design values. A color typed straight into a component would pass. A search found none today.
+  - A (recommended, because the design is a strict contract): the check also refuses typed colors and screen widths that are not in the design.
+  - B: keep the check, and shorten the comment to what it does.
+- **B-119, the login file of the host (review of phase 3, WR-14, 2026-12-29). Answer before Phase 6:** the host's panel usually offers a download with the login in it (`*.PublishSettings`), and Visual Studio can make a similar file (`*.pubxml`). Git does not ignore these files, so one could be committed to the public repo by mistake. None is there today.
+  - A (recommended, because it is two lines and has no downside): git ignores both types, and a test checks it.
+  - B: leave it to care and to the secret scan.
+- **B-120, where the host login is stored on GitHub (review of phase 3, IN-15, 2026-12-29). Answer before Phase 6:** only a login stored in the environment `production` is kept from other branches (D-303). GitHub also lets you store it for the whole repo. The deploy would work the same, any branch could read it, and nothing would warn you.
+  - A (recommended, because a mistake here is easy and silent): the settings check looks at the names of the repo's secrets and reports a host login stored in the wrong place. It never reads a value.
+  - B: one clear line in the steps of plan 06-01, and no check.
+- **B-121, two rules for the real host that no plan holds (security review of phase 3, N-2, 2026-12-29). Answer before Phase 6:** Phase 1 noted two things for the first deploy: the app must accept only the real site names (`AllowedHosts`), and the answers of the host must not name the server software. No plan of Phase 6 has them.
+  - A (recommended, because both are short): add both to the steps of plan 06-01.
+  - B: put them off until launch.
 
 ## Answered
 

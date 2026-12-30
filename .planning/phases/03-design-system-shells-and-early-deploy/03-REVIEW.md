@@ -1,0 +1,305 @@
+---
+phase: 03-design-system-shells-and-early-deploy
+created: "2026-12-29T19:42:31-06:00"
+updated: "2026-12-29T19:42:49-06:00"
+reviewed: "2026-12-29T19:39:27-06:00"
+depth: standard
+files_reviewed: 233
+files_reviewed_list:
+  - .claude/CLAUDE.md
+  - .github/workflows/ci.yml
+  - .github/workflows/deploy.yml
+  - .github/workflows/hygiene.yml
+  - .gitignore
+  - OLMCP.Server.Tests/Hosting/HostReportTests.cs
+  - OLMCP.Server.Tests/Hosting/ProxyReportTests.cs
+  - OLMCP.Server.Tests/Preview/ComingSoonTests.cs
+  - OLMCP.Server.Tests/Preview/PreviewFormTests.cs
+  - OLMCP.Server.Tests/Preview/PreviewLockTests.cs
+  - OLMCP.Server.Tests/Publishing/PublishedAppTests.cs
+  - OLMCP.Server.Tests/Shared/Logging/LogSafetyTests.cs
+  - OLMCP.Server.Tests/Shared/Pages/PageAnswerTests.cs
+  - OLMCP.Server.Tests/Shared/Pages/PageHeadTests.cs
+  - OLMCP.Server.Tests/Shared/Security/EndpointPolicyTests.cs
+  - OLMCP.Server.Tests/Shared/Security/SecurityHeaderTests.cs
+  - OLMCP.Server.Tests/Support/AppFactory.cs
+  - OLMCP.Server.Tests/Support/AppFactoryTests.cs
+  - OLMCP.Server.Tests/Support/CapturedLogs.cs
+  - OLMCP.Server.Tests/Support/PageFolder.cs
+  - OLMCP.Server.Tests/Support/RepositoryFiles.cs
+  - OLMCP.Server.Tests/Support/TestApp.cs
+  - OLMCP.Server.Tests/Unit/Shared/Pages/SiteAddressTests.cs
+  - OLMCP.Server.Tests/Unit/Shared/Preview/PreviewPassTests.cs
+  - OLMCP.Server.Tests/Unit/Shared/Preview/PreviewSettingsTests.cs
+  - OLMCP.Server.Tests/Unit/Shared/Preview/TryCounterTests.cs
+  - OLMCP.Server/OLMCP.Server.csproj
+  - OLMCP.Server/Program.cs
+  - OLMCP.Server/Shared/Hosting/HostReport.cs
+  - OLMCP.Server/Shared/Hosting/KeepFolder.cs
+  - OLMCP.Server/Shared/Hosting/ProxyReport.cs
+  - OLMCP.Server/Shared/Logging/SafeSink.cs
+  - OLMCP.Server/Shared/Pages/PageAnswer.cs
+  - OLMCP.Server/Shared/Pages/PageHead.cs
+  - OLMCP.Server/Shared/Pages/PageList.cs
+  - OLMCP.Server/Shared/Pages/SiteAddress.cs
+  - OLMCP.Server/Shared/Preview/Files/coming-soon.html
+  - OLMCP.Server/Shared/Preview/Files/preview.css
+  - OLMCP.Server/Shared/Preview/Files/preview.html
+  - OLMCP.Server/Shared/Preview/Files/show-code.js
+  - OLMCP.Server/Shared/Preview/PreviewFiles.cs
+  - OLMCP.Server/Shared/Preview/PreviewForm.cs
+  - OLMCP.Server/Shared/Preview/PreviewLock.cs
+  - OLMCP.Server/Shared/Preview/PreviewPass.cs
+  - OLMCP.Server/Shared/Preview/PreviewSettings.cs
+  - OLMCP.Server/Shared/Preview/TryCounter.cs
+  - OLMCP.Server/web.config
+  - README.md
+  - olmcp.client/.oxlintrc.json
+  - olmcp.client/e2e/accessibility.spec.ts
+  - olmcp.client/e2e/admin-pages.spec.ts
+  - olmcp.client/e2e/admin-shell.spec.ts
+  - olmcp.client/e2e/codeSearch.spec.ts
+  - olmcp.client/e2e/design.spec.ts
+  - olmcp.client/e2e/heads.spec.ts
+  - olmcp.client/e2e/health.spec.ts
+  - olmcp.client/e2e/home.spec.ts
+  - olmcp.client/e2e/keyboard.spec.ts
+  - olmcp.client/e2e/loadError.spec.ts
+  - olmcp.client/e2e/loading.spec.ts
+  - olmcp.client/e2e/lock.spec.ts
+  - olmcp.client/e2e/pages.spec.ts
+  - olmcp.client/e2e/public-menus.spec.ts
+  - olmcp.client/e2e/public-shell.spec.ts
+  - olmcp.client/e2e/screens.spec.ts
+  - olmcp.client/e2e/support/adminPages.ts
+  - olmcp.client/e2e/support/codeSearch.ts
+  - olmcp.client/e2e/support/contrast.ts
+  - olmcp.client/e2e/support/mainFrame.ts
+  - olmcp.client/e2e/support/pages.ts
+  - olmcp.client/e2e/support/screens.ts
+  - olmcp.client/e2e/support/watch.ts
+  - olmcp.client/e2e/targets.spec.ts
+  - olmcp.client/e2e/welcome.spec.ts
+  - olmcp.client/index.html
+  - olmcp.client/package.json
+  - olmcp.client/playwright.config.ts
+  - olmcp.client/src/App.test.tsx
+  - olmcp.client/src/App.tsx
+  - olmcp.client/src/components/Announcer.test.tsx
+  - olmcp.client/src/components/Announcer.tsx
+  - olmcp.client/src/components/LogoMark.test.tsx
+  - olmcp.client/src/components/LogoMark.tsx
+  - olmcp.client/src/components/MessagePage.test.tsx
+  - olmcp.client/src/components/MessagePage.tsx
+  - olmcp.client/src/components/PageArea.test.tsx
+  - olmcp.client/src/components/PageArea.tsx
+  - olmcp.client/src/components/PageHeading.test.tsx
+  - olmcp.client/src/components/PageHeading.tsx
+  - olmcp.client/src/components/Ridgeline.test.tsx
+  - olmcp.client/src/components/Ridgeline.tsx
+  - olmcp.client/src/components/SkipLink.test.tsx
+  - olmcp.client/src/components/SkipLink.tsx
+  - olmcp.client/src/components/ridgelineShapes.ts
+  - olmcp.client/src/core/api/client.test.ts
+  - olmcp.client/src/core/api/client.ts
+  - olmcp.client/src/core/api/errors.test.ts
+  - olmcp.client/src/core/api/errors.ts
+  - olmcp.client/src/core/api/queryClient.test.ts
+  - olmcp.client/src/core/api/queryClient.ts
+  - olmcp.client/src/core/routes/AdminLoadError.tsx
+  - olmcp.client/src/core/routes/FirstLoad.test.tsx
+  - olmcp.client/src/core/routes/FirstLoad.tsx
+  - olmcp.client/src/core/routes/LoadError.test.tsx
+  - olmcp.client/src/core/routes/LoadError.tsx
+  - olmcp.client/src/core/routes/PageLink.test.tsx
+  - olmcp.client/src/core/routes/PageLink.tsx
+  - olmcp.client/src/core/routes/lazyPage.test.tsx
+  - olmcp.client/src/core/routes/lazyPage.ts
+  - olmcp.client/src/core/routes/openFresh.ts
+  - olmcp.client/src/core/routes/pageFiles.test.ts
+  - olmcp.client/src/core/routes/pageFiles.ts
+  - olmcp.client/src/core/routes/pageList.test.ts
+  - olmcp.client/src/core/routes/pageList.ts
+  - olmcp.client/src/core/routes/router.test.tsx
+  - olmcp.client/src/core/routes/router.tsx
+  - olmcp.client/src/hooks/keptFocus.ts
+  - olmcp.client/src/hooks/useArrival.test.tsx
+  - olmcp.client/src/hooks/useArrival.ts
+  - olmcp.client/src/hooks/useMenu.test.tsx
+  - olmcp.client/src/hooks/useMenu.ts
+  - olmcp.client/src/hooks/useScreenRange.test.tsx
+  - olmcp.client/src/hooks/useScreenRange.ts
+  - olmcp.client/src/hooks/useWaited.ts
+  - olmcp.client/src/index.css
+  - olmcp.client/src/layouts/AdminFirstLoad.test.tsx
+  - olmcp.client/src/layouts/AdminFirstLoad.tsx
+  - olmcp.client/src/layouts/AdminLayout.test.tsx
+  - olmcp.client/src/layouts/AdminLayout.tsx
+  - olmcp.client/src/layouts/PublicLayout.test.tsx
+  - olmcp.client/src/layouts/PublicLayout.tsx
+  - olmcp.client/src/layouts/RootLayout.test.tsx
+  - olmcp.client/src/layouts/RootLayout.tsx
+  - olmcp.client/src/main.test.tsx
+  - olmcp.client/src/modules/admin/components/AdminMessage.test.tsx
+  - olmcp.client/src/modules/admin/components/AdminMessage.tsx
+  - olmcp.client/src/modules/admin/components/AdminPhoneHeader.test.tsx
+  - olmcp.client/src/modules/admin/components/AdminPhoneHeader.tsx
+  - olmcp.client/src/modules/admin/components/AdminSidebar.test.tsx
+  - olmcp.client/src/modules/admin/components/AdminSidebar.tsx
+  - olmcp.client/src/modules/admin/components/AdminSkeletons.test.tsx
+  - olmcp.client/src/modules/admin/components/AdminSkeletons.tsx
+  - olmcp.client/src/modules/admin/components/adminMenu.test.ts
+  - olmcp.client/src/modules/admin/components/adminMenu.ts
+  - olmcp.client/src/modules/admin/pages/AdminNotFoundPage.test.tsx
+  - olmcp.client/src/modules/admin/pages/AdminNotFoundPage.tsx
+  - olmcp.client/src/modules/admin/pages/AdminNotReadyPage.test.tsx
+  - olmcp.client/src/modules/admin/pages/AdminNotReadyPage.tsx
+  - olmcp.client/src/modules/admin/pages/DashboardPage.test.tsx
+  - olmcp.client/src/modules/admin/pages/DashboardPage.tsx
+  - olmcp.client/src/modules/admin/pages/adminPageList.test.ts
+  - olmcp.client/src/modules/admin/pages/adminPageList.ts
+  - olmcp.client/src/modules/public/components/ArchPicture.test.tsx
+  - olmcp.client/src/modules/public/components/ArchPicture.tsx
+  - olmcp.client/src/modules/public/components/BottomMenu.test.tsx
+  - olmcp.client/src/modules/public/components/BottomMenu.tsx
+  - olmcp.client/src/modules/public/components/MoreSheet.test.tsx
+  - olmcp.client/src/modules/public/components/MoreSheet.tsx
+  - olmcp.client/src/modules/public/components/PublicFooter.test.tsx
+  - olmcp.client/src/modules/public/components/PublicFooter.tsx
+  - olmcp.client/src/modules/public/components/PublicHeader.test.tsx
+  - olmcp.client/src/modules/public/components/PublicHeader.tsx
+  - olmcp.client/src/modules/public/components/PublicSkeletons.test.tsx
+  - olmcp.client/src/modules/public/components/PublicSkeletons.tsx
+  - olmcp.client/src/modules/public/components/WelcomeArea.test.tsx
+  - olmcp.client/src/modules/public/components/WelcomeArea.tsx
+  - olmcp.client/src/modules/public/components/publicMenus.test.ts
+  - olmcp.client/src/modules/public/components/publicMenus.ts
+  - olmcp.client/src/modules/public/pages/HomePage.test.tsx
+  - olmcp.client/src/modules/public/pages/HomePage.tsx
+  - olmcp.client/src/modules/public/pages/NotFoundPage.test.tsx
+  - olmcp.client/src/modules/public/pages/NotFoundPage.tsx
+  - olmcp.client/src/modules/public/pages/NotReadyPage.test.tsx
+  - olmcp.client/src/modules/public/pages/NotReadyPage.tsx
+  - olmcp.client/src/ui/Button.test.tsx
+  - olmcp.client/src/ui/Button.tsx
+  - olmcp.client/src/ui/IconButton.test.tsx
+  - olmcp.client/src/ui/IconButton.tsx
+  - olmcp.client/src/ui/Panel.test.tsx
+  - olmcp.client/src/ui/Panel.tsx
+  - olmcp.client/src/ui/Skeleton.test.tsx
+  - olmcp.client/src/ui/Skeleton.tsx
+  - olmcp.client/src/ui/buttonClasses.test.tsx
+  - olmcp.client/src/ui/buttonClasses.ts
+  - olmcp.client/test/contract.ts
+  - olmcp.client/test/listeners.ts
+  - olmcp.client/vite.config.ts
+  - tools/accepted-findings.json
+  - tools/deploy/app-offline.test.mjs
+  - tools/deploy/app_offline.htm
+  - tools/deploy/deploy.mjs
+  - tools/deploy/deploy.test.mjs
+  - tools/deploy/download-package.mjs
+  - tools/deploy/download-package.test.mjs
+  - tools/deploy/find-package.mjs
+  - tools/deploy/find-package.test.mjs
+  - tools/deploy/keep-list.json
+  - tools/deploy/keep-rules.check.mjs
+  - tools/deploy/wait-for-health.mjs
+  - tools/deploy/wait-for-health.test.mjs
+  - tools/deploy/web-deploy.mjs
+  - tools/deploy/web-deploy.test.mjs
+  - tools/gates/findings.test.mjs
+  - tools/gates/licenses.test.mjs
+  - tools/gates/lint-rules.check.mjs
+  - tools/gates/notices.mjs
+  - tools/gates/notices.test.mjs
+  - tools/gates/package-age.test.mjs
+  - tools/gates/package-content.mjs
+  - tools/gates/package-content.test.mjs
+  - tools/gates/package-exceptions.json
+  - tools/gates/project-settings.test.mjs
+  - tools/gates/size-budgets.mjs
+  - tools/gates/size-budgets.test.mjs
+  - tools/gates/theme-tokens.mjs
+  - tools/gates/theme-tokens.test.mjs
+  - tools/gates/workflow-content.test.mjs
+  - tools/get-tools.sh
+  - tools/get-tools.test.mjs
+  - tools/launch-check/not-ready.mjs
+  - tools/launch-check/not-ready.test.mjs
+  - tools/preview-code/preview-code.mjs
+  - tools/preview-code/preview-code.test.mjs
+  - tools/repo-settings/repo-settings.mjs
+  - tools/repo-settings/repo-settings.test.mjs
+  - tools/repo-settings/settings.json
+  - tools/run-lighthouse.mjs
+  - tools/run-lighthouse.test.mjs
+  - tools/share-picture/arch-colors.test.mjs
+  - tools/share-picture/share-picture.mjs
+  - tools/share-picture/share-picture.test.mjs
+  - tools/with-app.mjs
+  - tools/with-app.test.mjs
+findings:
+  critical: 0
+  warning: 14
+  info: 15
+  total: 29
+status: issues_found
+---
+
+# Phase 03: Code Review Report
+
+## Summary
+
+Four reviewers read the 233 files at the same time, at commit `25ec037` against `ecaaebb`: the server, the client, the client's tests, and the tools with the workflows. This page holds their merged results. The security review is in `03-SECURITY.md`.
+
+There were no critical findings, 14 warnings and 15 notes. The reviewers read the code. They ran no build and no test suite.
+
+19 findings are still open.
+
+## Critical Issues
+
+None.
+
+## Warnings
+
+| Id | File | What was wrong | Outcome | Commits |
+|---|---|---|---|---|
+| WR-01 | `OLMCP.Server.Tests/Hosting/HostReportTests.cs` | A search for the port number could match other digits in a log line. | To be fixed | none |
+| WR-02 | `OLMCP.Server.Tests/Hosting/HostReportTests.cs` | The test of a silent database could end before the app had asked the database. | To be fixed | none |
+| WR-03 | `olmcp.client/src/core/api/client.ts` | A web page in place of an API answer, such as "Coming soon", counted as success when the caller checks no value. | To be fixed | none |
+| WR-04 | `olmcp.client/src/core/api/client.ts` | A sign-in refresh that is itself refused waited for itself for 15 seconds. | To be fixed | none |
+| WR-05 | `olmcp.client/src/modules/admin/pages/AdminNotReadyPage.test.tsx` | The report said that no test ties the admin pages to their "ready" mark. | Not a fault. `AdminNotReadyPage.test.tsx` already checks each admin page against its mark | none |
+| WR-06 | `olmcp.client/src/core/routes/pageFiles.ts` | When an inner page is built, no test would show that its file and its loading shapes were forgotten. | To be fixed | none |
+| WR-07 | `olmcp.client/e2e/welcome.spec.ts` | The test that nothing jumps used a measure that only Chromium has, so it would fail in Firefox and WebKit. | To be fixed | none |
+| WR-08 | `olmcp.client/e2e/support/pages.ts` | Some tests passed on a phone project without measuring anything. | To be fixed | none |
+| WR-09 | `olmcp.client/src/modules/admin/components/AdminSidebar.test.tsx` | The test of the pressed color never pressed. | To be fixed | none |
+| WR-10 | `olmcp.client/e2e/public-menus.spec.ts` | The contrast test of the open sheet could pass with no words measured. | To be fixed | none |
+| WR-11 | `olmcp.client/e2e/support/watch.ts` | The watch for page errors asked every browser for a message that Chromium writes. | To be fixed | none |
+| WR-12 | `tools/gates/package-content.mjs` | The package check missed three ways to open the "Coming soon" lock in `web.config`. | To be fixed | none |
+| WR-13 | `tools/gates/theme-tokens.mjs` | The comment claims more than the check does. | Waits for the owner (B-118) | none |
+| WR-14 | `.gitignore` | The login file of the host is not ignored by git. | Waits for the owner, before Phase 6 (B-119) | none |
+
+## Info
+
+| Id | File | What was wrong | Outcome | Commits |
+|---|---|---|---|---|
+| IN-01 | `OLMCP.Server.Tests/Preview/PreviewLockTests.cs` | A test about log lines did not show that the lines it reads are the right ones. | To be fixed | none |
+| IN-02 | `OLMCP.Server.Tests/Support/` | Another way to steady the database tests of backlog item B-82. | Kept with B-82 | none |
+| IN-03 | `(given in private)` | One note was given to the owner in private (D-45, D-101). | Waits for the owner's answer, given in private | none |
+| IN-04 | `olmcp.client/src/core/routes/LoadError.tsx` | "Try again" loads the page file again, not data that failed. No page reads data yet. | Put off to the first plan that reads data. The owner decides then (D-322, B-78) | none |
+| IN-05 | `olmcp.client/src/core/routes/router.tsx` | A break in a layout would show the technical error page of the router. | Waits for the owner (B-115) | none |
+| IN-06 | `olmcp.client/src/components/Announcer.tsx` | The word "Loading." stayed in the hidden line for screen readers after the page had come. | To be fixed | none |
+| IN-07 | `olmcp.client/src/App.tsx` | In development two routers were made and one was never used. | To be fixed | none |
+| IN-08 | `olmcp.client/.oxlintrc.json` | A lint exception for the admin layout also covered a public file. | To be fixed | none |
+| IN-09 | `olmcp.client/e2e/admin-shell.spec.ts` | One test could not fail. | To be fixed | none |
+| IN-10 | `olmcp.client/e2e/accessibility.spec.ts` | The contrast helper gave no fault when it had measured no words. | To be fixed | none |
+| IN-11 | `olmcp.client/e2e/targets.spec.ts` | The button size helper gave no fault when it had found no buttons. | To be fixed | none |
+| IN-12 | `olmcp.client/src/modules/admin/components/AdminSidebar.tsx` | The logo mark in the sidebar grows with large text. D-341 says 40 px. | Waits for the owner (B-116) | none |
+| IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | Waits for the owner (B-117) | none |
+| IN-14 | `tools/deploy/web-deploy.mjs` | A deploy that is stopped with Ctrl+Break ended at once, without its cleanup. | To be fixed | none |
+| IN-15 | `tools/repo-settings/settings.json` | Nothing checks that the host login is stored in the environment and not for the whole repo. | Waits for the owner, before Phase 6 (B-120) | none |
+
+## The fixes, looked at once more
+
+Not done yet.
