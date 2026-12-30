@@ -152,7 +152,7 @@ const otherColors = [
   'color-mix(in oklab, var(--color-ink) 55%, transparent)',
   'color-mix(in oklab, currentcolor 50%, transparent)',
 ];
-const colorFunctions = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|device-cmyk)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g;
+const colorFunctions = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|device-cmyk)\(/g;
 // The names of CSS. Those of the system, as in high contrast mode, are the reader's own and are not here.
 const colorNames = new Set(
   `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood
@@ -193,20 +193,37 @@ export function tokenProblems(css) {
 
 const inDesign = new Set([...Object.values(tokens), ...otherColors].map(plain));
 
+// An address, words in quotes, a comment, or one escaped character.
+const noRule = /url\(\s*(?:"(?:\\.|[^"\\])*"\s*|'(?:\\.|[^'\\])*'\s*|[^"'\s)][^)]*)?\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\/|\\./gi;
+const withoutWords = (found) => (found.startsWith('\\') ? '_' : found.startsWith('/*') ? ' ' : "''");
+
+// Hands each color function to the judge, up to its own closing bracket, and gives back what is left.
+function judgeFunctions(value, judge) {
+  let left = '';
+  let at = 0;
+  for (const { index, 0: name } of value.matchAll(colorFunctions)) {
+    if (index < at) continue;
+    let end = index + name.length;
+    for (let open = 1; open > 0 && end < value.length; end += 1) {
+      if (value[end] === '(') open += 1;
+      if (value[end] === ')') open -= 1;
+    }
+    left += value.slice(at, index) + judge(value.slice(index, end));
+    at = end;
+  }
+  return left + value.slice(at);
+}
+
 // Every color written in a rule that is not one of the design. Addresses, words in quotes and font names hold none.
 export function otherColorsIn(css) {
-  const rules = noComments(css)
-    .replace(/url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none')
-    .replace(/"[^"]*"|'[^']*'/g, "''");
+  const rules = css.replace(noRule, withoutWords);
   const found = new Set();
   const judge = (color) => {
     if (!inDesign.has(plain(color))) found.add(plain(color));
     return ' ';
   };
   for (const [, value] of rules.matchAll(/(?<=[{};]\s*)(?!font(?:-family)?\s*:)[\w-]+\s*:([^;{}]*)(?=[;}])/gi)) {
-    value
-      .toLowerCase()
-      .replace(colorFunctions, judge)
+    judgeFunctions(value.toLowerCase(), judge)
       .replace(/#[\da-f]{3,8}(?![\w-])/g, judge)
       .replace(/(?<![\w-])[a-z]+(?![\w(-])/g, (word) => (colorNames.has(word) ? judge(word) : word));
   }

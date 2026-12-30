@@ -26,9 +26,9 @@ for (const [name, bad] of [
   });
 }
 
-// On Linux git tells capitals apart, so the check does too.
+// On Linux git tells capitals apart, so the check does too. The ignore list of the user does not count.
 const ignored = (path) =>
-  spawnSync('git', ['-c', 'core.ignorecase=false', 'check-ignore', '--quiet', '--no-index', path], {
+  spawnSync('git', ['-c', 'core.ignorecase=false', '-c', 'core.excludesFile=', 'check-ignore', '--quiet', '--no-index', path], {
     cwd: new URL('../../', import.meta.url),
     stdio: 'ignore',
   }).status;

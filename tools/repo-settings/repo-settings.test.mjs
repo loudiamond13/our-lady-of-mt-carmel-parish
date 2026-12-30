@@ -43,6 +43,8 @@ const environment = `${base}/environments/production`;
 const branches = `${environment}/deployment-branch-policies`;
 const branchList = `${branches}?per_page=100`;
 const secretList = `${base}/actions/secrets?per_page=100`;
+const environmentList = `${base}/environments?per_page=100`;
+const environments = (...names) => ok({ total_count: names.length, environments: names.map((name) => ({ name })) });
 
 const ruleset = {
   name: 'Protect main',
@@ -205,6 +207,7 @@ function answers() {
     }),
     [branchList]: listed(entry('main')),
     [secretList]: secrets('EXAMPLE_OTHER'),
+    [environmentList]: environments('production'),
     [rulesList]: ok([{ id: 7, name: 'Protect main', target: 'branch', enforcement: 'active' }]),
     [`${base}/rulesets/7`]: ok(remoteRuleset()),
   };
@@ -655,12 +658,12 @@ test('D-303, D-388: only --check asks about secrets, and only for their names', 
     const result = tool(args, { github });
 
     assert.equal(result.code, 0, result.all);
-    const asked = result.calls.filter((call) => call.path.includes('/secrets')).map(({ method, path }) => [method, path]);
-    assert.deepEqual(asked, args[0] === '--check' ? [['GET', secretList]] : [], args[0]);
+    const asked = result.calls.filter((call) => /\/secrets|\/environments\?/.test(call.path)).map(({ method, path }) => [method, path]);
+    assert.deepEqual(asked, args[0] === '--check' ? [['GET', secretList], ['GET', environmentList]] : [], args[0]);
   }
 });
 
-const loginStep = 'The login of the host is not stored for the whole repo (D-388)';
+const loginStep = 'The login of the host is only in the environment production (D-388)';
 const hostNames = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
 
 test('D-388: --check reports each part of the host login that is stored for the whole repo', () => {
@@ -675,6 +678,36 @@ test('D-388: --check reports each part of the host login that is stored for the 
       'Differences from the plan: 1',
     ]);
     assert.doesNotMatch(result.all, /MADE_UP_OTHER/);
+  }
+});
+
+test('D-388: --check reports a host login in another environment than production', () => {
+  const second = `${base}/environments/second%20place/secrets?per_page=100`;
+  const withSecond = (...names) => (table) => {
+    table[environmentList] = environments('production', 'second place');
+    table[second] = secrets('MADE_UP_OTHER', ...names);
+  };
+
+  const clean = checked(withSecond());
+  assert.equal(clean.code, 0, clean.all);
+
+  const result = checked(withSecond('HOST_PASSWORD'));
+  assert.equal(result.code, 1, result.all);
+  assert.match(result.err, /HOST_PASSWORD: it is also in the environment "?second place"?\. It belongs in the environment production only\./);
+  assert.doesNotMatch(result.all, /MADE_UP_OTHER/);
+
+  // An environment that has no list, or a list of environments that is not complete, proves nothing.
+  for (const change of [
+    (table) => {
+      withSecond()(table);
+      table[second] = { status: 404, body: { message: 'Not Found' } };
+    },
+    (table) => (table[environmentList] = ok({ ...environments('production').body, total_count: 2 })),
+    (table) => (table[environmentList] = ok({ total_count: 1, environments: [{}] })),
+  ]) {
+    const unread = checked(change);
+    assert.equal(unread.code, 2, unread.all);
+    assert.ok(unread.err.includes(`cannot read: ${loginStep}: `), unread.err);
   }
 });
 

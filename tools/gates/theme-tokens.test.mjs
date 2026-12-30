@@ -159,6 +159,9 @@ for (const [what, rule, said] of [
   ['a color function around a token', '.x{color:rgb(from var(--color-navy) r g b/.5)}', 'rgb(from var(--color-navy) r g b/.5)'],
   ['a mix of colors', '.x{color:color-mix(in oklab,var(--color-ink) 20%,transparent)}', 'color-mix(in oklab, var(--color-ink) 20%, transparent)'],
   ['a color in a helper value', '.x{--tw-ring-color:#123456}', '#123456'],
+  ['a color after an escaped quote in words', String.raw`.a{content:"\""}.x{color:#123456}.b{content:""}`, '#123456'],
+  ['a color after an escaped quote in a name', String.raw`.a\'b{margin:0}.x{color:#123456}.b{content:''}`, '#123456'],
+  ['a color function with deep brackets', '.x{color:rgb(var(--a,calc(1*var(--b,2))) 0 0)}', 'rgb(var(--a, calc(1*var(--b, 2))) 0 0)'],
   ['a color after a nested rule', '.x{&:hover{margin:0}color:#123456}', '#123456'],
 ]) {
   test(`D-386: a stylesheet with ${what} that is not in the design fails`, async (t) => {

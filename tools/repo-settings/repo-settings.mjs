@@ -254,18 +254,27 @@ function apply({ repo, steps, gh, log, error }) {
 
 // D-388: only a login in the environment production is kept from other branches.
 export const hostSecrets = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
-const loginStep = { name: 'The login of the host is not stored for the whole repo (D-388)' };
+const loginStep = { name: 'The login of the host is only in the environment production (D-388)' };
 
 // GitHub gives the names of secrets here, never a value. Other names are not printed.
 function checkLogin(gh, base, report) {
-  const { total_count, secrets } = read(gh, `${base}/actions/secrets?per_page=100`) ?? {};
-  if (!Array.isArray(secrets) || !secrets.every((entry) => typeof entry?.name === 'string') || total_count !== secrets.length) {
-    throw new Unreadable('the list of secrets is not complete, or has a shape that is not known');
-  }
-  for (const name of hostSecrets) {
-    if (secrets.some((entry) => entry.name.toUpperCase() === name)) {
-      report.different.push(`${name}: any branch could read it. It belongs in the environment production only.`);
+  const names = (path, field) => {
+    const { total_count, [field]: list } = read(gh, `${base}/${path}?per_page=100`) ?? {};
+    if (!Array.isArray(list) || !list.every((entry) => typeof entry?.name === 'string') || total_count !== list.length) {
+      throw new Unreadable(`the list of ${field} is not complete, or has a shape that is not known`);
     }
+    return list.map((entry) => entry.name);
+  };
+  const look = (path, where) => {
+    const stored = names(path, 'secrets').map((name) => name.toUpperCase());
+    for (const name of hostSecrets.filter((entry) => stored.includes(entry))) {
+      report.different.push(`${name}: ${where}. It belongs in the environment production only.`);
+    }
+  };
+  look('actions/secrets', 'any branch could read it');
+  for (const place of names('environments', 'environments')) {
+    if (place.toLowerCase() === 'production') continue;
+    look(`environments/${encodeURIComponent(place)}/secrets`, `it is also in the environment ${show(place)}`);
   }
 }
 
