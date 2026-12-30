@@ -17,8 +17,8 @@ public sealed partial class ComingSoonTests
 
     private static readonly string[] Files =
     [
-        "/preview-files/logo.svg", "/preview-files/preview.css", "/preview-files/red-hat-display.woff2",
-        "/preview-files/red-hat-text.woff2", "/preview-files/ridgeline.svg",
+        "/preview-files/favicon.svg", "/preview-files/logo.svg", "/preview-files/preview.css",
+        "/preview-files/red-hat-display.woff2", "/preview-files/red-hat-text.woff2", "/preview-files/ridgeline.svg",
     ];
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -220,6 +220,26 @@ public sealed partial class ComingSoonTests
             Polygon().Matches(drawing).Select(shape => (shape.Groups[1].Value, shape.Groups[2].Value)));
         Assert.Contains("viewBox=\"0 0 1440 300\"", drawing, StringComparison.Ordinal);
         Assert.Contains("preserveAspectRatio=\"none\"", drawing, StringComparison.Ordinal);
+    }
+
+    // D-360: the tab shows the approved icon (D-62). The file of the site itself stays locked.
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/preview")]
+    public async Task TheTabShowsTheIconOfTheSite(string address)
+    {
+        using var web = Web();
+        await using var app = Locked(web, site: null);
+        using var client = app.CreateClient();
+
+        var page = await client.GetStringAsync(address, Cancel);
+        var icon = await client.GetStringAsync("/preview-files/favicon.svg", Cancel);
+
+        Assert.Contains(
+            """<link rel="icon" type="image/svg+xml" href="/preview-files/favicon.svg" />""", page, StringComparison.Ordinal);
+        Assert.Equal(
+            RepositoryFiles.Read("olmcp.client", "public", "favicon.svg").ReplaceLineEndings("\n"),
+            icon.ReplaceLineEndings("\n"));
     }
 
     // The logo mark on navy, with the numbers of the contract.

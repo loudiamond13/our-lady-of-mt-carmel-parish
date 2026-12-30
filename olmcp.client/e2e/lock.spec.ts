@@ -76,6 +76,23 @@ test('Coming soon shows at every address and every size', async ({ page }) => {
   await expectComingSoonEverywhere(page);
 });
 
+test('the two lines of the parish name on Coming soon are about the same length (D-361)', async ({ page }) => {
+  for (const width of [834, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+
+    const lines = await page.getByRole('heading', { level: 1 }).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return [...range.getClientRects()].map((line) => line.width);
+    });
+
+    expect(lines).toHaveLength(2);
+    expect(Math.min(...lines) / Math.max(...lines)).toBeGreaterThan(0.6);
+  }
+});
+
 test('the hills of Coming soon keep their height when the text grows', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText(soon)).toBeVisible();

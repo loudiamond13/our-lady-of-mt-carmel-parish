@@ -81,6 +81,8 @@ h1 {
   font-weight: 700;
   line-height: 1.03;
   letter-spacing: -0.035em;
+  /* The lines of the parish name are about the same length (D-361). */
+  text-wrap: balance;
 }
 
 p {
@@ -201,6 +203,7 @@ p {
   font-size: 1.75rem;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  text-wrap: wrap;
 }
 
 .code-page p {

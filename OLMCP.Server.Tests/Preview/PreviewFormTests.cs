@@ -455,7 +455,8 @@ public sealed partial class PreviewFormTests
         var page = await client.GetStringAsync(Address, Cancel);
         var named = FileAddress().Matches(page).Select(match => match.Groups[1].Value).ToList();
 
-        Assert.Equal(["/preview-files/preview.css", "/preview-files/show-code.js"], named);
+        Assert.Equal(
+            ["/preview-files/favicon.svg", "/preview-files/preview.css", "/preview-files/show-code.js"], named);
         foreach (var path in named)
         {
             using var response = await client.GetAsync(Site + path, Cancel);
