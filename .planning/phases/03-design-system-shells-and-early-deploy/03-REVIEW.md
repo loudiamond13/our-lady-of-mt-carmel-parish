@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-29T20:26:59-06:00"
+updated: "2026-12-30T08:32:49-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -315,3 +315,18 @@ Two notes of the reviewer change nothing now:
 
 - `tools/with-app.mjs` does not clean up after Ctrl+Break either. It is a test helper, not a deploy script. It is in `deferred-items.md`.
 - The page watch still asks Firefox and WebKit for the dropped request. Only the weekly run on GitHub can show if that holds.
+
+## The second look, after the owner's check
+
+One reviewer read the changes made during the owner's check, `ebb9bc1` to `79f8f61`. No critical finding, 2 warnings and 6 notes. The numbers start with S2, because this report already has a WR-01.
+
+| Id | What was wrong | Outcome |
+|---|---|---|
+| S2-01 | The logo in the side panel of the admin phone grew to 80 px with large text, against D-341, and left too little room for the name | Fixed in `d33fc2c`. The sidebar and the tablet strip wait for the owner (B-116) |
+| S2-02 | With text at 200% the side panel covers a part of the menu button | Waits for the owner (B-122) |
+| S2-03 | In high contrast a busy button did not look like a disabled one (D-365) | Fixed in `d33fc2c` |
+| S2-04 | In high contrast the side panel has no edge | Waits for the owner (B-123), with the marks of the current page |
+| S2-05 | Each client test got the styles of the site without asking for them | Fixed in `d33fc2c` |
+| S2-06 | Loading shapes can be too large when the browser has a smallest font size | Waits for the owner (B-124) |
+| S2-07 | The tests of the sliding menus could fail on a slow computer | Fixed in `d33fc2c`. The movement is stopped in the same moment as the press |
+| S2-08 | A failed test could leave the next ones "offline", and one place of the notch test was measured above the footer link | Fixed in `d33fc2c` |

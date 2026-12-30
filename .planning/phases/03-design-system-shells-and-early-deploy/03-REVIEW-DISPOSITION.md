@@ -123,7 +123,7 @@ findings:
 open: 0
 total: 29
 recorded: "2026-12-29T20:26:59-06:00"
-updated: "2026-12-29T20:26:59-06:00"
+updated: "2026-12-30T08:32:49-06:00"
 ---
 
 # Phase 03: Code Review Disposition
@@ -163,3 +163,7 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | IN-15 | info | deferred | Waits for the owner, before Phase 6 (B-120) |
 
 `fixed`: 19. `skipped` (no change was needed, or the owner accepted it): 1. `deferred`: 9. `open`: 0.
+
+## The second look, after the owner's check
+
+Eight findings, S2-01 to S2-08 in `03-REVIEW.md`: 5 fixed, 3 deferred to the owner (B-122, B-123, B-124). None is open.
