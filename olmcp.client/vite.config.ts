@@ -7,6 +7,7 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // The local HTTPS certificate of the dev server. CI has none, so only the dev server asks for it.
@@ -30,8 +31,16 @@ const target = env.ASPNETCORE_HTTPS_PORT
   : (env.ASPNETCORE_URLS?.split(';')[0] ?? 'https://localhost:7116');
 const toServer = { target, secure: false };
 
+// The dev server adds the styles by script, so the hidden start message of index.html would flash on each load.
+// The link loads them first, as in the built site.
+const stylesFirst: Plugin = {
+  name: 'styles-first',
+  apply: 'serve',
+  transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'stylesheet', href: '/src/index.css' }, injectTo: 'head' }],
+};
+
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), stylesFirst],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
