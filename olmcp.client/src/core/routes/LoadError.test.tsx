@@ -355,7 +355,8 @@ test('under a layout that is loaded too, a second failure opens the page fresh',
 
   await app.tryAgain.click();
   await expect.poll(() => failLater.length).toBe(1);
-  await new Promise((done) => setTimeout(done, 100));
+  expect(app.router.state.revalidation).toBe('loading');
+  await expect.element(app.tryAgain).toHaveAttribute('aria-disabled', 'true');
   failLater[0]!(new Error('gone'));
 
   await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
@@ -474,11 +475,13 @@ test('without a connection the message of the admin portal comes back after the 
   adminLayout.mockImplementation(fails);
   const app = await open('/admin');
   await expect.element(app.tryAgain).toBeVisible();
-  adminLayout.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(new Error('again')), 500)));
+  let failAgain: ((reason: Error) => void) | undefined;
+  adminLayout.mockImplementation(() => new Promise((_, reject) => (failAgain = reject)));
 
   await app.tryAgain.click();
 
   await expect.poll(() => app.screen.container.querySelectorAll('.animate-skeleton').length).toBeGreaterThan(0);
+  failAgain?.(new Error('again'));
   await expect.element(app.tryAgain).toBeVisible();
   await expect.element(app.heading(couldNotLoad)).toHaveFocus();
   await expect.element(app.readOut).toHaveTextContent(checkAndTry);
@@ -489,10 +492,13 @@ test('when the admin layout fails again after "Try again", the page opens fresh'
   adminLayout.mockImplementation(fails);
   const app = await open('/admin');
   await expect.element(app.tryAgain).toBeVisible();
-  // Slow enough for the shapes to stand in the place of the message.
-  adminLayout.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(new Error('again')), 500)));
+  let failAgain: ((reason: Error) => void) | undefined;
+  adminLayout.mockImplementation(() => new Promise((_, reject) => (failAgain = reject)));
 
   await app.tryAgain.click();
+  // The shapes stand in the place of the message by then.
+  await expect.poll(() => app.screen.container.querySelectorAll('.animate-skeleton').length).toBeGreaterThan(0);
+  failAgain?.(new Error('again'));
 
   await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
 });

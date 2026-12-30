@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { queryClient, type ReadingQuery } from '@/core/api/queryClient';
+import { queryClient, readEarly, type ReadingQuery } from '@/core/api/queryClient';
 
 import { pageFileAt } from './pageFiles';
 import { PageLink } from './PageLink';
@@ -145,18 +145,27 @@ for (const [name, connection] of spending) {
   });
 }
 
-// Long enough for a failure to arrive, or for a second read to start.
-const aMoment = () => new Promise((done) => setTimeout(done, 50));
+// A read that starts later and is done. One that started before it would have been asked for by then.
+async function aLaterRead() {
+  const later: ReadingQuery<string> = { queryKey: ['a later read'], queryFn: () => Promise.resolve('there') };
+  readEarly(later);
+  await expect.poll(() => queryClient.getQueryData(later.queryKey)).toBe('there');
+}
 
 // The console rule of the test setup fails this test when anything is written.
 test('a failed early load shows nothing and writes nothing', async () => {
   const app = await open();
-  load.mockRejectedValue(new Error('gone'));
+  // A plain function: a stand-in of Vitest would catch the failure itself.
+  let asked = 0;
+  vi.mocked(pageFileAt).mockReturnValueOnce(() => {
+    asked += 1;
+    return Promise.reject(new Error('gone'));
+  });
 
   focusOn(app.news);
-  await aMoment();
+  await aLaterRead();
 
-  expect(load).toHaveBeenCalledOnce();
+  expect(asked).toBe(1);
   expect(app.screen.container.textContent).toBe('RestHome News');
 });
 
@@ -197,7 +206,8 @@ test('a failed early read shows nothing, and the page after it reads for itself'
   const app = await open();
   read.mockRejectedValueOnce(new Error('gone'));
   focusOn(app.news);
-  await aMoment();
+  // A failed early read is taken out again.
+  await expect.poll(() => queryClient.getQueryState(latest.queryKey)).toBeUndefined();
   expect(app.screen.container.textContent).toBe('RestHome News');
   expect(read).toHaveBeenCalledOnce();
 
@@ -216,7 +226,7 @@ test('a failed early read keeps what was read before', async () => {
 
   focusOn(app.home);
   focusOn(app.news);
-  await aMoment();
+  await expect.poll(() => queryClient.getQueryState(old.queryKey)?.status).toBe('error');
 
   expect(read).toHaveBeenCalledTimes(2);
   expect(queryClient.getQueryData(old.queryKey)).toBe('first');
@@ -229,7 +239,7 @@ test('a link does not read again what the open page shows, also after a failure'
   await expect.element(app.screen.getByText('Could not read')).toBeVisible();
 
   focusOn(app.news);
-  await aMoment();
+  await aLaterRead();
 
   expect(read).not.toHaveBeenCalled();
   await expect.element(app.screen.getByText('Could not read')).toBeVisible();
@@ -248,7 +258,7 @@ test('a page that waits for an early read shows its failure, and reads once', as
   fail(new Error('gone'));
 
   await expect.element(app.screen.getByText('Could not read')).toBeVisible();
-  await aMoment();
+  await aLaterRead();
   expect(read).toHaveBeenCalledOnce();
 });
 

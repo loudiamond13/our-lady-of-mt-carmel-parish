@@ -70,7 +70,8 @@ const shiftSum = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number | undefined>((done) => {
-        // The browser reports a shift a moment after the frame that had it.
+        // D-385: a fixed wait. The browser reports a shift a moment after the frame that had it, and tells nothing
+        // when there was none.
         setTimeout(() => done(window.shiftSum), 100);
       }),
   );
@@ -194,8 +195,12 @@ test('with data saver on, a pointer on a link loads nothing before the click', a
 
   await newsLink(page).hover();
   await newsLink(page).focus();
-  // Longer than the wait for shapes, so a load started by the pointer would have been asked for.
-  await page.waitForTimeout(500);
+  // A later request that is done. A load started by the pointer would have been asked for before it.
+  await page.evaluate(async () => {
+    const picture = new Image();
+    picture.src = '/favicon.svg?later';
+    await picture.decode();
+  });
   expect(asked).toEqual([]);
   await newsLink(page).click();
 

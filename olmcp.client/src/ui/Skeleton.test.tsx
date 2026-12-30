@@ -162,7 +162,8 @@ test('shapes that show at different times fade together', async () => {
       <SkeletonLine surface="page">{title}</SkeletonLine>
     </p>,
   );
-  await new Promise((done) => setTimeout(done, 300));
+  const shown = Number(document.timeline.currentTime);
+  await expect.poll(() => Number(document.timeline.currentTime)).toBeGreaterThan(shown + 100);
   const second = await render(<SkeletonBlock surface="navy" size="h-11 w-11" radius="rounded-control" />);
   const block = second.container.firstElementChild!;
   const inStep = () => [fade(first.container.querySelector('span')!), fade(block)].map((one) => one.startTime);

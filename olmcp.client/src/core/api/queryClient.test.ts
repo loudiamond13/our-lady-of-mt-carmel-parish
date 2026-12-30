@@ -19,8 +19,15 @@ async function failed(observer: ReturnType<typeof show>) {
   await expect.poll(() => observer.getCurrentResult().status).toBe('error');
 }
 
-// Long enough for a second read to start.
-const aMoment = () => new Promise((done) => setTimeout(done, 50));
+// Another page part, shown after the first and set to read again each time. Once it did, the first had its turn.
+async function witness() {
+  const readAgain = vi.fn<() => Promise<string>>().mockResolvedValue('there');
+  const always = { refetchOnReconnect: 'always', refetchOnWindowFocus: 'always' } as const;
+  const observer = new QueryObserver(queryClient, { queryKey: ['witness'], queryFn: readAgain, ...always });
+  stops.push(observer.subscribe(() => {}));
+  await expect.poll(() => observer.getCurrentResult().fetchStatus).toBe('idle');
+  return () => expect.poll(() => readAgain.mock.calls.length).toBe(2);
+}
 
 beforeEach(() => {
   read.mockReset().mockRejectedValue(new Error('gone'));
@@ -55,10 +62,11 @@ test('offline, a read runs and fails instead of waiting', async () => {
 test('coming back online does not read again', async () => {
   const observer = show();
   await failed(observer);
+  const itsTurn = await witness();
 
   onlineManager.setOnline(false);
   onlineManager.setOnline(true);
-  await aMoment();
+  await itsTurn();
 
   expect(read).toHaveBeenCalledOnce();
 });
@@ -66,10 +74,11 @@ test('coming back online does not read again', async () => {
 test('coming back to the window does not read again', async () => {
   const observer = show();
   await failed(observer);
+  const itsTurn = await witness();
 
   focusManager.setFocused(false);
   focusManager.setFocused(true);
-  await aMoment();
+  await itsTurn();
 
   expect(read).toHaveBeenCalledOnce();
 });
@@ -79,7 +88,7 @@ test('a page shown again after a failure does not read again', async () => {
   for (const stop of stops.splice(0)) stop();
 
   const again = show();
-  await aMoment();
+  await witness();
 
   expect(read).toHaveBeenCalledOnce();
   expect(again.getCurrentResult().status).toBe('error');
