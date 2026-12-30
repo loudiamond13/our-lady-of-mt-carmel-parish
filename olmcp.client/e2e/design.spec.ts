@@ -162,6 +162,17 @@ const mainButton: Look = {
 };
 const rowOnNavy: Look = { font: 'Text', size: 16, weight: 600, color: 'surface' };
 
+const sidebarItem: Look = {
+  font: 'Text',
+  size: 15,
+  weight: 500,
+  color: 'text-nav-admin',
+  height: 46,
+  radius: 10,
+  paddingLeft: 14,
+  columnGap: 12,
+};
+
 const header: Part[] = [
   { name: 'header', on: banner, all: { fill: 'navy', color: 'surface' } },
   {
@@ -484,12 +495,13 @@ const design: Screen[] = [
       { name: 'admin logo mark', on: (page) => banner(page).locator('svg').first(), all: { width: 40, height: 40 } },
       {
         name: 'OLMC Admin',
-        on: (page) => words(banner(page), 'OLMC Admin'),
+        // The closed side panel says it too.
+        on: (page) => words(banner(page), 'OLMC Admin').first(),
         all: { font: 'Display', size: 18, weight: 700, lineHeight: 1.25, tracking: -0.02, color: 'surface' },
       },
       {
         name: 'Parish website',
-        on: (page) => words(banner(page), 'Parish website'),
+        on: (page) => words(banner(page), 'Parish website').first(),
         all: { font: 'Text', size: 14, color: 'on-navy-small' },
       },
       {
@@ -521,16 +533,7 @@ const design: Screen[] = [
       {
         name: 'sidebar item',
         on: (page) => link(banner(page), 'Mass Schedule'),
-        all: {
-          font: 'Text',
-          size: 15,
-          weight: 500,
-          color: 'text-nav-admin',
-          height: 46,
-          radius: 10,
-          paddingLeft: 14,
-          columnGap: 12,
-        },
+        all: sidebarItem,
       },
       {
         name: 'sidebar item of the open page',
@@ -567,9 +570,14 @@ const design: Screen[] = [
     only: ['phone'],
     parts: [
       {
-        name: 'admin menu row',
+        name: 'admin side panel',
+        on: (page) => page.getByRole('navigation', { name: 'Admin' }),
+        all: { fill: 'surface', width: 280, padding: '24px 16px', rowGap: 28 },
+      },
+      {
+        name: 'admin menu item',
         on: (page) => link(banner(page), 'Mass Schedule'),
-        all: { ...rowOnNavy, height: 46 },
+        all: sidebarItem,
       },
     ],
   },

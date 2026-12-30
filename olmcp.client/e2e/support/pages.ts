@@ -85,10 +85,17 @@ async function hold(page: Page, name: string, address: string): Promise<Close> {
   };
 }
 
+/** The menus of the headers slide (D-352, D-354). This moves them to where they stop. */
+export const arrived = (page: Page) =>
+  page.evaluate(() => {
+    for (const animation of document.getAnimations()) if (animation instanceof CSSTransition) animation.finish();
+  });
+
 // The menu opens from its button. A change to another range of sizes closes it (D-295).
 const menu = (button: (page: Page) => ReturnType<Page['getByRole']>) => async (page: Page) => {
   if ((await button(page).getAttribute('aria-expanded')) !== 'true') await button(page).click();
   await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
+  await arrived(page);
 };
 const headerMenu = menu((page) => page.getByRole('banner').getByRole('button', { name: 'Menu' }));
 const moreSheet = menu((page) =>
@@ -214,6 +221,8 @@ export const everything: readonly Thing[] = [
     widths: phone,
     open: openMenu('/admin', 'Dashboard', headerMenu),
     again: headerMenu,
+    // The panel lies over the page until it is closed.
+    words: 'nav[aria-label="Admin"]',
   },
   { name: 'Coming soon', from: 'lock', open: comingSoon },
   { name: 'code page', from: 'lock', open: codePage },

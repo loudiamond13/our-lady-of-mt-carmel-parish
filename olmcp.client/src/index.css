@@ -202,7 +202,40 @@
   }
 }
 
-/* D-352: the three lines of the menu icon become a cross while the menu is open. */
+/* D-354: the admin menu of a phone slides in from the left, over a page that turns dark. */
+@utility side-panel {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 200ms ease-out,
+      display 200ms allow-discrete;
+
+    &[hidden] {
+      translate: -100% 0;
+    }
+
+    @starting-style {
+      translate: -100% 0;
+    }
+  }
+}
+
+@utility side-dark {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms ease-out,
+      display 200ms allow-discrete;
+
+    &[hidden] {
+      opacity: 0;
+    }
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* D-352, D-354: the three lines of the menu icon become a cross while the menu is open. */
 @utility menu-lines {
   & > path {
     transform-origin: center;
@@ -292,6 +325,11 @@
     /* The page may draw into the safe areas (index.html). Its sides stay clear of a notch. */
     padding-right: env(safe-area-inset-right);
     padding-left: env(safe-area-inset-left);
+  }
+
+  /* The page behind the open admin menu of a phone stands still. */
+  html:has(.side-dark:not([hidden])) {
+    overflow: hidden;
   }
 
   /* The bottom menu never covers a focused control. */

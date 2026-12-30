@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { ratio, rgb } from './support/contrast';
 import { paintedFrame, wholeFrame } from './support/mainFrame';
-import { everything } from './support/pages';
+import { arrived, everything } from './support/pages';
 import { drawn } from './support/screens';
 import { expect, test, type Watch } from './support/watch';
 
@@ -75,6 +75,8 @@ type Stop = NonNullable<Awaited<ReturnType<typeof focused>>>;
 // it: what shows there is whatever has scrolled behind. For it the gap inside the ring counts, on most of
 // each side.
 async function ringFaults(page: Page): Promise<string[]> {
+  // A menu that is closing still moves the page.
+  await arrived(page);
   const ring = await page.evaluate(() => {
     const element = document.activeElement!;
     const style = getComputedStyle(element);
@@ -444,6 +446,7 @@ async function openMenu(page: Page, menu: Menu) {
   await tabTo(page, button);
   await page.keyboard.press('Enter');
   await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await arrived(page);
   return button;
 }
 
@@ -575,7 +578,8 @@ for (const menu of menus) {
     await expect(button).not.toBeFocused();
 
     await openMenu(page, menu);
-    await page.getByRole('heading', { level: 1 }).click();
+    // At the right edge: the side panel of the admin does not reach it.
+    await page.mouse.click(menu.size.width - 5, 500);
     await expectClosed(page, menu);
     await expect(button).not.toBeFocused();
     await watch.allLoaded();

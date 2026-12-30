@@ -22,6 +22,41 @@ function Item({ item, strip }: { item: AdminMenuItem; strip: boolean }) {
 
 const mark = <LogoMark surface="white" size="size-10" />;
 
+/** The mark and the two lines beside it, on white. */
+export function AdminBrand() {
+  return (
+    <div className="flex items-center gap-3 px-2">
+      {mark}
+      <div>
+        <p className="font-display text-brand-admin font-bold text-ink">OLMC Admin</p>
+        <p className="text-small leading-tight text-text-secondary">Parish website</p>
+      </div>
+    </div>
+  );
+}
+
+/** The seven pages of the menu. */
+export function AdminPages({ strip = false }: { strip?: boolean }) {
+  return (
+    <ul className={`flex flex-col ${strip ? 'gap-1.5' : 'gap-1'}`}>
+      {adminMenu.map((item) => (
+        <Item key={item.address} item={item} strip={strip} />
+      ))}
+    </ul>
+  );
+}
+
+/** "View public site" and "Sign out", at the bottom. */
+export function AdminBottom({ strip = false }: { strip?: boolean }) {
+  return (
+    <ul className={`mt-auto flex flex-col border-t border-divider ${strip ? 'gap-1 pt-2.5' : 'pt-3'}`}>
+      {adminBottom.map((item) => (
+        <Item key={item.address} item={item} strip={strip} />
+      ))}
+    </ul>
+  );
+}
+
 /** The menu at the left: the sidebar of a desktop, or the icon strip of a tablet. */
 export function AdminSidebar({ strip }: { strip: boolean }) {
   return (
@@ -35,26 +70,12 @@ export function AdminSidebar({ strip }: { strip: boolean }) {
           <span className="sr-only">OLMC Admin</span>
         </div>
       ) : (
-        <div className="flex items-center gap-3 px-2">
-          {mark}
-          <div>
-            <p className="font-display text-brand-admin font-bold text-ink">OLMC Admin</p>
-            <p className="text-small leading-tight text-text-secondary">Parish website</p>
-          </div>
-        </div>
+        <AdminBrand />
       )}
       <nav aria-label="Admin">
-        <ul className={`flex flex-col ${strip ? 'gap-1.5' : 'gap-1'}`}>
-          {adminMenu.map((item) => (
-            <Item key={item.address} item={item} strip={strip} />
-          ))}
-        </ul>
+        <AdminPages strip={strip} />
       </nav>
-      <ul className={`mt-auto flex flex-col border-t border-divider ${strip ? 'gap-1 pt-2.5' : 'pt-3'}`}>
-        {adminBottom.map((item) => (
-          <Item key={item.address} item={item} strip={strip} />
-        ))}
-      </ul>
+      <AdminBottom strip={strip} />
     </header>
   );
 }

@@ -3,11 +3,12 @@ import '../../../index.css';
 import axe from 'axe-core';
 import { createMemoryRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
+import { aCross, lines, motion, threeLines } from '../../../../test/menuMovement';
 import { AdminPhoneHeader } from './AdminPhoneHeader';
 
 const items = [
@@ -22,9 +23,13 @@ const items = [
   ['Sign out', '/sign-out'],
 ] as const;
 
-afterEach(() => {
+// The places are measured with nothing on the move.
+beforeEach(() => motion('reduce'));
+
+afterEach(async () => {
   window.scrollTo(0, 0);
   document.documentElement.style.fontSize = '';
+  await motion('');
 });
 
 const found = async () => (await axe.run(document.body)).violations.map((violation) => violation.id);
@@ -62,19 +67,21 @@ async function open(height = 844, address = '/admin', width = 390) {
     menu: () => element.querySelector('nav')!,
     links: () => [...element.querySelectorAll('a')],
     link: (name: string) => screen.getByRole('link', { name, exact: true }),
+    dark: () => element.querySelector('[data-dark]')!,
     outside: screen.getByRole('button', { name: 'Outside' }),
   };
 }
 
 const style = (element: Element) => getComputedStyle(element);
 const box = (element: Element) => element.getBoundingClientRect();
+const within = (element: Element) => box(element.querySelector('svg')!);
 const words = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 test('the header is navy, with the mark, the name and a 44 px menu button in one row', async () => {
   const app = await open();
   const mark = app.element.querySelector('svg')!;
-  const name = app.screen.getByText('OLMC Admin', { exact: true }).element();
-  const site = app.screen.getByText('Parish website', { exact: true }).element();
+  const name = app.screen.getByText('OLMC Admin', { exact: true }).first().element();
+  const site = app.screen.getByText('Parish website', { exact: true }).first().element();
   const button = app.button.element();
 
   expect(style(app.element).backgroundColor).toBe(c.navy);
@@ -97,11 +104,13 @@ test('on a narrow phone with text at 200% the name wraps beside the button, whic
   document.documentElement.style.fontSize = '200%';
   const app = await open(640, '/admin', 320);
   const button = box(app.button.element());
-  const lines = ['OLMC Admin', 'Parish website'].map((text) => app.screen.getByText(text, { exact: true }).element());
+  const names = ['OLMC Admin', 'Parish website'].map((text) =>
+    app.screen.getByText(text, { exact: true }).first().element(),
+  );
 
-  expect(lines.flatMap((line) => c.wordsOutside(line))).toEqual([]);
+  expect(names.flatMap((line) => c.wordsOutside(line))).toEqual([]);
   // No word is split: each stands on one line. The mark is a picture and keeps its 40 px.
-  for (const line of lines) {
+  for (const line of names) {
     for (const word of line.textContent.matchAll(/\S+/g)) {
       const range = document.createRange();
       range.setStart(line.firstChild!, word.index);
@@ -110,12 +119,12 @@ test('on a narrow phone with text at 200% the name wraps beside the button, whic
     }
   }
   expect(box(app.element.querySelector('svg')!).width).toBe(40);
-  for (const line of lines) expect(box(line).right).toBeLessThanOrEqual(button.left);
+  for (const line of names) expect(box(line).right).toBeLessThanOrEqual(button.left);
   expect(button.right).toBeLessThanOrEqual(300);
   // The spaces at the sides stay as they are, so that the words get the room.
   expect([style(app.element).paddingLeft, style(app.element).paddingRight]).toEqual(['20px', '20px']);
   expect(style(app.element.querySelector('div')!).columnGap).toBe('12px');
-  expect(style(lines[0]!.parentElement!.parentElement!).columnGap).toBe('12px');
+  expect(style(names[0]!.parentElement!.parentElement!).columnGap).toBe('12px');
 });
 
 test('the menu is closed at first: no item is shown or reached by Tab', async () => {
@@ -141,47 +150,126 @@ test('the open menu is inside the header, named "Admin", with all nine items in 
   expect(app.element.contains(app.menu())).toBe(true);
 });
 
-test('a row is at least 46 px of white 16 px text over a line, 10 px below the row of the header', async () => {
+test('D-354: the open menu is a white panel at the left, and the page behind it is dark', async () => {
   const app = await open();
+  const before = box(app.element).height;
   await app.button.click();
-  await userEvent.unhover(app.button);
-  const [first] = app.links();
-  const row = first!.parentElement!;
+  const menu = app.menu();
 
-  expect(style(app.menu()).paddingTop).toBe('10px');
-  expect(box(app.menu()).top).toBe(58);
-  expect(box(first!).height).toBe(46);
-  expect([style(first!).fontSize, style(first!).fontWeight, style(first!).color]).toEqual(['16px', '600', c.white]);
-  expect([style(row).borderBottomWidth, style(row).borderBottomColor]).toEqual(['1px', 'rgb(38, 58, 117)']);
-  expect(first!.querySelector('svg')).toBeNull();
+  expect([box(menu).left, box(menu).top, box(menu).width, box(menu).height]).toEqual([0, 0, 280, 844]);
+  expect(style(menu).backgroundColor).toBe(c.white);
+  expect([box(app.dark()).width, box(app.dark()).height]).toEqual([390, 844]);
+  // The page stays where it is, and stands still behind the panel.
+  expect(box(app.element).height).toBe(before);
+  expect(style(document.documentElement).overflowY).toBe('hidden');
+
+  await app.button.click();
+  expect(app.dark().checkVisibility()).toBe(false);
+  expect(style(document.documentElement).overflowY).toBe('visible');
 });
 
-test('an item turns gold on hover, and only screen readers are told which page is open', async () => {
+test('each item has its icon and the look of the sidebar, and the current page is pale blue', async () => {
   const app = await open(844, '/admin');
   await app.button.click();
-  const dashboard = app.link('Dashboard');
-  const parish = app.link('Parish Information');
-
   await userEvent.unhover(app.button);
-  await expect.element(dashboard).toHaveAttribute('aria-current', 'page');
-  await expect.element(parish).not.toHaveAttribute('aria-current');
-  expect(c.paint(dashboard.element())).toEqual(c.paint(parish.element()));
-  await userEvent.hover(parish);
-  expect(style(parish.element()).color).toBe(c.gold);
-  await userEvent.unhover(parish);
+  const [dashboard, parish] = app.links();
+
+  for (const link of app.links()) {
+    expect(box(link).height).toBeGreaterThanOrEqual(46);
+    expect([within(link).width, within(link).height]).toEqual([20, 20]);
+  }
+  expect([style(parish!).fontSize, style(parish!).fontWeight]).toEqual(['15px', '500']);
+  expect(style(parish!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(dashboard!.getAttribute('aria-current')).toBe('page');
+  expect(parish!.getAttribute('aria-current')).toBeNull();
+  expect([style(dashboard!).backgroundColor, style(dashboard!).fontWeight]).toEqual(['rgb(228, 236, 255)', '600']);
 });
 
-test('the button shows a cross while open, keeps its name, and closes the menu again', async () => {
+test('the button stays above the dark area, clear of the panel, and closes the menu', async () => {
+  for (const width of [320, 390, 767]) {
+    const app = await open(700, '/admin', width);
+    await app.button.click();
+    const button = app.button.element();
+    const { left, top, width: wide, height } = box(button);
+
+    expect(box(app.menu()).right).toBeLessThanOrEqual(left - 12);
+    expect(button.contains(document.elementFromPoint(left + wide / 2, top + height / 2))).toBe(true);
+    expect(lines(button)).toEqual(aCross);
+    await app.button.click();
+    await expect.element(app.button).toHaveAttribute('aria-expanded', 'false');
+    expect(lines(button)).toEqual(threeLines);
+    await app.screen.unmount();
+  }
+});
+
+test('with text at 200% on a narrow phone no word of the panel is cut off', async () => {
+  document.documentElement.style.fontSize = '200%';
+  const app = await open(640, '/admin', 320);
+  await app.button.click();
+
+  expect(app.links().flatMap((link) => c.wordsOutside(link))).toEqual([]);
+  expect(app.menu().scrollWidth).toBeLessThanOrEqual(app.menu().clientWidth);
+  // No word is split.
+  for (const link of app.links()) {
+    const text = [...link.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
+    for (const word of text.textContent!.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(text, word.index);
+      range.setEnd(text, word.index + word[0].length);
+      expect([word[0], range.getClientRects().length]).toEqual([word[0], 1]);
+    }
+  }
+});
+
+test('the panel slides in from the left and out again', async () => {
+  await motion('no-preference');
   const app = await open();
-  const icon = () => app.button.element().querySelector('svg')!;
+  const menu = app.menu();
+  const moving = () => app.element.getAnimations({ subtree: true });
+  const goTo = (time: number) =>
+    moving().forEach((animation) => {
+      animation.pause();
+      animation.currentTime = time;
+    });
+  const finish = async () => {
+    moving().forEach((animation) => animation.finish());
+    await expect.poll(() => moving().length).toBe(0);
+  };
+  const press = async () => {
+    app.button.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await expect.poll(() => moving().length).toBeGreaterThan(0);
+  };
+  const halfWay = () => {
+    goTo(80);
+    expect(box(menu).left).toBeLessThan(-1);
+    expect(box(menu).left).toBeGreaterThan(-279);
+    expect(Number(style(app.dark()).opacity)).toBeGreaterThan(0);
+    expect(Number(style(app.dark()).opacity)).toBeLessThan(1);
+  };
 
-  expect([icon().getAttribute('width'), icon().getAttribute('stroke-width')]).toEqual(['22', '1.9']);
-  expect(icon().classList.contains('lucide-menu')).toBe(true);
+  await press();
+  goTo(0);
+  expect(box(menu).left).toBe(-280);
+  halfWay();
+  await finish();
+  expect(box(menu).left).toBe(0);
+
+  await press();
+  halfWay();
+  // A closing menu can no longer be used, though a part of it still shows.
+  expect(menu.matches('[inert]')).toBe(true);
+  await finish();
+  expect([menu.checkVisibility(), app.dark().checkVisibility()]).toEqual([false, false]);
+});
+
+test('with less motion the panel is there at once', async () => {
+  const app = await open();
 
   await app.button.click();
-  expect(icon().classList.contains('lucide-x')).toBe(true);
-  await app.button.click();
-  await expect.element(app.button).toHaveAttribute('aria-expanded', 'false');
+
+  await expect.element(app.button).toHaveAttribute('aria-expanded', 'true');
+  expect(app.element.getAnimations({ subtree: true })).toEqual([]);
+  expect(box(app.menu()).left).toBe(0);
 });
 
 test('by keyboard: it opens with focus kept, Tab goes into it, and Escape returns to the button', async () => {
@@ -193,8 +281,8 @@ test('by keyboard: it opens with focus kept, Tab goes into it, and Escape return
   await expect.element(app.button).toHaveAttribute('aria-expanded', 'true');
   await userEvent.tab();
   await expect.element(app.link('Dashboard')).toHaveFocus();
-  // The ring of the navy header is gold.
-  expect(style(app.link('Dashboard').element()).outlineColor).toBe(c.gold);
+  // The ring on white is blue.
+  expect(style(app.link('Dashboard').element()).outlineColor).toBe('rgb(36, 70, 224)');
 
   await userEvent.keyboard('{Escape}');
 
@@ -212,11 +300,12 @@ test('tabbing out of the last item closes it', async () => {
   await expect.element(app.button).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('a press outside closes it', async () => {
+test('a press on the dark area closes it', async () => {
   const app = await open();
   await app.button.click();
 
-  await app.outside.click();
+  // The right edge, below the button: the panel does not reach it.
+  await userEvent.click(app.dark(), { position: { x: 380, y: 400 } });
 
   await expect.element(app.button).toHaveAttribute('aria-expanded', 'false');
 });
