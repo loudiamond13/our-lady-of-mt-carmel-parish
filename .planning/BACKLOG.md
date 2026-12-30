@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:36:15-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:53:16-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -120,6 +120,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, because both are short): add both to the steps of plan 06-01.
   - B: put them off until launch.
 - **B-125, before launch: look again at the private finding IN-03 of phase 3 (D-383).** Nothing to answer now. It is accepted until launch, and the details are with the owner's private notes.
+- **B-126, one test database left over from a stopped check (2026-12-30). Blocks nothing:** a full check was stopped while a test was making its database. That database (its name is in the output of the test) has an unfinished record, so the clean-up leaves it in place and one server test is skipped to say so. It can only hold test data.
+  - A (recommended, because the name and the time match the stopped check): look at it once more, then remove this one database and its record.
+  - B: leave it. The test stays skipped.
 
 ## Answered
 
