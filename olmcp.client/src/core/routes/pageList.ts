@@ -11,6 +11,8 @@ export type PageEntry = {
   heading: string;
   title: string;
   description: string;
+  /** True when the page is built. Before launch every page must be (D-248). */
+  ready: boolean;
 };
 
 const parish = 'Our Lady of Mt. Carmel Parish';
@@ -20,6 +22,7 @@ const inner = (address: PageAddress, heading: string): PageEntry => ({
   heading,
   title: `${heading} | ${parish}`,
   description: `${heading} at ${parish}.`,
+  ready: false,
 });
 
 export const homePage: PageEntry = {
@@ -27,9 +30,10 @@ export const homePage: PageEntry = {
   heading: parish,
   title: parish,
   description: `Mass times, parish news, the weekly bulletin and contact details of ${parish}.`,
+  ready: true,
 };
 
-/** Every page but home. None of them is built yet. */
+/** Every page but home. One that is built is marked ready and gets a route of its own. */
 export const innerPages: readonly PageEntry[] = [
   inner('/mass-times', 'Mass Times'),
   inner('/news', 'News'),

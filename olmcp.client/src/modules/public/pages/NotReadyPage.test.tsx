@@ -12,6 +12,7 @@ const give: PageEntry = {
   heading: 'Give',
   title: 'Give | Our Lady of Mt. Carmel Parish',
   description: 'Give at Our Lady of Mt. Carmel Parish.',
+  ready: false,
 };
 
 const shown = () =>

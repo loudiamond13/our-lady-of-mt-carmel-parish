@@ -1,8 +1,10 @@
 # Our Lady of Mt. Carmel Parish
 
-*Created: 2026-12-24T14:11:14-06:00 · Updated: 2026-12-29T06:58:37-06:00*
+*Created: 2026-12-24T14:11:14-06:00 · Updated: 2026-12-29T18:20:14-06:00*
 
 A web app for a Catholic parish, with a public site and an admin portal for parish staff. It is still being built.
+
+Before the "Coming soon" lock is switched off for the launch, run `node tools/launch-check/not-ready.mjs`. It lists every page that is not ready, and it fails while one is left.
 
 To make a new preview code, run `node tools/preview-code/preview-code.mjs` in a PowerShell window. Type the code only into the host's control panel, never into a file or a chat.
 

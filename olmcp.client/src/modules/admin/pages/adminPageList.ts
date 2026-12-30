@@ -6,6 +6,8 @@ export type AdminPage = {
   address: AdminAddress;
   heading: string;
   title: string;
+  /** True when the page is built. Before launch every page must be (D-248). */
+  ready: boolean;
 };
 
 const site = 'OLMC Admin';
@@ -14,6 +16,7 @@ const page = (address: AdminAddress, heading: string): AdminPage => ({
   address,
   heading,
   title: `${heading} | ${site}`,
+  ready: false,
 });
 
 // In the order of the menu. The type asks for every admin address.

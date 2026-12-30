@@ -62,7 +62,10 @@ const routes: RouteObject[] = [
         Component: PublicLayout,
         children: [
           pageRoute(homePage.address, homePage.title, homeRoute),
-          ...innerPages.map((page) => pageRoute(page.address, page.title, sharedFile(notReadyFile, { page }))),
+          // The mark picks the page: one that is not ready says so (D-248).
+          ...innerPages
+            .filter((page) => !page.ready)
+            .map((page) => pageRoute(page.address, page.title, sharedFile(notReadyFile, { page }))),
           pageRoute('*', notFoundTitle, notFoundRoute),
         ],
       },

@@ -6,9 +6,11 @@ import { beforeEach, expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { adminNotReadyAddresses, type AdminAddress } from '@/core/routes/pageFiles';
+import { createAppRouter } from '@/core/routes/router';
 import { forgetVisit } from '@/hooks/useArrival';
 
 import AdminNotReadyPage from './AdminNotReadyPage';
+import { adminPageList } from './adminPageList';
 
 beforeEach(() => {
   forgetVisit();
@@ -54,3 +56,15 @@ test.for(adminNotReadyAddresses.map((address, index) => [address, names[index]!]
     expect(main.element().querySelectorAll('a, button, input')).toHaveLength(0);
   },
 );
+
+// D-248: through the routes of the app, the mark of a page and what the page shows never differ.
+test.for(adminPageList)('$address says that it is not ready exactly when its mark says so', async (admin) => {
+  window.history.replaceState(null, '', admin.address);
+  const screen = await render(<RouterProvider router={createAppRouter()} />);
+  const main = screen.getByRole('main');
+  await expect.element(main.getByRole('heading', { level: 1, name: admin.heading, exact: true })).toBeVisible();
+
+  const note = main.getByText('This page is not ready yet.');
+
+  await expect.poll(() => note.query() !== null).toBe(!admin.ready);
+});

@@ -9,7 +9,6 @@ import { render } from 'vitest-browser-react';
 
 import { forgetVisit } from '@/hooks/useArrival';
 import RootLayout from '@/layouts/RootLayout';
-import { adminPageList } from '@/modules/admin/pages/adminPageList';
 
 import { AdminLoadError } from './AdminLoadError';
 import LoadError from './LoadError';
@@ -139,8 +138,8 @@ for (const [address, name] of notReady) {
   });
 }
 
-// D-248: the mark of a page and what the page shows never differ.
-for (const { address, heading, ready } of [...pageList, ...adminPageList]) {
+// D-248: the mark of a page and what the page shows never differ. The admin ones are with the admin tests.
+for (const { address, heading, ready } of pageList) {
   test(`${address} says that it is not ready exactly when its mark says so`, async () => {
     const app = await openAt(address);
     await expect.element(app.heading(heading)).toBeVisible();
