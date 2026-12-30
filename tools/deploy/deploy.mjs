@@ -18,7 +18,8 @@ const marker = 'keep/marker.txt';
 // The host can hold a file for a moment, so a call that changes it is tried a few times.
 const tries = 3;
 const betweenTries = 5_000;
-const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+// SIGBREAK is Ctrl+Break on Windows.
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'];
 
 const notChanged = 'The website was not changed.';
 const offlineNow = 'The website is offline. Deploy an earlier package.';

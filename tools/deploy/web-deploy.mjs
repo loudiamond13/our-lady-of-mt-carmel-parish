@@ -25,7 +25,8 @@ const knownCodes = [
   'ERROR_FILE_IN_USE',
   notThere,
 ];
-const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+// SIGBREAK is Ctrl+Break on Windows.
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'];
 
 export class WebDeployError extends Error {
   constructor(message, code) {

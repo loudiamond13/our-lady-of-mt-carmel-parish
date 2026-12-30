@@ -211,7 +211,7 @@ test('the login file is gone after a success and after a failure', async (t) => 
   }
 });
 
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
   test(`a ${signal} stops the program and removes the login file at once`, async (t) => {
     const source = folder(t);
     const { calls, signals, parts } = fakes({ hang: true });

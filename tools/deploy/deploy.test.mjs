@@ -122,7 +122,7 @@ async function act(action, options, more) {
   const host = standIn(options);
   const code = await run(['package'], env(action, more), host.steps);
   assert.ok(!host.lines.join('\n').includes('invalid'), `a planted name is in the log: ${host.lines.join(' | ')}`);
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) assert.equal(host.signals.listenerCount(signal), 0);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) assert.equal(host.signals.listenerCount(signal), 0);
   return { ...host, code };
 }
 
@@ -327,12 +327,14 @@ test('when the offline page cannot go up again, the log says it in plain words',
   refused(host, { calls, site: { page: 'down', app: 'new' }, closing: notUpAgain, failed: 'Offline page' });
 });
 
-test('a signal during the health check puts the offline page up again', async () => {
-  const host = await act('deploy', { during: { health: (signals) => signals.emit('SIGINT') } });
-  const site = { page: 'up', app: 'new' };
-  refused(host, { calls: [...all, 'put'], site, closing: offlineNow, failed: 'Health check' });
-  assert.ok(host.lines.includes('Health check: failed. A signal stopped the run.'));
-});
+for (const signal of ['SIGINT', 'SIGBREAK']) {
+  test(`a ${signal} during the health check puts the offline page up again`, async () => {
+    const host = await act('deploy', { during: { health: (signals) => signals.emit(signal) } });
+    const site = { page: 'up', app: 'new' };
+    refused(host, { calls: [...all, 'put'], site, closing: offlineNow, failed: 'Health check' });
+    assert.ok(host.lines.includes('Health check: failed. A signal stopped the run.'));
+  });
+}
 
 test('a signal during the wait for the stop copies nothing', async () => {
   const host = await act('deploy', { during: { down: (signals) => signals.emit('SIGTERM') } });

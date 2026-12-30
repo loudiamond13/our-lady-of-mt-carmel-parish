@@ -455,6 +455,12 @@ for (const [title, config] of [
   ['a variable that names the environment', published(variable('ASPNETCORE_ENVIRONMENT'))],
   ['the other variable that names the environment', published(variable('DOTNET_ENVIRONMENT'))],
   ['a setting on the start command', published('', 'arguments="--Preview:Lock=off"')],
+  ['the lock behind the first prefix that the app reads', published(variable('ASPNETCORE_Preview__Lock'))],
+  ['the lock behind the other prefix', published(variable('DOTNET_Preview__Lock'))],
+  ['a name in single quotes', published(variable('ASPNETCORE_ENVIRONMENT').replaceAll('"', "'"))],
+  ['the environment on the start command', published('', 'arguments="--environment Development"')],
+  ['the environment after a slash', published('', 'arguments="/environment Development"')],
+  ['the environment with no sign before it', published('', 'arguments="environment=Development"')],
 ]) {
   test(`a web.config with ${title} is refused`, async (t) => {
     const sample = await makePackage(t);

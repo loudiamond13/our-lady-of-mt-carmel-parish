@@ -48,8 +48,9 @@ const trackedSettings = 'OLMCP.Server/appsettings.json';
 const connectionStrings = /"connectionstrings(:[^"]*)?"\s*:/i;
 // The lock is on when nothing is set (D-244), so the package brings no setting of it, nor of the site.
 const lockSettings = /"(preview|site)(:[^"]*)?"\s*:/i;
-// A variable or the start command of web.config could open it too.
-const lockInWebConfig = /\b(preview|site)(__|:)|name\s*=\s*"(aspnetcore|dotnet)_environment"/i;
+// A variable or the start command of web.config could open it too, with or without a prefix such as ASPNETCORE_.
+// The word "environment" alone names the environment. The tags of web.config go on with more letters.
+const lockInWebConfig = /(?<![a-z])(preview|site)(__|:)|environment(?![a-z])/i;
 const scanners = ['betterleaks', 'gitleaks'];
 const hiddenFolders = ['logs', 'keep'];
 
