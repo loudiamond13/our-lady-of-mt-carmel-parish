@@ -86,6 +86,17 @@ async function places(page: Page, around: 'footer' | 'header') {
   };
 }
 
+// Firefox can place the same part a fifteenth of a pixel away, as its lengths go in steps of a sixtieth.
+async function expectSamePlaces(page: Page, around: 'footer' | 'header', before: Awaited<ReturnType<typeof places>>) {
+  const now = await places(page, around);
+  for (const part of ['heading', 'around'] as const) {
+    for (const side of ['x', 'y', 'width', 'height'] as const) {
+      const moved = Math.abs(now[part]![side] - before[part]![side]);
+      expect(moved, `${part}, ${side}: from ${before[part]![side]} to ${now[part]![side]}`).toBeLessThanOrEqual(0.1);
+    }
+  }
+}
+
 for (const { address, file, name } of [
   { address: '/', file: 'HomePage', name: parish },
   { address: '/news', file: 'NotReadyPage', name: 'News' },
@@ -106,7 +117,7 @@ for (const { address, file, name } of [
     await expect(heading(page, name)).toBeVisible();
     await expect(shapes(page)).toHaveCount(0);
     await expect(page.getByRole('main')).not.toHaveAttribute('aria-busy');
-    expect(await places(page, 'footer')).toEqual(before);
+    await expectSamePlaces(page, 'footer', before);
     expect(await shiftSum(page)).toBeLessThanOrEqual(0.1);
   });
 }
@@ -126,7 +137,7 @@ test('a slow page from a link shows shapes where the page then stands', async ({
 
   await expect(heading(page, 'News')).toBeFocused();
   await expect(page.getByRole('main').getByText(notReadyText)).toBeVisible();
-  expect(await places(page, 'footer')).toEqual(before);
+  await expectSamePlaces(page, 'footer', before);
   expect(await shiftSum(page)).toBeLessThanOrEqual(0.1);
 });
 
@@ -155,7 +166,7 @@ test('a slow admin address shows the shapes of the menu, then of the page, in th
   releasePage();
 
   await expect(heading(page, 'Dashboard')).toBeFocused();
-  expect(await places(page, 'header')).toEqual(before);
+  await expectSamePlaces(page, 'header', before);
   expect(await shiftSum(page)).toBeLessThanOrEqual(0.1);
 });
 
