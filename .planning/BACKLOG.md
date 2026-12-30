@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T18:08:55-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T19:03:53-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -189,6 +189,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-106, the two bottom shapes of the admin menu touch (plan 03-26, 2026-12-29). Blocks nothing, best answered together with B-47:** the real menu items there have no gap, so their two shapes look like one block on a computer.
   - A (recommended, because each shape stands exactly where its item comes): keep them.
   - B: leave 4 px between the two shapes.
+- **B-112, what the security scan looks at (plan 03-30, 2026-12-29). Blocks nothing:** the ZAP scan on GitHub starts at the home page. The page that the server sends has no links and no form, so the scan sees little more than that page and its files. The other pages, "page not found" and the code page are not scanned. Server tests do check their headers.
+  - A (recommended, because those answers hold little that a scan could judge, and nothing changes before launch): leave it for now.
+  - B: add a few addresses in a small round: an inner page, an unknown address, and the code page with the lock on. It may bring new findings to judge.
 
 ## Answered
 
