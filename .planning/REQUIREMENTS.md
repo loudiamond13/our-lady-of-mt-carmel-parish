@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T19:03:08-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T08:24:18-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -171,7 +171,7 @@
 - [x] **WEB-02**: The folders follow `design/React.ts File Structure.txt` exactly. Its sample items are examples only, and each test sits beside the file it tests. [D-12]
 - [x] **WEB-03**: No CSS files beyond Tailwind's entry, unless one is truly needed and explained.
 - [x] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
-- [ ] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
+- [x] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
 - [x] **WEB-06**: Icons come from `lucide-react` only.
 - [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
 - [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
@@ -206,7 +206,7 @@
 - [x] **A11Y-02**: Every control works by keyboard with a visible focus indicator. The focus ring is `#2446E0` on light surfaces and `#FFC857` on navy. Input borders are `#7886A6`. [D-07]
 - [ ] **A11Y-03**: Save, cancel and delete results are announced to screen readers, and focus moves somewhere predictable.
 - [x] **A11Y-04**: Reduced-motion settings are respected.
-- [ ] **A11Y-05** (derived): Each phase includes a manual keyboard and screen reader check, because axe cannot find every WCAG problem.
+- [x] **A11Y-05** (derived): Each phase includes a manual keyboard and screen reader check, because axe cannot find every WCAG problem.
 
 ### Images
 
@@ -493,7 +493,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
 | WEB-04 | Phase 3 | Complete |
-| WEB-05 | Phase 3 | Pending |
+| WEB-05 | Phase 3 | Complete |
 | WEB-06 | Phase 3 | Complete |
 | WEB-07 | Phase 3 | Deferred |
 | WEB-08 | Phase 3 | Complete |
@@ -516,7 +516,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | A11Y-02 | Phase 3 | Complete |
 | A11Y-03 | Phase 3 | Pending |
 | A11Y-04 | Phase 3 | Complete |
-| A11Y-05 | Phase 3 | Pending |
+| A11Y-05 | Phase 3 | Complete |
 | IMG-01 | Phase 7 | Pending |
 | IMG-02 | Phase 7 | Pending |
 | IMG-03 | Phase 7 | Pending |

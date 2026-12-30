@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-29T19:03:08-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T08:24:18-06:00*
 
 ## Overview
 
@@ -235,7 +235,7 @@ Plans:
   3. An unknown address shows a "page not found" page in the public layout. Each public page that exists sends its own title, description and share image from the server.
   4. Loading states show skeletons that match the final layout. A link starts loading its page on hover, focus or touch. A test proves that the public bundle holds no admin code.
   5. The deploy workflow, its checks and the rules for files that must be kept are built and tested without a host. An app with no settings shows visitors only a "Coming soon" page, while the owner can open the unfinished site with a code. The first deploy itself is in Phase 6 (D-337).
-**Plans:** 32/33 plans executed
+**Plans:** 33/33 plans executed
 
 Plans:
 **Wave 1**
@@ -293,7 +293,7 @@ Plans:
 - [x] 03-30-PLAN.md: The launch check for unfinished pages, and all limits checked again (wave 11)
 
 **Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 03-31-PLAN.md: The owner looks at it, uses it by keyboard and listens to it (wave 12, needs the owner)
+- [x] 03-31-PLAN.md: The owner looks at it, uses it by keyboard and listens to it (wave 12, needs the owner)
 
 The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316). The two deploy plans moved to Phase 6 (D-337).
 
@@ -622,7 +622,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
-| 3. Design system, shells and early deploy | 32/33 | In Progress | - |
+| 3. Design system, shells and early deploy | 33/33 | In Progress | - |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/2 written | Not started | - |

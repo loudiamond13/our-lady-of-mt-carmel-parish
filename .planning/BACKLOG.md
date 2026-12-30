@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:09:37-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:24:03-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -97,9 +97,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-112, what the security scan looks at (plan 03-30, 2026-12-29). Blocks nothing:** the ZAP scan on GitHub starts at the home page. The page that the server sends has no links and no form, so the scan sees little more than that page and its files. The other pages, "page not found" and the code page are not scanned. Server tests do check their headers.
   - A (recommended, because those answers hold little that a scan could judge, and nothing changes before launch): leave it for now.
   - B: add a few addresses in a small round: an inner page, an unknown address, and the code page with the lock on. It may bring new findings to judge.
-- **B-113, your look at the finished layouts (plan 03-31, 2026-12-29). Blocks the merge of Phase 3:** the checklist is `.planning/phases/03-design-system-shells-and-early-deploy/03-OWNER-CHECK.md`. It has 14 rows to look at and 9 rows for the keyboard and Narrator, and takes about half an hour. You start the app with F5. A session starts a second copy with the lock on and tells you a made-up code. Write "fine" or what is different in each row. The rows name many of the open questions here, so you can answer those at the same time. Nobody has listened with a screen reader yet.
-  - A (recommended, because the second copy is started only once): do both tables in one sitting.
-  - B: do "Look" first, and the keyboard and Narrator another time.
 - **B-114, the big heading of the home page on a very small phone with very large text (plan 03-31, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Carmel" breaks into "Carm" and "el". All letters show. B-101 is the same for the admin headings. Row L7 of the checklist shows it.
   - A (recommended, because the heading size is from the design): leave it.
   - B: a smaller heading on very narrow phones.
@@ -212,6 +209,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-49, the colors of the hills in the arch:** keep them (D-376).
 - **B-99, the strips beside the notch when a phone is turned sideways:** the colors run to the edge (D-377).
 - **B-102, one exception to a code rule in a browser test:** keep it (D-378).
+- **B-113, your look at the finished layouts:** done on 2026-12-30. The answers are in `03-OWNER-CHECK.md`.
 
 ## Good to know
 
