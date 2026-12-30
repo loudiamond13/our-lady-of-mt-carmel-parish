@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Design system, shells and early deploy
 status: executing
-stopped_at: Completed 03-29-PLAN.md
-last_updated: "2026-12-29T23:45:15.223Z"
+stopped_at: Completed 03-30-PLAN.md
+last_updated: "2026-12-30T01:02:59.148Z"
 last_activity: 2026-12-27
 last_activity_desc: Phase 03 execution started
-state_head: d87ea82fa78663afeb3816bdcf6d4956c5711e9f
+state_head: 4de9f55d2e9d125625e0db6f484d3277001876ba
 progress:
   total_phases: 12
   completed_phases: 2
   total_plans: 86
-  completed_plans: 82
+  completed_plans: 83
   percent: 17
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-29T17:45:23-06:00"
+updated: "2026-12-29T19:03:08-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 03 (Design system, shells and early deploy) — EXECUTING
-Plan: 32 of 33
+Plan: 33 of 33
 Status: Ready to execute
 Last activity: 2026-12-27 — Phase 03 execution started
 
@@ -139,6 +139,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 03 P26 | 40min | 3 tasks | 30 files |
 | Phase 03 P28 | 65 min | 3 tasks | 22 files |
 | Phase 03 P29 | 70min | 2 tasks | 12 files |
+| Phase 03 P30 | 45 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -328,6 +329,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: Focus on the header, footer or bottom menu is handed to the same control when the first page arrives (03-29)
 - [Phase 03]: The words under a loading shape are not visible, so no contrast check reads them (03-29)
 - [Phase 03]: A11Y-03 stays open: phase 3 has nothing that saves, cancels or deletes (03-29, owner to confirm)
+- [Phase 03]: 03-30: a page that gets built is marked ready in its list; tools/launch-check/not-ready.mjs lists the others (19 today) and is run before the lock is switched off
+- [Phase 03]: 03-30: every limit holds on the finished layouts with no limit changed; public 117.6 KB, admin 120.7 KB, Lighthouse middle 100
 
 ### Pending Todos
 
@@ -381,6 +384,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T23:45:13.371Z
-Stopped at: Completed 03-29-PLAN.md
+Last session: 2026-12-30T01:02:57.675Z
+Stopped at: Completed 03-30-PLAN.md
 Resume file: None

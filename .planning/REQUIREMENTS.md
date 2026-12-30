@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T17:45:23-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-29T19:03:08-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -172,7 +172,7 @@
 - [x] **WEB-03**: No CSS files beyond Tailwind's entry, unless one is truly needed and explained.
 - [x] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
 - [ ] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
-- [ ] **WEB-06**: Icons come from `lucide-react` only.
+- [x] **WEB-06**: Icons come from `lucide-react` only.
 - [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
 - [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
 - [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". [D-21]
@@ -182,14 +182,14 @@
 - [ ] **NET-01**: No axios. One small client over `fetch` provides a base URL, JSON in and out, interceptors, timeouts, cancellation, typed errors and sign-in refresh. Phase 3 builds the place for sign-in refresh, and Phase 5 adds the real part and ticks this. [D-310]
 - [ ] **NET-02**: Public and admin calls use that one client in `core/api/`, but stay separate in `modules/public/services/` and `modules/admin/services/`. [D-12] Phase 3 builds the client and the rule. This is ticked when the first real public and admin calls are proven separate. [D-319]
 - [ ] **NET-03** (derived): When several requests fail because the sign-in expired, the client refreshes once and retries each request once.
-- [ ] **NET-04** (derived): The public bundle contains no admin code. A test checks this.
+- [x] **NET-04** (derived): The public bundle contains no admin code. A test checks this.
 
 ### Loading
 
 - [x] **LOAD-01**: Every loading state has a skeleton that matches the final layout, so nothing jumps.
 - [ ] **LOAD-02**: Routes and images load lazily, except the hero image and other first-screen images.
 - [x] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link.
-- [ ] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting.
+- [x] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting.
 
 ### Layout and forms
 
@@ -494,18 +494,18 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-03 | Phase 1 | Complete |
 | WEB-04 | Phase 3 | Complete |
 | WEB-05 | Phase 3 | Pending |
-| WEB-06 | Phase 3 | Pending |
+| WEB-06 | Phase 3 | Complete |
 | WEB-07 | Phase 3 | Deferred |
 | WEB-08 | Phase 3 | Complete |
 | WEB-09 | Phase 3 | Pending |
 | NET-01 | Phase 3 | Deferred |
 | NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |
-| NET-04 | Phase 3 | Pending |
+| NET-04 | Phase 3 | Complete |
 | LOAD-01 | Phase 3 | Complete |
 | LOAD-02 | Phase 3 | Pending |
 | LOAD-03 | Phase 3 | Complete |
-| LOAD-04 | Phase 3 | Pending |
+| LOAD-04 | Phase 3 | Complete |
 | UI-01 | Phase 3 | Complete |
 | UI-02 | Phase 3 | Complete |
 | UI-03 | Phase 3 | Complete |
