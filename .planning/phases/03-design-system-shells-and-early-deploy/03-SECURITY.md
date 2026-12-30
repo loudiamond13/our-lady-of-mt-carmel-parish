@@ -6,7 +6,7 @@ status: open
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-30T08:36:15-06:00"
+updated: "2026-12-30T08:53:34-06:00"
 ---
 
 # Phase 3: Security
@@ -200,6 +200,9 @@ The list is the one in `01-CWE-REVIEW.md`. Only rows that Phase 3 changed are he
 |---|---|---|---|---|---|
 | 2026-12-29 | `25ec037` | 107 | 90 | 1 (14 more wait, 2 accepted) | gsd-security-auditor |
 | 2026-12-29 | `11580bc` | 107 | 91 | 0 (14 more wait, 2 accepted) | the orchestrator, T-03-61 only |
+| 2026-12-30 | `5cc2d80` | the lines changed since `25ec037` | no new problem | 0 | the orchestrator |
+
+The second look: the lock now also serves the tab icon, a fixed drawing without script. The deploy tools also stop on Ctrl+Break, and the package check became stricter (N-1). The client has no new address, storage or raw HTML. No package and no workflow changed.
 
 ## Sign-Off
 

@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:53:16-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:53:34-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -123,6 +123,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-126, one test database left over from a stopped check (2026-12-30). Blocks nothing:** a full check was stopped while a test was making its database. That database (its name is in the output of the test) has an unfinished record, so the clean-up leaves it in place and one server test is skipped to say so. It can only hold test data.
   - A (recommended, because the name and the time match the stopped check): look at it once more, then remove this one database and its record.
   - B: leave it. The test stays skipped.
+- **B-127, pictures that load only when needed (LOAD-02, verification of phase 3, 2026-12-30). Answer before phase 3 closes:** pages already load only when opened. The rule for pictures further down a page cannot be shown yet, because the only picture is at the top. No later phase names this rule, so it could be forgotten.
+  - A (recommended, because the first such pictures come with the news): mark it as moved to Phase 7 and check it there.
+  - B: add an automatic check now, then tick it.
+  - C: tick it now with a note.
+- **B-128, two loading rules shown only with test data (LOAD-04, and the data half of LOAD-03, verification of phase 3, 2026-12-30). Answer before phase 3 closes:** both are ticked as done, but no real page reads data yet. They were shown with stand-ins in tests.
+  - A (recommended, because NET-02 was handled the same way): mark them as open until the first page reads real data, and answer B-76 then.
+  - B: keep them ticked, and answer B-76 now.
+- **B-129, four checks not done with Narrator (verification of phase 3, 2026-12-30). Answer before phase 3 closes:** the owner did K3 (the "More" sheet), K4 (the header menu on a tablet), K6 (the admin portal) and K9 (the message when a page cannot load) with the keyboard, but not with Narrator. Plan 03-31 asked for all rows. Tests check the names and messages there.
+  - A (recommended, because the tests cover the names and a phone round follows): accept it, and do these four in the phone check of plan 06-02.
+  - B: do these four with Narrator now.
 
 ## Answered
 
