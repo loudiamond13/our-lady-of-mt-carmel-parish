@@ -460,6 +460,8 @@ test('when the admin layout cannot load, "Try again" shows the menu shapes after
   expect(performance.now() - pressed).toBeGreaterThanOrEqual(200);
   expect(app.screen.getByRole('main').element().getAttribute('aria-busy')).toBe('true');
   await expect.element(app.screen.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  // The words come just after the shapes are drawn.
+  await expect.poll(() => said).toContain('Loading.');
   expect(said.filter((words) => words === 'Loading.')).toHaveLength(1);
   listening.disconnect();
   arrive?.();
