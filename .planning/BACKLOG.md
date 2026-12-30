@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T08:53:34-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T09:39:47-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -100,39 +100,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-114, the big heading of the home page on a very small phone with very large text (plan 03-31, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Carmel" breaks into "Carm" and "el". All letters show. B-101 is the same for the admin headings. Row L7 of the checklist shows it.
   - A (recommended, because the heading size is from the design): leave it.
   - B: a smaller heading on very narrow phones.
-- **B-115, a page for a break in the header or footer (review of phase 3, IN-05, 2026-12-29). Blocks nothing:** an error on one page shows your "This page could not load." message. An error in the header, footer or menu itself has no such page, so a visitor would see the router's own technical error page with code details. No way to cause it is known today.
-  - A (recommended, because it uses words and a look you already approved): show the "This page could not load." message there too, on its own, without the header and footer.
-  - B: write other words for this case.
-  - C: leave it as it is.
-- **B-117, tests that wait a fixed short time (review of phase 3, IN-13, 2026-12-29). Blocks nothing:** the house rule is no fixed waits in tests. Four tests wait 50 to 500 ms to show that nothing happens: `queryClient.test.ts`, `PageLink.test.tsx`, `LoadError.test.tsx` and `loading.spec.ts`. On a slow machine such a test could pass wrongly.
-  - A (recommended, because "nothing happened" often has no event to wait for): change each one that can wait for a later event, and allow the rest as named exceptions.
-  - B: allow all four as they are.
-- **B-118, how strict the stylesheet check is (review of phase 3, WR-13, 2026-12-29). Blocks nothing:** the comment at the top of `tools/gates/theme-tokens.mjs` says no other color, size or screen width exists in the built styles. The check only looks at the named design values. A color typed straight into a component would pass. A search found none today.
-  - A (recommended, because the design is a strict contract): the check also refuses typed colors and screen widths that are not in the design.
-  - B: keep the check, and shorten the comment to what it does.
-- **B-119, the login file of the host (review of phase 3, WR-14, 2026-12-29). Answer before Phase 6:** the host's panel usually offers a download with the login in it (`*.PublishSettings`), and Visual Studio can make a similar file (`*.pubxml`). Git does not ignore these files, so one could be committed to the public repo by mistake. None is there today.
-  - A (recommended, because it is two lines and has no downside): git ignores both types, and a test checks it.
-  - B: leave it to care and to the secret scan.
-- **B-120, where the host login is stored on GitHub (review of phase 3, IN-15, 2026-12-29). Answer before Phase 6:** only a login stored in the environment `production` is kept from other branches (D-303). GitHub also lets you store it for the whole repo. The deploy would work the same, any branch could read it, and nothing would warn you.
-  - A (recommended, because a mistake here is easy and silent): the settings check looks at the names of the repo's secrets and reports a host login stored in the wrong place. It never reads a value.
-  - B: one clear line in the steps of plan 06-01, and no check.
-- **B-121, two rules for the real host that no plan holds (security review of phase 3, N-2, 2026-12-29). Answer before Phase 6:** Phase 1 noted two things for the first deploy: the app must accept only the real site names (`AllowedHosts`), and the answers of the host must not name the server software. No plan of Phase 6 has them.
-  - A (recommended, because both are short): add both to the steps of plan 06-01.
-  - B: put them off until launch.
 - **B-125, before launch: look again at the private finding IN-03 of phase 3 (D-383).** Nothing to answer now. It is accepted until launch, and the details are with the owner's private notes.
-- **B-126, one test database left over from a stopped check (2026-12-30). Blocks nothing:** a full check was stopped while a test was making its database. That database (its name is in the output of the test) has an unfinished record, so the clean-up leaves it in place and one server test is skipped to say so. It can only hold test data.
-  - A (recommended, because the name and the time match the stopped check): look at it once more, then remove this one database and its record.
-  - B: leave it. The test stays skipped.
-- **B-127, pictures that load only when needed (LOAD-02, verification of phase 3, 2026-12-30). Answer before phase 3 closes:** pages already load only when opened. The rule for pictures further down a page cannot be shown yet, because the only picture is at the top. No later phase names this rule, so it could be forgotten.
-  - A (recommended, because the first such pictures come with the news): mark it as moved to Phase 7 and check it there.
-  - B: add an automatic check now, then tick it.
-  - C: tick it now with a note.
-- **B-128, two loading rules shown only with test data (LOAD-04, and the data half of LOAD-03, verification of phase 3, 2026-12-30). Answer before phase 3 closes:** both are ticked as done, but no real page reads data yet. They were shown with stand-ins in tests.
-  - A (recommended, because NET-02 was handled the same way): mark them as open until the first page reads real data, and answer B-76 then.
-  - B: keep them ticked, and answer B-76 now.
-- **B-129, four checks not done with Narrator (verification of phase 3, 2026-12-30). Answer before phase 3 closes:** the owner did K3 (the "More" sheet), K4 (the header menu on a tablet), K6 (the admin portal) and K9 (the message when a page cannot load) with the keyboard, but not with Narrator. Plan 03-31 asked for all rows. Tests check the names and messages there.
-  - A (recommended, because the tests cover the names and a phone round follows): accept it, and do these four in the phone check of plan 06-02.
-  - B: do these four with Narrator now.
 
 ## Answered
 
@@ -225,6 +193,16 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-122, the menu button of the admin phone with very large text:** the button stays 44 px (D-380).
 - **B-123, the menus in high contrast mode:** lines in that mode only (D-381).
 - **B-124, loading shapes with a smallest font size in the browser:** accepted (D-382).
+- **B-115, a page for a break in the header or footer:** the approved message shows there too, on its own (D-384).
+- **B-117, tests that wait a fixed short time:** changed where a later event can be waited for, the rest allowed by name (D-385).
+- **B-118, how strict the stylesheet check is:** it also refuses typed colors and screen widths that are not in the design (D-386).
+- **B-119, the login file of the host:** git ignores both kinds of file, and a test checks it (D-387).
+- **B-120, where the host login is stored on GitHub:** the settings check reports one stored in the wrong place (D-388).
+- **B-121, two rules for the real host:** both are steps of plan 06-01 (D-389).
+- **B-126, one test database left over from a stopped check:** removed with its record on 2026-12-30 (D-390).
+- **B-127, pictures that load only when needed:** LOAD-02 moved to Phase 7 (D-391).
+- **B-128, two loading rules shown only with test data:** both stay open until the first page reads real data (D-392).
+- **B-129, four checks not done with Narrator:** accepted for phase 3, and done in the phone check of plan 06-02 (D-393).
 
 ## Good to know
 

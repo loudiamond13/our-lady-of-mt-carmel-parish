@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T08:36:15-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T09:39:47-06:00*
 
 ## What This Is
 
@@ -514,6 +514,16 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-381 | In high contrast mode only, a line stands around the current page in the menus and around an open "More", and at the edge of the side panel. The normal look does not change (owner, 2026-12-30) | B-123 | That mode takes the fills away, so the marks were lost |
 | D-382 | When a visitor sets a smallest font size in the browser, the loading shapes of small text may be a little too large. This is accepted (owner, 2026-12-30) | B-124 | Few people use that setting, and nothing is lost |
 | D-383 | The two low findings of the phase 3 review that were given in private are accepted. One of them is accepted until launch, and is looked at again before it (owner, 2026-12-30) | 03-REVIEW IN-03, 03-SECURITY N-3 | Neither gives a stranger a way in. The details stay out of the repo (D-45, D-101) |
+| D-384 | When the header, the footer, a menu or the frame around them breaks, the visitor sees the approved "This page could not load." message, on its own (owner, 2026-12-30) | B-115 | Without it the router shows its own error page with code details |
+| D-385 | Tests do not wait a fixed time. Each one that can wait for a later event does so. The rest are allowed by name, each with its reason beside it (owner, 2026-12-30) | B-117 | A slow machine could make a fixed wait pass wrongly |
+| D-386 | The stylesheet check also refuses a color or a screen width in the built styles that is not in the design (owner, 2026-12-30) | B-118 | A color typed straight into a component would pass today |
+| D-387 | Git ignores the login files of a host (`*.PublishSettings`, `*.pubxml`), and a test checks it (owner, 2026-12-30) | B-119 | The repo is public, and such a file can hold the login |
+| D-388 | The settings check also looks at the names of the secrets on GitHub, and reports a host login that is not in the environment `production`. It never reads a value (owner, 2026-12-30) | B-120 | A login stored for the whole repo works the same and could be read from any branch |
+| D-389 | Plan 06-01 gets two more steps for the real host: the app accepts only the real site names (`AllowedHosts`), and the answers of the host do not name the server software (owner, 2026-12-30) | B-121 | Phase 1 noted both for the first deploy, and no plan had them |
+| D-390 | The one test database left over from the stopped check of 2026-12-30 is removed, with its record (owner, 2026-12-30) | B-126 | It held no table and nothing used it |
+| D-391 | LOAD-02 (pictures that load only when needed) moves to Phase 7 and is checked there (owner, 2026-12-30) | B-127 | The first pictures below the first screen come in Phase 7 |
+| D-392 | LOAD-04 and the data half of LOAD-03 stay open until the first page reads real data. B-76 is answered then (owner, 2026-12-30) | B-128 | Until then they are shown with stand-ins only, as with NET-02 (D-319) |
+| D-393 | The checks K3, K4, K6 and K9 of phase 3 are accepted without a screen reader. They are done with one in the phone check of plan 06-02 (owner, 2026-12-30) | B-129 | The keyboard part was done by the owner, and tests check the names and messages |
 
 ### Follow-on effects to carry into requirements
 
