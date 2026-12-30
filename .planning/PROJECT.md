@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T16:48:41-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T18:08:55-06:00*
 
 ## What This Is
 
@@ -472,6 +472,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-339 | The domain name is not bought yet either. The owner buys the hosting and the domain before Phase 6 starts (owner, 2026-12-29) | D-337, D-338, MAIL-02 | Nothing before the first deploy needs them. Lines that call them already paid for are out of date |
 | D-340 | The hills on "Coming soon" keep their height when the text grows, as on the home page (owner, 2026-12-29) | B-107, D-330 | It is the same drawing, and the design gives its height in px |
 | D-341 | The logo mark in the admin portal stays at 40 px when the text grows, as built in plan 03-28 (owner, 2026-12-29) | B-108 | Every word stays whole on a small phone |
+| D-342 | The weekly run on GitHub tests each browser in its own job, side by side. Every test still runs and no time limit changes (owner, 2026-12-29) | B-109, D-225 | One job for all three browsers would probably pass its 40 minute limit |
+| D-343 | A menu that is open when the first page arrives may close. It stays as built in plan 03-29 (owner, 2026-12-29) | B-110 | It is rare, only on a slow first load, and costs one more press |
+| D-344 | A11Y-03 (save, cancel and delete are announced) stays open until the first phase with something to save (owner, 2026-12-29) | B-111 | Nothing on the site saves yet, so there is nothing to prove it with |
 
 ### Follow-on effects to carry into requirements
 

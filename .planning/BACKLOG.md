@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T17:56:37-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T18:08:55-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -189,16 +189,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-106, the two bottom shapes of the admin menu touch (plan 03-26, 2026-12-29). Blocks nothing, best answered together with B-47:** the real menu items there have no gap, so their two shapes look like one block on a computer.
   - A (recommended, because each shape stands exactly where its item comes): keep them.
   - B: leave 4 px between the two shapes.
-- **B-109, the weekly pipeline run may pass its time limit (plan 03-29, 2026-12-29). Blocks nothing now:** the weekly run tests three browsers, each with two setups, in one job with a limit of 40 minutes. With the new tests of plan 29 it will probably take longer. This is an estimate: the run needs GitHub, and nothing is pushed.
-  - A (recommended, because every test still runs and no limit changes): one job for each browser. The jobs run side by side.
-  - B: raise the limit of the one job.
-  - C: run the color and hover rows in Chromium only.
-- **B-110, a menu that is open when the first page arrives closes (plan 03-29, 2026-12-29). Blocks nothing:** on a slow connection, someone can open the menu before the first page has loaded. When the page arrives the menu closes, and keyboard focus on a line inside it is lost. It can happen only once per visit, on the first load.
-  - A (recommended, because it is rare and costs one more press): leave it.
-  - B: keep one frame for the first load and the page. This changes how every first load is drawn.
-- **B-111, "save, cancel and delete are announced" (A11Y-03) cannot be proven yet (plan 03-29, 2026-12-29). Blocks nothing:** the line that reads messages out to screen readers is built, but nothing on the site saves yet.
-  - A (recommended, because there is nothing to prove it with yet): keep it open until the first phase with a save.
-  - B: count the line of plan 03-12 as done.
 
 ## Answered
 
@@ -253,6 +243,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-100, the admin name on a small phone with very large text:** settled by the design contract ("Words wrap and rows grow, with nothing cut off"). The name wraps beside the button. Built in plan 03-28.
 - **B-107, the hills on "Coming soon" with very large text:** a fixed height, as on the home page (D-340). Built in quick round 261229-orb.
 - **B-108, the logo mark in the admin portal with very large text:** it stays at 40 px, as built (D-341).
+- **B-109, the time limit of the weekly run:** one job for each browser (D-342). To build in a small round before plan 03-30.
+- **B-110, a menu that is open when the first page arrives:** it may close, as built (D-343).
+- **B-111, "save, cancel and delete are announced" (A11Y-03):** open until the first phase with a save (D-344).
 
 ## Good to know
 
