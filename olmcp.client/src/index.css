@@ -349,10 +349,11 @@
     overflow: hidden;
   }
 
-  /* The bottom menu never covers a focused control. */
+  /* The bottom menu never covers a focused control. Firefox leaves one where it is when a part of it shows above
+     this space, so the space holds the menu, a whole link and its ring (D-394). */
   @media (width < 48rem) {
     html {
-      scroll-padding-bottom: var(--spacing-menu-room);
+      scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom));
     }
   }
 

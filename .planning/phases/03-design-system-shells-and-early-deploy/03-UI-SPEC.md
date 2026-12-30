@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T08:36:15-06:00"
+updated: "2026-12-30T14:56:54-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -270,7 +270,7 @@ There are no other shadows and no pill shapes.
 - 3 px solid. Offset 3 px on public desktop and tablet, 2 px on public phone and admin (screens).
 - Color by surface: `focus-light` on light, `focus-navy` on navy (D-07).
 - It shows for keyboard focus. It is never removed.
-- The fixed bottom menu must not cover the focused item. Leave at least 88 px of scroll space at the bottom on phones.
+- The fixed bottom menu must not cover the focused item. Leave at least 128 px of scroll space at the bottom on phones (D-394).
 
 ---
 

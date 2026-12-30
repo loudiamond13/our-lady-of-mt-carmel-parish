@@ -123,6 +123,16 @@ for (const [size, text] of [
       await enlarge(page, text);
       await sidewaysScroll(page);
 
+      // Firefox does not scroll to a control that shows in part above the free space (D-394). So the space holds
+      // the menu, a whole link and its ring.
+      const space = await page.evaluate(() => {
+        const height = (element: Element) => element.getBoundingClientRect().height;
+        const links = [...document.querySelectorAll('footer a')].map(height);
+        const needed = height(document.querySelector('nav[aria-label="Sections"]')!) + Math.max(...links) + 5;
+        return { needed, free: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) };
+      });
+      expect(space.free, shown.address).toBeGreaterThanOrEqual(space.needed);
+
       const { seen, covered } = await walk(page);
 
       expect(covered, shown.address).toEqual([]);

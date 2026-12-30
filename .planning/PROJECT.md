@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T09:39:47-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T14:56:54-06:00*
 
 ## What This Is
 
@@ -524,6 +524,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-391 | LOAD-02 (pictures that load only when needed) moves to Phase 7 and is checked there (owner, 2026-12-30) | B-127 | The first pictures below the first screen come in Phase 7 |
 | D-392 | LOAD-04 and the data half of LOAD-03 stay open until the first page reads real data. B-76 is answered then (owner, 2026-12-30) | B-128 | Until then they are shown with stand-ins only, as with NET-02 (D-319) |
 | D-393 | The checks K3, K4, K6 and K9 of phase 3 are accepted without a screen reader. They are done with one in the phone check of plan 06-02 (owner, 2026-12-30) | B-129 | The keyboard part was done by the owner, and tests check the names and messages |
+| D-394 | On phones the page keeps 128 px free above the bottom edge when it scrolls to a focused control, not 88 px (owner, 2026-12-30) | S3-13 | Firefox does not scroll to a link that shows in part above that space, so the menu covered 4 px of its ring. 128 px holds the menu, a whole link and its ring. This replaces the 88 px in `03-UI-SPEC.md` |
 
 ### Follow-on effects to carry into requirements
 
