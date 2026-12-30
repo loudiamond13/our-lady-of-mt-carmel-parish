@@ -118,6 +118,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['json', { outputFile: jsonReport }],
+    ['./e2e/support/reasons.ts'],
     // Last, so the report is written and the apps are stopped when it searches for the code.
     [
       './e2e/support/codeSearch.ts',
