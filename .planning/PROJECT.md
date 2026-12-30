@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-29T18:08:55-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T05:12:53-06:00*
 
 ## What This Is
 
@@ -475,6 +475,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-342 | The weekly run on GitHub tests each browser in its own job, side by side. Every test still runs and no time limit changes (owner, 2026-12-29) | B-109, D-225 | One job for all three browsers would probably pass its 40 minute limit |
 | D-343 | A menu that is open when the first page arrives may close. It stays as built in plan 03-29 (owner, 2026-12-29) | B-110 | It is rare, only on a slow first load, and costs one more press |
 | D-344 | A11Y-03 (save, cancel and delete are announced) stays open until the first phase with something to save (owner, 2026-12-29) | B-111 | Nothing on the site saves yet, so there is nothing to prove it with |
+| D-345 | The "More" button looks the same while its sheet is open. It stays as built (owner, 2026-12-30) | B-96 | The design shows it so. A screen reader is told the state |
+| D-346 | A link of the More sheet keeps its small color change under a mouse pointer. It stays as built (owner, 2026-12-30) | B-98 | Only a narrow window on a computer shows it. Phones have no pointer |
+| D-347 | While its sheet is open, the "More" button is yellow (`gold`) with dark words and dots. This replaces D-345 (owner, 2026-12-30) | B-96, D-345 | The owner asked for yellow. Yellow words on white are 1.54 to 1 and cannot be read, so the button itself is yellow. Dark on yellow is 11.47 to 1 |
 
 ### Follow-on effects to carry into requirements
 

@@ -1,6 +1,6 @@
 # Phase 3: your look at the finished layouts
 
-*Created: 2026-12-29T19:33:10-06:00 · Updated: 2026-12-29T19:34:48-06:00*
+*Created: 2026-12-29T19:33:10-06:00 · Updated: 2026-12-30T05:12:53-06:00*
 
 This takes about half an hour. It has two tables, "Look" and "Keyboard and screen reader".
 
@@ -25,8 +25,8 @@ This takes about half an hour. It has two tables, "Look" and "Keyboard and scree
 
 | Row | What to open | How to get there | What to look for | UI contract | Your answer | Outcome |
 |---|---|---|---|---|---|---|
-| L1 | Home page with the arch drawing, all three sizes | Copy 1. It opens on this page | Does it match the design? Do you like the arch drawing as it is? It stands in for the photo you add later. The colors of its hills are B-49. On a tall screen there is empty light space below the hills: the other home sections come in later phases | Welcome area of the home page | | |
-| L2 | Phone menu and More sheet (390), tablet menu (834) | Copy 1, home. At 390 press the square button at the top right, then close it and press "More" at the bottom. At 834 press the square button | Entries, order, spacing, the cross on the button. "More" looks the same while its sheet is open (B-96). Point at a word in the sheet with the mouse: you see hardly any change (B-98) | Header, tablet; Header, phone; More sheet | | |
+| L1 | Home page with the arch drawing, all three sizes | Copy 1. It opens on this page | Does it match the design? Do you like the arch drawing as it is? It stands in for the photo you add later. The colors of its hills are B-49. On a tall screen there is empty light space below the hills: the other home sections come in later phases | Welcome area of the home page | "fine" (as the page opened), "fine at both sizes" (390 and 834) | |
+| L2 | Phone menu and More sheet (390), tablet menu (834) | Copy 1, home. At 390 press the square button at the top right, then close it and press "More" at the bottom. At 834 press the square button | Entries, order, spacing, the cross on the button. "More" looks the same while its sheet is open (B-96). Point at a word in the sheet with the mouse: you see hardly any change (B-98) | Header, tablet; Header, phone; More sheet | "fine, keep both as they are" (B-96, B-98). Later, on "More": "change color to yellow when its open" | |
 | L3 | A page that is not ready, all three sizes | Copy 1. Press "News": at the bottom on a phone, in the menu on the others. Then press "Give Online" (on a phone it is in the top menu) | Title and one sentence. No design picture exists. On the desktop, "News" is gold in the menu and "Give Online" has no mark (B-80). Where the title starts on the desktop is B-58 | Other public pages; "Not ready yet" page | | |
 | L4 | Page not found, all three sizes | Copy 1. Type `https://localhost:65319/xyz` | Heading, one sentence, a blue button, two links. No design picture exists. Size of the two links (B-57). Hand pointer on the button (B-48) | Page not found | | |
 | L5 | Admin start page, all three sizes | Copy 1. Type `https://localhost:65319/admin` | Sidebar on the desktop, narrow icon strip on the tablet, navy header on the phone. Title "Dashboard" and one note | Admin shell | | |

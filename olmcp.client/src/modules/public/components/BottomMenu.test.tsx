@@ -153,6 +153,23 @@ test.for(['Mass', 'More'])('"%s" turns blue under the pointer', async (name) => 
   await userEvent.unhover(app.element);
 });
 
+test('"More" is yellow with dark words while its sheet is open, also under the pointer', async () => {
+  const app = await open();
+  const more = app.item('More');
+  const look = () => [style(more).backgroundColor, style(more).color];
+  const closed = look();
+
+  await userEvent.click(more);
+  await expect.element(app.screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(look).toEqual([c.gold, c.ink]);
+  await userEvent.unhover(app.element);
+  await expect.poll(look).toEqual([c.gold, c.ink]);
+
+  await userEvent.click(more);
+  await userEvent.unhover(app.element);
+  await expect.poll(look).toEqual(closed);
+});
+
 test.for([
   ['/', ['Home']],
   ['/mass-times', ['Mass']],

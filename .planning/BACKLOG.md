@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-29T19:42:31-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T05:12:53-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -158,16 +158,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, because it is small): repair both in a small round.
   - B: leave it for the later accessibility check.
   - C: accept it as it is.
-- **B-96, the "More" button while its sheet is open (plan 03-22, 2026-12-29). Blocks nothing:** the button looks the same with the sheet open or closed. A screen reader is told the state.
-  - A (recommended, because the design shows it so): keep it.
-  - B: a cross in place of the dots, like the menu button in the header.
-  - C: blue word and dots while the sheet is open.
 - **B-97, the bottom menu with very large text on a narrow phone (plan 03-22, 2026-12-29). Blocks nothing:** the five words no longer fit side by side, so the menu takes a second row.
   - A (recommended, because every word stays whole): keep the second row.
   - B: always one row, and words such as "Bulletin" are broken in two.
-- **B-98, a link of the More sheet under a mouse pointer (plan 03-22, 2026-12-29). Blocks nothing:** only a narrow window on a computer shows this. The words turn navy, which is hardly visible on the dark words.
-  - A (recommended, because phones have no pointer): keep it.
-  - B: a pale blue fill behind the row.
 - **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
   - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
   - B: keep the pale strips.
@@ -277,6 +270,8 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-109, the time limit of the weekly run:** one job for each browser (D-342). Built in quick round 261229-pws.
 - **B-110, a menu that is open when the first page arrives:** it may close, as built (D-343).
 - **B-111, "save, cancel and delete are announced" (A11Y-03):** open until the first phase with a save (D-344).
+- **B-96, the "More" button while its sheet is open:** yellow with dark words while the sheet is open (D-347, which replaces D-345).
+- **B-98, a link of the More sheet under a mouse pointer:** it stays as it is (D-346).
 
 ## Good to know
 

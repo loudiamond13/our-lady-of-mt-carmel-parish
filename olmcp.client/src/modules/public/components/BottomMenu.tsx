@@ -20,6 +20,10 @@ const icon = { size: 22, strokeWidth: 1.9 };
 const item =
   'flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 px-[2px] py-0.5 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
 
+// D-347: yellow while the sheet is open. The words stay dark, because yellow words on white cannot be read.
+const openItem =
+  'rounded-control aria-expanded:bg-gold aria-expanded:text-ink aria-expanded:hover:text-ink aria-expanded:active:text-ink';
+
 // Five equal places. Where a word does not fit its place, as with enlarged text, the places wrap to a new row.
 const place = 'flex grow basis-0';
 
@@ -44,7 +48,7 @@ export function BottomMenu() {
             </li>
           ))}
           <li className={place}>
-            <button type="button" {...buttonProps} className={item}>
+            <button type="button" {...buttonProps} className={`${item} ${openItem}`}>
               <Ellipsis {...icon} strokeWidth={3.4} />
               <span>More</span>
             </button>

@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-27T15:33:05-06:00"
+updated: "2026-12-30T05:16:53-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -160,7 +160,7 @@ Colors that only later screens use (`#1A3482`, `#5B7CF4`, `#F6B8CF`, `#E3B4B0`) 
 
 **Exception:** the public home page is mostly navy at the top. The design wins over the 60/30/10 rule.
 
-**Gold is reserved for:** the "See Mass Times" button, the "Welcome home" eyebrow, the cross in the logo mark on navy, the star in the arched picture (UP-16), link hover on navy, the current page in the public main menu (UP-13), and the focus ring on navy.
+**Gold is reserved for:** the "See Mass Times" button, the "Welcome home" eyebrow, the cross in the logo mark on navy, the star in the arched picture (UP-16), link hover on navy, the current page in the public main menu (UP-13), the "More" button while its sheet is open (D-347), and the focus ring on navy.
 **Blue `#2446E0` is reserved for:** main buttons on light, links on light, the cross in the logo mark on white, the current bottom menu item, bottom menu hover (UP-12), and the focus ring on light.
 
 ### Contrast, computed
@@ -291,6 +291,7 @@ The Normal column comes from the design. The other columns are UP-12, except the
 | Admin menu item, current | `pale-blue`, `primary-small`, weight 600 (screens) | Same | Same | Not used |
 | Bottom menu item | `text-tab`, weight 500 (screens) | `primary` | `primary` | Not used |
 | Bottom menu item, current | `primary`, weight 700 (screens) | Same | Same | Not used |
+| "More", while its sheet is open (D-347) | `gold` fill, radius 10, `ink` text | Same | Same | Not used |
 
 - States change at once, with no movement.
 - Every target is at least 44 by 44 px (UI-03). Links with a smaller look get padding to reach it.
@@ -354,7 +355,7 @@ The line width of menu icons is 1.9, except the "More" dots at 3.4, as in the sc
 - Always at the bottom of the screen, above the content. White, top line `border-panel`, padding 4 6 8, plus the device's safe area. Named "Sections".
 - Five equal items, at least 60 px high, icon over a 13 px label, gap 3: **Home, Mass, News, Bulletin, More**.
 - The first four are links. "Mass" opens Mass Times. "Bulletin" opens Bulletin Board, as in the screens.
-- "More" is a button. It opens the More sheet.
+- "More" is a button. It opens the More sheet, and is yellow while the sheet is open (D-347).
 
 ### More sheet, phone
 
