@@ -20,6 +20,10 @@ export const screens = [
 export const screensHere = (info: TestInfo, sizes = screens) =>
   info.project.use.hasTouch ? sizes.filter(({ width, height }) => width < 768 || height < 500) : sizes;
 
+// The given sizes. On a phone project those of a phone, and the tablet layout as it shows on a phone held sideways.
+export const layoutsHere = (info: TestInfo, sizes: typeof screens) =>
+  info.project.use.hasTouch ? screensHere(info, [...sizes, { width: 844, height: 390 }]) : sizes;
+
 // The app learns of a new size with the next frame of the browser, so the layout of that size is there only after
 // it. With scripts off no frame is ever reported, and no script has a layout to change.
 export const drawn = (page: Page) =>

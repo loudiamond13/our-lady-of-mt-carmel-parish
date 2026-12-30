@@ -160,7 +160,7 @@ test('the current item is marked, by look and for screen readers', async () => {
   await expect.element(app.link('Dashboard')).not.toHaveAttribute('aria-current');
 });
 
-test('an item fills on hover and while pressed, and the current one stays as it is', async () => {
+test('an item fills on hover, and the current one stays as it is', async () => {
   const app = await open(desktop);
   const parish = app.link('Parish Information');
   const dashboard = app.link('Dashboard');

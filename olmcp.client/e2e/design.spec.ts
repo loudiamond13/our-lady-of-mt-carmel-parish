@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { atEach, everything } from './support/pages';
-import { screens, screensHere } from './support/screens';
+import { layoutsHere, screens } from './support/screens';
 import { expect, test } from './support/watch';
 
 const color = {
@@ -60,7 +60,8 @@ type Look = {
 };
 
 type Range = 'phone' | 'tablet' | 'desktop';
-type Part = { name: string; on: (page: Page) => Locator; all?: Look } & Partial<Record<Range, Look>>;
+/** `low` is for screens below 500 px in height. */
+type Part = { name: string; on: (page: Page) => Locator; all?: Look; low?: Look } & Partial<Record<Range, Look>>;
 
 const rgb = (name: Color) => {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(color[name].slice(at, at + 2), 16));
@@ -616,6 +617,7 @@ const design: Screen[] = [
         phone: { height: 170 },
         tablet: { height: 200 },
         desktop: { height: 250 },
+        low: { height: 100 },
       },
     ],
   },
@@ -717,15 +719,17 @@ async function drawnWith(page: Page, part: Locator) {
 for (const [at, { thing: name, only, parts }] of design.entries()) {
   const thing = everything.find((entry) => entry.name === name)!;
   const what = `${name}${only ? `, ${only.join(' and ')}` : ''} (${at + 1}): colors, sizes and spaces of the contract`;
-  const here = sizes.filter(({ width }) => !only || only.includes(rangeOf(width)));
+  const inRange = ({ width }: { width: number }) => !only || only.includes(rangeOf(width));
 
   test(what, async ({ page, watch }) => {
-    const shown = screensHere(test.info(), here);
-    await atEach(page, watch, thing, shown, async ({ width }) => {
+    const here = layoutsHere(test.info(), sizes).filter(inRange);
+    // No phone shows the desktop layout, so a phone project measures it at the desktop size.
+    const shown = here.length > 0 ? here : sizes.filter(inRange);
+    await atEach(page, watch, thing, shown, async ({ width, height }) => {
       const range = rangeOf(width);
       const used = new Set<string>();
       for (const part of parts) {
-        const look = { ...part.all, ...part[range] };
+        const look = { ...part.all, ...part[range], ...(height < 500 ? part.low : {}) };
         const expected = wanted(look);
         await expect.soft(part.on(page), `${part.name} at ${width}`).toBeVisible();
         expect.soft(await seen(part.on(page), Object.keys(expected)), `${part.name} at ${width}`).toEqual(expected);

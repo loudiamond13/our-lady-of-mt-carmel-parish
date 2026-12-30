@@ -12,7 +12,7 @@ declare global {
 
 export interface Watch {
   // The one address whose bad status a test expects. The answer and the browser's console line for it
-  // must then come, once each.
+  // must then come, once each. Only Chromium is sure to write that line.
   expectBadStatus: (address: string, status: number) => void;
   // In place of the one above, for a script file that is answered with 503 `times` times. The browser then
   // also drops the request. The answer, the console line and the dropped request must each come that often.
@@ -26,7 +26,7 @@ export interface Watch {
 // a failed request, a bad answer, a request to another address or content blocked by the policy.
 export const test = base.extend<{ watch: Watch }>({
   watch: [
-    async ({ context, baseURL }, provide) => {
+    async ({ context, baseURL, browserName }, provide) => {
       const problems: string[] = [];
       let expected: { url: string; status: number; times: number; script: boolean } | undefined;
       let answered = 0;
@@ -98,7 +98,8 @@ export const test = base.extend<{ watch: Watch }>({
       if (expected) {
         const { url, status, times, script } = expected;
         if (answered < times) problems.push(`${answered} of ${times} answers ${status} came from ${url}`);
-        if (logged < times) problems.push(`${logged} of ${times} console lines came for ${url}`);
+        if (browserName === 'chromium' && logged < times)
+          problems.push(`${logged} of ${times} console lines came for ${url}`);
         if (script && dropped < times) problems.push(`${dropped} of ${times} requests were dropped for ${url}`);
       }
       expect(problems).toEqual([]);

@@ -3,13 +3,16 @@
 import type { Page } from '@playwright/test';
 
 import { atEach, everything } from './support/pages';
-import { screens, screensHere } from './support/screens';
+import { layoutsHere, screens } from './support/screens';
 import { expect, test } from './support/watch';
 
 const widths = [320, 390, 834, 1440];
 
-// What is wrong with the controls that are on screen, each named by its words and size.
-const faults = (page: Page, within = 'body') =>
+// These show words, shapes or a picture, and nothing to press.
+const noControls = ['loading shapes, admin', 'start message', 'Coming soon', 'offline page'];
+
+// The number of controls on screen, and what is wrong with them, each named by its words and size.
+const look = (page: Page, within = 'body') =>
   page.evaluate((selector) => {
     const found: string[] = [];
     const controls = [...document.querySelectorAll(selector)]
@@ -68,13 +71,12 @@ const faults = (page: Page, within = 'body') =>
       }
     }
     window.scrollTo(0, 0);
-    return found;
+    return { count: controls.length, found };
   }, within);
 
 // The skip link is there for the keyboard alone, so it is measured while it has the focus.
 const skipFaults = async (page: Page) => {
   const skip = page.getByRole('link', { name: 'Skip to main content' });
-  if ((await skip.count()) === 0) return [];
   await skip.focus();
   const box = (await skip.boundingBox())!;
   const found = box.width < 44 || box.height < 44 ? [`skip link (${box.width} by ${box.height})`] : [];
@@ -84,13 +86,15 @@ const skipFaults = async (page: Page) => {
 
 for (const thing of everything) {
   test(`${thing.name}: every control is 44 by 44 or more, and none lies on another`, async ({ page, watch }) => {
-    const sizes = screensHere(
+    const sizes = layoutsHere(
       test.info(),
       screens.filter(({ width }) => widths.includes(width)),
     );
     await atEach(page, watch, thing, sizes, async (_, at) => {
-      expect.soft(await faults(page, thing.words), at).toEqual([]);
-      if (thing.layout) expect.soft(await skipFaults(page), at).toEqual([]);
+      const { count, found } = await look(page, thing.words);
+      expect.soft(count > 0, `${at}: ${count} controls`).toBe(!noControls.includes(thing.name));
+      expect.soft(found, at).toEqual([]);
+      if (thing.layout && count > 0) expect.soft(await skipFaults(page), at).toEqual([]);
     });
   });
 }
@@ -100,7 +104,7 @@ test('the look at controls names a small one, two on top of each other and one u
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/news');
   await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible();
-  expect(await faults(page)).toEqual([]);
+  expect((await look(page)).found).toEqual([]);
 
   await page.getByRole('main').evaluate((main) => {
     const add = (words: string, style: Record<string, string>) => {
@@ -117,7 +121,7 @@ test('the look at controls names a small one, two on top of each other and one u
     Object.assign(lid.style, { height: '2rem', marginTop: '-2rem', position: 'relative' });
   });
 
-  expect((await faults(page)).toSorted()).toEqual([
+  expect((await look(page)).found.toSorted()).toEqual([
     '"Above" (128 by 48) does not take a press on all of it: <button> does',
     '"Above" (128 by 48) overlaps "Below" (128 by 48)',
     '"Below" (128 by 48) does not take a press on all of it: <button> does',

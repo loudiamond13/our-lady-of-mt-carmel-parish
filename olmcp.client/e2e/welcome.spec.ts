@@ -2,7 +2,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 
 import { screens, sidewaysScroll } from './support/screens';
 import { expect, test } from './support/watch';
@@ -158,6 +158,18 @@ const settled = (page: Page) =>
   page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 const shifted = (page: Page) => page.evaluate(() => window.shifted);
 
+const topOf = async (part: Locator) => (await part.boundingBox())!.y;
+
+// Where the parts of the page start.
+async function tops(page: Page) {
+  return {
+    heading: await topOf(heading(page)),
+    text: await topOf(page.locator('main p:visible').last()),
+    picture: await topOf(page.locator('main img')),
+    footer: await topOf(page.getByRole('contentinfo')),
+  } as Record<string, number>;
+}
+
 const late = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
 // LOAD-02: the browser's own report of the layout that moved, all of it added up.
@@ -169,8 +181,10 @@ for (const size of [
   { width: 1440, height: 900 },
 ]) {
   test(`at ${size.width} px a slow picture and slow fonts move the layout by 0.1 or less`, async ({ page }) => {
+    // Only Chromium has this report. The places of the parts are compared in every browser.
     await page.addInitScript(() => {
       window.shifted = 0;
+      if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           const pressed = 'hadRecentInput' in entry && entry.hadRecentInput === true;
@@ -188,22 +202,31 @@ for (const size of [
     });
     await page.setViewportSize(size);
 
-    await page.goto('/');
+    // Not until the page has loaded: that would wait for the picture.
+    await page.goto('/', { waitUntil: 'commit' });
     await expect(heading(page)).toBeVisible();
+    expect(await page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
+    const before = await tops(page);
     await expect.poll(() => page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(460);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await settled(page);
+    const after = await tops(page);
+    for (const [name, top] of Object.entries(before)) {
+      expect(Math.abs(after[name]! - top), `${name}: from ${top} to ${after[name]}`).toBeLessThanOrEqual(1);
+    }
     const sum = await shifted(page);
 
     test.info().annotations.push({ type: 'layout shift', description: `${size.width} px: ${sum}` });
     expect(sum).toBeLessThanOrEqual(0.1);
 
-    // The report does see a jump: one is made on purpose.
+    // Both looks do see a jump: one is made on purpose.
     await page.evaluate(() => {
       const push = document.createElement('div');
       push.style.height = '100px';
       document.body.prepend(push);
     });
+    expect((await tops(page)).heading! - after.heading!).toBeGreaterThan(50);
+    if (!(await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('layout-shift')))) return;
     await expect.poll(() => shifted(page)).toBeGreaterThan(sum);
   });
 }

@@ -276,7 +276,9 @@ test('the menu, the sheet and the page stay clear of a notch and of the home bar
   let width = 740;
   await page.setViewportSize({ width, height: 360 });
   const clear = async (locator: Locator, name: string) => {
-    for (const element of await locator.all()) {
+    const all = await locator.all();
+    expect(all.length, name).toBeGreaterThan(0);
+    for (const element of all) {
       const { left, right } = await box(element);
       expect(left, name).toBeGreaterThanOrEqual(notch.left);
       expect(right, name).toBeLessThanOrEqual(width - notch.right);
@@ -291,6 +293,7 @@ test('the menu, the sheet and the page stay clear of a notch and of the home bar
   for (const item of await items.all()) expect((await box(item)).bottom).toBeLessThanOrEqual(360 - notch.bottom);
 
   await more(page).click();
+  await expect(sheet(page)).toBeVisible();
   await clear(sheet(page).getByRole('link'), 'sheet links');
   await more(page).click();
 

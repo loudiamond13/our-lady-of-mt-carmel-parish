@@ -252,7 +252,8 @@ export async function atEach<Step extends Size>(
   look: (size: Step, at: string) => Promise<void>,
 ) {
   const here = sizes.filter(({ width }) => fits(thing, width));
-  if (here.length === 0) return;
+  // Nothing measured is no pass.
+  expect(here, `${thing.name} exists at none of the sizes`).not.toEqual([]);
   await page.setViewportSize(here[0]!);
   const close = await thing.open(page, watch);
   for (const size of here) {

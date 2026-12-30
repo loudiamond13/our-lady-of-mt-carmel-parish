@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { build } from 'vite';
 
 import { paintedFrame, places, skipToMain, wholeFrame } from './support/mainFrame';
@@ -186,8 +186,8 @@ for (const { size, view, menu } of ways) {
   });
 }
 
-// D-326. The portal has one page today, so Back leaves it and Forward comes back.
-test('after Back and Forward the menu of the admin portal is closed', async ({ page }) => {
+// AdminPhoneHeader.test.tsx proves D-326, the menu that closes between two pages of the portal.
+test('coming back to the admin portal with Back finds its menu closed', async ({ page }) => {
   await page.setViewportSize(sizes[0]!);
   await openAdmin(page);
   await menuButton(page).click();
@@ -205,6 +205,26 @@ test('after Back and Forward the menu of the admin portal is closed', async ({ p
   await expect(heading(page, 'Dashboard')).toBeFocused();
   await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
 });
+
+const fill = (part: Locator) => part.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+for (const size of sizes.slice(1)) {
+  test(`at ${size.width} px a menu item that is held down has the fill of the current one`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openAdmin(page);
+    const menu = page.getByRole('navigation', { name: 'Admin' });
+    const item = menu.locator('a[href="/admin/mass-schedule"]');
+    const current = await fill(menu.locator('a[aria-current="page"]'));
+    await item.hover();
+    expect(await fill(item)).not.toBe(current);
+
+    await page.mouse.down();
+
+    expect(await fill(item)).toBe(current);
+    await page.mouse.up();
+    await expect(heading(page, 'Mass Schedule')).toBeFocused();
+  });
+}
 
 // D-327, D-334.
 for (const size of sizes) {

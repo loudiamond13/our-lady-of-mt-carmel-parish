@@ -2,11 +2,11 @@
 // 2.2 at levels A and AA, and the good practice rules of axe. No rule is switched off and no part of a page is
 // left out. What axe cannot judge is measured here, from the painted screen.
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Page, TestInfo } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { paintedColors, ratio, rgb, wordContrast } from './support/contrast';
-import { atEach, everything, fits } from './support/pages';
-import { drawn, screensHere } from './support/screens';
+import { atEach, everything } from './support/pages';
+import { drawn, layoutsHere } from './support/screens';
 import { expect, test } from './support/watch';
 
 declare global {
@@ -22,10 +22,6 @@ const sizes = [
   { width: 834, height: 1194 },
   { width: 1440, height: 900 },
 ];
-
-// A phone project goes through the phone size, and the tablet layout as it shows on a phone held sideways.
-const sizesHere = (info: TestInfo) =>
-  info.project.use.hasTouch ? screensHere(info, [...sizes, { width: 844, height: 390 }]) : sizes;
 
 // A link or button needs 4.5 to 1 for its words and 3 to 1 for an icon that stands alone.
 const forWords = 4.5;
@@ -53,6 +49,8 @@ async function paleWords(page: Page, within: string): Promise<string[]> {
       return { size: Number.parseFloat(fontSize), weight: Number(fontWeight) };
     });
   const measures = await wordContrast(page, within);
+  // Words that could not be read are no pass.
+  if (measures.length === 0) return [`${within}: no words were measured`];
   return measures
     .filter((measure) => measure.ratio < needed(limit.size, limit.weight))
     .map((measure) => `"${measure.words}" ${measure.ratio} to 1`);
@@ -78,8 +76,7 @@ for (const thing of everything) {
   const loading = thing.name.startsWith('loading shapes');
 
   test(`${thing.name}: axe finds nothing`, async ({ page, watch }) => {
-    const here = sizesHere(test.info());
-    expect(here.some(({ width }) => fits(thing, width))).toBe(true);
+    const here = layoutsHere(test.info(), sizes);
     await atEach(page, watch, thing, here, async (_size, at) => {
       // The size tests hide the drawing of "Coming soon", which its box cuts. Here it is part of the page.
       await page.evaluate(() => {
@@ -134,6 +131,7 @@ test('the three looks name a missing text, pale words, small targets, a second h
       button.textContent = words;
       Object.assign(button.style, { width: '12px', height: '12px', fontSize: '8px', padding: '0' });
     }
+    add('p').id = 'no-words';
     add('h1').textContent = 'A second heading';
     add('nav').textContent = 'A menu with no name';
   });
@@ -143,6 +141,7 @@ test('the three looks name a missing text, pale words, small targets, a second h
   expect(ids).toEqual(expect.arrayContaining(['color-contrast', 'image-alt', 'target-size']));
   expect(await frame(page)).toMatchObject({ headings: 2, unnamedOrTwice: [''] });
   expect(await paleWords(page, '#pale')).toEqual([expect.stringMatching(/^"Pale words" 1\.\d+ to 1$/)]);
+  expect(await paleWords(page, '#no-words')).toEqual(['#no-words: no words were measured']);
 });
 
 // Text stands over a drawing in the welcome area, so every line of it is measured by hand.
@@ -185,7 +184,7 @@ for (const thing of everything.filter(({ name }) => looks.includes(name))) {
     page,
     watch,
   }) => {
-    const here = sizesHere(test.info());
+    const here = layoutsHere(test.info(), sizes);
     // A button or link with the same words and classes looks the same, so it is read once.
     const read = new Set<string>();
     const faults: string[] = [];

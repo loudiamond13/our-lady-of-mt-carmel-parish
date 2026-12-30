@@ -130,13 +130,16 @@ describe('errors', () => {
   });
 
   // The "Coming soon" lock and the page of the app answer 200 with a web page.
-  test.each(['text/html', 'text/html; charset=utf-8'])('a web page (%s) in place of an answer is no success', async (type) => {
-    answers(() => new Response('<h1>Coming soon</h1>', { headers: { 'Content-Type': type } }));
+  test.each(['text/html', 'text/html; charset=utf-8'])(
+    'a web page (%s) in place of an answer is no success',
+    async (type) => {
+      answers(() => new Response('<h1>Coming soon</h1>', { headers: { 'Content-Type': type } }));
 
-    const error = await failure(createClient().request('/things', { method: 'DELETE' }));
+      const error = await failure(createClient().request('/things', { method: 'DELETE' }));
 
-    expect(error).toMatchObject({ kind: 'wrong-shape', status: 200 });
-  });
+      expect(error).toMatchObject({ kind: 'wrong-shape', status: 200 });
+    },
+  );
 
   test('an error page that is not JSON still gives the kind of its status', async () => {
     answers(() => new Response('<h1>Bad Gateway</h1>', { status: 502 }));
