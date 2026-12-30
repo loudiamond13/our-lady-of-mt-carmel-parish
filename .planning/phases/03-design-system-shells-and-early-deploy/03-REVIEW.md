@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-29T19:42:49-06:00"
+updated: "2026-12-29T20:26:59-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -244,7 +244,7 @@ findings:
   warning: 14
   info: 15
   total: 29
-status: issues_found
+status: resolved
 ---
 
 # Phase 03: Code Review Report
@@ -255,7 +255,7 @@ Four reviewers read the 233 files at the same time, at commit `25ec037` against 
 
 There were no critical findings, 14 warnings and 15 notes. The reviewers read the code. They ran no build and no test suite.
 
-19 findings are still open.
+Every finding has an outcome. Those with a number such as B-115 wait in `.planning/BACKLOG.md` for the owner.
 
 ## Critical Issues
 
@@ -265,18 +265,18 @@ None.
 
 | Id | File | What was wrong | Outcome | Commits |
 |---|---|---|---|---|
-| WR-01 | `OLMCP.Server.Tests/Hosting/HostReportTests.cs` | A search for the port number could match other digits in a log line. | To be fixed | none |
-| WR-02 | `OLMCP.Server.Tests/Hosting/HostReportTests.cs` | The test of a silent database could end before the app had asked the database. | To be fixed | none |
-| WR-03 | `olmcp.client/src/core/api/client.ts` | A web page in place of an API answer, such as "Coming soon", counted as success when the caller checks no value. | To be fixed | none |
-| WR-04 | `olmcp.client/src/core/api/client.ts` | A sign-in refresh that is itself refused waited for itself for 15 seconds. | To be fixed | none |
+| WR-01 | `OLMCP.Server.Tests/Hosting/HostReportTests.cs` | A search for the port number could match other digits in a log line. | The test looks for the port with its colon | `e0993f8` |
+| WR-02 | `OLMCP.Server.Tests/Hosting/HostReportTests.cs` | The test of a silent database could end before the app had asked the database. | The test waits until the app has asked the database | `e0993f8` |
+| WR-03 | `olmcp.client/src/core/api/client.ts` | A web page in place of an API answer, such as "Coming soon", counted as success when the caller checks no value. | A web page in place of an answer is an error of its own kind | `9b3c573` |
+| WR-04 | `olmcp.client/src/core/api/client.ts` | A sign-in refresh that is itself refused waited for itself for 15 seconds. | A call can say that it must not start a refresh. The sign-in work of Phase 5 has to use it for its own calls | `9b3c573` |
 | WR-05 | `olmcp.client/src/modules/admin/pages/AdminNotReadyPage.test.tsx` | The report said that no test ties the admin pages to their "ready" mark. | Not a fault. `AdminNotReadyPage.test.tsx` already checks each admin page against its mark | none |
-| WR-06 | `olmcp.client/src/core/routes/pageFiles.ts` | When an inner page is built, no test would show that its file and its loading shapes were forgotten. | To be fixed | none |
-| WR-07 | `olmcp.client/e2e/welcome.spec.ts` | The test that nothing jumps used a measure that only Chromium has, so it would fail in Firefox and WebKit. | To be fixed | none |
-| WR-08 | `olmcp.client/e2e/support/pages.ts` | Some tests passed on a phone project without measuring anything. | To be fixed | none |
-| WR-09 | `olmcp.client/src/modules/admin/components/AdminSidebar.test.tsx` | The test of the pressed color never pressed. | To be fixed | none |
-| WR-10 | `olmcp.client/e2e/public-menus.spec.ts` | The contrast test of the open sheet could pass with no words measured. | To be fixed | none |
-| WR-11 | `olmcp.client/e2e/support/watch.ts` | The watch for page errors asked every browser for a message that Chromium writes. | To be fixed | none |
-| WR-12 | `tools/gates/package-content.mjs` | The package check missed three ways to open the "Coming soon" lock in `web.config`. | To be fixed | none |
+| WR-06 | `olmcp.client/src/core/routes/pageFiles.ts` | When an inner page is built, no test would show that its file and its loading shapes were forgotten. | Two tests follow the "ready" mark over all inner pages | `9b3c573` |
+| WR-07 | `olmcp.client/e2e/welcome.spec.ts` | The test that nothing jumps used a measure that only Chromium has, so it would fail in Firefox and WebKit. | The places of four parts are compared in every browser. The other measure is used only where it exists | `b719e72`, `ebb9bc1` |
+| WR-08 | `olmcp.client/e2e/support/pages.ts` | Some tests passed on a phone project without measuring anything. | A test must have at least one size to measure | `b719e72` |
+| WR-09 | `olmcp.client/src/modules/admin/components/AdminSidebar.test.tsx` | The test of the pressed color never pressed. | The menu item is pressed with a real mouse in the browser tests | `b719e72` |
+| WR-10 | `olmcp.client/e2e/public-menus.spec.ts` | The notch test could pass with no element measured. | The test must find parts to measure | `b719e72` |
+| WR-11 | `olmcp.client/e2e/support/watch.ts` | The watch for page errors asked every browser for a message that Chromium writes. | The message is asked of Chromium only. Not yet proven in Firefox and WebKit, which run only on GitHub | `b719e72` |
+| WR-12 | `tools/gates/package-content.mjs` | The package check missed three ways to open the "Coming soon" lock in `web.config`. | All three ways are refused, with samples in the test | `ef34b7a`, `ebb9bc1` |
 | WR-13 | `tools/gates/theme-tokens.mjs` | The comment claims more than the check does. | Waits for the owner (B-118) | none |
 | WR-14 | `.gitignore` | The login file of the host is not ignored by git. | Waits for the owner, before Phase 6 (B-119) | none |
 
@@ -284,22 +284,34 @@ None.
 
 | Id | File | What was wrong | Outcome | Commits |
 |---|---|---|---|---|
-| IN-01 | `OLMCP.Server.Tests/Preview/PreviewLockTests.cs` | A test about log lines did not show that the lines it reads are the right ones. | To be fixed | none |
-| IN-02 | `OLMCP.Server.Tests/Support/` | Another way to steady the database tests of backlog item B-82. | Kept with B-82 | none |
+| IN-01 | `OLMCP.Server.Tests/Preview/PreviewLockTests.cs` | A test about log lines did not show that the lines it reads are the right ones. | The test looks for a line that must be there | `e0993f8` |
+| IN-02 | `OLMCP.Server.Tests/Shared/Logging/LogSafetyTests.cs` | Another way to steady the database tests of backlog item B-82. | Kept with B-82 | none |
 | IN-03 | `(given in private)` | One note was given to the owner in private (D-45, D-101). | Waits for the owner's answer, given in private | none |
 | IN-04 | `olmcp.client/src/core/routes/LoadError.tsx` | "Try again" loads the page file again, not data that failed. No page reads data yet. | Put off to the first plan that reads data. The owner decides then (D-322, B-78) | none |
 | IN-05 | `olmcp.client/src/core/routes/router.tsx` | A break in a layout would show the technical error page of the router. | Waits for the owner (B-115) | none |
-| IN-06 | `olmcp.client/src/components/Announcer.tsx` | The word "Loading." stayed in the hidden line for screen readers after the page had come. | To be fixed | none |
-| IN-07 | `olmcp.client/src/App.tsx` | In development two routers were made and one was never used. | To be fixed | none |
-| IN-08 | `olmcp.client/.oxlintrc.json` | A lint exception for the admin layout also covered a public file. | To be fixed | none |
-| IN-09 | `olmcp.client/e2e/admin-shell.spec.ts` | One test could not fail. | To be fixed | none |
-| IN-10 | `olmcp.client/e2e/accessibility.spec.ts` | The contrast helper gave no fault when it had measured no words. | To be fixed | none |
-| IN-11 | `olmcp.client/e2e/targets.spec.ts` | The button size helper gave no fault when it had found no buttons. | To be fixed | none |
+| IN-06 | `olmcp.client/src/components/Announcer.tsx` | The word "Loading." stayed in the hidden line for screen readers after the page had come. | The word is taken off when the page has come | `9b3c573`, `ebb9bc1` |
+| IN-07 | `olmcp.client/src/App.tsx` | In development two routers were made and one was never used. | The router is made once, outside the app part | `9b3c573` |
+| IN-08 | `olmcp.client/.oxlintrc.json` | A lint exception for the admin layout also covered a public file. | The exception names the admin files only | `9b3c573` |
+| IN-09 | `olmcp.client/e2e/admin-shell.spec.ts` | One test could not fail. | Renamed to what it shows. The rule itself (D-326) is proven in `AdminPhoneHeader.test.tsx` | `b719e72` |
+| IN-10 | `olmcp.client/e2e/accessibility.spec.ts` | The contrast helper gave no fault when it had measured no words. | No words measured is now a fault | `b719e72` |
+| IN-11 | `olmcp.client/e2e/targets.spec.ts` | The button size helper gave no fault when it had found no buttons. | No controls found is now a fault, except in a named list of screens that have none | `b719e72` |
 | IN-12 | `olmcp.client/src/modules/admin/components/AdminSidebar.tsx` | The logo mark in the sidebar grows with large text. D-341 says 40 px. | Waits for the owner (B-116) | none |
 | IN-13 | `olmcp.client/src/core/api/queryClient.test.ts` | Four tests wait a fixed time to show that nothing happens. | Waits for the owner (B-117) | none |
-| IN-14 | `tools/deploy/web-deploy.mjs` | A deploy that is stopped with Ctrl+Break ended at once, without its cleanup. | To be fixed | none |
+| IN-14 | `tools/deploy/web-deploy.mjs` | A deploy that is stopped with Ctrl+Break ended at once, without its cleanup. | Ctrl+Break is cleaned up after, in both deploy scripts | `ef34b7a` |
 | IN-15 | `tools/repo-settings/settings.json` | Nothing checks that the host login is stored in the environment and not for the whole repo. | Waits for the owner, before Phase 6 (B-120) | none |
 
 ## The fixes, looked at once more
 
-Not done yet.
+One reviewer read all changed lines, `dd0c9a4` to `b719e72`, against the findings. The reviewer found no fault in the app and four in the new tests and this record. All four are fixed.
+
+| What was wrong | Outcome |
+|---|---|
+| The new check that nothing jumps compared places before and after the fonts came, so it depended on the fonts of the computer | Fixed in `ebb9bc1`: the places are taken after the fonts and before the picture. The jump of the fonts is measured in Chromium only |
+| The test that a message is taken back never had another message waiting | Fixed in `ebb9bc1`. It fails when the whole line is cleared |
+| No test showed that a harmless variable in `web.config` still passes | Fixed in `ebb9bc1`. It fails when the pattern is too wide |
+| This report described WR-10 wrongly | Corrected here |
+
+Two notes of the reviewer change nothing now:
+
+- `tools/with-app.mjs` does not clean up after Ctrl+Break either. It is a test helper, not a deploy script. It is in `deferred-items.md`.
+- The page watch still asks Firefox and WebKit for the dropped request. Only the weekly run on GitHub can show if that holds.

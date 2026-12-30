@@ -1,6 +1,6 @@
 ---
 created: "2026-12-29T10:36:00-06:00"
-updated: "2026-12-29T17:13:18-06:00"
+updated: "2026-12-29T20:27:11-06:00"
 ---
 
 # Phase 03: found outside a plan's scope, not fixed
@@ -62,3 +62,9 @@ Both also fail without the changes of plan 03-29. Each passes when its file runs
 - status: fixed in quick round 261229-orb, both causes proven
 - The first waited for shapes after two frames and 200 ms of a faked clock, which a busy
   run can miss. In the second the pointer stood on the button.
+
+## The helper that starts the app for a scan does not clean up after Ctrl+Break (found by the second look at the review fixes)
+
+- File: `tools/with-app.mjs`, `stopSignals`. Both deploy scripts got `SIGBREAK` in `ef34b7a`. This helper did not.
+- Effect: on Windows, Ctrl+Break during a scan can leave the app running. No effect on the site or on a deploy.
+- status: open, small. Add the signal, with a test first.

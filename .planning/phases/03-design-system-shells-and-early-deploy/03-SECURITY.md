@@ -6,7 +6,7 @@ status: open
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-29T19:39:27-06:00"
+updated: "2026-12-29T20:27:11-06:00"
 ---
 
 # Phase 3: Security
@@ -133,7 +133,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 - **How confirmed:** the pattern was run on the four samples with `node -e`. That prefixed variables reach the app's settings is shown by `tests/Publishing/PublishedAppTests.cs:120-121`. The opened site was not tried on a running app.
 - **Smallest fix:** match the names with any prefix and either quote, and refuse `--environment` in `web.config`. First add the samples to the list at `gates/package-content.test.mjs:451`.
 - **Needs the owner:** no. The fix makes the check do what its own comment says.
-- **Outcome:** to be fixed (WR-12 in `03-REVIEW.md`).
+- **Outcome:** fixed in `ef34b7a` (WR-12 in `03-REVIEW.md`).
 
 ### N-2. Two deploy rules noted in Phase 1 are in no plan of Phase 6.
 
