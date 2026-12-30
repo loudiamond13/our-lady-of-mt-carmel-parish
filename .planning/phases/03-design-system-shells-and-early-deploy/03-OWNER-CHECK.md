@@ -1,6 +1,6 @@
 # Phase 3: your look at the finished layouts
 
-*Created: 2026-12-29T19:33:10-06:00 · Updated: 2026-12-30T06:15:36-06:00*
+*Created: 2026-12-29T19:33:10-06:00 · Updated: 2026-12-30T06:34:30-06:00*
 
 This takes about half an hour. It has two tables, "Look" and "Keyboard and screen reader".
 
@@ -53,7 +53,7 @@ In each row ask: Can you always see where you are? Can you reach everything? Is 
 
 | Row | What to open | How to get there | What to look and listen for | UI contract | Your answer | Outcome |
 |---|---|---|---|---|---|---|
-| K1 | The skip link, on home and on News | Copy 1 at 1440 and at 390, on the home page and on `https://localhost:65319/news`. Press Tab once, then Enter | "Skip to main content" shows at the top left (its look is B-51). After Enter a blue line frames the page area, and Tab goes on from there. On a long page the bottom of the frame shows after scrolling (B-93). A mouse press and then an arrow key also shows it (B-94) | Keyboard and screen reader rules; Focus ring | | |
+| K1 | The skip link, on home and on News | Copy 1 at 1440 and at 390, on the home page and on `https://localhost:65319/news`. Press Tab once, then Enter | "Skip to main content" shows at the top left (its look is B-51). After Enter a blue line frames the page area, and Tab goes on from there. On a long page the bottom of the frame shows after scrolling (B-93). A mouse press and then an arrow key also shows it (B-94) | Keyboard and screen reader rules; Focus ring | "Yes" (B-51, B-93, B-94) | |
 | K2 | Header menu on a phone | Copy 1 at 390. Tab to the square button, press Enter, Tab into the menu, then press Escape | It says open or closed. Escape closes it and you are back on the button. The home link is read without "Parish" (B-81) | Keyboard and screen reader rules | | |
 | K3 | More sheet | Copy 1 at 390. Tab to "More", press Enter, Tab, then Escape | The same, with the sheet at the bottom | Keyboard and screen reader rules; More sheet | | |
 | K4 | Header menu on a tablet | Copy 1 at 834. Tab to the square button, press Enter, Tab, then Escape | The same | Keyboard and screen reader rules; Header, tablet | | |

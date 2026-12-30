@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:15:36-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:34:30-06:00*
 
 ## What This Is
 
@@ -500,6 +500,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-367 | The loading shape of a line of text is about as tall as its letters, so the lines of a big title do not touch. The page does not move (owner, 2026-12-30) | B-47 | Each line then has its own bar |
 | D-368 | On the first load of an admin page only the shapes of the menu show, and the page area stays empty (owner, 2026-12-30) | B-105 | It follows the design |
 | D-369 | The two bottom shapes of the admin menu may touch (owner, 2026-12-30) | B-106 | Each shape stands exactly where its item comes |
+| D-370 | The link "Skip to main content" keeps the look of the white secondary button (owner, 2026-12-30) | B-51 | It reads well on navy and on white |
+| D-371 | The blue frame goes around the whole page area, also on a page taller than the screen (owner, 2026-12-30) | B-93 | The frame marks what it is meant to mark |
+| D-372 | The blue frame may show after a mouse press and then a key (owner, 2026-12-30) | B-94 | It is the standard behavior of browsers |
 
 ### Follow-on effects to carry into requirements
 

@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T06:15:36-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T06:34:30-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -25,10 +25,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-49, the colors of the hills in the arch (plan 03-11, 2026-12-27). Blocks nothing. You look at the picture in plan 03-31:** the design gives the colors, but not which one is the ground and which are the hills.
   - A (recommended, built now): bright blue ground with dark hills. The ridgeline of the page then stays whole in front of it.
   - B: dark ground with bright hills. Calmer, but on the phone the middle mountain of the ridgeline is lost in the arch.
-- **B-51, how the link "Skip to main content" looks (plan 03-12, 2026-12-27). Blocks nothing:** the design says where it shows, but not how it looks. Only people who use the Tab key see it. It is built as the white secondary button, 8 px from the top and the left.
-  - A (recommended): keep it. The button exists already and reads well on navy and on white.
-  - B: the gold button. It is harder to see on the white sidebar of the admin portal.
-  - C: your own look.
 - **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 06-01 in Phase 6:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
   - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
   - B: accept small and capital letters in both settings.
@@ -104,12 +100,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
-- **B-93, the frame on a page taller than the screen (quick round 261229-hk3, 2026-12-29). Blocks nothing:** the blue frame of D-334 goes around the whole page area. On a tall page the first screen shows the top and both sides. The bottom shows after scrolling.
-  - A (recommended, because the frame then marks what it is meant to mark): keep it.
-  - B: the frame follows the visible part of the screen, so all four sides show at once.
-- **B-94, the frame after a mouse press and then a key (quick round 261229-hk3, 2026-12-29). Blocks nothing:** after a press in the page area, a key such as the down arrow shows the blue frame. This is the browser's own rule for keyboard use. The old frame did the same, mostly out of sight.
-  - A (recommended, because it is the standard behavior): keep it.
-  - B: show the frame only after "Skip to main content" is used.
 - **B-99, the strips beside the notch when a phone is turned sideways (plan 03-22, 2026-12-29). Blocks nothing:** the page keeps clear of the notch on both sides. The navy header and footer stop there too, so a pale strip shows left and right of them. Only phones with a notch, held sideways, show this.
   - A (recommended, because the navy bands then reach the edges as on every other screen): the colors run to the edge of the screen, and only the words and buttons stay clear of the notch.
   - B: keep the pale strips.
@@ -231,6 +221,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-47, loading shapes on big titles touch each other:** make the shapes a little shorter (D-367).
 - **B-105, the first load of an admin page:** keep it (D-368).
 - **B-106, the two bottom shapes of the admin menu touch:** keep them (D-369).
+- **B-51, how the link "Skip to main content" looks:** keep it (D-370).
+- **B-93, the frame on a page taller than the screen:** keep it (D-371).
+- **B-94, the frame after a mouse press and then a key:** keep it (D-372).
 
 ## Good to know
 
