@@ -3,8 +3,9 @@ import { PageLink } from '@/core/routes/PageLink';
 
 import { adminBottom, adminMenu, type AdminMenuItem } from './adminMenu';
 
+// High contrast takes the fill away, so there a line marks the current page (D-381).
 const states =
-  'text-text-nav-admin hover:bg-page-admin active:bg-pale-blue aria-[current=page]:bg-pale-blue aria-[current=page]:font-semibold aria-[current=page]:text-primary-small';
+  'forced-colors:border forced-colors:border-[Canvas] forced-colors:aria-[current=page]:border-[CanvasText] text-text-nav-admin hover:bg-page-admin active:bg-pale-blue aria-[current=page]:bg-pale-blue aria-[current=page]:font-semibold aria-[current=page]:text-primary-small';
 const wideLink = `flex min-h-11.5 items-center gap-3 rounded-control px-3.5 py-1 text-control font-medium ${states}`;
 const stripLink = `flex min-h-15.5 flex-col items-center justify-center gap-1 rounded-control-large py-1 text-center text-strip font-medium ${states}`;
 
@@ -20,13 +21,14 @@ function Item({ item, strip }: { item: AdminMenuItem; strip: boolean }) {
   );
 }
 
-const mark = <LogoMark surface="white" size="size-10" />;
+// In px: it does not grow with the text, so the words beside it have room (D-341, D-379).
+const mark = <LogoMark surface="white" size="size-[40px]" />;
 
-/** The mark and the two lines beside it, on white. On a phone the mark does not grow with the text (D-341). */
-export function AdminBrand({ phone = false }: { phone?: boolean }) {
+/** The mark and the two lines beside it, on white. */
+export function AdminBrand() {
   return (
-    <div className={`flex items-center ${phone ? 'gap-[12px] px-[8px]' : 'gap-3 px-2'}`}>
-      {phone ? <LogoMark surface="white" size="size-[40px]" /> : mark}
+    <div className="flex items-center gap-[12px] px-[8px]">
+      {mark}
       <div>
         <p className="font-display text-brand-admin font-bold text-ink">OLMC Admin</p>
         <p className="text-small leading-tight text-text-secondary">Parish website</p>

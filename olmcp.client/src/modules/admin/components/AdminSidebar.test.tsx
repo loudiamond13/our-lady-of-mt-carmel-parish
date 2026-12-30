@@ -8,6 +8,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
+import { highContrast, systemColor } from '../../../../test/highContrast';
 import { AdminSidebar } from './AdminSidebar';
 
 const desktop = [1440, 900] as const;
@@ -37,8 +38,9 @@ const addresses = [
   '/sign-out',
 ];
 
-afterEach(() => {
+afterEach(async () => {
   window.scrollTo(0, 0);
+  await highContrast(false);
 });
 
 async function open([width, height]: readonly [number, number], address = '/admin') {
@@ -271,3 +273,19 @@ for (const size of [desktop, tablet]) {
     expect(violations.map((violation) => violation.id)).toEqual([]);
   });
 }
+
+const lined = (items: Element[]) =>
+  items.filter((item) => style(item).borderTopColor !== systemColor('Canvas')).map((item) => item.textContent);
+
+test.for([
+  { size: desktop, name: 'Mass Schedule' },
+  { size: tablet, name: 'Mass' },
+])('at $size.0 px in high contrast a line stands around the current page (D-381)', async ({ size, name }) => {
+  const app = await open(size, '/admin/mass-schedule');
+  expect(app.links().map((link) => style(link).borderTopWidth)).toEqual(Array(9).fill('0px'));
+
+  await highContrast(true);
+
+  expect(app.links().map((link) => style(link).borderTopWidth)).toEqual(Array(9).fill('1px'));
+  expect(lined(app.links())).toEqual([name]);
+});

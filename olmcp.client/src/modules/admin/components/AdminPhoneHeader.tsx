@@ -9,7 +9,7 @@ import { AdminBottom, AdminBrand, AdminPages } from './AdminSidebar';
 // D-354: a white panel at the left, as wide as the sidebar. It leaves room for the button at the right, which
 // closes it, and scrolls inside itself on a low screen (D-271). Its spaces are in px, so that large words fit.
 const panel =
-  'side-panel surface-light fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[calc(100vw-76px)] flex-col gap-7 overflow-y-auto overscroll-contain bg-surface pt-[max(1.5rem,env(safe-area-inset-top))] pr-[min(16px,4.2vw)] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(min(16px,4.2vw),env(safe-area-inset-left))] wrap-anywhere [&_a]:gap-[12px] [&_a]:px-[min(14px,3.6vw)]';
+  'side-panel surface-light fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[calc(100vw-76px)] flex-col gap-7 overflow-y-auto overscroll-contain bg-surface forced-colors:border-r pt-[max(1.5rem,env(safe-area-inset-top))] pr-[min(16px,4.2vw)] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(min(16px,4.2vw),env(safe-area-inset-left))] wrap-anywhere [&_a]:gap-[12px] [&_a]:px-[min(14px,3.6vw)]';
 
 /** The navy header of a phone, with the menu as a side panel. The page heading stands below it, on the same navy. */
 export function AdminPhoneHeader() {
@@ -30,6 +30,8 @@ export function AdminPhoneHeader() {
         <IconButton
           label="Menu"
           {...buttonProps}
+          // In px, so that the open panel never covers it (D-380).
+          size="size-[44px]"
           className="relative z-50"
           icon={<Menu size={22} strokeWidth={1.9} className="menu-lines" />}
         />
@@ -38,7 +40,7 @@ export function AdminPhoneHeader() {
       <nav {...panelProps} aria-label="Admin" className={panel}>
         {/* The header says the same words. */}
         <div aria-hidden="true">
-          <AdminBrand phone />
+          <AdminBrand />
         </div>
         <AdminPages />
         <AdminBottom />

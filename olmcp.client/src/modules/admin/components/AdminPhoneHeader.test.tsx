@@ -8,6 +8,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
+import { highContrast, systemColor } from '../../../../test/highContrast';
 import { aCross, byHand, lines, motion, threeLines } from '../../../../test/menuMovement';
 import { AdminPhoneHeader } from './AdminPhoneHeader';
 
@@ -185,12 +186,16 @@ test('each item has its icon and the look of the sidebar, and the current page i
   expect([style(dashboard!).backgroundColor, style(dashboard!).fontWeight]).toEqual(['rgb(228, 236, 255)', '600']);
 });
 
-test('the button stays above the dark area, clear of the panel, and closes the menu', async () => {
+test.for(['100%', '200%'])('with text at $0 the button stays above the dark area, clear of the panel', async (text) => {
+  document.documentElement.style.fontSize = text;
   for (const width of [320, 390, 767]) {
     const app = await open(700, '/admin', width);
     await app.button.click();
     const button = app.button.element();
     const { left, top, width: wide, height } = box(button);
+
+    // It does not grow with the text (D-380).
+    expect([wide, height]).toEqual([44, 44]);
 
     expect(box(app.menu()).right).toBeLessThanOrEqual(left - 12);
     expect(button.contains(document.elementFromPoint(left + wide / 2, top + height / 2))).toBe(true);
@@ -250,6 +255,17 @@ test('the panel slides in from the left and out again', async () => {
   expect(menu.matches('[inert]')).toBe(true);
   await finish();
   expect([menu.checkVisibility(), app.dark().checkVisibility()]).toEqual([false, false]);
+});
+
+test('in high contrast the panel has an edge (D-381)', async () => {
+  const app = await open();
+  await app.button.click();
+  expect(style(app.menu()).borderRightWidth).toBe('0px');
+
+  await highContrast(true);
+
+  expect(style(app.menu()).borderRightWidth).toBe('1px');
+  expect(style(app.menu()).borderRightColor).not.toBe(systemColor('Canvas'));
 });
 
 test('with less motion the panel is there at once', async () => {

@@ -17,12 +17,13 @@ const icon = { size: 22, strokeWidth: 1.9 };
 
 // The height is in px, as is the space above and below the menu, so that two rows fit the room below the
 // content at every text size. The 2 px at each side keep enlarged words apart, and are no wider, so that one row lasts.
+// High contrast takes the colors away, so there a line marks the current page and the open "More" (D-381).
 const item =
-  'flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 px-[2px] py-0.5 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
+  'forced-colors:rounded-control forced-colors:border forced-colors:border-[Canvas] forced-colors:aria-[current=page]:border-[CanvasText] forced-colors:px-[1px] flex min-h-[60px] grow flex-col items-center justify-center gap-0.75 px-[2px] py-0.5 text-tab font-medium text-text-tab hover:text-primary active:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary';
 
 // D-347: yellow while the sheet is open. The words stay dark, because yellow words on white cannot be read.
 const openItem =
-  'rounded-control aria-expanded:bg-gold aria-expanded:text-ink aria-expanded:hover:text-ink aria-expanded:active:text-ink';
+  'rounded-control aria-expanded:bg-gold aria-expanded:text-ink aria-expanded:hover:text-ink aria-expanded:active:text-ink forced-colors:aria-expanded:border-[CanvasText]';
 
 // Five equal places. Where a word does not fit its place, as with enlarged text, the places wrap to a new row.
 const place = 'flex grow basis-0';

@@ -52,6 +52,10 @@ const box = (element: Element) => {
   const { left, top, width, height } = element.getBoundingClientRect();
   return [left, top, width, height].map((value) => Math.round(value * 100) / 100);
 };
+const place = (element: Element) => {
+  const { left, width, height } = element.getBoundingClientRect();
+  return [left, width, height];
+};
 const style = (element: Element) => getComputedStyle(element);
 const seen = (element: Element) => element.checkVisibility({ visibilityProperty: true });
 const surface = (header: Element) => [style(header).backgroundColor, style(header).borderRightWidth, ...box(header)];
@@ -144,13 +148,37 @@ test('the shapes keep their room but do not show for 200 ms, and then "Loading."
   expect(app.line?.closest('[aria-busy]')).toBeNull();
 });
 
+test.for(sizes)(
+  'on a $name with text at 200% the logo has its shape in its place',
+  async (size, { onTestFinished }) => {
+    onTestFinished(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    document.documentElement.style.fontSize = '200%';
+    const real = await open(size.width, size.height, 'layout');
+    const mark = place(real.header.querySelector('svg')!);
+    await real.screen.unmount();
+
+    const first = await open(size.width, size.height, 'first load');
+
+    // The logo in the admin portal does not grow with the text (D-341).
+    expect(mark.slice(1)).toEqual([40, 40]);
+    expect(place(first.shapes()[0]!)).toEqual(mark);
+  },
+);
+
 test('on a small phone with text at 200% the shapes stay on the screen', async ({ onTestFinished }) => {
   onTestFinished(() => {
     document.documentElement.style.fontSize = '';
   });
   document.documentElement.style.fontSize = '200%';
+  const real = await open(320, 640, 'layout');
+  const button = place(real.header.querySelector('button')!);
+  await real.screen.unmount();
 
   const app = await open(320, 640, 'first load');
+
+  expect(place(app.shapes().at(-1)!)).toEqual(button);
 
   expect(app.shapes().filter((shape) => shape.getBoundingClientRect().right > 320)).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);

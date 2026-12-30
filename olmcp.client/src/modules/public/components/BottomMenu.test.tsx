@@ -8,12 +8,14 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
+import { highContrast, systemColor } from '../../../../test/highContrast';
 import { BottomMenu } from './BottomMenu';
 
 const five = ['Home', 'Mass', 'News', 'Bulletin', 'More'];
 
-afterEach(() => {
+afterEach(async () => {
   document.documentElement.style.fontSize = '';
+  await highContrast(false);
 });
 
 function Layout() {
@@ -258,4 +260,25 @@ test('axe finds nothing, with the sheet closed and open', async () => {
   await app.screen.getByRole('button', { name: 'More' }).click();
   await expect.element(app.screen.getByRole('navigation', { name: 'More' })).toBeVisible();
   expect(await axeFindings()).toEqual([]);
+});
+
+const lined = (items: Element[]) =>
+  items.filter((item) => style(item).borderTopColor !== systemColor('Canvas')).map((item) => item.textContent);
+
+test('in high contrast a line stands around the current page and the open "More" (D-381)', async () => {
+  const app = await open('/news', 320);
+  const row = () => app.items().map((item) => box(item).top);
+  expect(app.items().map((item) => style(item).borderTopWidth)).toEqual(Array(5).fill('0px'));
+
+  await highContrast(true);
+
+  const before = row();
+  // One row, also on a narrow phone.
+  expect(new Set(before).size).toBe(1);
+  expect(app.items().map((item) => style(item).borderTopWidth)).toEqual(Array(5).fill('1px'));
+  expect(lined(app.items())).toEqual(['News']);
+  await userEvent.click(app.item('More'));
+  expect(lined(app.items())).toEqual(['News', 'More']);
+  // The line takes no new room, so nothing jumps.
+  expect(row()).toEqual(before);
 });
