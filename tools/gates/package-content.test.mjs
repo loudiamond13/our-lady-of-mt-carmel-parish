@@ -482,6 +482,15 @@ test('the web.config of the publish step passes', async (t) => {
   assert.equal(result.status, 0, result.output);
 });
 
+test('a web.config with a variable that opens nothing passes', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/web.config', published(variable('DOTNET_GCHeapHardLimit')));
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
+});
+
 test('a planted value in the settings and in the database script is found by both scanners', async (t) => {
   const sample = await makePackage(t);
   const inSettings = fakeSecret();

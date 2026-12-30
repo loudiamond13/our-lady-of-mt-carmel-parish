@@ -181,7 +181,7 @@ for (const size of [
   { width: 1440, height: 900 },
 ]) {
   test(`at ${size.width} px a slow picture and slow fonts move the layout by 0.1 or less`, async ({ page }) => {
-    // Only Chromium has this report. The places of the parts are compared in every browser.
+    // Only Chromium has this report. In every browser the places are compared before and after the picture.
     await page.addInitScript(() => {
       window.shifted = 0;
       if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
@@ -196,8 +196,10 @@ for (const size of [
       await late(1000);
       await route.continue();
     });
+    let sendPicture: (() => void) | undefined;
+    const held = new Promise<void>((done) => (sendPicture = done));
     await page.route(`**${drawing()}`, async (route) => {
-      await late(2000);
+      await held;
       await route.continue();
     });
     await page.setViewportSize(size);
@@ -205,10 +207,12 @@ for (const size of [
     // Not until the page has loaded: that would wait for the picture.
     await page.goto('/', { waitUntil: 'commit' });
     await expect(heading(page)).toBeVisible();
+    // The letters of the font before it have other widths on each computer, so the places are taken after it.
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
     const before = await tops(page);
+    sendPicture?.();
     await expect.poll(() => page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(460);
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await settled(page);
     const after = await tops(page);
     for (const [name, top] of Object.entries(before)) {

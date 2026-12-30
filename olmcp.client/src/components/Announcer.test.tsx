@@ -65,7 +65,9 @@ test('a message can be taken back, and the others stay', async () => {
   await expect.poll(app.texts).toEqual([]);
 
   announce('Saved.');
-  takeBack();
+  const takeSecondBack = announce('Loading.');
+  await expect.poll(app.texts).toEqual(['Saved.', 'Loading.']);
+  takeSecondBack();
   await expect.poll(app.texts).toEqual(['Saved.']);
 });
 
