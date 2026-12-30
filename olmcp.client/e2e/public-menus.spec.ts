@@ -332,7 +332,7 @@ test('beside a notch the colors run to the edge of the screen (D-377)', async ({
   const strips = async (part: Locator, width: number) => {
     await part.scrollIntoViewIfNeeded();
     const { top, bottom } = await box(part);
-    const y = Math.round((Math.max(top, 0) + Math.min(bottom, 300)) / 2);
+    const y = Math.round((Math.max(top, 0) + Math.min(bottom, 390)) / 2);
     return [await painted(page, 3, y), await painted(page, width - 4, y)];
   };
 

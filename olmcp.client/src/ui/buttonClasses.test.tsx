@@ -173,6 +173,20 @@ test.for(looks)('$look: in high contrast it keeps the shape of a button (D-359)'
   expect(getComputedStyle(button).borderTopColor).not.toBe(systemColor('Canvas'));
 });
 
+// D-365: a busy button has the look of a disabled one, also in high contrast.
+test.for(['main', 'secondary'] as const)('%s: in high contrast a busy button is grey', async (look) => {
+  await highContrast(true);
+  const screen = await render(
+    <button type="button" aria-disabled="true" className={buttonClasses(look)}>
+      Press
+    </button>,
+  );
+  const { color, borderTopColor } = getComputedStyle(screen.getByRole('button').element());
+
+  expect(systemColor('GrayText')).not.toBe(systemColor('ButtonText'));
+  expect([color, borderTopColor]).toEqual([systemColor('GrayText'), systemColor('GrayText')]);
+});
+
 test.for(['main', 'gold', 'white'] as const)('%s: the normal look has no line around it', async (look) => {
   const screen = await render(
     <button type="button" className={buttonClasses(look)}>

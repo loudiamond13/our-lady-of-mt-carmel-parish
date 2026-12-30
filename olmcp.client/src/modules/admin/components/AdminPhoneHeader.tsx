@@ -38,7 +38,7 @@ export function AdminPhoneHeader() {
       <nav {...panelProps} aria-label="Admin" className={panel}>
         {/* The header says the same words. */}
         <div aria-hidden="true">
-          <AdminBrand />
+          <AdminBrand phone />
         </div>
         <AdminPages />
         <AdminBottom />

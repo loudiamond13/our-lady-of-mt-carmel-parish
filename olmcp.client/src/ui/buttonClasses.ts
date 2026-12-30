@@ -2,7 +2,7 @@ export type ButtonLook = 'main' | 'gold' | 'white' | 'outlined' | 'secondary';
 
 // High contrast takes the fill away, so a line keeps the shape (D-359).
 const every =
-  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-center disabled:cursor-default aria-disabled:cursor-default forced-colors:border';
+  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-center disabled:cursor-default aria-disabled:cursor-default forced-colors:border forced-colors:aria-disabled:border-[GrayText] forced-colors:aria-disabled:text-[GrayText]';
 
 // Colors are those of the "Control states" table of the UI contract. The navy looks are never disabled.
 // A busy button is aria-disabled, and looks like a disabled one (D-365).

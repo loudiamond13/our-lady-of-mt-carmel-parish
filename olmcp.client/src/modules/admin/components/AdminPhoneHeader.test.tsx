@@ -8,7 +8,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
-import { aCross, lines, motion, threeLines } from '../../../../test/menuMovement';
+import { aCross, byHand, lines, motion, threeLines } from '../../../../test/menuMovement';
 import { AdminPhoneHeader } from './AdminPhoneHeader';
 
 const items = [
@@ -209,9 +209,13 @@ test('with text at 200% on a narrow phone no word of the panel is cut off', asyn
 
   expect(app.links().flatMap((link) => c.wordsOutside(link))).toEqual([]);
   expect(app.menu().scrollWidth).toBeLessThanOrEqual(app.menu().clientWidth);
+  // The mark keeps its 40 px (D-341), so the name beside it has room.
+  expect(box(app.menu().querySelector('svg')!).width).toBe(40);
+  const names = [...app.menu().querySelectorAll('p')];
+  expect(names.map(words)).toEqual(['OLMC Admin', 'Parish website']);
   // No word is split.
-  for (const link of app.links()) {
-    const text = [...link.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
+  for (const part of [...names, ...app.links()]) {
+    const text = [...part.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
     for (const word of text.textContent!.matchAll(/\S+/g)) {
       const range = document.createRange();
       range.setStart(text, word.index);
@@ -225,20 +229,7 @@ test('the panel slides in from the left and out again', async () => {
   await motion('no-preference');
   const app = await open();
   const menu = app.menu();
-  const moving = () => app.element.getAnimations({ subtree: true });
-  const goTo = (time: number) =>
-    moving().forEach((animation) => {
-      animation.pause();
-      animation.currentTime = time;
-    });
-  const finish = async () => {
-    moving().forEach((animation) => animation.finish());
-    await expect.poll(() => moving().length).toBe(0);
-  };
-  const press = async () => {
-    app.button.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await expect.poll(() => moving().length).toBeGreaterThan(0);
-  };
+  const { press, goTo, finish } = byHand(app.element, app.button.element());
   const halfWay = () => {
     goTo(80);
     expect(box(menu).left).toBeLessThan(-1);
@@ -247,14 +238,13 @@ test('the panel slides in from the left and out again', async () => {
     expect(Number(style(app.dark()).opacity)).toBeLessThan(1);
   };
 
-  await press();
-  goTo(0);
+  press();
   expect(box(menu).left).toBe(-280);
   halfWay();
   await finish();
   expect(box(menu).left).toBe(0);
 
-  await press();
+  press();
   halfWay();
   // A closing menu can no longer be used, though a part of it still shows.
   expect(menu.matches('[inert]')).toBe(true);

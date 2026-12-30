@@ -32,10 +32,10 @@ const target = env.ASPNETCORE_HTTPS_PORT
 const toServer = { target, secure: false };
 
 // The dev server adds the styles by script, so the hidden start message of index.html would flash on each load.
-// The link loads them first, as in the built site.
+// The link loads them first, as in the built site. Not in the tests: each one names the styles it needs.
 const stylesFirst: Plugin = {
   name: 'styles-first',
-  apply: 'serve',
+  apply: (_, { command }) => command === 'serve' && !env.VITEST,
   transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'stylesheet', href: '/src/index.css' }, injectTo: 'head' }],
 };
 

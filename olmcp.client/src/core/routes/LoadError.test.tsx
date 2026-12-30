@@ -106,6 +106,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  // The connection, also after a test that failed.
+  vi.restoreAllMocks();
 });
 
 async function open(address: string, { strict = true } = {}) {
@@ -212,7 +214,6 @@ test('without a connection a second failure shows the message again, and a press
   connection.mockReturnValue(true);
   await app.tryAgain.click();
   await expect.poll(() => vi.mocked(openFresh).mock.calls.length).toBe(1);
-  connection.mockRestore();
 });
 
 // The "Skip to main content" link and a shared link can leave a "#" part, and the router then reads a try as a jump.
@@ -469,7 +470,7 @@ test('when the admin layout cannot load, "Try again" shows the menu shapes after
 });
 
 test('without a connection the message of the admin portal comes back after the menu shapes', async () => {
-  const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   adminLayout.mockImplementation(fails);
   const app = await open('/admin');
   await expect.element(app.tryAgain).toBeVisible();
@@ -482,7 +483,6 @@ test('without a connection the message of the admin portal comes back after the 
   await expect.element(app.heading(couldNotLoad)).toHaveFocus();
   await expect.element(app.readOut).toHaveTextContent(checkAndTry);
   expect(openFresh).not.toHaveBeenCalled();
-  connection.mockRestore();
 });
 
 test('when the admin layout fails again after "Try again", the page opens fresh', async () => {

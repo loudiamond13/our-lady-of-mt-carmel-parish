@@ -22,11 +22,11 @@ function Item({ item, strip }: { item: AdminMenuItem; strip: boolean }) {
 
 const mark = <LogoMark surface="white" size="size-10" />;
 
-/** The mark and the two lines beside it, on white. */
-export function AdminBrand() {
+/** The mark and the two lines beside it, on white. On a phone the mark does not grow with the text (D-341). */
+export function AdminBrand({ phone = false }: { phone?: boolean }) {
   return (
-    <div className="flex items-center gap-3 px-2">
-      {mark}
+    <div className={`flex items-center ${phone ? 'gap-[12px] px-[8px]' : 'gap-3 px-2'}`}>
+      {phone ? <LogoMark surface="white" size="size-[40px]" /> : mark}
       <div>
         <p className="font-display text-brand-admin font-bold text-ink">OLMC Admin</p>
         <p className="text-small leading-tight text-text-secondary">Parish website</p>
