@@ -72,6 +72,7 @@ export function useMenu() {
       'aria-controls': panelId,
       onClick: () => setOpenedOn(open ? null : place),
     },
-    panelProps: { ref: setPanel, id: panelId, hidden: !open },
+    // Inert: a menu that slides shut still shows for a moment, and can no longer be used.
+    panelProps: { ref: setPanel, id: panelId, hidden: !open, inert: !open },
   };
 }

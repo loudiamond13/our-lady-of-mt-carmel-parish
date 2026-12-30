@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T05:12:53-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T05:20:33-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -29,9 +29,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-47, loading shapes on big titles touch each other (plan 03-10, 2026-12-27). Needed before the loading pages in plan 03-26:** the design gives round corners but no height for the shape of a line of text. On the phone home title two bars overlap by 13 px and look like one block. Normal text is fine.
   - A (recommended): make the shapes a little shorter, about as tall as the letters, so each line has its own bar. The page does not move.
   - B: keep it as it is.
-- **B-48, two small choices on buttons (plan 03-10, 2026-12-27). Blocks nothing:** the design gives the secondary button its colors but no size. It now has the size of the button "Go to the home page". And every button shows the hand pointer of the mouse.
-  - A (recommended): keep both.
-  - B: change one or both. Say which.
+- **B-48, the size of the secondary button (plan 03-10, 2026-12-27). Blocks nothing:** the design gives the secondary button its colors but no size. It now has the size of the button "Go to the home page". The hand pointer is settled (D-351).
+  - A (recommended): keep it.
+  - B: another size. Say which.
 - **B-49, the colors of the hills in the arch (plan 03-11, 2026-12-27). Blocks nothing. You look at the picture in plan 03-31:** the design gives the colors, but not which one is the ground and which are the hills.
   - A (recommended, built now): bright blue ground with dark hills. The ridgeline of the page then stays whole in front of it.
   - B: dark ground with bright hills. Calmer, but on the phone the middle mountain of the ridgeline is lost in the arch.
@@ -60,13 +60,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - "Dry run: the login, the port and the certificate are fine. Nothing was written."
   - A (recommended): keep them.
   - B: your own words.
-- **B-57, size of the two links on "We could not find that page." (plan 03-16, 2026-12-27). Blocks nothing:** the design contract gives no size for the links "Mass Times" and "News" below the button.
-  - A (recommended, built now): 16 px, the size of normal text.
-  - B: 17 px on tablet and desktop, like the sentence above them.
-  - C: 15 px, like the button.
-- **B-58, where the text starts on wide screens (plan 03-16, 2026-12-27). Good to have before plan 03-18, which builds the header:** the design screens count the 24 px space at each side inside the 1240 px column. One line of the contract says the text itself is 1240 px wide. The two differ by 24 px on each side.
-  - A (recommended, built now): as the design screens show it. On a screen 1440 px wide the title starts 124 px from the left. The header then lines up the same way.
-  - B: the text itself is 1240 px wide and starts at 100 px.
 - **B-59, a slash at the end of the site address you type on the host (plan 03-19, 2026-12-28). Blocks nothing. Good to know before plan 06-01 in Phase 6:**
   - A (recommended, built now): accept the address with or without one slash at the end. Browsers often copy it with one.
   - B: refuse it. Shared links then have no address and no picture until it is corrected.
@@ -130,9 +123,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
   - A (recommended, built now): allow it. No data is lost, because the entry is empty.
   - B: remove nothing. The page then shows "This page could not load." without having tried.
-- **B-80, "Give Online" on its own page (plan 03-18, 2026-12-29). Blocks nothing:** the menu shows the current page in gold with a gold line. "Give Online" is a white button, and gold words on white are too hard to read, so it shows no mark. Screen readers are told.
-  - A (recommended, built now): keep it.
-  - B: add a gold line under the button.
 - **B-81, what a screen reader calls the home link on a phone (plan 03-18, 2026-12-29). Blocks nothing:** phones show the name without "Parish", as the design says.
   - A (recommended, built now): it reads what shows, "Our Lady of Mt. Carmel".
   - B: add a hidden "Parish", so it is the same on every screen size.
@@ -272,6 +262,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-111, "save, cancel and delete are announced" (A11Y-03):** open until the first phase with a save (D-344).
 - **B-96, the "More" button while its sheet is open:** yellow with dark words while the sheet is open (D-347, which replaces D-345).
 - **B-98, a link of the More sheet under a mouse pointer:** it stays as it is (D-346).
+- **B-80, "Give Online" on its own page:** it stays without a mark (D-348).
+- **B-58, where the text starts on wide screens:** it stays as the design screens show (D-349).
+- **B-57, size of the two links on "We could not find that page.":** they stay at 16 px (D-350).
 
 ## Good to know
 

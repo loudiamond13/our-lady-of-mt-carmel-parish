@@ -176,6 +176,57 @@
   --focus-offset: 2px;
 }
 
+/* D-352: the menu of the public header slides open and shut. With less motion, on a very low screen and in older
+   browsers it opens at once. The clip leaves room for the focus ring. */
+@utility menu-slide {
+  @media (prefers-reduced-motion: no-preference) and (height >= 31.25rem) {
+    display: grid;
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    clip-path: inset(-6px);
+    transition:
+      grid-template-rows 200ms ease-out,
+      display 200ms allow-discrete;
+
+    & > * {
+      min-height: 0;
+    }
+
+    &[hidden] {
+      grid-template-rows: 0fr;
+    }
+
+    @starting-style {
+      grid-template-rows: 0fr;
+    }
+  }
+}
+
+/* D-352: the three lines of the menu icon become a cross while the menu is open. */
+@utility menu-lines {
+  & > path {
+    transform-origin: center;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        transform 200ms ease-out,
+        opacity 200ms ease-out;
+    }
+  }
+
+  [aria-expanded='true'] & > path:nth-child(1) {
+    transform: rotate(45deg) translateY(7px);
+  }
+
+  [aria-expanded='true'] & > path:nth-child(2) {
+    opacity: 0;
+  }
+
+  [aria-expanded='true'] & > path:nth-child(3) {
+    transform: rotate(-45deg) translateY(-7px);
+  }
+}
+
 /* D-296: index.html holds a message that the app takes the place of. It shows when the app has not started
    after 15 seconds, and at once where scripts are off. Nothing moves. */
 @layer components {

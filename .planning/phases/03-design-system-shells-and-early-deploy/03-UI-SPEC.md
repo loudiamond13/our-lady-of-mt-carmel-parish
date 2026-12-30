@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T05:16:53-06:00"
+updated: "2026-12-30T05:24:24-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -42,7 +42,7 @@ The owner chose option A in every row. The other options are kept as a record.
 | UP-11 | **Decided: A (D-293).** The phone admin header is 92 px deep at the bottom to make room for the dashboard numbers, which come in Phase 11. | **A.** Use 20 px until the numbers exist, and 28 px above the page content. **B.** Use 92 px now | No empty blue area |
 | UP-12 | **Decided: A (D-294).** Hover, pressed and disabled looks. The spec asks for them, but the screens show only link hover. | **A.** The table in [Control states](#control-states). **B.** No hover change on buttons, only the pointer and focus ring | Every control answers in the same way |
 | UP-13 | **Decided: A (D-294).** How the public main menu marks the page you are on. | **A.** Gold text with a 2 px gold line under it. **B.** No visible mark, only for screen readers | Uses the design's own hover color |
-| UP-14 | **Decided: A (D-295).** How menus open and close. | **A.** At once, with no movement. They close on Escape, on choosing a link, on pressing outside, on tabbing out, when the window changes to another size range, and on the button, which then shows a cross. Only one menu is open at a time. **B.** The same, with a short slide of 150 ms | Fast, and nothing to switch off for reduced motion |
+| UP-14 | **Decided: A (D-295).** The menu of the public header slides since D-352. How menus open and close. | **A.** At once, with no movement. They close on Escape, on choosing a link, on pressing outside, on tabbing out, when the window changes to another size range, and on the button, which then shows a cross. Only one menu is open at a time. **B.** The same, with a short slide of 150 ms | Fast, and nothing to switch off for reduced motion |
 | UP-15 | **Decided: A (D-295).** A "Skip to main content" link, hidden until it has keyboard focus. | **A.** Add it to both shells. **B.** Leave it out | Keyboard users need not pass the menu on each page |
 | UP-16 | **Decided: A (D-277).** What the arched picture shows (D-251). | **A.** A simple church front with a cross, hills behind it and a gold star. **B.** Hills and a gold star only. **C.** A plain blue arch | It stands in for the church photo the design asks for |
 | UP-17 | **Decided: A (D-278).** Header of pages other than home. The design shows only the home page. | **A.** The navy strip and menu row, then a light page with the title in dark text. **B.** A navy title band with a low ridgeline under it | Quiet, quick to load, and keeps the ridgeline special to the home page |
@@ -293,7 +293,7 @@ The Normal column comes from the design. The other columns are UP-12, except the
 | Bottom menu item, current | `primary`, weight 700 (screens) | Same | Same | Not used |
 | "More", while its sheet is open (D-347) | `gold` fill, radius 10, `ink` text | Same | Same | Not used |
 
-- States change at once, with no movement.
+- States change at once, with no movement. The one exception is the menu of the public header (D-352): it slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. On a screen lower than 500 px it opens at once.
 - Every target is at least 44 by 44 px (UI-03). Links with a smaller look get padding to reach it.
 - A button that is working keeps its size, cannot be pressed twice, and tells screen readers that it is busy.
 
@@ -324,7 +324,7 @@ Order in the page: skip link (UP-15), header, main, footer (UP-02), bottom menu 
 
 | Item | lucide name | Size |
 |------|-------------|------|
-| Menu / close | `Menu` / `X` (UP-14) | 22 px |
+| Menu / close | `Menu` / `X` (UP-14). In the public header the lines of `Menu` turn into the cross (D-352) | 22 px |
 | Home, Mass, News, Bulletin, More | `House`, `Clock`, `Newspaper`, `File`, `Ellipsis` | 22 px |
 
 The line width of menu icons is 1.9, except the "More" dots at 3.4, as in the screens. Icons are hidden from screen readers. The words name the control. The logo mark is a drawing of the project, not an icon: circle and mountain in white with a 2 px line, and a gold cross.

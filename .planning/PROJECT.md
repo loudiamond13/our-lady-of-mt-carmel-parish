@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T05:12:53-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T05:24:24-06:00*
 
 ## What This Is
 
@@ -478,6 +478,11 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-345 | The "More" button looks the same while its sheet is open. It stays as built (owner, 2026-12-30) | B-96 | The design shows it so. A screen reader is told the state |
 | D-346 | A link of the More sheet keeps its small color change under a mouse pointer. It stays as built (owner, 2026-12-30) | B-98 | Only a narrow window on a computer shows it. Phones have no pointer |
 | D-347 | While its sheet is open, the "More" button is yellow (`gold`) with dark words and dots. This replaces D-345 (owner, 2026-12-30) | B-96, D-345 | The owner asked for yellow. Yellow words on white are 1.54 to 1 and cannot be read, so the button itself is yellow. Dark on yellow is 11.47 to 1 |
+| D-348 | "Give Online" shows no mark when it is the current page. It stays as built (owner, 2026-12-30) | B-80 | Gold words on its white button are too hard to read. Screen readers are told |
+| D-349 | On wide screens the text starts where the design screens show it, 124 px from the left at 1440 px. It stays as built (owner, 2026-12-30) | B-58 | It lines up with the logo in the header |
+| D-350 | The two links on "We could not find that page." are 16 px. They stay as built (owner, 2026-12-30) | B-57 | The size of normal text |
+| D-351 | Every button shows the hand pointer of the mouse. It stays as built (owner, 2026-12-30) | B-48 | The size of the secondary button is still open in B-48 |
+| D-352 | The menu of the public header, on a phone and a tablet, slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. Nothing moves with reduced motion. This replaces "at once" of D-295 for this menu only (owner, 2026-12-30) | UP-14, D-295, A11Y-04 | The owner asked for it. A closing menu can no longer be used, though it shows for a moment. On a very low screen it opens at once, because it scrolls inside itself there |
 
 ### Follow-on effects to carry into requirements
 
