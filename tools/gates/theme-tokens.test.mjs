@@ -148,6 +148,67 @@ test('addresses of our own are fine', async (t) => {
   assert.equal(result.status, 0, result.said);
 });
 
+for (const [what, rule, said] of [
+  ['a hex color', '.x{color:#123456}', '#123456'],
+  ['a short hex color', '.x{color:#abc}', '#aabbcc'],
+  ['a color of the design at another strength', '.x{color:#0b1b4580}', '#0b1b4580'],
+  ['a color inside a longer value', '.x{border:1px solid #123456}', '#123456'],
+  ['a color name', '.x{color:tomato}', 'tomato'],
+  ['a color name in capitals', '.x{background:RED}', 'red'],
+  ['a color function', '.x{color:rgb(1 2 3/50%)}', 'rgb(1 2 3/50%)'],
+  ['a color function around a token', '.x{color:rgb(from var(--color-navy) r g b/.5)}', 'rgb(from var(--color-navy) r g b/.5)'],
+  ['a mix of colors', '.x{color:color-mix(in oklab,var(--color-ink) 20%,transparent)}', 'color-mix(in oklab, var(--color-ink) 20%, transparent)'],
+  ['a color in a helper value', '.x{--tw-ring-color:#123456}', '#123456'],
+  ['a color after a nested rule', '.x{&:hover{margin:0}color:#123456}', '#123456'],
+]) {
+  test(`D-386: a stylesheet with ${what} that is not in the design fails`, async (t) => {
+    const result = await judged(t, sheet({}, rule));
+
+    assert.equal(result.status, 1, result.said);
+    assert.ok(result.said.includes(`has a color that is not in the design: ${said}`), result.said);
+  });
+}
+
+test('D-386: colors of the design, no color, and the colors of high contrast mode are fine', async (t) => {
+  const rest = [
+    '.a{color:#0B1B45;background:#fff}',
+    '.b{box-shadow:0 0 #0000,0 -16px 40px -16px #0b1b4559;color:currentColor;background:transparent}',
+    '.c{background-color:#0b17368c}@supports (color:color-mix(in lab, red, red)){.c{background-color:color-mix(in oklab, var(--color-ink) 55%, transparent)}}',
+    '::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}',
+    '@media (forced-colors:active){.d{border-color:canvastext;color:GrayText}}',
+    '#fade:hover{margin:0}.red:hover{margin:0}.e{content:"red #123456";mask:url(#abc);width:calc(tan(45deg)*1px)}',
+    '@font-face{font-family:Red Hat Text;src:url(/a.woff2)}.g{font:1rem Red Hat Text}',
+    '.f{background:url("data:image/svg+xml;color:red;#123456")}',
+  ].join('');
+  const result = await judged(t, sheet({}, rest));
+
+  assert.equal(result.status, 0, result.said);
+});
+
+for (const condition of [
+  '(width>=40rem)',
+  '(min-width:768px)',
+  '(max-width: 80em)',
+  'screen and (width<64rem)',
+  '(48rem<=width<100rem)',
+  '(width>=calc(48rem + 1px))',
+  '(min-device-width:48rem)',
+]) {
+  test(`D-386: a stylesheet with the screen width ${condition} fails`, async (t) => {
+    const result = await judged(t, sheet({}, `@media ${condition}{.x{margin:0}}`));
+
+    assert.equal(result.status, 1, result.said);
+    assert.ok(result.said.includes('has a screen width that is not in the design: '), result.said);
+  });
+}
+
+test('D-386: the two screen widths of the design are fine in each form', async (t) => {
+  const conditions = ['(width>=48rem)', 'not all and (width>=80rem)', '(min-width:48rem) and (hover:hover)', '(48rem<=width<80rem)', '(height>=31.25rem)'];
+  const result = await judged(t, sheet({}, conditions.map((one) => `@media ${one}{.x{margin:0}}`).join('')));
+
+  assert.equal(result.status, 0, result.said);
+});
+
 test('a stylesheet outside the assets folder that names another site fails too', async (t) => {
   const result = await judged(t, sheet(), { 'lock/page.css': 'a{background:url(https://cdn.example.test/a.png)}' });
 

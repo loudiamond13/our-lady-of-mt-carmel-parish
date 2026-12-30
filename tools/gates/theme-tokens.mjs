@@ -1,5 +1,5 @@
-// Checks the built stylesheet: every token of the UI contract has its value, no other color, font,
-// size, radius, shadow, screen range or animation exists, and no file comes from another site.
+// Checks the built stylesheet: every token of the UI contract has its value, and no other token of its
+// groups exists. No rule has a color or a screen width of its own (D-386), and no file comes from another site.
 // Usage: node tools/gates/theme-tokens.mjs <web folder>
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -143,6 +143,34 @@ const plain = (value) =>
     .replace(/(^|[^\d.])0+(?=\.\d)/g, '$1')
     .replace(/#([\da-f])([\da-f])([\da-f])(?![\da-f])/g, '#$1$1$2$2$3$3');
 
+// The colors beside the tokens: none, the navy of the shadows, the dark area behind the admin side panel
+// in its two forms (D-354), and what Tailwind gives a placeholder text.
+const otherColors = [
+  '#0000',
+  '#0b1b4559',
+  '#0b17368c',
+  'color-mix(in oklab, var(--color-ink) 55%, transparent)',
+  'color-mix(in oklab, currentcolor 50%, transparent)',
+];
+const colorFunctions = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|device-cmyk)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g;
+// The names of CSS. Those of the system, as in high contrast mode, are the reader's own and are not here.
+const colorNames = new Set(
+  `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood
+  cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray
+  darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen
+  darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue
+  firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew
+  hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan
+  lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray
+  lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue
+  mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred
+  midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid
+  palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+  rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue
+  slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white
+  whitesmoke yellow yellowgreen`.split(/\s+/),
+);
+
 const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, ' ');
 
 export function tokenProblems(css) {
@@ -161,6 +189,37 @@ export function tokenProblems(css) {
     if (!seen.has(name)) found.add(`${name} is missing`);
   }
   return [...found];
+}
+
+const inDesign = new Set([...Object.values(tokens), ...otherColors].map(plain));
+
+// Every color written in a rule that is not one of the design. Addresses, words in quotes and font names hold none.
+export function otherColorsIn(css) {
+  const rules = noComments(css)
+    .replace(/url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none')
+    .replace(/"[^"]*"|'[^']*'/g, "''");
+  const found = new Set();
+  const judge = (color) => {
+    if (!inDesign.has(plain(color))) found.add(plain(color));
+    return ' ';
+  };
+  for (const [, value] of rules.matchAll(/(?<=[{};]\s*)(?!font(?:-family)?\s*:)[\w-]+\s*:([^;{}]*)(?=[;}])/gi)) {
+    value
+      .toLowerCase()
+      .replace(colorFunctions, judge)
+      .replace(/#[\da-f]{3,8}(?![\w-])/g, judge)
+      .replace(/(?<![\w-])[a-z]+(?![\w(-])/g, (word) => (colorNames.has(word) ? judge(word) : word));
+  }
+  return [...found];
+}
+
+const width = `(?:${plain(tokens['--breakpoint-md'])}|${plain(tokens['--breakpoint-xl'])})`;
+const knownWidth = new RegExp(`\\(\\s*(?:(?:min-|max-)width\\s*:\\s*${width}|(?:${width}\\s*[<>]=?\\s*)?width\\s*[<>]=?\\s*${width})\\s*\\)`, 'g');
+
+// Every condition on the screen width that names another width than the two of the design.
+export function otherWidthsIn(css) {
+  const conditions = [...noComments(css).matchAll(/@media([^{;]*)/gi)].map(([, condition]) => condition.trim());
+  return [...new Set(conditions)].filter((condition) => /width/i.test(condition.toLowerCase().replace(knownWidth, '')));
 }
 
 // What url() and @import name.
@@ -193,7 +252,11 @@ export function run(args, { log = console.log, report = console.error } = {}) {
     const findings = files.flatMap((file) => {
       const css = readFileSync(join(folder, file), 'utf8');
       const sites = otherSites(css).map((target) => `names another site: ${printable(target)}`);
-      const problems = file === app[0] ? [...tokenProblems(css), ...sites] : sites;
+      const own = [
+        ...otherColorsIn(css).map((color) => `has a color that is not in the design: ${printable(color)}`),
+        ...otherWidthsIn(css).map((condition) => `has a screen width that is not in the design: ${printable(condition)}`),
+      ];
+      const problems = [...(file === app[0] ? tokenProblems(css) : []), ...own, ...sites];
       return problems.map((problem) => `${printable(file)} ${problem}`);
     });
     for (const finding of findings) report(finding);
