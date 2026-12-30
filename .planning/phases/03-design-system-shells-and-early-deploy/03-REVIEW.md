@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-30T10:04:33-06:00"
+updated: "2026-12-30T10:38:38-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -333,7 +333,7 @@ One reviewer read the changes made during the owner's check, `ebb9bc1` to `79f8f
 
 ## The third look, after the last answers
 
-One reviewer read the changes for D-384 to D-393, `863db7e` to `6e2f5f5`. No critical finding, 4 warnings and 6 notes. The full check found one more (S3-11).
+One reviewer read the changes for D-384 to D-393, `863db7e` to `6e2f5f5`. No critical finding, 4 warnings and 6 notes. The full check found two more (S3-11 and S3-12).
 
 | Id | What was wrong | Outcome |
 |---|---|---|
@@ -348,3 +348,4 @@ One reviewer read the changes for D-384 to D-393, `863db7e` to `6e2f5f5`. No cri
 | S3-09 | The flight mode step in plan 06-02 could show nothing, because the page file was already loaded | Fixed in the plan |
 | S3-10 | The settings check looked only at logins stored for the whole repo, and D-388 says any place other than `production` | Fixed: it looks in the other environments too |
 | S3-11 | `layoutBreak.test.tsx` had no file of its name beside it, and the layout check refused it | Fixed: the message has its own part, `MessageAlone.tsx` |
+| S3-12 | A browser test failed once in the full check. It was a real fault: when a sliding menu was opened again in the instant its closing ended, the first Tab passed by all its links, the menu closed, and Escape did not bring the focus back | Fixed: an opening menu no longer waits with its display. With quick keys at that instant the focus was lost 7 times in 532 before, and never in 532 after |
