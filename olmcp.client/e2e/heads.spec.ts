@@ -5,7 +5,7 @@ import { expect, test } from './support/watch';
 test.use({ javaScriptEnabled: false });
 
 // The server has a list of its own. Every entry of the app's list must agree with it.
-for (const { address, title, description } of pageList) {
+for (const { address, title, description, ready } of pageList) {
   test(`the server sends the head of ${address}`, async ({ page }) => {
     const answer = await page.goto(address);
 
@@ -14,6 +14,10 @@ for (const { address, title, description } of pageList) {
     const meta = page.locator('meta[name="description"]');
     await expect(meta).toHaveCount(1);
     await expect(meta).toHaveAttribute('content', description);
+    // A page that is not built is kept out of search results, and the app marks the same ones.
+    const robots = page.locator('meta[name="robots"]');
+    await expect(robots).toHaveCount(ready ? 0 : 1);
+    if (!ready) await expect(robots).toHaveAttribute('content', 'noindex');
   });
 }
 

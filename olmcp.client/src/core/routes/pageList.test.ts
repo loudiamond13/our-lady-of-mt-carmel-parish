@@ -60,6 +60,13 @@ test('the list holds the public pages of the contract, word for word', () => {
   expect(pageList.map((page) => [page.address, page.heading, page.title, page.description])).toEqual(contract);
 });
 
+// D-248: the launch check lists every page without the mark.
+test('only home is marked as ready', () => {
+  expect(pageList.map((page) => [page.address, page.ready])).toEqual(
+    contract.map(([address]) => [address, address === '/']),
+  );
+});
+
 test('the title of an unknown address is that of the contract', () => {
   expect(notFoundTitle).toBe('Page not found | Our Lady of Mt. Carmel Parish');
 });

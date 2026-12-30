@@ -30,6 +30,13 @@ test('the routes have the same admin addresses', () => {
   expect(adminPageList.map(({ address }) => address)).toEqual(['/admin', ...adminNotReadyAddresses]);
 });
 
+// D-248: the launch check lists every page without the mark.
+test('no admin page is marked as ready', () => {
+  expect(adminPageList.map(({ address, ready }) => [address, ready])).toEqual(
+    ['/admin', ...adminNotReadyAddresses].map((address) => [address, false]),
+  );
+});
+
 test('the two lists of the app hold 20 addresses, none twice', () => {
   const addresses = [...pageList, ...adminPageList].map(({ address }) => address);
 
