@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:12:23-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T06:15:36-06:00*
 
 ## What This Is
 
@@ -497,6 +497,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-364 | The code page keeps its look: the gaps, the normal weight of the error, the check box of the browser, and no logo (owner, 2026-12-30) | B-66 | It is plain and clear, and only the owner uses it |
 | D-365 | A busy button has the look of a disabled button: pale, with grey words. No words change (owner, 2026-12-30) | B-46 | The visitor then sees that the press worked, and the colors are already in the design |
 | D-366 | When the browser says it is offline, a failed "Try again" shows our message again. With a connection, the page still opens fresh (D-307) (owner, 2026-12-30) | B-72 | The header and the button stay, so the visitor is not thrown off the site |
+| D-367 | The loading shape of a line of text is about as tall as its letters, so the lines of a big title do not touch. The page does not move (owner, 2026-12-30) | B-47 | Each line then has its own bar |
+| D-368 | On the first load of an admin page only the shapes of the menu show, and the page area stays empty (owner, 2026-12-30) | B-105 | It follows the design |
+| D-369 | The two bottom shapes of the admin menu may touch (owner, 2026-12-30) | B-106 | Each shape stands exactly where its item comes |
 
 ### Follow-on effects to carry into requirements
 

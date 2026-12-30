@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T06:13:44-06:00"
+updated: "2026-12-30T06:16:02-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -611,7 +611,7 @@ The owner approved the look of these seven on 2026-12-27 (D-25, D-279, D-280, D-
 | White panel or sidebar | `divider` |
 | Navy | `placeholder-navy` |
 
-**Rule for size (LOAD-01).** The words of every Phase 3 page are fixed and known before it loads. So each skeleton uses the same layout, sizes and words as the real page. The words are hidden from sight and from screen readers, and a shape covers each line. It then wraps the same way at every width, and nothing moves when the real page comes.
+**Rule for size (LOAD-01).** The words of every Phase 3 page are fixed and known before it loads. So each skeleton uses the same layout, sizes and words as the real page. The words are hidden from sight and from screen readers, and a shape covers each line. It then wraps the same way at every width, and nothing moves when the real page comes. A shape is about as tall as the letters, so the lines of a big title do not touch (D-367).
 
 | Skeleton | Shapes | Height |
 |----------|--------|--------|

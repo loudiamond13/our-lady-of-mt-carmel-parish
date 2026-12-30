@@ -72,6 +72,14 @@ test.for([320, 768, 1280].flatMap((width) => parts.map((part) => ({ ...part, wid
       expect(shape.left).toBeCloseTo(lines[at]!.left, 0);
       expect(shape.width).toBeCloseTo(lines[at]!.width, 0);
     }
+    // About as tall as the letters, so that two lines never touch (D-367).
+    const letters = parseFloat(getComputedStyle(real).fontSize);
+    for (const [at, shape] of shapes.entries()) {
+      expect(shape.height / letters).toBeGreaterThan(0.7);
+      expect(shape.height / letters).toBeLessThan(0.9);
+      const above = shapes[at - 1]?.bottom ?? -Infinity;
+      expect(shape.top - above).toBeGreaterThanOrEqual(letters * 0.1);
+    }
     // On a phone the words must wrap, or this test proves nothing about wrapping.
     expect(lines.length).toBeGreaterThan(width === 320 ? 1 : 0);
   },

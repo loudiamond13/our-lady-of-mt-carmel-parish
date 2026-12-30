@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T06:12:23-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T06:15:36-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -19,9 +19,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 06-01 in Phase 6:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
   - A (recommended): accept it.
   - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
-- **B-47, loading shapes on big titles touch each other (plan 03-10, 2026-12-27). Needed before the loading pages in plan 03-26:** the design gives round corners but no height for the shape of a line of text. On the phone home title two bars overlap by 13 px and look like one block. Normal text is fine.
-  - A (recommended): make the shapes a little shorter, about as tall as the letters, so each line has its own bar. The page does not move.
-  - B: keep it as it is.
 - **B-48, the size of the secondary button (plan 03-10, 2026-12-27). Blocks nothing:** the design gives the secondary button its colors but no size. It now has the size of the button "Go to the home page". The hand pointer is settled (D-351).
   - A (recommended): keep it.
   - B: another size. Say which.
@@ -125,12 +122,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-104, moving between the public site and the admin portal on a slow connection (plan 03-26, 2026-12-29). Blocks nothing:** the page that is open stays on screen until the other side has loaded. It shows no shapes. Screen readers hear "Loading."
   - A (recommended, because it is quiet and nothing jumps): keep it.
   - B: show the shapes of the other side after the short wait.
-- **B-105, the first load of an admin page (plan 03-26, 2026-12-29). Blocks nothing:** until the admin files arrive, only the shapes of the menu show. The page area beside it is empty. The design names only the menu for this moment.
-  - A (recommended, because it follows the design): keep it.
-  - B: also show a title bar and a white panel, without words.
-- **B-106, the two bottom shapes of the admin menu touch (plan 03-26, 2026-12-29). Blocks nothing, best answered together with B-47:** the real menu items there have no gap, so their two shapes look like one block on a computer.
-  - A (recommended, because each shape stands exactly where its item comes): keep them.
-  - B: leave 4 px between the two shapes.
 - **B-112, what the security scan looks at (plan 03-30, 2026-12-29). Blocks nothing:** the ZAP scan on GitHub starts at the home page. The page that the server sends has no links and no form, so the scan sees little more than that page and its files. The other pages, "page not found" and the code page are not scanned. Server tests do check their headers.
   - A (recommended, because those answers hold little that a scan could judge, and nothing changes before launch): leave it for now.
   - B: add a few addresses in a small round: an inner page, an unknown address, and the code page with the lock on. It may bring new findings to judge.
@@ -237,6 +228,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-66, looks the contract does not give for the code page:** keep them (D-364).
 - **B-46, how a busy button looks:** the look of a disabled button (D-365).
 - **B-72, "Try again" with no connection at all:** show our message again (D-366).
+- **B-47, loading shapes on big titles touch each other:** make the shapes a little shorter (D-367).
+- **B-105, the first load of an admin page:** keep it (D-368).
+- **B-106, the two bottom shapes of the admin menu touch:** keep them (D-369).
 
 ## Good to know
 
