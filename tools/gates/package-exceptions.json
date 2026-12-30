@@ -33,6 +33,14 @@
   },
   {
     "system": "npm",
+    "name": "ws",
+    "version": "8.23.4",
+    "kind": "age",
+    "reason": "Urgent security fix. Only the test tools use it.",
+    "ruling": "D-395"
+  },
+  {
+    "system": "npm",
     "name": "axe-core",
     "version": "4.14.1",
     "kind": "license",

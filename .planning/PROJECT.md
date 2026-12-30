@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T14:56:54-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T17:19:44-06:00*
 
 ## What This Is
 
@@ -525,6 +525,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-392 | LOAD-04 and the data half of LOAD-03 stay open until the first page reads real data. B-76 is answered then (owner, 2026-12-30) | B-128 | Until then they are shown with stand-ins only, as with NET-02 (D-319) |
 | D-393 | The checks K3, K4, K6 and K9 of phase 3 are accepted without a screen reader. They are done with one in the phone check of plan 06-02 (owner, 2026-12-30) | B-129 | The keyboard part was done by the owner, and tests check the names and messages |
 | D-394 | On phones the page keeps 128 px free above the bottom edge when it scrolls to a focused control, not 88 px (owner, 2026-12-30) | S3-13 | Firefox does not scroll to a link that shows in part above that space, so the menu covered 4 px of its ring. 128 px holds the menu, a whole link and its ring. This replaces the 88 px in `03-UI-SPEC.md` |
+| D-395 | `ws` 8.23.4 replaces 8.23.1 now, as an urgent security fix under D-24 (owner, 2026-12-30) | D-24, SUP-04 | 8.23.1 has four high-severity flaws that can stop a program or fill its memory. 8.23.4 was 12 days old. Only the browser test tool and the page speed tool use it, so it is no part of the site |
 
 ### Follow-on effects to carry into requirements
 
