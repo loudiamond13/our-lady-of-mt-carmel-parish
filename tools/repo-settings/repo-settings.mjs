@@ -252,6 +252,23 @@ function apply({ repo, steps, gh, log, error }) {
   return 0;
 }
 
+// D-388: only a login in the environment production is kept from other branches.
+export const hostSecrets = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
+const loginStep = { name: 'The login of the host is not stored for the whole repo (D-388)' };
+
+// GitHub gives the names of secrets here, never a value. Other names are not printed.
+function checkLogin(gh, base, report) {
+  const { total_count, secrets } = read(gh, `${base}/actions/secrets?per_page=100`) ?? {};
+  if (!Array.isArray(secrets) || !secrets.every((entry) => typeof entry?.name === 'string') || total_count !== secrets.length) {
+    throw new Unreadable('the list of secrets is not complete, or has a shape that is not known');
+  }
+  for (const name of hostSecrets) {
+    if (secrets.some((entry) => entry.name.toUpperCase() === name)) {
+      report.different.push(`${name}: any branch could read it. It belongs in the environment production only.`);
+    }
+  }
+}
+
 function check({ repo, steps, gh, log, error }) {
   const base = `repos/${repo}`;
   const top = read(gh, base);
@@ -288,15 +305,16 @@ function check({ repo, steps, gh, log, error }) {
 
   let differences = 0;
   let unknown = 0;
-  for (const step of steps) {
+  for (const step of [...steps, loginStep]) {
     // What belongs to a missing setting has nothing of its own to report.
-    if (gone.some((path) => step.path.startsWith(`${path}/`))) {
+    if (gone.some((path) => step.path?.startsWith(`${path}/`))) {
       log(`not checked: ${step.name}: what it belongs to is not there`);
       continue;
     }
     const report = { different: [], unknown: [] };
     try {
-      (step.isRule ? rule : setting)(step, report);
+      if (step === loginStep) checkLogin(gh, base, report);
+      else (step.isRule ? rule : setting)(step, report);
     } catch (problem) {
       if (!(problem instanceof Unreadable)) throw problem;
       report.unknown.push(problem.message);

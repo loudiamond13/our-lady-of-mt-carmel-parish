@@ -42,6 +42,7 @@ const rulesList = `${base}/rulesets?per_page=100`;
 const environment = `${base}/environments/production`;
 const branches = `${environment}/deployment-branch-policies`;
 const branchList = `${branches}?per_page=100`;
+const secretList = `${base}/actions/secrets?per_page=100`;
 
 const ruleset = {
   name: 'Protect main',
@@ -153,6 +154,10 @@ const ok = (body) => ({ status: 200, body });
 const entry = (name, type = 'branch') => ({ id: 3, node_id: 'example', name, type });
 const listed = (...entries) => ok({ total_count: entries.length, branch_policies: entries });
 
+// The secrets of the whole repo as GitHub lists them: names and dates, never a value.
+const secrets = (...names) =>
+  ok({ total_count: names.length, secrets: names.map((name) => ({ name, created_at: '2026-01-01', updated_at: '2026-01-01' })) });
+
 // What GitHub would answer when every planned setting is on. Extra fields stand for its own.
 function answers() {
   return {
@@ -199,6 +204,7 @@ function answers() {
       deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
     }),
     [branchList]: listed(entry('main')),
+    [secretList]: secrets('EXAMPLE_OTHER'),
     [rulesList]: ok([{ id: 7, name: 'Protect main', target: 'branch', enforcement: 'active' }]),
     [`${base}/rulesets/7`]: ok(remoteRuleset()),
   };
@@ -640,7 +646,7 @@ test('D-303: --check reports each way in which another run could get the login',
   }
 });
 
-test('D-303: no option asks GitHub for a secret', () => {
+test('D-303, D-388: only --check asks about secrets, and only for their names', () => {
   for (const [args, github] of [
     [['--plan'], fakeGitHub()],
     [['--apply'], fresh()],
@@ -649,7 +655,48 @@ test('D-303: no option asks GitHub for a secret', () => {
     const result = tool(args, { github });
 
     assert.equal(result.code, 0, result.all);
-    assert.ok(!result.calls.some((call) => /\/secrets(\/|\?|$)/.test(call.path)), args[0]);
+    const asked = result.calls.filter((call) => call.path.includes('/secrets')).map(({ method, path }) => [method, path]);
+    assert.deepEqual(asked, args[0] === '--check' ? [['GET', secretList]] : [], args[0]);
+  }
+});
+
+const loginStep = 'The login of the host is not stored for the whole repo (D-388)';
+const hostNames = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
+
+test('D-388: --check reports each part of the host login that is stored for the whole repo', () => {
+  assert.ok(checked(() => {}).out.includes(`as planned: ${loginStep}`));
+
+  for (const name of hostNames) {
+    const result = checked((table) => (table[secretList] = secrets('MADE_UP_OTHER', name)));
+
+    assert.equal(result.code, 1, result.all);
+    assert.deepEqual(result.err.split('\n'), [
+      `different: ${loginStep}: ${name}: any branch could read it. It belongs in the environment production only.`,
+      'Differences from the plan: 1',
+    ]);
+    assert.doesNotMatch(result.all, /MADE_UP_OTHER/);
+  }
+});
+
+test('D-388: the names are those that the deploy uses', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+  const used = [...workflow.matchAll(/secrets\.(\w+)/g)].map(([, name]) => name);
+
+  assert.deepEqual([...new Set(used)].sort(), [...hostNames].sort());
+  assert.deepEqual([...settingsScript.hostSecrets].sort(), [...hostNames].sort());
+});
+
+test('D-388: a list of secrets that cannot be read, or not in full, gives exit 2', () => {
+  for (const [label, answer] of Object.entries({
+    refused: { status: 403, body: { message: 'Forbidden' } },
+    'no list': ok({ total_count: 0 }),
+    'an entry without a name': ok({ total_count: 1, secrets: [{}] }),
+    'more than one page': ok({ ...secrets('EXAMPLE_OTHER').body, total_count: 2 }),
+  })) {
+    const result = checked((table) => (table[secretList] = answer));
+
+    assert.equal(result.code, 2, label);
+    assert.ok(result.err.includes(`cannot read: ${loginStep}: `), result.err);
   }
 });
 
