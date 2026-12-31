@@ -141,7 +141,10 @@ test('a slow page from a link shows shapes where the page then stands', async ({
   expect(await shiftSum(page)).toBeLessThanOrEqual(0.1);
 });
 
-test('a slow admin address shows the shapes of the menu, then of the page, in their places', async ({ page }) => {
+test('a slow admin address shows the shapes of the menu, then of the page, in their places', async ({
+  page,
+  hasTouch,
+}) => {
   await page.addInitScript(countShifts);
   const release = await holdFile(page, 'AdminLayout');
 
@@ -150,6 +153,8 @@ test('a slow admin address shows the shapes of the menu, then of the page, in th
   await expect(page.locator('header .animate-skeleton').first()).toBeVisible();
   await expect(loadingLine(page)).toHaveCount(1);
   const menu = await page.locator('header').boundingBox();
+  // On a phone the loading header has 20 px more navy at its bottom (D-398). The heading area takes its place.
+  if (hasTouch && menu) menu.height -= 20;
   release();
 
   await expect(heading(page, 'Mass Schedule')).toBeVisible();

@@ -424,7 +424,7 @@ test.for([
 
   await app.button.click();
 
-  expect(goldLinks(app.element)).toEqual(Array(times).fill([name, '2px', 'page']));
+  expect(goldLinks(app.element)).toEqual(Array.from({ length: times }, () => [name, '2px', 'page']));
 });
 
 test.for([

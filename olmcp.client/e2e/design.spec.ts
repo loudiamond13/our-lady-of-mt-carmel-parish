@@ -599,7 +599,7 @@ const design: Screen[] = [
       { name: 'page', on: (page) => page.locator('body'), all: { fill: 'navy', color: 'surface' } },
       {
         name: 'logo mark',
-        on: (page) => main(page).locator('img'),
+        on: (page) => main(page).locator('svg'),
         phone: { width: 56, height: 56 },
         tablet: { width: 64, height: 64 },
         desktop: { width: 64, height: 64 },
