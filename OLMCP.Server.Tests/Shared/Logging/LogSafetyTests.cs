@@ -706,6 +706,23 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task TheIdOfAnActionStaysReadable()
+    {
+        var token = "a1" + Guid.NewGuid().ToString("N");
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync(Errors + "answers", Cancel);
+        var reference = await ReferenceOf(response);
+        LogAction(Planting(app), token);
+
+        var entry = Assert.Single(Entries(app.LogFiles), logged => Text(logged, "ReferenceId") == reference);
+        Assert.True(Guid.TryParse(Text(entry, "ActionId"), out _), "The id of the action is gone.");
+        // Only something shaped like an id is let through under that name.
+        Assert.Equal("[removed]", Text(Assert.Single(PlantedEntries(app)), "ActionId"));
+    }
+
+    [Fact]
     public async Task ARequestPathLosesAnAddressAndKeepsALongToken()
     {
         var name = Planted();
@@ -804,6 +821,9 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{Count} rows at {At} for {RowId}")]
     private static partial void LogFacts(ILogger logger, int count, DateTimeOffset at, Guid rowId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Action {ActionId}")]
+    private static partial void LogAction(ILogger logger, string actionId);
 
     private static ILogger Planting(AppFactory app) =>
         app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Planted");
