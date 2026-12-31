@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T02:52:06-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T03:19:20-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -57,6 +57,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): also stop the build when the app's own code calls `Attach` or `Update`, so an object is read before it is changed. It is small and closes both for our code. The sign-in library of Phase 5 is not affected.
   - B: let the app remember which objects it read, and count every written field of any other object. It closes both for any code, but it is more code, and one test of plan 04-06 changes.
   - C: leave it, and let code review catch it.
+- **B-154, a very low email limit would let invitations use up the room kept for sign-in codes (Phase 4, D-413, plan 04-12, 2026-12-31). Blocks nothing. It matters only with a limit of 20 or less:** the app counts every try of an email that was tried in the last hour, also its older tries. So one invitation can add 5 at once. With the limit of 50 this is safe: invitations and notices cannot push the count above 44, so codes keep room for at least 6 sends. With 20 or less they can fill the whole hour, and a sign-in code then waits up to an hour.
+  - A (recommended): leave it. Look again only if the real limit of the mail host, known in Phase 6, is 20 or less. It costs nothing now.
+  - B: do not accept a limit under 21. It is a small change, but a lower real limit could then not be set.
+  - C: keep a record of each try, so the count is exact. It needs a database change.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.

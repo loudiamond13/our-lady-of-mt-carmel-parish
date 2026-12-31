@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T03:08:08-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T03:20:22-06:00*
 
 ## Overview
 
@@ -327,7 +327,7 @@ The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316).
   3. Every email has a plain-text version, and tests on the PC show it with a fake mail server. The test email from the real host is in Phase 6 (D-338).
   4. A slow or failing mail server does not hold up the web request. A failed message is retried a limited number of times, then logged without its code, link or full address. Development and tests never send real email.
   5. The owner has approved a written threat model for sign-in.
-**Plans**: 11/15 plans executed, built one at a time. All but the last can be built while the owner is away
+**Plans**: 12/15 plans executed, built one at a time. All but the last can be built while the owner is away
 Plans:
 **Wave 1**
 - [x] 04-01-PLAN.md: The two roles and the ten permissions in the database, and the list of permissions of a role (wave 1)
@@ -351,7 +351,7 @@ Plans:
 - [x] 04-11-PLAN.md: Each waiting email is sent once, with a limited number of tries (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 04-12-PLAN.md: The limit for an hour, codes first, and old rows removed after 30 days (wave 6)
+- [x] 04-12-PLAN.md: The limit for an hour, codes first, and old rows removed after 30 days (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 04-13-PLAN.md: The worker in the background, off in tests, and the checks of the phase so far (wave 7)
@@ -655,7 +655,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
 | 3. Design system, shells and early deploy | 33/33 | Complete    | 2026-12-30 |
-| 4. Roles data, audit writer and email | 11/15 | In Progress | - |
+| 4. Roles data, audit writer and email | 12/15 | In Progress | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/2 written | Not started | - |
 | 7. Parish information, pages and uploads | 0/TBD | Not started | - |

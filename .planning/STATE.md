@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
 status: executing
-stopped_at: Completed 04-11-PLAN.md
-last_updated: "2026-12-31T09:07:43.818Z"
+stopped_at: Completed 04-12-PLAN.md
+last_updated: "2026-12-31T09:20:10.722Z"
 last_activity: 2026-12-31
 last_activity_desc: Phase 4 execution started
-state_head: 286cfa9c92eede24d3d2edd7cf270c9d0f535f75
+state_head: 4ab5093df7984205fd5becf01898145883bc5500
 progress:
   total_phases: 12
   completed_phases: 3
   total_plans: 101
-  completed_plans: 95
+  completed_plans: 96
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-31T03:08:08-06:00"
+updated: "2026-12-31T03:20:22-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 4 (Roles data, audit writer and email) — EXECUTING
-Plan: 12 of 15
+Plan: 13 of 15
 Status: Ready to execute
 Last activity: 2026-12-31 — Phase 4 execution started
 
@@ -152,6 +152,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 04 P09 | 6min | 2 tasks | 10 files |
 | Phase 04 P10 | 10min | 3 tasks | 12 files |
 | Phase 04 P11 | 8min | 3 tasks | 11 files |
+| Phase 04 P12 | 9min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -363,6 +364,9 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 04]: 04-10: a whole item written with nothing different (Update, state Modified) needs an entry; a single marked field with the same value does not. AUDIT-01 stays open for phases 5 to 10
 - [Phase 04]: [04-11] The 8 seconds of a send cover writing and sending, and a sender that ignores the cancel signal is left too
 - [Phase 04]: [04-11] An email that has gone is recorded as sent also when the app is told to stop
+- [Phase 04]: [04-12] The count of the last hour is the sum of tries of every row tried in it. It can be too high, never too low
+- [Phase 04]: [04-12] Provisional (B-147): Confirm your new email address waits near the hourly limit
+- [Phase 04]: [04-12] The sending pass returns when the limit has room again, not the next retry time
 
 ### Pending Todos
 
@@ -418,6 +422,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T09:07:42.153Z
-Stopped at: Completed 04-11-PLAN.md
+Last session: 2026-12-31T09:20:09.049Z
+Stopped at: Completed 04-12-PLAN.md
 Resume file: None
