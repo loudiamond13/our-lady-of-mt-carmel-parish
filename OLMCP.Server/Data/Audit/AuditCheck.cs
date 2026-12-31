@@ -3,10 +3,11 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace OLMCP.Server.Data.Audit;
 
-// A change to audited data that would have no entry. The text names types and fields, never a value.
+// A change without an entry, or an entry without a change. The text names types and fields, never a value.
 internal sealed class AuditRefusedException(string message) : InvalidOperationException(message);
 
-// Every change to audited data needs a new entry in the same save (D-408).
+// Every change to audited data needs a new entry in the same save (D-408), and every new entry
+// of an item needs a change in that save (D-440).
 internal static class AuditCheck
 {
     public static void RefuseUnrecorded(ChangeTracker tracker, AuditRules rules)
@@ -19,6 +20,14 @@ internal static class AuditCheck
         }
 
         var added = entries.Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity).ToList();
+        // A job entry names a kind and no item. An event names neither.
+        var empty = added.Find(entry => entry.ItemKind is not null && !changed.Any(finding =>
+            finding.Kind == entry.ItemKind && (entry.ItemId is null || finding.Id == entry.ItemId)));
+        if (empty is not null)
+        {
+            throw new AuditRefusedException($"An audit entry has no change in this save. Kind: {empty.ItemKind}.");
+        }
+
         var byPerson = added.Any(entry => entry.ActorKind == AuditActorKind.Person);
         foreach (var finding in changed)
         {
