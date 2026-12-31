@@ -147,6 +147,7 @@ const expected = {
           'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
           'run: dotnet format OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --verify-no-changes --no-restore',
           'run: dotnet format OLMCP.Server/OLMCP.Server.csproj --verify-no-changes --no-restore',
+          'run: bash tools/get-tools.sh mailpit',
           lines(
             'run: >-',
             'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
@@ -1092,6 +1093,9 @@ for (const [what, problems, name, from, to] of [
   ['a web job that installs one scanner', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
   ['the install of the Windows job in another job', scannerProblems, 'ci.yml', /\n  lighthouse:\n[\s\S]*?\n    steps:\n/, (start) => `${start}      - run: bash tools/get-tools.sh betterleaks\n        shell: bash\n`],
   ['another single scanner in the Windows job', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks\n', 'get-tools.sh gitleaks\n'],
+  ['the install of the test inbox in another job', scannerProblems, 'ci.yml', /\n  lighthouse:\n[\s\S]*?\n    steps:\n/, (start) => `${start}      - run: bash tools/get-tools.sh mailpit\n`],
+  ['the install of the test inbox in another workflow', scannerProblems, 'hygiene.yml', /      - run: bash tools\/get-tools\.sh .*\n/, (step) => `${step}      - run: bash tools/get-tools.sh mailpit\n`],
+  ['a scanner added to the install of the test inbox', scannerProblems, 'ci.yml', 'get-tools.sh mailpit\n', 'get-tools.sh mailpit betterleaks\n'],
 ]) {
   test(`its own rule catches ${name} with ${what}`, () => {
     const original = read(name);
