@@ -81,3 +81,5 @@ T:Microsoft.EntityFrameworkCore.Storage.IDbContextTransactionManager;A rolled ba
 T:Microsoft.EntityFrameworkCore.Storage.IRelationalTransactionManager;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
 T:System.Transactions.CommittableTransaction;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
 T:System.Transactions.TransactionScope;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+P:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.AutoTransactionBehavior;Without the transaction of a save, a change could be saved and its audit entry not (D-467).
+P:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.AutoTransactionsEnabled;Without the transaction of a save, a change could be saved and its audit entry not (D-467).

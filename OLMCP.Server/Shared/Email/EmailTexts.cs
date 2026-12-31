@@ -1,6 +1,6 @@
 namespace OLMCP.Server.Shared.Email;
 
-// A draft for the owner. Links come in as full addresses, and times as words such as "15 minutes".
+// Links come in as full addresses, and times as words such as "15 minutes".
 internal static class EmailTexts
 {
     private const string NewestOnly = "Only the newest email works.";
