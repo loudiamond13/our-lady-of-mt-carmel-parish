@@ -108,6 +108,9 @@ internal sealed class EmailTestHost : IAsyncDisposable
     public Task<DateTimeOffset?> RunOnceAsync(CancellationToken cancel) =>
         services.GetRequiredService<EmailSending>().RunOnceAsync(cancel);
 
+    public Task<int> CleanUpAsync() =>
+        services.GetRequiredService<EmailCleanUp>().RunAsync(TestContext.Current.CancellationToken);
+
     public async ValueTask DisposeAsync()
     {
         await services.DisposeAsync();

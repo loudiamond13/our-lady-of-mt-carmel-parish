@@ -10,6 +10,7 @@ internal static class EmailSetup
         services.AddScoped<EmailQueue>();
         services.AddSingleton<EmailLimit>();
         services.AddSingleton<EmailSending>();
+        services.AddSingleton<EmailCleanUp>();
         return services;
     }
 }
