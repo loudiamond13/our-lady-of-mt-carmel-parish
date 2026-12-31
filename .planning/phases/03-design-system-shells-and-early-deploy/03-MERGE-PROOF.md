@@ -1,6 +1,6 @@
 # Phase 3: proof for the merge
 
-*Created: 2026-12-30T18:24:32-06:00 · Updated: 2026-12-30T18:24:32-06:00*
+*Created: 2026-12-30T18:24:32-06:00 · Updated: 2026-12-30T18:32:27-06:00*
 
 The steps are in `03-MERGE-STEPS.md`. The merge itself is the owner's act and has not happened yet.
 
@@ -42,5 +42,5 @@ The code review covered `6e2f5f5` and the security review `5cc2d80`. The older o
 
 ## Answers of the owner
 
-- Push the branch, start the weekly run, and push repairs until the checks pass: yes (2026-12-30, D-335).
+- Push the branch, start the weekly run, and push repairs until the checks pass: yes (2026-12-30, D-396).
 - The merge: not asked yet.

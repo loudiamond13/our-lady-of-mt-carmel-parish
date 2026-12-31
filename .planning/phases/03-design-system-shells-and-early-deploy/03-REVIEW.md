@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-30T18:24:32-06:00"
+updated: "2026-12-30T18:32:27-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -275,7 +275,7 @@ None.
 | WR-08 | `olmcp.client/e2e/support/pages.ts` | Some tests passed on a phone project without measuring anything. | A test must have at least one size to measure | `b719e72` |
 | WR-09 | `olmcp.client/src/modules/admin/components/AdminSidebar.test.tsx` | The test of the pressed color never pressed. | The menu item is pressed with a real mouse in the browser tests | `b719e72` |
 | WR-10 | `olmcp.client/e2e/public-menus.spec.ts` | The notch test could pass with no element measured. | The test must find parts to measure | `b719e72` |
-| WR-11 | `olmcp.client/e2e/support/watch.ts` | The watch for page errors asked every browser for a message that Chromium writes. | The message is asked of Chromium only. Not yet proven in Firefox and WebKit, which run only on GitHub | `b719e72` |
+| WR-11 | `olmcp.client/e2e/support/watch.ts` | The watch for page errors asked every browser for a message that Chromium writes. | The message is asked of Chromium only. Firefox and WebKit passed with it (weekly run 52863023712) | `b719e72` |
 | WR-12 | `tools/gates/package-content.mjs` | The package check missed three ways to open the "Coming soon" lock in `web.config`. | All three ways are refused, with samples in the test | `ef34b7a`, `ebb9bc1` |
 | WR-13 | `tools/gates/theme-tokens.mjs` | The comment claims more than the check does. | The check refuses colors and screen widths outside the design (D-386) | `f1ad5f1` |
 | WR-14 | `.gitignore` | The login file of the host is not ignored by git. | Git ignores both files, and a test checks it (D-387) | `cb6e438` |

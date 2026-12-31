@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T17:19:44-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T18:32:27-06:00*
 
 ## What This Is
 
@@ -526,6 +526,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-393 | The checks K3, K4, K6 and K9 of phase 3 are accepted without a screen reader. They are done with one in the phone check of plan 06-02 (owner, 2026-12-30) | B-129 | The keyboard part was done by the owner, and tests check the names and messages |
 | D-394 | On phones the page keeps 128 px free above the bottom edge when it scrolls to a focused control, not 88 px (owner, 2026-12-30) | S3-13 | Firefox does not scroll to a link that shows in part above that space, so the menu covered 4 px of its ring. 128 px holds the menu, a whole link and its ring. This replaces the 88 px in `03-UI-SPEC.md` |
 | D-395 | `ws` 8.23.4 replaces 8.23.1 now, as an urgent security fix under D-24 (owner, 2026-12-30) | D-24, SUP-04 | 8.23.1 has four high-severity flaws that can stop a program or fill its memory. 8.23.4 was 12 days old. Only the browser test tool and the page speed tool use it, so it is no part of the site |
+| D-396 | The branch of phase 3 goes to GitHub at its newest commit, the weekly browser tests run on it, and repairs are pushed until the checks pass (owner, 2026-12-30) | D-335, `03-MERGE-STEPS.md` question 2 | The final checks have to run on the code that is to be merged. No merge |
 
 ### Follow-on effects to carry into requirements
 

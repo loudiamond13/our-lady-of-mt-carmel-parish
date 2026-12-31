@@ -6,7 +6,7 @@ status: verified
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-30T18:24:32-06:00"
+updated: "2026-12-30T18:32:27-06:00"
 ---
 
 # Phase 3: Security
@@ -52,7 +52,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 | T-03-09 | 03-04 | Tampering | The stored package | high | mitigate: SHA-256, one entry, content check | closed | `deploy/download-package.mjs:70-76,122`, `find-package.mjs:89-96`. `download-package.test.mjs:208,254` |
 | T-03-10 | 03-04 | Spoofing | A package of another branch or pull request | high | mitigate: `main`, `push`, exact commit, both runs passed | closed | `deploy/find-package.mjs:63-84`. `find-package.test.mjs:116-156` |
 | T-03-11 | 03-05 | Elevation of privilege | A run of another branch reads the login | high | mitigate: environment allows `main` only, `--check` reports other rules | waits (Phase 6) | Built: `tools/repo-settings/settings.json:74-102`, `repo-settings.test.mjs:441,587`. GitHub lists no environment (read on 2026-12-29), so no rule is in place and no login is stored. Plan 06-01 applies it |
-| T-03-12 | 03-05 | Information disclosure | Secrets in the script's output | high | mitigate: the script never asks for values | closed | `tools/repo-settings/repo-settings.test.mjs:643`. `repo-settings.mjs` names no secret address |
+| T-03-12 | 03-05 | Information disclosure | Secrets in the script's output | high | mitigate: the script never asks for values | closed | `tools/repo-settings/repo-settings.test.mjs:643`. `repo-settings.mjs` asks GitHub only for the names of secrets, never a value (D-388) |
 | T-03-13 | 03-06 | Information disclosure | The lock switch in the package | high | mitigate: set in test processes only, package settings compared | closed | `Preview__Lock` is set only in `client/playwright.config.ts`, `tools/with-app.mjs:184` and server tests. `gates/package-content.mjs:123-131`. See finding N-1 |
 | T-03-14 | 03-07 | Information disclosure | Admin screens in public files | medium | mitigate: follow all imports, search the built text | closed | `gates/size-budgets.mjs:159-193`, run at `wf/ci.yml:169`. `size-budgets.test.mjs:510-611` |
 | T-03-15 | 03-08 | Information disclosure | Fonts from another site | medium | mitigate: own copies, content policy, stylesheet check | closed | `gates/theme-tokens.mjs:171,195`, run at `wf/ci.yml:170`. `theme-tokens.test.mjs:136,151`. `Shared/Security/SecurityHeaders.cs:9-11` |
@@ -102,7 +102,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 | T-03-59 | 03-29 | Repudiation | A switched-off axe rule hides a fault | low | mitigate: search finds none | closed | Search of `client/e2e` run again: no hit. One component test turns off the rule `region` for a part drawn alone (`WelcomeArea.test.tsx:265`), outside the folder the plan names |
 | T-03-60 | 03-30 | Information disclosure | Lock off with unfinished pages | low | mitigate: launch check, named in the readme | closed | `tools/launch-check/not-ready.mjs`, `not-ready.test.mjs:46`, `README.md:7`. It runs by hand |
 | T-03-61 | 03-31 | Information disclosure | Local paths or design pictures in the record | low | mitigate: words only, staged change read | closed | `03-OWNER-CHECK.md` in commit `11580bc`: words only, no picture, no local path, scans clean |
-| T-03-70 | 03-35 | Information disclosure | A secret in the pushed history | high | mitigate: full scans before each push | closed | `03-EARLY-CHECKS.md`, "What was pushed". Run again on all refs in this review: betterleaks, gitleaks and `private-details.mjs --history`, nothing found. 85 commits after the last push need the scans again |
+| T-03-70 | 03-35 | Information disclosure | A secret in the pushed history | high | mitigate: full scans before each push | closed | `03-EARLY-CHECKS.md`, "What was pushed". Run again on all refs in this review: betterleaks, gitleaks and `private-details.mjs --history`, nothing found. Every later push was scanned the same way, up to `cc5199a` |
 | T-03-71 | 03-35 | Elevation of privilege | A push or merge the owner did not allow | high | mitigate: blocking question, no merge | closed | D-335. `origin/main` is still `ecaaebb` |
 | T-03-72 | 03-35 | Information disclosure | Open weaknesses in public notes | medium | mitigate: numbers and outcomes only | closed | `03-EARLY-CHECKS.md`. The text and comments of pull request 25 were read: no weakness described |
 | T-03-62 | 06-01 | Information disclosure | Secret or host name in chat, file or log | high | mitigate: the owner types all values and reads the log signed out | waits (Phase 6) | No secret exists yet |

@@ -123,7 +123,7 @@ findings:
 open: 0
 total: 29
 recorded: "2026-12-29T20:26:59-06:00"
-updated: "2026-12-30T18:24:32-06:00"
+updated: "2026-12-30T18:32:27-06:00"
 ---
 
 # Phase 03: Code Review Disposition
@@ -142,7 +142,7 @@ What happened to each finding. The full report and the commits are in `03-REVIEW
 | WR-08 | warning | fixed | A test must have at least one size to measure |
 | WR-09 | warning | fixed | The menu item is pressed with a real mouse in the browser tests |
 | WR-10 | warning | fixed | The test must find parts to measure |
-| WR-11 | warning | fixed | The message is asked of Chromium only. Not yet proven in Firefox and WebKit, which run only on GitHub |
+| WR-11 | warning | fixed | The message is asked of Chromium only. Firefox and WebKit passed with it (weekly run 52863023712) |
 | WR-12 | warning | fixed | All three ways are refused, with samples in the test |
 | WR-13 | warning | fixed | The check refuses colors and screen widths outside the design (D-386) |
 | WR-14 | warning | fixed | Git ignores both files, and a test checks it (D-387) |

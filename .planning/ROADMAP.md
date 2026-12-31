@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T09:49:32-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T18:32:27-06:00*
 
 ## Overview
 
@@ -315,7 +315,7 @@ The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316).
 **Notes**:
 - Commit one design contract first, with every token, size, label and layout rule, including the changes in D-07, D-09 and D-21.
 - Files that the app writes, such as logs, sit inside the site folder. Visitors must be blocked from them.
-- Six requirements stay open after this phase: NET-01 until Phase 5 finishes it (D-310), NET-02 until the first real public and admin calls are proven separate (D-319), WEB-07 until all shared parts exist (D-312), LOAD-03 and LOAD-04 until the first page reads real data (D-392), and A11Y-03 until there are saves, cancels and deletes (D-344). LOAD-02 moved to Phase 7 (D-391). Their status in `REQUIREMENTS.md` is "Deferred", and the phase that finishes one sets it back to "Pending" first.
+- Six requirements stay open after this phase: NET-01 until Phase 5 finishes it (D-310), NET-02 until the first real public and admin calls are proven separate (D-319), WEB-07 until all shared parts exist (D-312), LOAD-03 and LOAD-04 until the first page reads real data (D-392), and A11Y-03 until there are saves, cancels and deletes (D-344). LOAD-02 moved to Phase 7 (D-391). Their status in `REQUIREMENTS.md` is "Deferred", and the phase that finishes one sets it back to "Pending" first. WEB-09 (no email exists yet) and PUB-19 (no news post exists yet) are not finished either. How they are recorded waits for the owner (B-103, B-137).
 
 ### Phase 4: Roles data, audit writer and email
 **Goal**: The three things that sign-in depends on are in place: roles stored as data, a safe record of changes, and email that is ready to send.

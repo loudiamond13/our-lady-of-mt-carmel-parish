@@ -6,7 +6,7 @@ status: validated
 nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-27T16:36:27-06:00"
-updated: "2026-12-30T18:24:32-06:00"
+updated: "2026-12-30T18:32:27-06:00"
 ---
 
 # Phase 3: Validation Strategy
@@ -28,7 +28,7 @@ updated: "2026-12-30T18:24:32-06:00"
 
 Before a server run, a build or an end-to-end run on the owner's PC, check that no other project is busy.
 
-**Measured runtime (2026-12-30):** the full check on the PC takes about 11 minutes. In it: client 93 s, server 95 s, tool scripts 399 s, browser tests 11 minutes for each size, some of them at the same time. The weekly run on GitHub takes about 18 minutes.
+**Measured runtime (2026-12-30):** the full check on the PC takes 11 to 14 minutes. In it: client 93 s, server 95 s, tool scripts 399 s, browser tests 11 minutes for each size, some of them at the same time. The weekly run on GitHub takes about 20 minutes.
 
 ---
 
@@ -42,7 +42,7 @@ Before a server run, a build or an end-to-end run on the owner's PC, check that 
 
 ## Per-Task Verification Map
 
-"08-T2" means Plan 08, Task 2. The waves follow the plans of the row. The state of each row is from 2026-12-30. File names are those of the plans, which differ from the first draft in a few places. A server filter is used with `node tools/server-tests.mjs`. Browser tests need `npm --prefix olmcp.client run build` first.
+"08-T2" means Plan 08, Task 2. The waves follow the plans of the row. The state of each row is from 2026-12-30. Plans 32 and 33 are now 06-01 and 06-02 in Phase 6 (D-337), so waves 13 and 14 are there too. File names are those of the plans, which differ from the first draft in a few places. A server filter is used with `node tools/server-tests.mjs`. Browser tests need `npm --prefix olmcp.client run build` first.
 
 | Req ID | Behavior | Test Type | Plan and Task | Wave | Automated Command | File Exists? | Status |
 |--------|----------|-----------|---------------|------|-------------------|-------------|--------|
@@ -66,22 +66,22 @@ Before a server run, a build or an end-to-end run on the owner's PC, check that 
 | A11Y-02 | Tab order, Escape, ring color by surface | browser | 12-T1, 12-T2, 16-T2, 18-T1, 29-T2 | 3, 4, 6, 10 | `npm --prefix olmcp.client run e2e -- keyboard.spec.ts` | Yes | green |
 | A11Y-03 | "Loading." once, errors announced, focus on the heading | component, server | 12-T1, 25-T2, 26-T1, 29-T1 | 3, 7, 8, 10 | `npm --prefix olmcp.client run test -- src/hooks src/components`, `--filter-class "*PreviewFormTests"` | Yes | green, saving and deleting later (D-344) |
 | A11Y-04 | Nothing animates with reduced motion | browser | 10-T1, 26-T3, 29-T1 | 3, 8, 10 | `npm --prefix olmcp.client run e2e -- loading.spec.ts` | Yes | green |
-| A11Y-05 | Keyboard and screen reader check | **manual**, by the owner | 31-T3, 33-T1 | 12, 14 | none: a person has to listen | Record in `03-OWNER-CHECK.md`, then UAT | done by the owner, `03-OWNER-CHECK.md` (D-393) |
+| A11Y-05 | Keyboard and screen reader check | **manual**, by the owner | 31-T3, 06-02 T1 | 12, 14 | none: a person has to listen | Record in `03-OWNER-CHECK.md`, then UAT | done by the owner, `03-OWNER-CHECK.md` (D-393) |
 | ADM-01 | Sidebar, strip, header menu | browser | 20-T1, 20-T2, 20-T3, 24-T1, 29-T2 | 6, 7, 10 | `npm --prefix olmcp.client run e2e -- admin-shell.spec.ts` | Yes | green |
 | PUB-13 | Unknown address: words and status 404 | server, browser | 01-T2, 16-T1, 19-T1, 24-T1 | 1, 4, 5, 7 | `--filter-class "*PageAnswerTests"`, `npm --prefix olmcp.client run e2e -- pages.spec.ts` | Yes | green |
 | PUB-14 | Own title and description per page, same on both sides | server, browser | 01-T1, 11-T3, 19-T1 | 1, 3, 5 | `--filter-class "*PageAnswerTests"`, `npm --prefix olmcp.client run e2e -- heads.spec.ts` | Yes | green |
 | PUB-19 | Share tags without scripts, encoded, site address from the setting | server | 01-T1, 19-T2 | 1, 5 | `--filter-class "*PageHeadTests"` | Yes | green, news posts in Phase 9 |
-| DEP-01 | Only `workflow_dispatch` | tool | 17-T1, 17-T2, 35-T1, 32-T3 | 4, 5, 13 | `node --test "tools/gates/workflow-content.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-02 | Wrong SHA, failed run, missing scan, expired or changed package all stop it. No build step | tool | 04-T1, 04-T2, 17-T2, 32-T3 | 1, 4, 13 | `node --test "tools/deploy/find-package.test.mjs"`, `node --test "tools/deploy/download-package.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-03 | Order of steps, also when one fails | tool with a fake Web Deploy | 14-T1, 14-T2, 32-T3 | 3, 13 | `node --test "tools/deploy/deploy.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-04 | Each option does only its part | tool | 09-T1, 14-T2, 15-T1, 35-T2, 32-T3 | 2, 3, 5, 13 | `node --test "tools/deploy/deploy.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-05 | Job names `production`, settings script limits it to `main` | tool, manual | 05-T1, 05-T2, 17-T2, 32-T2 | 1, 4, 13 | `node --test "tools/repo-settings/**/*.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-06 | Self-contained `win-x64` starts | server, manual | 02-T2, 32-T3 | 1, 13 | `--filter-trait "Category=Published"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-07 | The box must be ticked (D-302) | tool, manual | 14-T2, 17-T2, 32-T2 | 3, 4, 13 | `node --test "tools/deploy/deploy.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-08 | One group, no cancel | tool | 17-T1, 17-T2, 33-T3 | 4, 14 | `node --test "tools/gates/workflow-content.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-09 | Keep rules with real Web Deploy between two temporary folders | tool, Windows only | 02-T2, 09-T2, 14-T2, 15-T1, 35-T2, 27-T1, 32-T3, 33-T3 | 1, 2, 3, 5, 8, 13, 14 | `node --test "tools/deploy/keep-rules.check.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
-| DEP-11 | Healthy on the host, second deploy keeps the marker | **manual**, by the owner | 27-T1, 32-T3, 33-T1, 33-T3 | 8, 13, 14 | none: needs the real host | `03-HOST-PROOF.md` | waits for the host, Phase 6 (D-337) |
-| DEP-12 | Lock covers pages, scripts and pictures. Tries, 30 days, changed code, `noindex` | server, browser | 06-T1, 13-T1, 13-T2, 23-T1, 23-T2, 25-T1, 25-T3, 27-T2, 32-T3 | 2, 3, 6, 7, 8, 13 | `--filter-class "*PreviewLockTests"`, `npm --prefix olmcp.client run e2e -- lock.spec.ts` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-01 | Only `workflow_dispatch` | tool | 17-T1, 17-T2, 35-T1, 06-01 T3 | 4, 5, 13 | `node --test "tools/gates/workflow-content.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-02 | Wrong SHA, failed run, missing scan, expired or changed package all stop it. No build step | tool | 04-T1, 04-T2, 17-T2, 06-01 T3 | 1, 4, 13 | `node --test "tools/deploy/find-package.test.mjs"`, `node --test "tools/deploy/download-package.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-03 | Order of steps, also when one fails | tool with a fake Web Deploy | 14-T1, 14-T2, 06-01 T3 | 3, 13 | `node --test "tools/deploy/deploy.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-04 | Each option does only its part | tool | 09-T1, 14-T2, 15-T1, 35-T2, 06-01 T3 | 2, 3, 5, 13 | `node --test "tools/deploy/deploy.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-05 | Job names `production`, settings script limits it to `main` | tool, manual | 05-T1, 05-T2, 17-T2, 06-01 T2 | 1, 4, 13 | `node --test "tools/repo-settings/**/*.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-06 | Self-contained `win-x64` starts | server, manual | 02-T2, 06-01 T3 | 1, 13 | `--filter-trait "Category=Published"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-07 | The box must be ticked (D-302) | tool, manual | 14-T2, 17-T2, 06-01 T2 | 3, 4, 13 | `node --test "tools/deploy/deploy.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-08 | One group, no cancel | tool | 17-T1, 17-T2, 06-02 T3 | 4, 14 | `node --test "tools/gates/workflow-content.test.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-09 | Keep rules with real Web Deploy between two temporary folders | tool, Windows only | 02-T2, 09-T2, 14-T2, 15-T1, 35-T2, 27-T1, 06-01 T3, 06-02 T3 | 1, 2, 3, 5, 8, 13, 14 | `node --test "tools/deploy/keep-rules.check.mjs"` | Yes | green, the host part is in Phase 6 (D-337) |
+| DEP-11 | Healthy on the host, second deploy keeps the marker | **manual**, by the owner | 27-T1, 06-01 T3, 06-02 T1, 06-02 T3 | 8, 13, 14 | none: needs the real host | `06-HOST-PROOF.md` | waits for the host, Phase 6 (D-337) |
+| DEP-12 | Lock covers pages, scripts and pictures. Tries, 30 days, changed code, `noindex` | server, browser | 06-T1, 13-T1, 13-T2, 23-T1, 23-T2, 25-T1, 25-T3, 27-T2, 06-01 T3 | 2, 3, 6, 7, 8, 13 | `--filter-class "*PreviewLockTests"`, `npm --prefix olmcp.client run e2e -- lock.spec.ts` | Yes | green, the host part is in Phase 6 (D-337) |
 
 `DEP-09` needs Windows. CI already has a Windows job, `published-app`. A skipped script test fails the Linux job (D-84), so put this test where only the Windows job runs it.
 
