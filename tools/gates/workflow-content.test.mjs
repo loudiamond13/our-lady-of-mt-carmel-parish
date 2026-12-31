@@ -1005,8 +1005,13 @@ function commandProblems(name, text) {
   return withoutComments(text).filter((line) => /^\s*(- )?(run|shell):.*(\$\{\{|[|>][+-]?$)/.test(line));
 }
 
-// D-332: the Windows job of CI tries the install of the deploy machine. It scans nothing.
-const installTrial = 'ci.yml published-app: run: bash tools/get-tools.sh betterleaks';
+// The only other installs that may name less than both scanners, each as one exact text.
+const allowedInstalls = [
+  // D-332: the Windows job of CI tries the install of the deploy machine. It scans nothing.
+  'ci.yml published-app: run: bash tools/get-tools.sh betterleaks',
+  // D-416: Mailpit is the test inbox. It scans nothing.
+  'ci.yml server: run: bash tools/get-tools.sh mailpit',
+];
 
 // D-325: each command that works with one scanner only, outside the job "deploy" of deploy.yml.
 function scannerProblems(name, text) {
@@ -1020,7 +1025,7 @@ function scannerProblems(name, text) {
         .flatMap((step) => step.split('\n'))
         .filter(oneOnly)
         .map((line) => `${name} ${id}: ${line}`)
-        .filter((found) => found !== installTrial),
+        .filter((found) => !allowedInstalls.includes(found)),
     );
 }
 
