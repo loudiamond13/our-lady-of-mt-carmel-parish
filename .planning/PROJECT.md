@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T08:17:49-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T08:41:08-06:00*
 
 ## What This Is
 
@@ -589,6 +589,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-456 | A wrong mail password or server on the live site still uses up the tries of an email. A real test email is sent when the live site is set up in Phase 6 (owner, 2026-12-31) | D-410, D-411, D-418, MAIL-01 | The log shows the kind of error for each email |
 | D-457 | An audit entry of an item must fit what is saved exactly: its name, its fields and its values (owner, 2026-12-31) | D-446, D-455, AUDIT-04 | The log is then always true |
 | D-458 | The step that compares the versions of an edited item is one shared, named piece of code. Only it may use the database call that D-447 stops, and every edit screen uses it (owner, 2026-12-31) | D-108, D-447 | Nobody overwrites the work of another, and the build stops the call everywhere else |
+| D-459 | A save is refused when it changes or removes audited data that was not read from the database first (owner, 2026-12-31) | D-440, D-457, AUDIT-04 | A copy built by hand could put a made-up name in the log |
+| D-460 | The threat model is approved with the date 2026-12-31. The date is added only after D-459 is built, the file says so, and all checks pass (owner, 2026-12-31) | SEC-02, D-425, B-146 | Phase 5 can then be planned |
+| D-461 | The branch of Phase 4 may be pushed, and a pull request opened, after the final check passes. The merge still waits for the owner (owner, 2026-12-31) | D-430 | The automatic checks run only after a push |
 
 ### Follow-on effects to carry into requirements
 
