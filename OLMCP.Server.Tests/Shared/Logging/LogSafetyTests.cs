@@ -825,10 +825,19 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         await words.SaveChangesAsync(Cancel);
     }
 
+    // The shared local database now and then drops a connection before it answers (233). Then, and only
+    // then, it is asked again (D-454).
     private static async Task<SqlException> Refusal(SqlConnectionStringBuilder connection)
     {
-        await using var refused = new SqlConnection(connection.ConnectionString);
-        return await Assert.ThrowsAsync<SqlException>(() => refused.OpenAsync(Cancel));
+        for (var tries = 1; ; tries++)
+        {
+            await using var refused = new SqlConnection(connection.ConnectionString);
+            var error = await Assert.ThrowsAsync<SqlException>(() => refused.OpenAsync(Cancel));
+            if (error.Number != 233 || tries == 3)
+            {
+                return error;
+            }
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Save failed: {Reason} {Error}")]
