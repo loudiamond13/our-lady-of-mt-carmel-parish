@@ -49,6 +49,7 @@ builder.Services.AddSingleton(services => ParishClock.Create(
     services.GetRequiredService<TimeProvider>(), services.GetRequiredService<TimeZoneFinder>()));
 builder.Services.AddSingleton(services => MailSettings.Read(
     services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()));
+builder.Services.AddSingleton<EmailLink>();
 
 // With no connection string the app still starts, and /health reports the database as unavailable.
 builder.Services.AddDbContext<AppDbContext>((services, options) =>

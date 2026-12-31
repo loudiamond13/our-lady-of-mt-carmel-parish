@@ -3,8 +3,20 @@ namespace OLMCP.Server.Shared.Pages;
 // The public address of the site. It comes from a setting on the host, never from a request (D-309).
 internal static partial class SiteAddress
 {
-    // "https://" and a host name, or nothing. The log line never repeats the value.
+    // As Find, with a warning when there is no address. The log line never repeats the value.
     public static string? Read(IConfiguration configuration, ILogger logger)
+    {
+        var address = Find(configuration);
+        if (address is null)
+        {
+            LogMissing(logger);
+        }
+
+        return address;
+    }
+
+    // "https://" and a host name, or nothing.
+    public static string? Find(IConfiguration configuration)
     {
         var value = configuration["Site:Address"];
         if (Uri.TryCreate(value, UriKind.Absolute, out var address) && address.HostNameType == UriHostNameType.Dns)
@@ -18,7 +30,6 @@ internal static partial class SiteAddress
             }
         }
 
-        LogMissing(logger);
         return null;
     }
 
