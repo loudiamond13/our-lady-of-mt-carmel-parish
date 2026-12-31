@@ -1,0 +1,429 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using OLMCP.Server.Data;
+using OLMCP.Server.Data.Audit;
+using OLMCP.Server.Data.Email;
+using OLMCP.Server.Data.Roles;
+using OLMCP.Server.Tests.Support;
+using Xunit;
+
+namespace OLMCP.Server.Tests.Data;
+
+// A save without its audit entry is refused (D-408). The tests share one database, so each uses its own roles.
+public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDatabase>
+{
+    private static readonly DateTimeOffset Noon = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private static readonly AuditActor Maria =
+        AuditActor.Person(new Guid("7d3f1c52-0a4b-4f0e-9a6d-2b1c8e5f3a90"), "Maria Santos");
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    public enum Change
+    {
+        New,
+        Changed,
+        Deleted,
+    }
+
+    public enum Form
+    {
+        Save,
+        SaveAccepting,
+        SaveAsync,
+        SaveAcceptingAsync,
+    }
+
+    public static TheoryData<Change, Form> EveryChangeInEveryForm()
+    {
+        var data = new TheoryData<Change, Form>();
+        foreach (var change in Enum.GetValues<Change>())
+        {
+            foreach (var form in Enum.GetValues<Form>())
+            {
+                data.Add(change, form);
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryChangeInEveryForm))]
+    public async Task AChangeOfARoleIsRefusedWithoutAnEntryAndSavedWithOne(Change change, Form form)
+    {
+        var before = $"Before {change} {form}";
+        var after = $"After {change} {form}";
+        await using var context = database.Open();
+        Role role;
+        if (change == Change.New)
+        {
+            role = new Role { Name = after };
+            context.Add(role);
+        }
+        else
+        {
+            var id = await AddRoleAsync(before);
+            role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+            if (change == Change.Changed)
+            {
+                role.Name = after;
+            }
+            else
+            {
+                context.Remove(role);
+            }
+        }
+
+        await Assert.ThrowsAsync<AuditRefusedException>(() => SaveAsync(context, form));
+
+        Assert.Equal(change == Change.New ? null : before, await NameOfAsync(role.Id));
+        Assert.Empty(await EntriesOfAsync(role.Id));
+
+        Writer(context).Record(role, "role changed", Maria);
+        await SaveAsync(context, form);
+
+        Assert.Equal(change == Change.Deleted ? null : after, await NameOfAsync(role.Id));
+        Assert.Single(await EntriesOfAsync(role.Id));
+    }
+
+    [Fact]
+    public async Task AChangedGrantNeedsAnEntryForItsRole()
+    {
+        var id = await AddRoleAsync("Grants of a role");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        var grant = new RolePermission { RoleId = id, Permission = Permissions.ManageNews };
+
+        context.Add(grant);
+        await AssertRefusedAsync(context);
+        Assert.Equal(0, await GrantsOfAsync(id));
+        Writer(context).Record(role, "permission given", Maria);
+        await context.SaveChangesAsync(Cancel);
+        Assert.Equal(1, await GrantsOfAsync(id));
+
+        context.Remove(grant);
+        await AssertRefusedAsync(context);
+        Assert.Equal(1, await GrantsOfAsync(id));
+        Writer(context).Record(role, "permission taken", Maria);
+        await context.SaveChangesAsync(Cancel);
+        Assert.Equal(0, await GrantsOfAsync(id));
+    }
+
+    [Fact]
+    public async Task AnEntryForAnotherRoleDoesNotCount()
+    {
+        var first = await AddRoleAsync("First of two");
+        var second = await AddRoleAsync("Second of two");
+        await using var context = database.Open();
+        var changed = await context.Roles.SingleAsync(entry => entry.Id == first, Cancel);
+        var recorded = await context.Roles.SingleAsync(entry => entry.Id == second, Cancel);
+        changed.Name = "First of two, renamed";
+        recorded.Name = "Second of two, renamed";
+        Writer(context).Record(recorded, "role renamed", Maria);
+
+        await AssertRefusedAsync(context);
+
+        Assert.Equal("Second of two", await NameOfAsync(second));
+    }
+
+    [Fact]
+    public async Task AnEntryForAnotherKindDoesNotCount()
+    {
+        var id = await AddRoleAsync("A role and another kind");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "A role and another kind, renamed";
+        context.Add(Entry(Maria, "event", id, "Name"));
+
+        await AssertRefusedAsync(context);
+    }
+
+    [Fact]
+    public async Task AnEntryOfAnEarlierSaveDoesNotCount()
+    {
+        var id = await AddRoleAsync("Changed twice");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Changed once";
+        Writer(context).Record(role, "role renamed", Maria);
+        await context.SaveChangesAsync(Cancel);
+        role.Name = "Changed again";
+
+        await AssertRefusedAsync(context);
+
+        Assert.Equal("Changed once", await NameOfAsync(id));
+    }
+
+    [Fact]
+    public async Task AnEntryThatMissesAChangedFieldDoesNotCount()
+    {
+        var id = await AddRoleAsync("A missed field");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "A missed field, renamed";
+        Writer(context).Record(role, "role renamed", Maria);
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+
+        await AssertRefusedAsync(context);
+
+        Writer(context).Record(role, "role changed", Maria);
+        await context.SaveChangesAsync(Cancel);
+    }
+
+    [Fact]
+    public async Task ItDoesNotMatterWhetherTheEntryOrTheChangeWasAddedFirst()
+    {
+        var id = await AddRoleAsync("Entry first");
+        await using var context = database.Open();
+        context.Add(Entry(Maria, "role", id, "Name"));
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Entry first, then renamed";
+
+        await context.SaveChangesAsync(Cancel);
+
+        Assert.Equal("Entry first, then renamed", await NameOfAsync(id));
+    }
+
+    [Fact]
+    public async Task OneJobEntryCoversEveryChangeOfItsKind()
+    {
+        var first = await AddRoleAsync("A job renames this");
+        var second = await AddRoleAsync("A job grants to this");
+        await using var context = database.Open();
+        (await context.Roles.SingleAsync(entry => entry.Id == first, Cancel)).Name = "Renamed by a job";
+        context.Add(new RolePermission { RoleId = second, Permission = Permissions.ManageNews });
+        context.Add(new Role { Name = "Added by a job" });
+        Writer(context).RecordJob("role", "job covered all");
+
+        await context.SaveChangesAsync(Cancel);
+
+        await using var read = database.Open();
+        var entry = await read.AuditEntries.SingleAsync(row => row.Action == "job covered all", Cancel);
+        Assert.Equal((AuditActorKind.System, "role", null), (entry.ActorKind, entry.ItemKind, entry.ItemId));
+        Assert.Equal(["HasEveryPermission", "Name", "Permissions"], entry.Changes.Select(change => change.Field));
+    }
+
+    [Fact]
+    public async Task AJobEntryThatMissesAChangedFieldDoesNotCount()
+    {
+        var id = await AddRoleAsync("A job misses a field");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "A job misses a field, renamed";
+        Writer(context).RecordJob("role", "job missed a field");
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+
+        await AssertRefusedAsync(context);
+    }
+
+    [Fact]
+    public async Task AJobEntryBesideAnEntryOfAPersonDoesNotCount()
+    {
+        var first = await AddRoleAsync("Changed by a person");
+        var second = await AddRoleAsync("Hidden behind a job");
+        await using var context = database.Open();
+        var byPerson = await context.Roles.SingleAsync(entry => entry.Id == first, Cancel);
+        byPerson.Name = "Changed by a person, renamed";
+        Writer(context).Record(byPerson, "role renamed", Maria);
+        (await context.Roles.SingleAsync(entry => entry.Id == second, Cancel)).Name = "Hidden behind a job, renamed";
+        Writer(context).RecordJob("role", "job beside a person");
+
+        await AssertRefusedAsync(context);
+    }
+
+    [Theory]
+    [InlineData("system", "event")]
+    [InlineData("person", "role")]
+    [InlineData("unknown", "role")]
+    public async Task AnEntryWithoutAnItemThatIsNoJobEntryOfTheKindDoesNotCount(string actor, string kind)
+    {
+        var id = await AddRoleAsync($"No item, {actor} {kind}");
+        await using var context = database.Open();
+        (await context.Roles.SingleAsync(entry => entry.Id == id, Cancel)).Name = $"No item, {actor} {kind}, renamed";
+        context.Add(Entry(Actor(actor), kind, null, "Name"));
+
+        await AssertRefusedAsync(context);
+    }
+
+    [Theory]
+    [InlineData("system")]
+    [InlineData("person")]
+    [InlineData("unknown")]
+    public async Task AnEntryOfSomethingThatHappenedCoversNoChange(string actor)
+    {
+        var id = await AddRoleAsync($"An event of {actor}");
+        await using var context = database.Open();
+        (await context.Roles.SingleAsync(entry => entry.Id == id, Cancel)).Name = $"An event of {actor}, renamed";
+        Writer(context).RecordEvent("something happened", Actor(actor));
+
+        await AssertRefusedAsync(context);
+    }
+
+    [Fact]
+    public async Task TheAppCanBuildItsAuditWriter()
+    {
+        await using var app = AppFactory.WithoutDatabase();
+        await using var request = app.Services.CreateAsyncScope();
+        await using var another = app.Services.CreateAsyncScope();
+
+        var writer = request.ServiceProvider.GetService<AuditWriter>();
+
+        Assert.NotNull(writer);
+        Assert.NotSame(writer, another.ServiceProvider.GetService<AuditWriter>());
+        // So the writer can ask whether there is a web request.
+        Assert.NotNull(app.Services.GetService<IHttpContextAccessor>());
+    }
+
+    [Fact]
+    public async Task ASaveWithoutAChangeOfAuditedDataNeedsNoEntry()
+    {
+        var id = await AddRoleAsync("Left as it was");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        Assert.Equal(0, await context.SaveChangesAsync(Cancel));
+        role.Name = "Left as it was";
+        Assert.Equal(0, await context.SaveChangesAsync(Cancel));
+
+        context.Add(new WaitingEmail { Kind = EmailKind.Invitation, CreatedAt = Noon, NextTryAt = Noon });
+
+        Assert.Equal(1, await context.SaveChangesAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task AFieldThatIsNotAuditedNeedsNoEntry()
+    {
+        var planted = new AuditRules(
+            ItemRule.For<Role>("role", role => role.Id, role => role.Name, notAudited: [nameof(Role.Name)]));
+        var id = await AddRoleAsync("A name nobody audits");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Another name nobody audits";
+
+        AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted);
+
+        context.Entry(role).Property(entry => entry.HasEveryPermission).CurrentValue = true;
+        Assert.Throws<AuditRefusedException>(() => AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted));
+    }
+
+    [Theory]
+    [InlineData("changed")]
+    [InlineData("deleted")]
+    [InlineData("updated")]
+    public async Task AnEntryInTheTableCannotBeChangedOrDeleted(string way)
+    {
+        var action = $"kept as it is, {way}";
+        await using (var context = database.Open())
+        {
+            Writer(context).RecordEvent(action, Maria);
+            await context.SaveChangesAsync(Cancel);
+        }
+
+        await using var later = database.Open();
+        var entry = await later.AuditEntries.SingleAsync(row => row.Action == action, Cancel);
+        switch (way)
+        {
+            case "changed":
+                later.Entry(entry).Property(row => row.Action).CurrentValue = "rewritten";
+                break;
+            case "deleted":
+                later.Remove(entry);
+                break;
+            default:
+                later.Update(entry);
+                break;
+        }
+
+        await AssertRefusedAsync(later);
+
+        await using var read = database.Open();
+        Assert.Equal(1, await read.AuditEntries.CountAsync(row => row.Action == action, Cancel));
+    }
+
+    [Fact]
+    public async Task TheRefusalNamesTheTypeAndTheFieldsAndNoValue()
+    {
+        var id = await AddRoleAsync("Planted old value");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Planted new value";
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Contains(nameof(Role), error.Message, StringComparison.Ordinal);
+        Assert.Contains("Name, Permissions", error.Message, StringComparison.Ordinal);
+        Assert.All(
+            ["Planted", Permissions.ManageNews, id.ToString()],
+            value => Assert.DoesNotContain(value, error.ToString(), StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Planted old value", await NameOfAsync(id));
+        Assert.Equal(0, await GrantsOfAsync(id));
+    }
+
+    private static AuditWriter Writer(AppDbContext context) =>
+        new(context, new FakeTimeProvider(Noon), AuditRules.App, new HttpContextAccessor());
+
+    // An entry made by hand, for the shapes that the writer does not make.
+    private static AuditEntry Entry(AuditActor actor, string kind, Guid? id, string field) =>
+        new(Noon, actor, "made by hand", kind, id, null, [new(field, null, null)]);
+
+    private static AuditActor Actor(string kind) => kind switch
+    {
+        "person" => Maria,
+        "system" => AuditActor.System,
+        _ => AuditActor.Unknown,
+    };
+
+    private static async Task SaveAsync(AppDbContext context, Form form)
+    {
+        switch (form)
+        {
+            case Form.Save:
+                context.SaveChanges();
+                break;
+            case Form.SaveAccepting:
+                context.SaveChanges(true);
+                break;
+            case Form.SaveAsync:
+                await context.SaveChangesAsync(Cancel);
+                break;
+            default:
+                await context.SaveChangesAsync(true, Cancel);
+                break;
+        }
+    }
+
+    private static Task<AuditRefusedException> AssertRefusedAsync(AppDbContext context) =>
+        Assert.ThrowsAsync<AuditRefusedException>(() => context.SaveChangesAsync(Cancel));
+
+    // Added by a job, so no entry holds the id of the role.
+    private async Task<Guid> AddRoleAsync(string name)
+    {
+        await using var context = database.Open();
+        var role = new Role { Name = name };
+        context.Add(role);
+        Writer(context).RecordJob("role", "test role added");
+        await context.SaveChangesAsync(Cancel);
+        return role.Id;
+    }
+
+    private async Task<string?> NameOfAsync(Guid id)
+    {
+        await using var context = database.Open();
+        return await context.Roles.Where(role => role.Id == id).Select(role => role.Name).SingleOrDefaultAsync(Cancel);
+    }
+
+    private async Task<int> GrantsOfAsync(Guid role)
+    {
+        await using var context = database.Open();
+        return await context.RolePermissions.CountAsync(grant => grant.RoleId == role, Cancel);
+    }
+
+    private async Task<List<AuditEntry>> EntriesOfAsync(Guid item)
+    {
+        await using var context = database.Open();
+        return await context.AuditEntries.Where(entry => entry.ItemId == item).ToListAsync(Cancel);
+    }
+}

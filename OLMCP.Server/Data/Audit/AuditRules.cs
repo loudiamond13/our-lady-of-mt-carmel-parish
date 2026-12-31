@@ -61,6 +61,11 @@ internal sealed class AuditRules(params AuditRule[] rules)
         ChildRule.For<RolePermission, Role>(
             nameof(RolePermission.RoleId), "Permissions", nameof(RolePermission.Permission), Permissions.All));
 
+    // Every type of the model that has no rule stands here.
+    public static IReadOnlyList<Type> NotAuditedTypes { get; } = [];
+
+    public IReadOnlyList<AuditRule> All => rules;
+
     // A name or value as an entry keeps it.
     public static string Kept(string text) => Cut(PrivateText.Clean(text));
 
