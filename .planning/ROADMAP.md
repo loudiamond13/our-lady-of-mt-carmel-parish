@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T19:28:52-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T21:39:15-06:00*
 
 ## Overview
 
@@ -43,7 +43,7 @@ The PRD and the research files use older phase numbers. This table converts them
 
 - [x] **Phase 1: Core gates** - An empty app passes every core check, and `main` is protected (completed 2026-12-24)
 - [x] **Phase 2: Extra gates** - The merge script, full CI, security scans and deploy package are ready (completed 2026-12-26)
-- [ ] **Phase 3: Design system, shells and early deploy** - Both designed layouts work, and the deploy is ready for the host
+- [x] **Phase 3: Design system, shells and early deploy** - Both designed layouts work, and the deploy is ready for the host (completed 2026-12-30)
 - [ ] **Phase 4: Roles data, audit writer and email** - The three things sign-in depends on are in place
 - [ ] **Phase 5: Sign-in** - Staff sign in safely with a second step, and can recover access
 - [ ] **Phase 6: Users, roles and audit screens** - The first deploy to the real host, then the IT Admin controls access with no code change
@@ -235,7 +235,7 @@ Plans:
   3. An unknown address shows a "page not found" page in the public layout. Each public page that exists sends its own title, description and share image from the server.
   4. Loading states show skeletons that match the final layout. A link starts loading its page on hover, focus or touch. A test proves that the public bundle holds no admin code.
   5. The deploy workflow, its checks and the rules for files that must be kept are built and tested without a host. An app with no settings shows visitors only a "Coming soon" page, while the owner can open the unfinished site with a code. The first deploy itself is in Phase 6 (D-337).
-**Plans:** 33/33 plans executed
+**Plans:** 33/33 plans complete
 
 Plans:
 **Wave 1**
@@ -623,7 +623,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 |-------|----------------|--------|-----------|
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
-| 3. Design system, shells and early deploy | 33/33 | In Progress | - |
+| 3. Design system, shells and early deploy | 33/33 | Complete    | 2026-12-30 |
 | 4. Roles data, audit writer and email | 0/TBD | Not started | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/2 written | Not started | - |
