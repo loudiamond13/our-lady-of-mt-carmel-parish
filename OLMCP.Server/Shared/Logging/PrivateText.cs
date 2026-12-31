@@ -24,7 +24,8 @@ internal static class PrivateText
     private static readonly Regex LongRow = new($"([A-Za-z0-9_-]){{{TokenLength},}}", Options);
 
     private static readonly string[] PrivateEndings = ["password", "code", "token", "secret", "link", "email"];
-    private static readonly string[] PublicNames = ["StatusCode", "ErrorCode", "ExitCode"];
+    private static readonly string[] PublicNames =
+        ["StatusCode", "ErrorCode", "ExitCode", "StatusCodes", "ErrorCodes", "ExitCodes"];
 
     public static string Clean(string text) =>
         IsCode(text)
@@ -37,9 +38,11 @@ internal static class PrivateText
 
     public static bool IsCode(string text) => text.Length == CodeLength && !text.AsSpan().ContainsAnyExceptInRange('0', '9');
 
+    // An ending counts in the plural too.
     public static bool IsPrivateName(string name) =>
         !PublicNames.Contains(name, StringComparer.OrdinalIgnoreCase)
-        && PrivateEndings.Any(ending => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
+        && PrivateEndings.Any(ending => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(ending + "s", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsToken(ReadOnlySpan<char> row) =>
         row.ContainsAnyInRange('0', '9') && (row.ContainsAnyInRange('a', 'z') || row.ContainsAnyInRange('A', 'Z'));
