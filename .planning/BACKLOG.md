@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T19:28:52-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T21:38:49-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -98,6 +98,12 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, because the heading size is from the design): leave it.
   - B: a smaller heading on very narrow phones.
 - **B-125, before launch: look again at the private finding IN-03 of phase 3 (D-383).** Nothing to answer now. It is accepted until launch, and the details are with the owner's private notes.
+
+From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks nothing:
+
+- **B-138, six unfinished requirements are missing in the table for later phases:** WEB-07, WEB-09, NET-01, NET-02, LOAD-03 and LOAD-04 stay open, but only a note under phase 3 in `ROADMAP.md` says so. The table "Requirements That Reach Across Phases" does not list them, and later plans read that table.
+  - A (recommended, so that no later plan forgets them): add the six to the table, with the phase or event that finishes each.
+  - B: leave it. The note is enough.
 
 ## Answered
 

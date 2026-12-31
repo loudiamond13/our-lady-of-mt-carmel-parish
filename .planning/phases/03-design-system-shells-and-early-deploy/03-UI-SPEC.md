@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T19:28:52-06:00"
+updated: "2026-12-30T21:38:49-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -297,7 +297,7 @@ The Normal column comes from the design. The other columns are UP-12, except the
 
 - States change at once, with no movement. There are two exceptions. The menu of the public header (D-352) slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. On a screen lower than 500 px it opens at once. The admin menu of a phone (D-354) slides in from the left in 200 ms, with the same button.
 - Every target is at least 44 by 44 px (UI-03). Links with a smaller look get padding to reach it.
-- A button that is working keeps its size, cannot be pressed twice, and tells screen readers that it is busy. It has the look of a disabled button (D-365).
+- A button that is working keeps its size, cannot be pressed twice, and tells screen readers that it is busy. It has the look of a disabled button (D-365). "Open the website" on the code page is the exception: it may be pressed twice (D-400).
 
 ---
 

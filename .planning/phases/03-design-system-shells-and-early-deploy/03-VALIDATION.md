@@ -6,7 +6,7 @@ status: validated
 nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-27T16:36:27-06:00"
-updated: "2026-12-30T21:32:35-06:00"
+updated: "2026-12-30T21:38:49-06:00"
 ---
 
 # Phase 3: Validation Strategy
@@ -28,7 +28,7 @@ updated: "2026-12-30T21:32:35-06:00"
 
 Before a server run, a build or an end-to-end run on the owner's PC, check that no other project is busy.
 
-**Measured runtime (2026-12-30):** the full check on the PC takes 11 to 14 minutes. In it: client 93 s, server 95 s, tool scripts 399 s, browser tests 11 minutes for each size, some of them at the same time. The weekly run on GitHub takes about 20 minutes.
+**Measured runtime (2026-12-30):** the full check on the PC takes 10 to 14 minutes. In it: client 93 s, server 95 s, tool scripts 399 s, browser tests 11 minutes for each size, some of them at the same time. The weekly run on GitHub takes about 20 minutes.
 
 ---
 
@@ -51,7 +51,7 @@ Before a server run, a build or an end-to-end run on the owner's PC, check that 
 | WEB-06 | No icon source besides `lucide-react`. The shell stays while pages change | lint, component | 03-T3, 08-T1, 34-T2, 18-T1, 26-T1, 30-T2 | 1, 2, 5, 6, 8, 11 | `node --test "tools/gates/lint-rules.check.mjs"`, after `npm ci` | Yes | green |
 | WEB-07 | Pages use the shared parts of this phase. Stays open after it (D-312) | component | 10-T1, 10-T2 | 3 | `npm --prefix olmcp.client run test -- src/ui` | Yes | green, stays open (D-312) |
 | WEB-08 | Fonts load from the app only, notices hold both texts | browser, tool | 02-T3, 08-T1, 28-T3 | 1, 2, 9 | `node --test "tools/gates/notices.test.mjs"`, `npm --prefix olmcp.client run e2e -- design.spec.ts` | Yes | green |
-| WEB-09 | The name on every screen, head and offline page | unit, browser | 09-T3, 12-T1, 16-T1, 19-T1, 24-T2 | 2, 3, 4, 5, 7 | `npm --prefix olmcp.client run e2e -- heads.spec.ts` | Yes | green for the screens, emails later (B-103) |
+| WEB-09 | The name on every screen, head and offline page | unit, browser | 09-T3, 12-T1, 16-T1, 19-T1, 24-T2 | 2, 3, 4, 5, 7 | `npm --prefix olmcp.client run e2e -- heads.spec.ts` | Yes | green for the screens, emails later (D-397) |
 | NET-01 | JSON, time limit, cancel, typed errors, steps. Stays open until Phase 5 (D-310) | unit | 03-T1, 03-T2 | 1 | `npm --prefix olmcp.client run test -- src/core/api` | Yes | green, stays open until Phase 5 (D-310) |
 | NET-02 | Only `core/api` calls `fetch`. The two service folders come with the first real calls. Stays open after this phase (D-319) | lint | 03-T3 | 1 | `node --test "tools/gates/lint-rules.check.mjs"`, after `npm ci` | Yes | green, stays open (D-319) |
 | NET-04 | No admin code in public files, with a planted failure | tool | 03-T3, 07-T1, 07-T2, 20-T1, 20-T3, 30-T2 | 1, 2, 6, 11 | `node --test "tools/gates/size-budgets.test.mjs"` | Yes | green |
