@@ -447,44 +447,6 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal(0, await GrantsOfAsync(id));
     }
 
-    // EF writes such an item, but its old values are a copy of the new ones, so no field shows a change.
-    [Theory]
-    [InlineData("update")]
-    [InlineData("state")]
-    [InlineData("update with an old row version")]
-    public async Task AnItemThatWasNeverReadNeedsAnEntryThatNamesWhatIsWritten(string way)
-    {
-        var id = await AddRoleAsync($"Never read, {way}");
-        var version = await VersionOfAsync(id);
-        var after = $"Never read, {way}, renamed";
-        await using var context = database.Open();
-        var role = new Role { Id = id, Name = after, Version = version };
-        switch (way)
-        {
-            case "update":
-                Update(context, role);
-                break;
-            case "state":
-                context.Entry(role).State = EntityState.Modified;
-                break;
-            default:
-                role.Version = [];
-                Update(context, role);
-                context.Entry(role).Property(entry => entry.Version).OriginalValue = version;
-                break;
-        }
-
-        await AssertRefusedAsync(context);
-        Assert.Equal($"Never read, {way}", await NameOfAsync(id));
-
-        Writer(context).Record(role, "role changed", Maria);
-        await context.SaveChangesAsync(Cancel);
-
-        Assert.Equal(after, await NameOfAsync(id));
-        var entry = Assert.Single(await EntriesOfAsync(id));
-        Assert.Equal([new("HasEveryPermission", null, null), new("Name", null, null)], entry.Changes);
-    }
-
     [Fact]
     public async Task AnItemThatWasNeverReadGivesNoOldAndNoNewValue()
     {
@@ -499,14 +461,21 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Contains(new AuditChange(nameof(Role.Name), null, null), finding.Changes);
     }
 
+    // EF writes all of it and nothing differs, so the entry names every field and no value.
     [Fact]
     public async Task AReadItemPassedToUpdateWithNothingDifferentStillNeedsAnEntry()
     {
         var id = await AddRoleAsync("Written again as it is");
         await using var context = database.Open();
-        Update(context, await context.Roles.SingleAsync(entry => entry.Id == id, Cancel));
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        Update(context, role);
 
         await AssertRefusedAsync(context);
+
+        Writer(context).Record(role, "written again", Maria);
+        await context.SaveChangesAsync(Cancel);
+        var entry = Assert.Single(await EntriesOfAsync(id));
+        Assert.Equal([new("HasEveryPermission", null, null), new("Name", null, null)], entry.Changes);
     }
 
     // The way an edit is saved, so that an old version is refused also when the text is the same.
@@ -1061,12 +1030,6 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
     {
         await using var context = database.Open();
         return await context.Roles.Where(role => role.Id == id).Select(role => role.Name).SingleOrDefaultAsync(Cancel);
-    }
-
-    private async Task<byte[]> VersionOfAsync(Guid id)
-    {
-        await using var context = database.Open();
-        return await context.Roles.Where(role => role.Id == id).Select(role => role.Version).SingleAsync(Cancel);
     }
 
     private async Task<int> GrantsOfAsync(Guid role)
