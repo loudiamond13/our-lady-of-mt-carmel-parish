@@ -58,7 +58,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
 
     // A later type is one more block here.
     public static AuditRules App { get; } = new(
-        ItemRule.For<Role>("role", role => role.Id, role => role.Name),
+        ItemRule.For<Role>(
+            "role", role => role.Id, role => role.Name, keepValues: [nameof(Role.HasEveryPermission)]),
         ChildRule.For<RolePermission, Role>(
             nameof(RolePermission.RoleId), "Permissions", nameof(RolePermission.Permission), Permissions.All));
 
