@@ -103,9 +103,9 @@ internal sealed class EmailTestHost : IAsyncDisposable
     public PlantedHandler Handler(string kind) => Handlers.Single(handler => handler.Kind == kind);
 
     // One pass, as the worker makes it.
-    public Task PassAsync() => RunOnceAsync(TestContext.Current.CancellationToken);
+    public Task<DateTimeOffset?> PassAsync() => RunOnceAsync(TestContext.Current.CancellationToken);
 
-    public Task RunOnceAsync(CancellationToken cancel) =>
+    public Task<DateTimeOffset?> RunOnceAsync(CancellationToken cancel) =>
         services.GetRequiredService<EmailSending>().RunOnceAsync(cancel);
 
     public async ValueTask DisposeAsync()

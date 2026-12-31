@@ -19,12 +19,12 @@ internal sealed partial class EmailSending(
         [.. EmailRules.ByKind.Where(rule => rule.Value.GoesFirst).Select(rule => rule.Key)];
 
     // Works until nothing is due.
-    public async Task RunOnceAsync(CancellationToken cancel)
+    public async Task<DateTimeOffset?> RunOnceAsync(CancellationToken cancel)
     {
         // Nothing is claimed, so no try is used.
         if (!settings.MaySend)
         {
-            return;
+            return null;
         }
 
         var kinds = await SendableKindsAsync();
@@ -33,7 +33,7 @@ internal sealed partial class EmailSending(
             var now = clock.GetUtcNow();
             if (await NextAsync(kinds, now, cancel) is not { } row)
             {
-                return;
+                return null;
             }
 
             // A row with no try left was left by an app that stopped during its last one.
@@ -53,6 +53,8 @@ internal sealed partial class EmailSending(
                 LogStoppedInLastTry(logger, row.Id, row.Kind, row.AccountId, row.Tries);
             }
         }
+
+        return null;
     }
 
     // The other kinds stay waiting: no sender, no handler, or a link that cannot be made yet.
