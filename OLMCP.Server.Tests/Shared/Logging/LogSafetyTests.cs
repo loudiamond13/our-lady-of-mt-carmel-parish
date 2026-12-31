@@ -1,9 +1,12 @@
 using System.Data.Common;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using MailKit.Planted;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
@@ -11,6 +14,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MailKitten;
+using MimeKit;
 using OLMCP.Server.Shared.Time;
 using OLMCP.Server.Tests.Support;
 using Xunit;
@@ -25,6 +30,7 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     // HSTS skips localhost, so the tests use a made-up host.
     private const string Site = "https://parish.example.test";
     private const string Errors = Site + "/api/v1/planted-errors/";
+    private const string InTheText = "planted-in-the-text@example.test";
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -508,6 +514,202 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         Assert.Equal("413", Text(line, "Status"));
     }
 
+    [Fact]
+    public async Task APrivateValueIsRemovedWhereverItStands()
+    {
+        var name = Planted();
+        var tail = Planted();
+        var token = "a1" + Guid.NewGuid().ToString("N");
+        var code = RandomNumberGenerator.GetInt32(100_000, 1_000_000).ToString(CultureInfo.InvariantCulture);
+        (string Planted, string Written)[] values =
+        [
+            (name + "@example.test", "[removed]"),
+            ("https://example.test/reset#" + tail, "https://example.test/reset[removed]"),
+            (token, "[removed]"),
+            (code, "[removed]"),
+        ];
+        await using var app = App();
+        using var client = app.CreateClient();
+        var logger = Planting(app);
+
+        foreach (var (planted, _) in values)
+        {
+            LogPlaces(logger, planted, [planted], new() { ["first"] = planted }, new() { [planted] = "kept" }, new(planted));
+        }
+
+        LogValue(logger, new Uri("https://example.test/reset?key=" + tail));
+
+        var logged = PlantedEntries(app);
+        Assert.Equal(values.Length + 1, logged.Count);
+        Assert.All(values.Zip(logged), pair =>
+        {
+            var (value, entry) = pair;
+            Assert.Equal(value.Written, Text(entry, "Value"));
+            Assert.Equal(value.Written, entry.GetProperty("List")[0].GetString());
+            Assert.Equal(value.Written, entry.GetProperty("Map").GetProperty("first").GetString());
+            Assert.Equal("kept", entry.GetProperty("Keys").GetProperty(value.Written).GetString());
+            Assert.Equal(value.Written, entry.GetProperty("Item").GetProperty("Word").GetString());
+        });
+        Assert.Equal("https://example.test/reset[removed]", Text(logged[^1], "Error"));
+        var written = Written(app.LogFiles);
+        foreach (var secret in new[] { name, tail, token })
+        {
+            Assert.DoesNotContain(secret, written, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task TwoPrivateKeysOfOneMapAreBothKept()
+    {
+        var first = Planted();
+        var second = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        LogMap(Planting(app), new() { [first + "@example.test"] = "one", [second + "@example.test"] = "two" });
+
+        var map = Assert.Single(PlantedEntries(app)).GetProperty("Map").EnumerateObject().ToList();
+        Assert.Equal(["one", "two"], map.Select(pair => pair.Value.GetString()));
+        Assert.All(map, pair => Assert.StartsWith("[removed]", pair.Name, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task APrivateNameIsRemovedWhateverItHolds()
+    {
+        var word = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        LogNames(Planting(app), word, 4711, null, word, 503, new(word, word, 503), new() { ["apiSecret"] = word });
+
+        var entry = Assert.Single(PlantedEntries(app));
+        Assert.All(
+            ["Password", "SignInCode", "ResetLink", "NewEmail"],
+            field => Assert.Equal("[removed]", Text(entry, field)));
+        Assert.Equal("503", Text(entry, "StatusCode"));
+        var item = entry.GetProperty("Item");
+        Assert.Equal("[removed]", Text(item, "Password"));
+        Assert.Equal("[removed]", Text(item, "Token"));
+        Assert.Equal("503", Text(item, "StatusCode"));
+        Assert.Equal("[removed]", Text(entry.GetProperty("Map"), "apiSecret"));
+        Assert.DoesNotContain(word, Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnAddressInTheTextOrInAnErrorIsGoneAndTheRestStays()
+    {
+        var outer = Planted();
+        var inner = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+        var error = Thrown(new InvalidOperationException(
+            $"Send to {outer}@example.test failed.", Thrown(new ArgumentException($"No box for {inner}@example.test."))));
+
+        LogTyped(Planting(app), 3, error);
+
+        var entry = Assert.Single(PlantedEntries(app));
+        Assert.StartsWith("Send to [removed] failed after ", Text(entry, "@mt"), StringComparison.Ordinal);
+        Assert.Equal("3", Text(entry, "Tries"));
+        var written = Text(entry, "@x");
+        Assert.Contains("System.InvalidOperationException: Send to [removed] failed.", written, StringComparison.Ordinal);
+        Assert.Contains("System.ArgumentException: No box for [removed].", written, StringComparison.Ordinal);
+        Assert.Contains("   at ", written, StringComparison.Ordinal);
+        foreach (var value in new[] { InTheText, outer, inner })
+        {
+            Assert.DoesNotContain(value, Written(app.LogFiles), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task AnErrorWithNothingPrivateStaysWhole()
+    {
+        await using var app = App();
+        using var client = app.CreateClient();
+        var error = Thrown(new InvalidOperationException("Row 123456 is locked."));
+
+        LogRefused(Planting(app), error);
+
+        Assert.Same(error, Assert.Single(app.Logs.Entries, entry => entry.Message == "Could not connect.").Error);
+    }
+
+    [Fact]
+    public async Task AMailErrorIsWrittenAsTypeAndStackOnly()
+    {
+        var said = Planted();
+        var below = Planted();
+        var parsed = Planted();
+        var other = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+        var logger = Planting(app);
+        var mail = Thrown(new PlantedSendException(
+            $"Mailbox refused: {said}", Thrown(new InvalidOperationException($"The server said {below}"))));
+        var tree = new AggregateException(
+            new InvalidOperationException("No mail here."),
+            new InvalidOperationException($"Wrapped: {mail.Message}", mail),
+            Thrown(new PlantedParseException($"Cannot read {parsed}")));
+
+        LogFailed(logger, mail.Message, mail, tree);
+        // Only as a value, so nothing but the printed text shows what it is.
+        LogValue(logger, mail);
+        LogRefused(logger, Thrown(new PlantedOtherException($"Kept {other}")));
+
+        var logged = PlantedEntries(app);
+        var error = Text(logged[0], "@x");
+        foreach (var part in new[] { "System.AggregateException", "MailKit.Planted.PlantedSendException", "MimeKit.PlantedParseException", "   at " })
+        {
+            Assert.Contains(part, error, StringComparison.Ordinal);
+        }
+
+        Assert.Equal("[removed]", Text(logged[0], "Reason"));
+        Assert.Equal("[removed]", Text(logged[0], "Error"));
+        Assert.Equal("[removed]", Text(logged[1], "Error"));
+        Assert.Contains("Kept " + other, Text(logged[2], "@x"), StringComparison.Ordinal);
+        var written = Written(app.LogFiles);
+        foreach (var value in new[] { said, below, parsed, "Mailbox refused", "No mail here" })
+        {
+            Assert.DoesNotContain(value, written, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task NumbersTimesAndRowIdsStayReadable()
+    {
+        var id = Guid.NewGuid();
+        var at = new DateTimeOffset(2027, 1, 1, 12, 34, 56, TimeSpan.FromHours(8));
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        LogFacts(Planting(app), 123456, at, id);
+
+        var entry = Assert.Single(PlantedEntries(app));
+        Assert.Equal(123456, entry.GetProperty("Count").GetInt32());
+        Assert.Equal(at, entry.GetProperty("At").GetDateTimeOffset());
+        Assert.Equal(id, entry.GetProperty("RowId").GetGuid());
+    }
+
+    [Fact]
+    public async Task ARequestPathLosesAnAddressAndKeepsALongToken()
+    {
+        var name = Planted();
+        // Provisional until the owner answers B-148.
+        var asked = "/api/v1/a1" + Guid.NewGuid().ToString("N") + "/" + new string('a', 5000);
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        using var withAddress = await client.GetAsync($"{Site}/api/v1/nothing/{name}@example.test/more", Cancel);
+        await RequestLines(app.LogFiles, 1);
+        using var withToken = await client.GetAsync(Site + asked, Cancel);
+
+        var lines = await RequestLines(app.LogFiles, 2);
+        foreach (var field in new[] { "Path", "RequestPath" })
+        {
+            Assert.Equal(["/api/v1/nothing/[removed]/more", asked[..200]], lines.Select(line => Text(line, field)));
+        }
+
+        Assert.DoesNotContain(name, Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
     private static AppFactory App(params (string Key, string Value)[] settings) =>
         AppFactory.WithoutDatabase("Production", planted: true, settings: settings.ToDictionary(set => set.Key, set => set.Value));
 
@@ -559,6 +761,57 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     private static partial void LogShapes(
         ILogger logger, List<string> list, Dictionary<string, string> map, PlantedRow item, Exception exception);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Places {Value} {List} {Map} {Keys} {@Item}")]
+    private static partial void LogPlaces(
+        ILogger logger,
+        string value,
+        List<string> list,
+        Dictionary<string, string> map,
+        Dictionary<string, string> keys,
+        PlantedRow item);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Map {Map}")]
+    private static partial void LogMap(ILogger logger, Dictionary<string, string> map);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Names {Password} {SignInCode} {ResetLink} {NewEmail} {StatusCode} {@Item} {Map}")]
+    private static partial void LogNames(
+        ILogger logger,
+        string password,
+        int signInCode,
+        string? resetLink,
+        string newEmail,
+        int statusCode,
+        PlantedSignIn item,
+        Dictionary<string, string> map);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Send to " + InTheText + " failed after {Tries} tries.")]
+    private static partial void LogTyped(ILogger logger, int tries, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "{Count} rows at {At} for {RowId}")]
+    private static partial void LogFacts(ILogger logger, int count, DateTimeOffset at, Guid rowId);
+
+    private static ILogger Planting(AppFactory app) =>
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Planted");
+
+    private static List<JsonElement> PlantedEntries(AppFactory app) =>
+        [.. Entries(app.LogFiles).Where(entry => Text(entry, "SourceContext") == "Planted")];
+
+    // Thrown once, so that the error has a stack.
+    private static T Thrown<T>(T error)
+        where T : Exception
+    {
+        try
+        {
+            throw error;
+        }
+        catch (T caught)
+        {
+            return caught;
+        }
+    }
+
 #pragma warning disable RS0030 // The log library names its files by the computer's own date.
     private static string Today() => TimeProvider.System.GetLocalNow().ToString("yyyyMMdd", null);
 #pragma warning restore RS0030
@@ -609,6 +862,8 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     }
 
     private sealed record PlantedRow(string Word);
+
+    private sealed record PlantedSignIn(string Password, string Token, int StatusCode);
 
     // Stands for any database error.
     private sealed class PlantedDatabaseError(string message) : DbException(message);
