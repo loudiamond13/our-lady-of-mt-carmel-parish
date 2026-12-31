@@ -1,11 +1,36 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T21:38:49-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T23:51:05-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
+- **B-139, which MailKit version (Phase 4, 2026-12-30). Needed before the app can send email:** you approved 5.1.1 (D-415) when it had no known security problem. Its author has since published five that cover it, on 2026-12-22 and 2026-12-29. One touches our use: a hostile mail server can keep the app's processor busy. The risk is low, because the app talks to one server that you choose. But once the package site lists these problems, every build with 5.1.1 fails. Version 5.2.1 fixes all five. It is MIT and came out on 2026-12-28. MimeKit.Core moves with it. Nothing is added until you answer. Everything else in the phase goes on.
+  - A (recommended): approve MailKit 5.2.1 and MimeKit.Core 5.2.1 now, as an urgent fix under D-24. It closes the problems, but few people have used it yet.
+  - B: wait until 5.2.1 is 15 days old, on 2027-01-12 at 18:32 UTC.
+  - C: use 5.1.1 now and change on that date. Builds can fail in between.
+- **B-140, how the app knows that it is the live site (Phase 4, D-417 and D-418, 2026-12-30). Needed before the first deploy:** tests also run as "Production", so that word is not enough.
+  - A (recommended, planned for now because it sends nothing when in doubt): a setting on the host says "this is the live site". Without it, the site stays up, sends no email and the log says why. In development and tests, a mail server on another machine still stops the start.
+  - B: the same setting, but the app does not start without it. A forgotten setting then takes the site down.
+  - C: treat every "Production" run as live. A test could then send real email.
+- **B-141, the "dev command" of D-419 (Phase 4, 2026-12-30). Blocks only that command:** there is none today. You press F5 or use `dotnet run`, and neither can start and stop a second program cleanly.
+  - A (recommended): a new command, `node tools/dev.mjs`, starts the test inbox and the app and stops both. F5 still works. Emails then wait until the inbox runs.
+  - B: the app starts the inbox itself in development. It works with F5, but puts test code into the server.
+  - C: a Visual Studio start profile. It works only there and does not stop cleanly.
+- **B-142, the parish contact in the email footer (Phase 4, D-427, 2026-12-30). Blocks only where the contact comes from:** the table for parish information comes in a later phase, and parish data may not be in the repo.
+  - A (recommended): a setting on the host for now, and the parish information page later. Without the setting, the footer says "Please contact the parish office."
+  - B: only those words until the table exists.
+  - C: a link to the contact page.
+- **B-143, how long a sign-in code works (AUTH-04, 2026-12-30). Needed before Phase 5 is planned:** the rule today is 15 minutes. The OWASP security checklist says 10 at most.
+  - A (recommended): keep 15 and write it down as accepted. Shared hosting can deliver email slowly, and the few tries for each code protect it more.
+  - B: change to 10 minutes.
+- **B-144, who gets "Payment details were changed" (INFO-07, 2026-12-30). Needed before Phase 7:** there can be several IT Admins.
+  - A (recommended): every active IT Admin. A thief with one account cannot hide the change.
+  - B: only the first one.
+  - C: one address in a setting.
+- **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. The place to look will be added here when they exist.
+- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is written in this phase. Its place will be added here when it exists.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.

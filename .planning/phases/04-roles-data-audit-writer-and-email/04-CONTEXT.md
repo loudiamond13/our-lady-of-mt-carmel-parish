@@ -1,6 +1,6 @@
 # Phase 4: Roles data, audit writer and email - Context
 
-*Created: 2026-12-30T23:27:32-06:00 · Updated: 2026-12-30T23:36:14-06:00*
+*Created: 2026-12-30T23:27:32-06:00 · Updated: 2026-12-30T23:51:05-06:00*
 
 **Gathered:** 2026-12-30
 **Status:** Ready for planning
@@ -60,6 +60,15 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. The owner made 
 - **D-428:** `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 is approved, with `Microsoft.Extensions.Identity.Stores` 10.0.16 that it brings in. Use them in this phase only if the plans need them.
 - **D-429:** The notice to an old email address keeps that address in its own waiting row, erased as soon as the email is sent or finally fails. This is the only exception to D-409.
 - **D-430:** While the owner is away, the phase is planned, checked and built on this branch, as far as nothing needs the owner. Park questions, approvals and manual checks in `.planning/BACKLOG.md`. No push and no merge.
+
+### Found by the research, waiting for the owner
+Nothing here is decided. Work that depends on an answer waits. See `.planning/BACKLOG.md`.
+- **B-139:** five security problems now cover MailKit 5.1.1, so the ground for D-415 changed. Add no MailKit or MimeKit version before the owner answers.
+- **B-140:** how the app knows that it is the live site. Until then build option A, which sends nothing when in doubt.
+- **B-141:** what the dev command of D-419 is. The start and stop module that the tests need can be built.
+- **B-142:** where the parish contact in the footer comes from. The layouts take it as an input.
+- **B-143** and **B-144:** needed by later phases, not by this one.
+- **B-145** and **B-146:** the approvals of D-422 and D-425.
 
 ### Claude's Discretion
 - Table and class names, the wait between tries within D-410, how rows are claimed, and how close to the limit "near" is in D-413.
