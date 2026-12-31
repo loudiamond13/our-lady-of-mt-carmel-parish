@@ -50,6 +50,8 @@ test('a link starts at the top, and Back and a reload return to the old place', 
 
   await page.goForward();
   await expect(heading('News')).toBeFocused();
+  // The scroll below would bring the home link under the pointer. The reload then breaks its early load off.
+  await page.mouse.move(0, 0);
   await page.evaluate(() => window.scrollTo(0, 30));
   expect(await place()).toBe(30);
 
