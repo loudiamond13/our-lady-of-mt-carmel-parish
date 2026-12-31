@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using OLMCP.Server.Data;
 using OLMCP.Server.Data.Email;
 
 namespace OLMCP.Server.Shared.Email;
 
 // Sends the emails that are due, one by one. Two copies of the app may do this at once.
-internal sealed class EmailSending(
-    IServiceScopeFactory scopes, MailSettings settings, EmailLink link, TimeProvider clock)
+internal sealed partial class EmailSending(
+    IServiceScopeFactory scopes, MailSettings settings, EmailLink link, TimeProvider clock,
+    ILogger<EmailSending> logger)
 {
     // Longer than a send can take, so a live claim is never taken over.
     private static readonly TimeSpan ClaimTime = TimeSpan.FromMinutes(2);
@@ -34,10 +36,21 @@ internal sealed class EmailSending(
                 return;
             }
 
+            // A row with no try left was left by an app that stopped during its last one.
+            var spent = row.Tries >= EmailRules.ByKind[row.Kind].Tries;
             // No claim means that another copy has it.
-            if (await ClaimAsync(row, now, cancel) is { } claim)
+            if (await ClaimAsync(row, now, newTry: !spent, cancel) is not { } claim)
+            {
+                continue;
+            }
+
+            if (!spent)
             {
                 await SendAsync(row, claim, cancel);
+            }
+            else if (await EndAsync(row, claim, EmailStatus.Failed))
+            {
+                LogStoppedInLastTry(logger, row.Id, row.Kind, row.AccountId, row.Tries);
             }
         }
     }
@@ -68,17 +81,22 @@ internal sealed class EmailSending(
 
     // One conditional update, so of two copies only one changes the row. The try is counted here,
     // so an app that stops while it sends cannot try for ever.
-    private async Task<Guid?> ClaimAsync(WaitingEmail next, DateTimeOffset now, CancellationToken cancel)
+    private async Task<Guid?> ClaimAsync(WaitingEmail next, DateTimeOffset now, bool newTry, CancellationToken cancel)
     {
         var claim = Guid.NewGuid();
         var changed = await InDatabaseAsync(db => Due(db, now)
             .Where(row => row.Id == next.Id)
             .ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(row => row.ClaimId, claim)
-                    .SetProperty(row => row.ClaimedUntil, now + ClaimTime)
-                    .SetProperty(row => row.LastTryAt, now)
-                    .SetProperty(row => row.Tries, row => row.Tries + 1),
+                set =>
+                {
+                    set.SetProperty(row => row.ClaimId, claim)
+                        .SetProperty(row => row.ClaimedUntil, now + ClaimTime);
+                    if (newTry)
+                    {
+                        set.SetProperty(row => row.LastTryAt, now)
+                            .SetProperty(row => row.Tries, row => row.Tries + 1);
+                    }
+                },
                 cancel));
         return changed == 1 ? claim : null;
     }
@@ -92,25 +110,75 @@ internal sealed class EmailSending(
         using var limit = new CancellationTokenSource(SendTime, clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, limit.Token);
 
-        if (await handler.WriteAsync(row, stop.Token) is not { } written)
+        try
         {
+            if (await handler.WriteAsync(row, stop.Token) is not { } written)
+            {
+                return;
+            }
+
+            // Also a sender that does not listen to the token is left after the time.
+            await sender.SendAsync(written.Address, written.Email, stop.Token).WaitAsync(stop.Token);
+        }
+        catch (Exception error)
+        {
+            // An app that is told to stop leaves the row claimed. It is taken again later.
+            cancel.ThrowIfCancellationRequested();
+            // Only the name of the type: the error can quote an address, a code or a link.
+            await FailedAsync(row, claim, error.GetType().Name);
             return;
         }
 
-        // Also a sender that does not listen to the token is left after the time.
-        await sender.SendAsync(written.Address, written.Email, stop.Token).WaitAsync(stop.Token);
+        await EndAsync(row, claim, EmailStatus.Sent);
+    }
 
-        // The email has gone, so this is recorded also when the app is told to stop.
-        var sentAt = clock.GetUtcNow();
-        await InDatabaseAsync(db => db.WaitingEmails
+    // Waits for the next try, or gives up after the last one.
+    private async Task FailedAsync(WaitingEmail row, Guid claim, string errorType)
+    {
+        var rule = EmailRules.ByKind[row.Kind];
+        var tries = row.Tries + 1;
+        if (tries < rule.Tries)
+        {
+            var next = clock.GetUtcNow() + rule.Waits[tries - 1];
+            var waits = await RecordAsync(row, claim, set => set
+                .SetProperty(mine => mine.NextTryAt, next)
+                .SetProperty(mine => mine.ClaimId, (Guid?)null)
+                .SetProperty(mine => mine.ClaimedUntil, (DateTimeOffset?)null));
+            if (waits)
+            {
+                LogTryFailed(logger, row.Id, row.Kind, row.AccountId, tries, errorType);
+            }
+        }
+        else if (await EndAsync(row, claim, EmailStatus.Failed))
+        {
+            LogGaveUp(logger, row.Id, row.Kind, row.AccountId, tries, errorType);
+        }
+    }
+
+    private Task<bool> EndAsync(WaitingEmail row, Guid claim, EmailStatus status)
+    {
+        var now = clock.GetUtcNow();
+        return RecordAsync(row, claim, set => set
+            .SetProperty(mine => mine.Status, status)
+            .SetProperty(mine => mine.FinishedAt, now)
+            .SetProperty(mine => mine.ClaimId, (Guid?)null)
+            .SetProperty(mine => mine.ClaimedUntil, (DateTimeOffset?)null));
+    }
+
+    // Changes the row only while this pass still holds it. It is not cancelled with the pass,
+    // so an email that has gone is recorded also when the app is told to stop.
+    private async Task<bool> RecordAsync(
+        WaitingEmail row, Guid claim, Action<UpdateSettersBuilder<WaitingEmail>> changes)
+    {
+        var changed = await InDatabaseAsync(db => db.WaitingEmails
             .Where(mine => mine.Id == row.Id && mine.ClaimId == claim)
-            .ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(mine => mine.Status, EmailStatus.Sent)
-                    .SetProperty(mine => mine.FinishedAt, sentAt)
-                    .SetProperty(mine => mine.ClaimId, (Guid?)null)
-                    .SetProperty(mine => mine.ClaimedUntil, (DateTimeOffset?)null),
-                CancellationToken.None));
+            .ExecuteUpdateAsync(changes, CancellationToken.None));
+        if (changed == 0)
+        {
+            LogTakenOver(logger, row.Id, row.Kind);
+        }
+
+        return changed > 0;
     }
 
     // Still waiting, due, and claimed by nobody.
@@ -124,4 +192,23 @@ internal sealed class EmailSending(
         await using var scope = scopes.CreateAsyncScope();
         return await work(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "A try to send email {RowId} of kind {Kind} failed. Account {AccountId}, tries {Tries}, error {ErrorType}.")]
+    private static partial void LogTryFailed(
+        ILogger logger, Guid rowId, string kind, Guid? accountId, int tries, string errorType);
+
+    [LoggerMessage(Level = LogLevel.Error,
+        Message = "Email {RowId} of kind {Kind} failed for good. Account {AccountId}, tries {Tries}, error {ErrorType}.")]
+    private static partial void LogGaveUp(
+        ILogger logger, Guid rowId, string kind, Guid? accountId, int tries, string errorType);
+
+    [LoggerMessage(Level = LogLevel.Error,
+        Message = "Email {RowId} of kind {Kind} failed for good: the app stopped during its last try. "
+            + "Account {AccountId}, tries {Tries}.")]
+    private static partial void LogStoppedInLastTry(ILogger logger, Guid rowId, string kind, Guid? accountId, int tries);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Another copy of the app took over email {RowId} of kind {Kind}, so nothing was recorded here.")]
+    private static partial void LogTakenOver(ILogger logger, Guid rowId, string kind);
 }
