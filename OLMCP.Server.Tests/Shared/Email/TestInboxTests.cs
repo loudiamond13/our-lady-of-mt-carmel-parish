@@ -184,8 +184,20 @@ public sealed class TestInboxTests(TestInbox shared) : IClassFixture<TestInbox>
 
         Assert.Contains("taken", error.Message, StringComparison.Ordinal);
         Assert.Equal(6, picks);
+        Assert.NotEmpty(inbox.Folder);
         Assert.False(Directory.Exists(inbox.Folder));
         Assert.Empty(await other.MessagesAsync());
+    }
+
+    // Without this, a mail port that another program took could pass for its own.
+    [Fact]
+    public async Task AMailPortIsItsOwnOnlyWithTheSizeItWasStartedWith()
+    {
+        await using var other = new TestInbox();
+        await other.InitializeAsync();
+
+        Assert.True(await TestInbox.AnnouncesAsync(other.Port, other.SizeLimit));
+        Assert.False(await TestInbox.AnnouncesAsync(other.Port, shared.SizeLimit));
     }
 
     // Mail is sent with the class of .NET itself, to this machine only.
