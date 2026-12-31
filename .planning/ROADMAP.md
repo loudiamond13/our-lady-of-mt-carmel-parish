@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T23:27:32-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T23:36:24-06:00*
 
 ## Overview
 
@@ -331,11 +331,11 @@ The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316).
 
 **Research**: Start the threat model research here, because the sign-in phase depends on it.
 
-**Owner questions before planning**: all answered on 2026-12-30: 22 (part, MailKit) in D-415, 29 in D-409 and 32 in D-403. All rulings of the discussion are D-403 to D-425, in `04-CONTEXT.md`.
+**Owner questions before planning**: all answered on 2026-12-30: 22 (part, MailKit) in D-415, 29 in D-409 and 32 in D-403. All rulings of the discussion are D-403 to D-430, in `04-CONTEXT.md`.
 
 **Notes**:
 - Nothing signs in yet, so this phase proves the audit writer with tests. Real entries for sign-ins, lockouts and role changes follow in phases 5 and 6.
-- This phase makes the layouts of all emails (D-422). What happens with replies to them is still open: ask the owner when the layouts are shown.
+- This phase makes the layouts of all emails (D-422). Nobody reads replies, and the footer says so (D-427).
 - First real data. Tests must show that every record type has a row version and that no date is stored as text (D-108).
 - The step that compares a person's row version with the saved one is only in test code. Share it or test it with the first item that staff can edit.
 

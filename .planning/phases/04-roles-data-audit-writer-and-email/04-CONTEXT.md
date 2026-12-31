@@ -1,6 +1,6 @@
 # Phase 4: Roles data, audit writer and email - Context
 
-*Created: 2026-12-30T23:27:32-06:00 · Updated: 2026-12-30T23:27:32-06:00*
+*Created: 2026-12-30T23:27:32-06:00 · Updated: 2026-12-30T23:36:14-06:00*
 
 **Gathered:** 2026-12-30
 **Status:** Ready for planning
@@ -54,10 +54,12 @@ The IDs are the project's own rulings in `.planning/PROJECT.md`. The owner made 
 - **D-424:** The threats and defenses are in the public repo. A hole that is not fixed yet goes in a private GitHub advisory, and the public file says only how many are open (D-45).
 - **D-425:** The owner approves it at the end of this phase. Phase 5 is not planned before that. Other work in this phase does not wait.
 
-### Still open
-Ask the owner. Do not guess.
-- What happens when someone replies to an email. Options shown: the footer says nobody reads the mailbox and gives the parish contact (recommended), or replies go to the parish office. The owner did not choose. Ask when the email layouts are shown for approval.
-- Whether "confirm your new email address" retries like codes or like invitations. D-410 does not name it.
+### Answers given on 2026-12-30, after the discussion
+- **D-426:** "Confirm your new email address" retries like sign-in codes: 3 tries within about 5 minutes.
+- **D-427:** Nobody reads replies. The footer of every email says so and gives the parish contact.
+- **D-428:** `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 is approved, with `Microsoft.Extensions.Identity.Stores` 10.0.16 that it brings in. Use them in this phase only if the plans need them.
+- **D-429:** The notice to an old email address keeps that address in its own waiting row, erased as soon as the email is sent or finally fails. This is the only exception to D-409.
+- **D-430:** While the owner is away, the phase is planned, checked and built on this branch, as far as nothing needs the owner. Park questions, approvals and manual checks in `.planning/BACKLOG.md`. No push and no merge.
 
 ### Claude's Discretion
 - Table and class names, the wait between tries within D-410, how rows are claimed, and how close to the limit "near" is in D-413.
@@ -105,7 +107,7 @@ Ask the owner. Do not guess.
 
 ### Traps for planning
 - `ExecuteUpdate` and `ExecuteDelete` skip the check of D-408. They need their own test or rule.
-- The notice to an old email address needs that address after the account has the new one. Decide where it is held, because D-409 stores the account only.
+- The notice to an old email address needs that address after the account has the new one. D-429 keeps it in the waiting row until then.
 - "Forgot password" for an unknown address also saves a row, so that the reply looks the same (AUTH-08). Delete that row at once.
 - An error in the email worker must not stop the app. Two copies of the app can run for a short time, so a row must be claimed before sending.
 - The connection must require TLS on the real host. It must never fall back to an open one.

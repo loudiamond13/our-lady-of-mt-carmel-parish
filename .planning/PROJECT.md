@@ -556,6 +556,11 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-423 | Emails are in English only (owner, 2026-12-30) | MAIL-05 | They go only to staff and stay short |
 | D-424 | The threat model is public. Holes that are not fixed yet go in a private GitHub advisory, and the public file says only how many are open (owner, 2026-12-30) | SEC-02, D-45 | The repo is public |
 | D-425 | The owner approves the threat model at the end of Phase 4, before Phase 5 is planned (owner, 2026-12-30) | SEC-02 | Roles, audit and email do not have to wait for it |
+| D-426 | "Confirm your new email address" retries like sign-in codes: 3 tries within about 5 minutes (owner, 2026-12-30) | D-410, ACCT-06 | The person is waiting for it |
+| D-427 | Nobody reads replies to the app's emails. The footer says so and gives the parish contact (owner, 2026-12-30) | D-421, MAIL-05 | Simple, and replies cannot pass codes or links around |
+| D-428 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 is approved, with `Microsoft.Extensions.Identity.Stores` 10.0.16 that it brings in. Both may be added in Phase 4 if the plans need them (owner, 2026-12-30) | AUTH-01, ROLE-02, SUP-04 | MIT, released 2026-12-08, not deprecated, no known security problem in this version. 10.0.15 has one |
+| D-429 | The notice to an old email address keeps that address in its own waiting row. It is erased as soon as the email is sent or finally fails. No other email row holds an address (owner, 2026-12-30) | D-409, ACCT-07 | An exception to D-409. The address is kept for the shortest time |
+| D-430 | While the owner is away, Phase 4 is researched, planned, checked and then built on its branch, as far as nothing needs the owner. Questions, approvals and manual checks go to the backlog. No push and no merge (owner, 2026-12-30) | Phase 4 | The owner reviews the backlog on return |
 
 ### Follow-on effects to carry into requirements
 
