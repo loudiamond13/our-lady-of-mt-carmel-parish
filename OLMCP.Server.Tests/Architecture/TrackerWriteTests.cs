@@ -10,11 +10,12 @@ using Xunit;
 namespace OLMCP.Server.Tests.Architecture;
 
 // These write a field, or all of an item, past the audit check, so the app makes none of them (D-447).
+// AcceptAllChanges makes values that were never saved count as read from the database (D-459).
 // BannedSymbols.txt cannot ban a setter alone, and reading stays allowed. So the compiled code is read.
 public sealed class TrackerWriteTests
 {
     private static readonly string[] Unsafe =
-        ["set_State", "set_IsModified", "set_OriginalValue", "get_OriginalValues", "TrackGraph"];
+        ["set_State", "set_IsModified", "set_OriginalValue", "get_OriginalValues", "TrackGraph", "AcceptAllChanges"];
 
     private static readonly string[] Planted =
     [
