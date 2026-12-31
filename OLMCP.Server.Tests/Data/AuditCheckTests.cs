@@ -506,6 +506,163 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal([new(nameof(Role.Name), null, null)], entry.Changes);
     }
 
+    // D-440: the log tells only what happened.
+    [Fact]
+    public async Task AnEntryLeftFromAFailedSaveIsRefusedWhenTheRetryChangesNothing()
+    {
+        var id = await AddRoleAsync("Renamed by two");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        await RenameAsync(id, "Renamed by two, done", "saved first");
+        role.Name = "Renamed by two, done";
+        Writer(context).Record(role, "saved second", Maria);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(Cancel));
+        // The row holds the new name already, so nothing is left to change.
+        await context.Entry(role).ReloadAsync(Cancel);
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("An audit entry has no change in this save. Kind: role.", error.Message);
+        Assert.Equal(["saved first"], (await EntriesOfAsync(id)).Select(entry => entry.Action));
+    }
+
+    // Each entry has its change in the save, which is all that is asked.
+    [Fact]
+    public async Task ARetryThatRecordsItsChangeAgainKeepsBothEntries()
+    {
+        var id = await AddRoleAsync("Tried again");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        await RenameAsync(id, "Tried again, by another", "saved first");
+        role.Name = "Tried again, renamed";
+        Writer(context).Record(role, "first try", Maria);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync(Cancel));
+        await context.Entry(role).ReloadAsync(Cancel);
+        role.Name = "Tried again, renamed";
+        Writer(context).Record(role, "second try", Maria);
+
+        await context.SaveChangesAsync(Cancel);
+
+        Assert.Equal(
+            ["first try", "saved first", "second try"],
+            (await EntriesOfAsync(id)).Select(entry => entry.Action).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task ASecondEntryForAChangeThatIsSavedAlreadyIsRefused()
+    {
+        var id = await AddRoleAsync("Recorded once");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Recorded once, renamed";
+        Writer(context).Record(role, "role renamed", Maria);
+        await context.SaveChangesAsync(Cancel);
+
+        context.Add(Entry(Maria, "role", id, "Name"));
+
+        await AssertRefusedAsync(context);
+        Assert.Single(await EntriesOfAsync(id));
+    }
+
+    [Fact]
+    public async Task AnEntryOfAnItemThatIsNotChangedIsRefusedBesideAChangeOfAnother()
+    {
+        var changed = await AddRoleAsync("The changed one");
+        var untouched = await AddRoleAsync("The untouched one");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == changed, Cancel);
+        role.Name = "The changed one, renamed";
+        Writer(context).Record(role, "role renamed", Maria);
+        context.Add(Entry(Maria, "role", untouched, "Name"));
+
+        await AssertRefusedAsync(context);
+
+        Assert.Equal("The changed one", await NameOfAsync(changed));
+        Assert.Empty(await EntriesOfAsync(untouched));
+    }
+
+    [Theory]
+    [InlineData("a field")]
+    [InlineData("a new permission")]
+    [InlineData("a taken permission")]
+    public async Task AnEntryForAValueThatIsSetBackBeforeTheSaveIsRefused(string what)
+    {
+        var id = await AddRoleAsync($"Set back, {what}");
+        var grant = new RolePermission { RoleId = id, Permission = Permissions.ManageNews };
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        if (what == "a taken permission")
+        {
+            context.Add(grant);
+            Writer(context).Record(role, "permission given", Maria);
+            await context.SaveChangesAsync(Cancel);
+        }
+
+        var before = (await EntriesOfAsync(id)).Count;
+        switch (what)
+        {
+            case "a field":
+                role.Name = "Set back, for a moment";
+                Writer(context).Record(role, "role changed", Maria);
+                role.Name = $"Set back, {what}";
+                break;
+            case "a new permission":
+                context.Add(grant);
+                Writer(context).Record(role, "role changed", Maria);
+                context.Remove(grant);
+                break;
+            default:
+                context.Remove(grant);
+                Writer(context).Record(role, "role changed", Maria);
+                context.Entry(grant).State = EntityState.Unchanged;
+                break;
+        }
+
+        await AssertRefusedAsync(context);
+        Assert.Equal(before, (await EntriesOfAsync(id)).Count);
+    }
+
+    [Fact]
+    public async Task AJobEntryIsRefusedWhenNothingOfItsKindIsSaved()
+    {
+        var id = await AddRoleAsync("A job changes nothing after all");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "A job changes nothing after all, renamed";
+        Writer(context).RecordJob("role", "job left behind");
+        role.Name = "A job changes nothing after all";
+
+        await AssertRefusedAsync(context);
+    }
+
+    [Fact]
+    public async Task AnEventWithoutAnItemIsSavedWithNoChangeAndBesideOne()
+    {
+        var id = await AddRoleAsync("Beside an event");
+        await using var context = database.Open();
+        Writer(context).RecordEvent("event alone", Maria);
+        await context.SaveChangesAsync(Cancel);
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Beside an event, renamed";
+        Writer(context).Record(role, "role renamed", Maria);
+        Writer(context).RecordEvent("event beside a change", Maria);
+
+        await context.SaveChangesAsync(Cancel);
+
+        await using var read = database.Open();
+        Assert.Equal(
+            2, await read.AuditEntries.CountAsync(entry => entry.Action.StartsWith("event "), Cancel));
+    }
+
+    private async Task RenameAsync(Guid id, string name, string action)
+    {
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = name;
+        Writer(context).Record(role, action, Maria);
+        await context.SaveChangesAsync(Cancel);
+    }
+
     private static AuditWriter Writer(AppDbContext context) =>
         new(context, new FakeTimeProvider(Noon), AuditRules.App, new HttpContextAccessor());
 
