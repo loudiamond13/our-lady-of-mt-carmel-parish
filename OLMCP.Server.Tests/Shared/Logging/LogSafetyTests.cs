@@ -673,6 +673,20 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task AMailErrorKeepsItsNumbers()
+    {
+        await using var app = App();
+        using var client = app.CreateClient();
+        var mail = Thrown(new PlantedSendException("Mailbox refused.") { StatusCode = PlantedStatus.Refused, ErrorCode = 7 });
+
+        LogRefused(Planting(app), mail);
+
+        var error = Text(Assert.Single(PlantedEntries(app)), "@x");
+        Assert.StartsWith("MailKit.Planted.PlantedSendException: StatusCode 550, ErrorCode 7", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mailbox refused", Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task NumbersTimesAndRowIdsStayReadable()
     {
         var id = Guid.NewGuid();

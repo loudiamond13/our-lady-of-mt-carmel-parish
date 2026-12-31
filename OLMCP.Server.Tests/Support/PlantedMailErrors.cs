@@ -2,7 +2,18 @@
 // so the tests need no mail package.
 namespace MailKit.Planted
 {
-    internal sealed class PlantedSendException(string message, Exception? inner = null) : Exception(message, inner);
+    internal enum PlantedStatus
+    {
+        Refused = 550,
+    }
+
+    // It carries its numbers under the names the mail library uses.
+    internal sealed class PlantedSendException(string message, Exception? inner = null) : Exception(message, inner)
+    {
+        public PlantedStatus StatusCode { get; init; }
+
+        public int ErrorCode { get; init; }
+    }
 }
 
 namespace MimeKit
