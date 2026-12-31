@@ -101,11 +101,13 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         await using var app = App(clock, parts.Into);
         using var client = app.CreateClient();
         var pause = await clock.SleepAsync();
-        while (pause < Minutes(15))
+        // Four more failed passes reach the longest pause. A count, so that pauses that do not grow cannot loop.
+        for (var more = 0; more < 4; more++)
         {
             pause = await clock.AfterAsync(pause);
         }
 
+        Assert.Equal(Minutes(15), pause);
         parts.Fails = false;
         await SaveAnEmailAsync(app.Services);
 
