@@ -379,7 +379,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
                 later.Remove(entry);
                 break;
             default:
-                later.Update(entry);
+                Update(later, entry);
                 break;
         }
 
@@ -424,14 +424,14 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         switch (way)
         {
             case "update":
-                context.Update(role);
+                Update(context, role);
                 break;
             case "state":
                 context.Entry(role).State = EntityState.Modified;
                 break;
             default:
                 role.Version = [];
-                context.Update(role);
+                Update(context, role);
                 context.Entry(role).Property(entry => entry.Version).OriginalValue = version;
                 break;
         }
@@ -454,7 +454,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
             ItemRule.For<Role>("role", role => role.Id, role => role.Name, keepValues: [nameof(Role.Name)]));
         var id = await AddRoleAsync("No values to keep");
         await using var context = database.Open();
-        context.Update(new Role { Id = id, Name = "No values to keep, renamed" });
+        Update(context, new Role { Id = id, Name = "No values to keep, renamed" });
 
         var finding = Assert.Single(planted.Changed(context.ChangeTracker));
 
@@ -466,7 +466,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
     {
         var id = await AddRoleAsync("Written again as it is");
         await using var context = database.Open();
-        context.Update(await context.Roles.SingleAsync(entry => entry.Id == id, Cancel));
+        Update(context, await context.Roles.SingleAsync(entry => entry.Id == id, Cancel));
 
         await AssertRefusedAsync(context);
     }
@@ -496,7 +496,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         await using var context = database.Open();
         var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
         role.Name = "Read and updated, renamed";
-        context.Update(role);
+        Update(context, role);
 
         AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted);
         Writer(context).Record(role, "role renamed", Maria);
@@ -661,6 +661,15 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         role.Name = name;
         Writer(context).Record(role, action, Maria);
         await context.SaveChangesAsync(Cancel);
+    }
+
+    // As a library may call it. The app's own code cannot (D-447).
+    private static void Update<T>(DbContext context, T item)
+        where T : class
+    {
+#pragma warning disable RS0030 // The check has to hold also for this call.
+        context.Update(item);
+#pragma warning restore RS0030
     }
 
     private static AuditWriter Writer(AppDbContext context) =>

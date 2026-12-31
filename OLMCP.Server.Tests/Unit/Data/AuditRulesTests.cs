@@ -121,7 +121,7 @@ public sealed class AuditRulesTests
         var changed = Stored(context, "Editors");
         context.Entry(changed).Property(role => role.HasEveryPermission).CurrentValue = true;
         var removed = new Role { Id = Guid.NewGuid(), Name = "Owners", HasEveryPermission = true };
-        context.Attach(removed);
+        Attach(context, removed);
         context.Remove(removed);
 
         Assert.Equal(
@@ -285,6 +285,15 @@ public sealed class AuditRulesTests
 
     private static AuditChange Named(string field) => new(field, null, null);
 
+    // An item as if it had been read. The app's own code cannot do this (D-447).
+    private static void Attach<T>(DbContext context, T item)
+        where T : class
+    {
+#pragma warning disable RS0030 // Stands in for a read, so that the rules need no database.
+        context.Attach(item);
+#pragma warning restore RS0030
+    }
+
     private static PlantedPerson Stored(PlantedContext context)
     {
         var person = new PlantedPerson
@@ -296,21 +305,21 @@ public sealed class AuditRulesTests
             Status = "draft",
             Story = Before,
         };
-        context.Attach(person);
+        Attach(context, person);
         return person;
     }
 
     private static Role Stored(AppDbContext context, string name)
     {
         var role = new Role { Id = Guid.NewGuid(), Name = name };
-        context.Attach(role);
+        Attach(context, role);
         return role;
     }
 
     private static RolePermission Stored(AppDbContext context, Role role, string code)
     {
         var grant = Grant(role, code);
-        context.Attach(grant);
+        Attach(context, grant);
         return grant;
     }
 
