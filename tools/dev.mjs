@@ -4,7 +4,7 @@
 // It stops only the two programs that it started. It reads no database and writes to none: the app does what it
 // does on F5, with its mail settings pointed at the test inbox.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,6 +19,8 @@ const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'];
 const host = '127.0.0.1';
 // The test inbox passes nothing on, so nobody gets an email from this address.
 const from = 'parish@example.test';
+// The folder of one run, in the temp folder.
+const prefix = 'olmcp-dev-';
 // Nothing listens at an address that gives one of these.
 const free = ['ECONNREFUSED', 'EADDRNOTAVAIL', 'ENETUNREACH', 'EAFNOSUPPORT'];
 
@@ -81,8 +83,24 @@ function appProgram(env) {
   return { program: 'dotnet', args: [found.stdout.trim()], cwd: project };
 }
 
+const remove = (folder) => rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+
+// The folders of runs that were ended by force, with their old emails (D-419). Only asked for while the ports
+// are free, so no other run uses one. A link does not count as a folder, and none is followed.
+function removeLeftovers(temp, say) {
+  for (const entry of readdirSync(temp, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith(prefix)) continue;
+    try {
+      remove(join(temp, entry.name));
+    } catch (error) {
+      say(`dev: an old folder in the temp folder could not be removed (${error.code})`);
+    }
+  }
+}
+
 const machine = {
   env: process.env,
+  temp: tmpdir(),
   mailpit: { program: join(root, 'tools', 'bin', process.platform === 'win32' ? 'mailpit.exe' : 'mailpit'), before: [] },
   inboxPorts: { smtp: 1025, inbox: 8025 },
   exists: existsSync,
@@ -195,7 +213,8 @@ export async function run(args, replaced = {}) {
     };
 
     // The inbox keeps its emails here, so each start is empty and nothing stays on the PC (D-419).
-    folder = mkdtempSync(join(tmpdir(), 'olmcp-dev-'));
+    removeLeftovers(parts.temp, parts.say);
+    folder = mkdtempSync(join(parts.temp, prefix));
     const temporary = { TEMP: folder, TMP: folder, TMPDIR: folder };
     const inboxProcess = launch(
       program,
@@ -245,7 +264,7 @@ export async function run(args, replaced = {}) {
     return refuse(`could not start (${error.code ?? error.message})`);
   } finally {
     await takeDown();
-    if (folder) rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    if (folder) remove(folder);
     for (const name of stopSignals) parts.signals.off(name, onSignal);
   }
 }
