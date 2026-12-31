@@ -84,7 +84,7 @@ public sealed class EmailCleanUpTests(OwnDatabase database) : IClassFixture<OwnD
 
         Assert.Equal(3, await host.CleanUpAsync());
 
-        var entry = Assert.Single(host.Logs.Entries);
+        var entry = Assert.Single(Lines(host));
         Assert.Equal((LogLevel.Information, "Removed 3 ended emails."), (entry.Level, entry.Message));
     }
 
@@ -95,7 +95,7 @@ public sealed class EmailCleanUpTests(OwnDatabase database) : IClassFixture<OwnD
 
         Assert.Equal(0, await host.CleanUpAsync());
 
-        Assert.Empty(host.Logs.Entries);
+        Assert.Empty(Lines(host));
     }
 
     [Fact]
@@ -104,8 +104,8 @@ public sealed class EmailCleanUpTests(OwnDatabase database) : IClassFixture<OwnD
         const string Action = "test event of long ago";
         await using (var context = database.Open())
         {
-            var long_ago = new FakeTimeProvider(Noon.AddYears(-3));
-            new AuditWriter(context, long_ago, AuditRules.App, new HttpContextAccessor())
+            var longAgo = new FakeTimeProvider(Noon.AddYears(-3));
+            new AuditWriter(context, longAgo, AuditRules.App, new HttpContextAccessor())
                 .RecordEvent(Action, AuditActor.System);
             await context.SaveChangesAsync(Cancel);
         }
@@ -118,6 +118,10 @@ public sealed class EmailCleanUpTests(OwnDatabase database) : IClassFixture<OwnD
         await using var read = database.Open();
         Assert.Equal(1, await read.AuditEntries.CountAsync(entry => entry.Action == Action, Cancel));
     }
+
+    // The lines of the clean-up. The database writes its own beside them.
+    private static List<LogEntry> Lines(EmailTestHost host) =>
+        [.. host.Logs.Entries.Where(entry => entry.Message.Contains("ended email", StringComparison.Ordinal))];
 
     private static WaitingEmail Ended(EmailStatus status, DateTimeOffset at, DateTimeOffset? created = null) => new()
     {
