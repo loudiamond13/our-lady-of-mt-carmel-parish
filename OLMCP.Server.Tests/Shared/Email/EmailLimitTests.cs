@@ -165,14 +165,15 @@ public sealed class EmailLimitTests(OwnDatabase database) : IClassFixture<OwnDat
     }
 
     [Fact]
-    public async Task ThePassGivesNoTimeWhenTheLimitHoldsNoEmail()
+    public async Task AnEmailThatIsNotDueYetGivesItsOwnTimeAlsoWhenTheHourIsFull()
     {
         await SentAsync(50, Noon.AddMinutes(-10));
         await database.AddEmailAsync(EmailKind.Invitation, Noon.AddMinutes(1));
         await database.AddEmailAsync(EmailKind.SignInCode, Noon.AddMinutes(1));
         await using var host = new EmailTestHost(database);
 
-        Assert.Null(await host.PassAsync());
+        // Not the new room in 50 minutes: the limit holds neither of them yet.
+        Assert.Equal(Noon.AddMinutes(1), await host.PassAsync());
         Assert.Empty(host.Sender.Sends);
     }
 

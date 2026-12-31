@@ -18,8 +18,8 @@ internal sealed partial class EmailSending(
     private static readonly string[] First =
         [.. EmailRules.ByKind.Where(rule => rule.Value.GoesFirst).Select(rule => rule.Key)];
 
-    // Works until nothing is due, or until the hourly limit holds the rest. The time is when
-    // there is room again. Null means that the limit holds no email.
+    // Works until nothing is due, or until the hourly limit holds the rest. The time is the earliest
+    // at which another pass can send: a next try, the end of a claim or new room. Null: none is known.
     public async Task<DateTimeOffset?> RunOnceAsync(CancellationToken cancel)
     {
         // Nothing is claimed, so no try is used.
@@ -42,7 +42,9 @@ internal sealed partial class EmailSending(
             };
             if (await NextAsync(open, now, cancel) is not { } row)
             {
-                return await HeldUntilAsync([.. kinds.Except(open)], now, cancel);
+                var held = await HeldUntilAsync([.. kinds.Except(open)], now, cancel);
+                // The smaller one. A missing time does not count.
+                return new[] { held, await FreeLaterAsync(kinds, now, cancel) }.Min();
             }
 
             // A row with no try left was left by an app that stopped during its last one.
@@ -103,6 +105,14 @@ internal sealed partial class EmailSending(
                 ? null
                 : await limit.RoomAgainAsync(db, due.Exists(kind => First.Contains(kind)), now, cancel);
         });
+
+    // The first time after now at which an email of these kinds is free: its next try has come and
+    // no other copy holds it. What is free now is sent or held above, so it is not asked for here.
+    private Task<DateTimeOffset?> FreeLaterAsync(string[] kinds, DateTimeOffset now, CancellationToken cancel) =>
+        InDatabaseAsync(db => db.WaitingEmails
+            .Where(row => row.Status == EmailStatus.Waiting && kinds.Contains(row.Kind)
+                && (row.NextTryAt > now || row.ClaimedUntil > now))
+            .MinAsync(row => row.ClaimedUntil > row.NextTryAt ? row.ClaimedUntil : row.NextTryAt, cancel));
 
     // One conditional update, so of two copies only one changes the row. The try is counted here,
     // so an app that stops while it sends cannot try for ever.
