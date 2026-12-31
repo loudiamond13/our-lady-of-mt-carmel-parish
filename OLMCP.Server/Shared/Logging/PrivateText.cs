@@ -16,9 +16,11 @@ internal static class PrivateText
     // A web address up to its first ? or #, and then everything up to the next space.
     private static readonly Regex LinkTail = new(@"([A-Za-z][A-Za-z0-9+.-]*://[^\s?#""<>]*)[?#][^\s""<>]*", Options);
 
-    // Somebody at a host. %40 is an @ as a web address writes it.
+    // Somebody at a host. %40 is an @ as a web address writes it. /, = and ? part a web address, so a name
+    // ends at them. Some marks count only after the first character, so {@Order} stays and so do the marks
+    // before a name.
     private static readonly Regex Address =
-        new(@"[\p{L}\p{M}\p{N}._%+-][\p{L}\p{M}\p{N}._%+'-]*(@|%40)[\p{L}\p{M}\p{N}_-]+(\.[\p{L}\p{M}\p{N}_-]+)*", Options);
+        new(@"[\p{L}\p{M}\p{N}._%+-][\p{L}\p{M}\p{N}._%+'!#$&*^{|}~`-]*(@|%40)[\p{L}\p{M}\p{N}_-]+(\.[\p{L}\p{M}\p{N}_-]+)*", Options);
 
     // Without the brackets, the first look over a very long row takes seconds.
     private static readonly Regex LongRow = new($"([A-Za-z0-9_-]){{{TokenLength},}}", Options);
