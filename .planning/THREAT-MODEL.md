@@ -1,6 +1,6 @@
 # Threat model: sign-in, roles, audit log and email
 
-*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T07:02:16-06:00*
+*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T07:30:40-06:00*
 
 This file says what could go wrong, what we do about it, and what is still left. It is for the owner to judge before sign-in is planned (SEC-02, D-425). It is a draft until the approval line at the end has a date.
 
@@ -32,7 +32,7 @@ These are left out on purpose. They are not forgotten.
 
 ### What exists today
 
-Nobody can sign in yet. The app cannot send any email yet, because it has no sending part. No screen changes data, so no real audit entry is written yet.
+Nobody can sign in yet. The app can send email, but nothing in it asks for one yet, so none is sent. No screen changes data, so no real audit entry is written yet.
 
 These parts are in the code now:
 
@@ -40,7 +40,7 @@ These parts are in the code now:
 - Roles and permissions are stored in the database.
 - A save of audited data without its audit entry is refused.
 - A log cleaner removes private values from the app's log.
-- Emails can wait in a table, and a background part is ready to send them.
+- Emails can wait in a table, and a background part sends them, with TLS or not at all.
 - The mail settings are checked when the app starts.
 
 ### Where the data goes
@@ -62,7 +62,7 @@ flowchart LR
   app -->|roles, audit log, waiting emails| db
   worker --> db
   app --> logs
-  worker -.->|TLS, not built yet| mail
+  worker -->|TLS| mail
   mail -.-> box
   box -.->|code or link| staff
 ```
@@ -145,11 +145,11 @@ A border is a place where we must not trust what arrives:
 | 38 | Someone reads the database or a backup | I | T1213 | Built now: the table of waiting emails holds no code and no link. Planned: passwords, codes and links are kept only as hashes, codes with a secret server key. Recovery codes and app keys are question 28 of the roadmap | AUTH-05, AUTH-20 | `EmailQueueTests`. Phase 5 for the rest | planned |
 | 39 | A backup made while the "address was changed" notice waits holds the old address | I | T1213 | The address is erased as soon as the notice is sent or has failed (D-429). A backup made before that keeps it. If the mail settings are missing, the notice waits without an end, and so does the address | ACCT-07 | `EmailEndingTests` for the erasing. Backups are not tested | accepted (D-451) |
 | 40 | Someone with direct access to the database, or to the hosting account, changes data or the audit log | T, R | T1565.001, T1078 | The app cannot stop this | AUDIT-02 | Not tested | accepted (D-451) |
-| 41 | Someone reads or changes an email on its way to the mail server | T, I | T1557 | Built now: the settings allow a server on another machine only with TLS. Planned: the sending part never falls back to an open connection and checks the certificate | MAIL-01 | `MailSettingsTests`. The sending part is not built | planned |
-| 42 | A mail server that hangs, or is hostile, stops the site or the email | D | T1499.004 | Built now: no page waits for email, a slow send is cut off, tries have a fixed number, one faulty email costs only its own try, and a failed round or a failed clean-up does not stop the app. Planned: the real sending part. Which mail package version it uses is an open question (B-139) | MAIL-03 | `EmailWorkerTests`, `EmailRetryTests` | planned |
+| 41 | Someone reads or changes an email on its way to the mail server | T, I | T1557 | The settings allow a server on another machine only with TLS. The sending part never falls back to an open connection and checks the certificate. A send over TLS that works is first seen in Phase 6 | MAIL-01 | `MailSettingsTests`, `MailpitTests` | built |
+| 42 | A mail server that hangs, or is hostile, stops the site or the email | D | T1499.004 | No page waits for email, a slow send is cut off and its connection closed, tries have a fixed number, one faulty email costs only its own try, and a failed round or a failed clean-up does not stop the app. The mail package is the version that fixes its published problems (D-431) | MAIL-03 | `EmailWorkerTests`, `EmailRetryTests`, `MailpitTests` | built |
 | 43 | The mail password gets into git, a log or an error | I | T1552.001 | It is only a setting on the PC or the host. A message names the setting, never its value. Every commit is scanned for secrets | SEC-08, SEC-10 | `MailSettingsTests`, `MailStartTests`, `tools/hooks/pre-commit.test.mjs` | built |
 | 44 | False emails in the parish's name | S | T1566.002, CAPEC-98 | Built now: short emails with no pictures and a plain-text version. Planned: SPF, DKIM and DMARC records, which let other mail services spot a false sender | MAIL-02, MAIL-05 | `EmailLayoutTests`, `EmailSampleTests`. Phase 6 for the records | planned |
-| 45 | A name that someone typed turns into a link or code inside our email | T | CAPEC-242 | Built now: no value can add HTML to the email body. A web address typed as a name can still become a link in a mail app. Planned: names are checked where they are saved (D-441), and the mail package writes the email headers | MAIL-05 | `EmailLayoutTests`. The sending part is not built | planned |
+| 45 | A name that someone typed turns into a link or code inside our email | T | CAPEC-242 | Built now: no value can add HTML to the email body. The mail package writes the email headers, and a line break cannot add one. A web address typed as a name can still become a link in a mail app. Planned: names are checked where they are saved (D-441) | MAIL-05 | `EmailLayoutTests`, `EmailMessageTests` | planned |
 | 46 | A test or a development run emails real people | I | None fits | In development and in tests the app does not start with a mail server on another machine. A run marked as production sends nothing unless a setting also says that it is the live site (D-442). Test apps do not run the background email part, unless a test turns it on, and read no private settings | MAIL-04 | `MailStartTests`, `MailSettingsTests`, `AppFactoryTests` | built |
 | 47 | Two copies of the app send the same email, or pass the hourly limit | D | None fits | One copy claims an email before it sends it. The limit is not exact: each copy can still go one over it | MAIL-03 | `EmailClaimTests` | accepted (D-451) |
 | 48 | An email arrives more than once after a crash, a database failure or a slow mail server | D | None fits | The app sends at least once, not exactly once. A mail server that takes an email but answers after 8 seconds can get it again, up to 3 or 5 times. Later phases make a new code for each try, and the email says that only the newest one works | MAIL-03 | `EmailRetryTests` for a new try. A database failure right after a send is not tested | accepted (D-451) |
@@ -198,7 +198,7 @@ ASVS is the checklist of OWASP for app security. The two points named here are f
 ### What was checked
 
 - Each "built" row was compared with the code and names tests that exist.
-- On 2026-12-31, on the development PC, all 1187 server tests passed, and so did all 1763 tests of the tools.
+- On 2026-12-31, on the development PC, all 1226 server tests passed, and so did all 1763 tests of the tools.
 - Two code reviews and a security check of plans 04-01 to 04-14 read the code. Their results are in `04-REVIEW.md` and `04-SECURITY.md` of Phase 4. After them, several states in the table were lowered from "built".
 - The ids of ATT&CK and CAPEC were checked against the MITRE pages.
 
@@ -207,8 +207,9 @@ ASVS is the checklist of OWASP for app security. The two points named here are f
 - Nothing here was tested against a real attack.
 - Nothing was tested on the real host, which does not exist yet.
 - The tests have not run in CI for this phase, because nothing was pushed.
-- The sending part of email is not built (plan 04-15).
-- Plan 04-15 has had no review, because it is not built.
+- No email went to a real mail server. Only the test inbox and servers made by the tests got one.
+- A send over TLS that works was not seen. The tests show only that nothing goes without it.
+- The sending part of email (plan 04-15) has had no code review and no security check.
 - No person outside the project has read this file.
 
 ### When to update this file

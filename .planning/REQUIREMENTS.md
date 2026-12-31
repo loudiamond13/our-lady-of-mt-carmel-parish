@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T06:26:13-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T07:30:40-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -68,9 +68,9 @@
 
 - [ ] **MAIL-01**: Email goes through SmarterASP.NET's email hosting over SMTP with TLS.
 - [ ] **MAIL-02**: SPF, DKIM and DMARC records are merged with the domain's existing records, never replaced.
-- [ ] **MAIL-03** (derived): Sending does not block the web request. Failed messages are retried a limited number of times and then logged without the code, link or full address.
-- [ ] **MAIL-04** (derived): Development and tests use a fake mail server and never send real email.
-- [ ] **MAIL-05** (derived): Every email has a plain-text version.
+- [x] **MAIL-03** (derived): Sending does not block the web request. Failed messages are retried a limited number of times and then logged without the code, link or full address.
+- [x] **MAIL-04** (derived): Development and tests use a fake mail server and never send real email.
+- [x] **MAIL-05** (derived): Every email has a plain-text version.
 
 ### Public site
 
@@ -175,7 +175,7 @@
 - [x] **WEB-06**: Icons come from `lucide-react` only.
 - [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
 - [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
-- [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". The screens do since Phase 3. This is ticked with the first email. [D-21, D-397]
+- [x] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". The screens do since Phase 3. This is ticked with the first email. [D-21, D-397]
 
 ### API client
 
@@ -420,9 +420,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | AUTH-21 | Phase 5 | Pending |
 | MAIL-01 | Phase 6 | Pending |
 | MAIL-02 | Phase 6 | Pending |
-| MAIL-03 | Phase 4 | Pending |
-| MAIL-04 | Phase 4 | Pending |
-| MAIL-05 | Phase 4 | Pending |
+| MAIL-03 | Phase 4 | Complete |
+| MAIL-04 | Phase 4 | Complete |
+| MAIL-05 | Phase 4 | Complete |
 | PUB-01 | Phase 11 | Pending |
 | PUB-02 | Phase 8 | Pending |
 | PUB-03 | Phase 8 | Pending |
@@ -497,7 +497,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-06 | Phase 3 | Complete |
 | WEB-07 | Phase 3 | Deferred |
 | WEB-08 | Phase 3 | Complete |
-| WEB-09 | Phase 3 | Deferred |
+| WEB-09 | Phase 3 | Complete |
 | NET-01 | Phase 3 | Deferred |
 | NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |

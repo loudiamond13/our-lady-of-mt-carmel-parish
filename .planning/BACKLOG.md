@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T07:02:16-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T07:30:40-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -239,6 +239,7 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 ## Good to know
 
 - The client builds and passes its tests. The owner ran F5 on 2026-12-23 and it works. No test covers it.
+- For Phase 6, with the real mail host (D-338): no email has gone over TLS yet, and no sign-in to a real mail server was tried. The tests show only that nothing goes without TLS, because a working send would need a certificate that this PC trusts.
 - `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
 - For every later phase that queues an email: add a test that each queued kind has a handler (Phase 4 review, IN-09). A kind without one waits without an end, and the log says nothing.
 - An audit entry of a role now also keeps whether the role has every permission (Phase 4 review, WR-04). It follows D-404, which names permissions. Say so if you did not mean it.
