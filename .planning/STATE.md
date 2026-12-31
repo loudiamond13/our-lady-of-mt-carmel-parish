@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
 status: executing
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-12-31T07:30:46.286Z"
+stopped_at: Completed 04-04-PLAN.md
+last_updated: "2026-12-31T07:39:47.231Z"
 last_activity: 2026-12-31
 last_activity_desc: Phase 4 execution started
-state_head: a0b8c9d60a7b14485dfca53a8b2c6d2f0e6e4cb0
+state_head: 70bf13c487eed2d5a13ae09221471efe3d6806dc
 progress:
   total_phases: 12
   completed_phases: 3
   total_plans: 101
-  completed_plans: 87
+  completed_plans: 88
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
 updated: "2026-12-31T01:31:00-06:00"
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 4 (Roles data, audit writer and email) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-12-31 — Phase 4 execution started
 
@@ -144,6 +144,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 04 P01 | 17min | 3 tasks | 16 files |
 | Phase 04 P02 | 4min | 2 tasks | 2 files |
 | Phase 04 P03 | 18min | 2 tasks | 5 files |
+| Phase 04 P04 | 6min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -340,6 +341,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 04]: 04-02: the build refuses seven calls that ask for a role by name; a banned class member does not cover its interface member, so both are listed
 - [Phase 04]: Log cleaning (04-03): a long token in a request path stays until B-148 is answered; only the exact names StatusCode, ErrorCode and ExitCode are let through
 - [Phase 04]: Mail errors are written as type, StatusCode and ErrorCode numbers and stack, known by namespace (04-03)
+- [Phase 04]: Plan 04-04: the subject of an email is its heading, a fixed text with no code, link or name
+- [Phase 04]: Plan 04-04: links, times, the role name and the parish contact are inputs of the email texts. The words are a draft until B-145
 
 ### Pending Todos
 
@@ -395,6 +398,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T07:30:44.827Z
-Stopped at: Completed 04-03-PLAN.md
+Last session: 2026-12-31T07:39:45.722Z
+Stopped at: Completed 04-04-PLAN.md
 Resume file: None
