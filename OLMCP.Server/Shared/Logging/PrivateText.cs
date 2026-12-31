@@ -1,15 +1,46 @@
+using System.Text.RegularExpressions;
+
 namespace OLMCP.Server.Shared.Logging;
 
-// What may not be written down.
+// What may not be written down. A safety net only: private values are not to be logged.
 internal static class PrivateText
 {
     public const string Removed = "[removed]";
 
-    public static string Clean(string text) => text;
+    private const int TokenLength = 32;
+    private const int CodeLength = 6;
 
-    public static string CleanAddresses(string text) => text;
+    // A visitor chooses part of the text, so no pattern may go back over it.
+    private const RegexOptions Options = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant;
 
-    public static bool IsCode(string text) => false;
+    // A web address up to its first ? or #, and then everything up to the next space.
+    private static readonly Regex LinkTail = new(@"([A-Za-z][A-Za-z0-9+.-]*://[^\s?#""<>]*)[?#][^\s""<>]*", Options);
 
-    public static bool IsPrivateName(string name) => false;
+    // Somebody at a host. %40 is an @ as a web address writes it.
+    private static readonly Regex Address =
+        new(@"[\p{L}\p{M}\p{N}._%+-][\p{L}\p{M}\p{N}._%+'-]*(@|%40)[\p{L}\p{M}\p{N}_-]+(\.[\p{L}\p{M}\p{N}_-]+)*", Options);
+
+    // Without the brackets, the first look over a very long row takes seconds.
+    private static readonly Regex LongRow = new($"([A-Za-z0-9_-]){{{TokenLength},}}", Options);
+
+    private static readonly string[] PrivateEndings = ["password", "code", "token", "secret", "link", "email"];
+    private static readonly string[] PublicNames = ["StatusCode", "ErrorCode", "ExitCode"];
+
+    public static string Clean(string text) =>
+        IsCode(text)
+            ? Removed
+            : LongRow.Replace(
+                CleanAddresses(LinkTail.Replace(text, "$1" + Removed)),
+                row => IsToken(row.ValueSpan) ? Removed : row.Value);
+
+    public static string CleanAddresses(string text) => Address.Replace(text, Removed);
+
+    public static bool IsCode(string text) => text.Length == CodeLength && !text.AsSpan().ContainsAnyExceptInRange('0', '9');
+
+    public static bool IsPrivateName(string name) =>
+        !PublicNames.Contains(name, StringComparer.OrdinalIgnoreCase)
+        && PrivateEndings.Any(ending => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsToken(ReadOnlySpan<char> row) =>
+        row.ContainsAnyInRange('0', '9') && (row.ContainsAnyInRange('a', 'z') || row.ContainsAnyInRange('A', 'Z'));
 }

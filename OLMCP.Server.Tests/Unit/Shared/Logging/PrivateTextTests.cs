@@ -162,7 +162,7 @@ public sealed class PrivateTextTests
         var cleaned = PrivateText.Clean(text);
 
         var took = Stopwatch.GetElapsedTime(started);
-        Assert.True(took < TimeSpan.FromSeconds(5), $"Cleaning took {took.TotalSeconds:0.0} seconds.");
+        Assert.True(took < TimeSpan.FromSeconds(2), $"Cleaning took {took.TotalSeconds:0.0} seconds.");
         Assert.InRange(cleaned.Length, 1, text.Length * 4);
     }
 }
