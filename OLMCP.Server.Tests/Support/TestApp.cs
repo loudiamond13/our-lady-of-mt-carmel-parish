@@ -50,6 +50,10 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
     // The "Coming soon" lock (D-263), off unless a test says otherwise. Null leaves the setting out.
     public string? PreviewLock { get; init; } = "off";
 
+    // The email worker, off unless a test says otherwise (MAIL-04). Some tests start this class itself,
+    // so the switch is here.
+    public bool RunEmailWorker { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Logs:Folder", LogFiles.Path);

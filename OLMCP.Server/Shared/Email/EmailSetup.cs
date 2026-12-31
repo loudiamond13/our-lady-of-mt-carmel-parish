@@ -11,6 +11,7 @@ internal static class EmailSetup
         services.AddSingleton<EmailLimit>();
         services.AddSingleton<EmailSending>();
         services.AddSingleton<EmailCleanUp>();
+        services.AddHostedService<EmailWorker>();
         return services;
     }
 }
