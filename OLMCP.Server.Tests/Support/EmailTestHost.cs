@@ -33,7 +33,8 @@ internal sealed class EmailTestHost : IAsyncDisposable
         IReadOnlyList<PlantedHandler>? handlers = null,
         bool withSender = true,
         IReadOnlyDictionary<string, string?>? settings = null,
-        IInterceptor? interceptor = null)
+        IInterceptor? interceptor = null,
+        Action<IServiceCollection>? more = null)
     {
         Clock = clock ?? new FakeTimeProvider(Noon);
         Sender = sender ?? new PlantedSender();
@@ -87,6 +88,7 @@ internal sealed class EmailTestHost : IAsyncDisposable
             collection.AddSingleton<IEmailHandler>(handler);
         }
 
+        more?.Invoke(collection);
         services = collection.BuildServiceProvider(validateScopes: true);
     }
 

@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using MailKit.Planted;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using OLMCP.Server.Data.Email;
 using OLMCP.Server.Shared.Email;
@@ -174,6 +176,76 @@ public sealed class EmailRetryTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal(
             (EmailStatus.Waiting, 1, Noon.AddSeconds(8).AddMinutes(5)), (read.Status, read.Tries, read.NextTryAt));
         Assert.Null(read.ClaimId);
+    }
+
+    [Fact]
+    public async Task AHandlerThatNeverAnswersIsLeftAfterEightSecondsAndTheOtherEmailsStillGo()
+    {
+        var code = await database.AddEmailAsync(EmailKind.SignInCode, Noon);
+        var invitation = await database.AddEmailAsync(EmailKind.Invitation, Noon);
+        await using var host = new EmailTestHost(database);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var never = new TaskCompletionSource<AddressedEmail?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // It does not listen to the token either.
+        host.Handler(EmailKind.SignInCode).Answer = _ =>
+        {
+            started.SetResult();
+            return never.Task;
+        };
+        var pass = host.PassAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+
+        host.Clock.Advance(TimeSpan.FromSeconds(8));
+        var error = await Record.ExceptionAsync(() => pass.WaitAsync(TimeSpan.FromSeconds(30), Cancel));
+
+        Assert.Null(error);
+        var read = await database.EmailAsync(code.Id);
+        Assert.Equal(
+            (EmailStatus.Waiting, 1, Noon.AddSeconds(8).AddMinutes(1)), (read.Status, read.Tries, read.NextTryAt));
+        Assert.Null(read.ClaimId);
+        Assert.Equal(EmailStatus.Sent, (await database.EmailAsync(invitation.Id)).Status);
+        Assert.Single(host.Sender.Sends);
+        never.SetCanceled(Cancel);
+    }
+
+    [Fact]
+    public async Task TwoHandlersOfOneKindCostThatRowATryAndTheOtherEmailsStillGo()
+    {
+        var code = await database.AddEmailAsync(EmailKind.SignInCode, Noon);
+        var invitation = await database.AddEmailAsync(EmailKind.Invitation, Noon);
+        await using var host = new EmailTestHost(
+            database, handlers: [new(EmailKind.SignInCode), new(EmailKind.SignInCode), new(EmailKind.Invitation)]);
+
+        await PassWithoutError(host);
+
+        var read = await database.EmailAsync(code.Id);
+        Assert.Equal((EmailStatus.Waiting, 1, Noon.AddMinutes(1)), (read.Status, read.Tries, read.NextTryAt));
+        Assert.Null(read.ClaimId);
+        Assert.Equal(EmailStatus.Sent, (await database.EmailAsync(invitation.Id)).Status);
+        Assert.Single(host.Sender.Sends);
+    }
+
+    [Fact]
+    public async Task ASenderThatCannotBeMadeCostsThatRowATryAndTheNextEmailGoes()
+    {
+        var first = await database.AddEmailAsync(EmailKind.Invitation, Noon.AddMinutes(-1));
+        var second = await database.AddEmailAsync(EmailKind.Invitation, Noon);
+        var sender = new PlantedSender();
+        var made = 0;
+        // The first is made to see whether there is a sender at all, the second for the first email.
+        await using var host = new EmailTestHost(database, more: services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddTransient<IEmailSender>(
+                _ => ++made == 2 ? throw new InvalidOperationException("Planted.") : sender);
+        });
+
+        await PassWithoutError(host);
+
+        var read = await database.EmailAsync(first.Id);
+        Assert.Equal((EmailStatus.Waiting, 1, Noon.AddMinutes(5)), (read.Status, read.Tries, read.NextTryAt));
+        Assert.Equal(EmailStatus.Sent, (await database.EmailAsync(second.Id)).Status);
+        Assert.Single(sender.Sends);
     }
 
     [Fact]

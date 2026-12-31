@@ -187,23 +187,19 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         Assert.Equal(EmailStatus.Waiting, (await database.EmailAsync(row.Id)).Status);
     }
 
-    // A silent database, or a handler that does not listen, must not hold up the end of the app.
+    // A silent database can go on long after it is cancelled, and must not hold up the end of the app.
     [Fact]
     public async Task APassThatDoesNotEndHoldsTheStopForFiveSecondsAtMost()
     {
         var clock = new SleepingClock();
-        var parts = new Parts();
-        var writing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var never = new TaskCompletionSource<AddressedEmail?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        parts.Handler.Answer = _ =>
+        var silent = new SilentDatabase();
+        await using var app = App(clock, services =>
         {
-            writing.SetResult();
-            return never.Task;
-        };
-        await database.AddEmailAsync(EmailKind.SignInCode, Noon);
-        await using var app = App(clock, parts.Into);
+            new Parts().Into(services);
+            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(silent));
+        });
         using var client = app.CreateClient();
-        await writing.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+        await silent.Asked.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
         var worker = Worker(app.Services);
 
         var stopping = worker.StopAsync(Cancel);
@@ -215,7 +211,7 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         Assert.True(worker.ExecuteTask!.IsCompletedSuccessfully);
         Assert.DoesNotContain(app.Logs.Entries, one => one.Level >= LogLevel.Error);
         // Let go as cancelled, so that the left pass ends and writes nothing.
-        never.SetCanceled(Cancel);
+        silent.LetGo();
     }
 
     [Fact]
@@ -595,6 +591,29 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
                     return Fails ? throw new InvalidOperationException("Planted fault.") : handler;
                 });
             }
+        }
+    }
+
+    // Holds the first query of the app, which is the worker's, and does not listen to the token.
+    private sealed class SilentDatabase : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Asked => asked.Task;
+
+        public void LetGo() => answer.TrySetCanceled();
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (eventData.CommandSource == CommandSource.LinqQuery && asked.TrySetResult())
+            {
+                await answer.Task;
+            }
+
+            return result;
         }
     }
 
