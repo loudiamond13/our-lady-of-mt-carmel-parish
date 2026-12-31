@@ -263,7 +263,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
     {
         var id = await AddRoleAsync("Entry first");
         await using var context = database.Open();
-        context.Add(Entry(Maria, "role", id, "Name"));
+        context.Add(Entry(Maria, "role", id, "Name", "Entry first, then renamed"));
         var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
         role.Name = "Entry first, then renamed";
 
@@ -796,7 +796,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         var error = await AssertRefusedAsync(context);
 
         Assert.Equal(
-            $"An audit entry does not keep the values that are saved. Kind: role. Fields: {field}.", error.Message);
+            $"An audit entry does not fit what is saved. Kind: role. Fields: {field}.", error.Message);
         Assert.Equal($"Later, {what}", await NameOfAsync(id));
         Assert.Equal(2, await GrantsOfAsync(id));
 
@@ -820,7 +820,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         var error = Assert.Throws<AuditRefusedException>(
             () => AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted));
 
-        Assert.Equal("An audit entry does not keep the values that are saved. Kind: role. Fields: Name.", error.Message);
+        Assert.Equal("An audit entry does not fit what is saved. Kind: role. Fields: Name.", error.Message);
     }
 
     [Fact]
@@ -839,6 +839,73 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
 
         var entry = Assert.Single(await EntriesOfAsync(id), row => row.Action == "recorded at the end");
         Assert.Equal([new("Permissions", null, Permissions.ViewUsers)], entry.Changes);
+    }
+
+    // D-457: an entry of an item fits what is saved exactly, also in a field whose value is not kept.
+    [Fact]
+    public async Task AnEntryThatNamesAFieldThatIsSetBackIsRefused()
+    {
+        var id = await AddRoleAsync("Renamed and back");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Renamed and back, renamed";
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+        Writer(context).Record(role, "role changed", Maria);
+        role.Name = "Renamed and back";
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("An audit entry does not fit what is saved. Kind: role. Fields: Name.", error.Message);
+        Assert.Equal(0, await GrantsOfAsync(id));
+    }
+
+    [Theory]
+    [InlineData("renamed again")]
+    [InlineData("removed and then renamed")]
+    [InlineData("given a permission under another name")]
+    public async Task AnEntryThatKeepsAnotherNameThanItsItemIsRefused(string what)
+    {
+        var id = await AddRoleAsync($"Name, {what}");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        switch (what)
+        {
+            case "renamed again":
+                role.Name = $"Name, {what}, once";
+                Writer(context).Record(role, "name kept", Maria);
+                role.Name = $"Name, {what}, twice";
+                break;
+            case "removed and then renamed":
+                context.Remove(role);
+                Writer(context).Record(role, "name kept", Maria);
+                role.Name = $"Name, {what}, after";
+                break;
+            default:
+                // Only a row of the role changes, and the entry is made from another copy of it.
+                context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+                Writer(context).Record(new Role { Id = id, Name = "Another name" }, "name kept", Maria);
+                break;
+        }
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("An audit entry does not keep the name of its item. Kind: role.", error.Message);
+        Assert.Equal($"Name, {what}", await NameOfAsync(id));
+    }
+
+    // With only its rows in the save and the item not read, there is no name to compare with.
+    [Fact]
+    public async Task TheNameOfAnItemThatIsNotReadIsKeptAsItWasGiven()
+    {
+        var id = await AddRoleAsync("Not read");
+        await using var context = database.Open();
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+        Writer(context).Record(new Role { Id = id, Name = "As it was given" }, "given unread", Maria);
+
+        await context.SaveChangesAsync(Cancel);
+
+        var entry = Assert.Single(await EntriesOfAsync(id), row => row.Action == "given unread");
+        Assert.Equal("As it was given", entry.ItemName);
     }
 
     [Fact]
@@ -913,8 +980,8 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         new(context, new FakeTimeProvider(Noon), AuditRules.App, new HttpContextAccessor());
 
     // An entry made by hand, for the shapes that the writer does not make.
-    private static AuditEntry Entry(AuditActor actor, string kind, Guid? id, string field) =>
-        new(Noon, actor, "made by hand", kind, id, null, [new(field, null, null)]);
+    private static AuditEntry Entry(AuditActor actor, string kind, Guid? id, string field, string? name = null) =>
+        new(Noon, actor, "made by hand", kind, id, name, [new(field, null, null)]);
 
     private static AuditActor Actor(string kind) => kind switch
     {
