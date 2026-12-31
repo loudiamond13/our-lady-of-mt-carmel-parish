@@ -195,7 +195,7 @@ namespace OLMCP.Server.Data.Migrations
                     b.HasOne("OLMCP.Server.Data.Roles.Role", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

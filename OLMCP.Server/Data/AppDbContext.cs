@@ -49,7 +49,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             grant.HasKey(entry => new { entry.RoleId, entry.Permission });
             grant.Property(entry => entry.Permission).HasMaxLength(64);
             grant.Property(entry => entry.Version).IsRowVersion();
-            grant.HasOne<Role>().WithMany().HasForeignKey(entry => entry.RoleId);
+            // The database removes no permission by itself, so a delete has to read them, and the entry holds them (D-439).
+            grant.HasOne<Role>().WithMany().HasForeignKey(entry => entry.RoleId).OnDelete(DeleteBehavior.ClientCascade);
         });
 
         modelBuilder.Entity<AuditEntry>(audit =>
