@@ -1,11 +1,14 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
 using Xunit;
 
 namespace OLMCP.Server.Tests.Support;
@@ -52,8 +55,8 @@ public sealed class TestInbox : IAsyncLifetime
 
     internal IReadOnlyDictionary<string, string> Variables { get; init; } = new Dictionary<string, string>();
 
-    // Not yet: the program is not tied to the run.
-    internal bool EndsWithTheTestRun { get; private set; }
+    // True when Windows ends the program together with the test run, also one ended by force.
+    internal bool EndsWithTheTestRun => OperatingSystem.IsWindows() && program is not null && RunJob.Holds(program);
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -73,6 +76,12 @@ public sealed class TestInbox : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        if (!File.Exists(ProgramPath))
+        {
+            throw new InvalidOperationException(
+                "The test inbox program is missing. Install it with: bash tools/get-tools.sh mailpit");
+        }
+
         Folder = Directory.CreateTempSubdirectory("olmcp-inbox-").FullName;
         try
         {
@@ -136,17 +145,18 @@ public sealed class TestInbox : IAsyncLifetime
             await Task.WhenAny(started.WaitForExitAsync(Cancel), Task.Delay(AskEvery, Cancel));
         }
 
-        if (started.HasExited)
+        if (!started.HasExited)
         {
-            // Also waits until the last of its output is read.
-            await started.WaitForExitAsync(Cancel);
-            if (Output().Contains("bind:", StringComparison.Ordinal))
-            {
-                return false;
-            }
+            throw new InvalidOperationException(
+                $"The test inbox did not answer within {StartLimit.TotalSeconds} seconds.\n{Output()}");
         }
 
-        throw new InvalidOperationException($"The test inbox did not start.\n{Output()}");
+        // Also waits until the last of its output is read.
+        await started.WaitForExitAsync(Cancel);
+        return Output().Contains("bind:", StringComparison.Ordinal)
+            ? false
+            : throw new InvalidOperationException(
+                $"The test inbox ended with exit code {started.ExitCode} before it answered.\n{Output()}");
     }
 
     private Process Launch(string label, int megabytes)
@@ -168,15 +178,15 @@ public sealed class TestInbox : IAsyncLifetime
             start.ArgumentList.Add(argument);
         }
 
+        foreach (var (name, value) in Variables)
+        {
+            start.Environment[name] = value;
+        }
+
         // For this process only. A setting for Mailpit from the machine could pass email on.
         foreach (var name in start.Environment.Keys.Where(IsMailpitSetting).ToList())
         {
             start.Environment.Remove(name);
-        }
-
-        foreach (var (name, value) in Variables)
-        {
-            start.Environment[name] = value;
         }
 
         // Without a database file named, it keeps the email in the temporary folder.
@@ -189,6 +199,11 @@ public sealed class TestInbox : IAsyncLifetime
         process.ErrorDataReceived += Keep;
         process.Start();
         program = process;
+        if (OperatingSystem.IsWindows())
+        {
+            RunJob.Add(process);
+        }
+
         // Read, so that a full pipe cannot stop it.
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -303,6 +318,61 @@ public sealed class TestInbox : IAsyncLifetime
                 await Task.Delay(AskEvery, CancellationToken.None);
             }
         }
+    }
+
+    // Windows ends every program of a job when its last handle closes. This handle is never closed here,
+    // so that happens when the test process ends, however it ends.
+    private static class RunJob
+    {
+        private const int ExtendedLimits = 9;
+        private const int KillOnClose = 0x2000;
+
+        private static readonly Lazy<SafeFileHandle> Job = new(Create);
+
+        public static void Add(Process process)
+        {
+            if (AssignProcessToJobObject(Job.Value, process.SafeHandle))
+            {
+                return;
+            }
+
+            // A program that has already ended cannot be added, and needs no end.
+            var error = Marshal.GetLastPInvokeError();
+            if (!process.WaitForExit(AnswerLimit))
+            {
+                throw new Win32Exception(error);
+            }
+        }
+
+        public static bool Holds(Process process) =>
+            IsProcessInJob(process.SafeHandle, Job.Value, out var held) && held;
+
+        private static SafeFileHandle Create()
+        {
+            var job = CreateJobObjectW(IntPtr.Zero, IntPtr.Zero);
+            // The extended limits of Windows, all zero but the flags, which start at byte 16.
+            var limits = new byte[IntPtr.Size == 8 ? 144 : 112];
+            BitConverter.TryWriteBytes(limits.AsSpan(16), KillOnClose);
+            return SetInformationJobObject(job, ExtendedLimits, limits, limits.Length)
+                ? job
+                : throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern SafeFileHandle CreateJobObjectW(IntPtr security, IntPtr name);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetInformationJobObject(SafeFileHandle job, int kind, byte[] limits, int length);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool AssignProcessToJobObject(SafeFileHandle job, SafeProcessHandle process);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsProcessInJob(
+            SafeProcessHandle process, SafeFileHandle job, [MarshalAs(UnmanagedType.Bool)] out bool held);
     }
 
     private sealed record Listing(IReadOnlyList<InboxSummary> Messages);
