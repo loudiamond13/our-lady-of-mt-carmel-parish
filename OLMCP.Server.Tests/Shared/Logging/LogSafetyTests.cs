@@ -739,7 +739,7 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
     public async Task ARequestPathLosesAnAddressAndKeepsALongToken()
     {
         var name = Planted();
-        // Provisional until the owner answers B-148.
+        // A long token in a path stays (D-437).
         var asked = "/api/v1/a1" + Guid.NewGuid().ToString("N") + "/" + new string('a', 5000);
         await using var app = App();
         using var client = app.CreateClient();

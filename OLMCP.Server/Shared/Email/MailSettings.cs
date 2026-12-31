@@ -120,7 +120,7 @@ internal sealed class MailSettings
     public static bool IsPlainAddress([NotNullWhen(true)] string? text) =>
         MailAddress.TryCreate(text, out var parsed) && parsed.Address == text && MailboxAddress.TryParse(text, out _);
 
-    // Provisional: B-140 is open.
+    // A setting on the host marks the live site (D-442).
     private static bool IsLiveSite(IConfiguration configuration, IHostEnvironment environment) =>
         environment.IsProduction() && configuration["Mail:LiveSite"] == "yes";
 

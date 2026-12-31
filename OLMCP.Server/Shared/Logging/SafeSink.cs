@@ -70,7 +70,7 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
     {
         // ASP.NET Core's id of the action that ran. It is long enough to read as a token.
         "ActionId" when value is ScalarValue { Value: string id } && Guid.TryParseExact(id, "D", out _) => value,
-        // Provisional (B-148): a request path loses its addresses only, so a long token in it stays.
+        // A request path loses its addresses only, so a long token in it stays (D-437).
         "Path" or "RequestPath" when value is ScalarValue { Value: string path } =>
             Shortened(name, new ScalarValue(PrivateText.CleanAddresses(path))),
         _ => Shortened(name, Scrubbed(name, value)),

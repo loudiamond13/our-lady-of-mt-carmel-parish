@@ -164,7 +164,7 @@ public sealed class PrivateTextTests
     public void ARequestPathLosesItsAddressesAndNothingElse()
     {
         Assert.Equal("/api/v1/users/[removed]/roles", PrivateText.CleanAddresses("/api/v1/users/maria@example.test/roles"));
-        // Provisional until the owner answers B-148: a long token in a path stays.
+        // A long token in a path stays (D-437).
         foreach (var path in new[] { "/api/v1/" + Token32, "/api/v1/123456", "/a?b=1" })
         {
             Assert.Equal(path, PrivateText.CleanAddresses(path));
