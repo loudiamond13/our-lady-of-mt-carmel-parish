@@ -70,15 +70,15 @@ public sealed class EmailEndingTests(OwnDatabase database) : IClassFixture<OwnDa
     [Theory]
     [InlineData("sent", "Sent")]
     [InlineData("failed", "Failed")]
-    [InlineData("stopped", "Failed")]
+    [InlineData("not recorded", "Failed")]
     [InlineData("not needed", "NotNeeded")]
     public async Task EveryEndingErasesTheOldAddressAndTheClaim(string ending, string status)
     {
         var row = await database.AddEmailAsync(EmailKind.AddressChanged, Noon, email =>
         {
-            // The last of the five tries is next, or the app stopped in it.
-            email.Tries = ending switch { "failed" => 4, "stopped" => 5, _ => 0 };
-            if (ending == "stopped")
+            // The last of the five tries is next, or it was made and not recorded.
+            email.Tries = ending switch { "failed" => 4, "not recorded" => 5, _ => 0 };
+            if (ending == "not recorded")
             {
                 email.ClaimId = Guid.NewGuid();
                 email.ClaimedUntil = Noon;

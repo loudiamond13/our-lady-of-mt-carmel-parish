@@ -132,7 +132,7 @@ public sealed class EmailRetryTests(OwnDatabase database) : IClassFixture<OwnDat
     }
 
     [Fact]
-    public async Task WhenTheAppStoppedInTheLastTryTheEmailFailsAndIsNotSentAgain()
+    public async Task WhenTheLastTryWasNotRecordedTheEmailFailsAndIsNotSentAgain()
     {
         var row = await database.AddEmailAsync(EmailKind.SignInCode, Noon, email => LeftBehind(email, tries: 3));
         await using var host = new EmailTestHost(database);
@@ -147,7 +147,8 @@ public sealed class EmailRetryTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Empty(host.Sender.Sends);
         Assert.Empty(host.Handler(EmailKind.SignInCode).Asked);
         var entry = Assert.Single(host.Logs.Entries, logged => logged.Level == LogLevel.Error);
-        Assert.Contains("the app stopped", entry.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "its last try was not recorded, so the email may have gone", entry.Message, StringComparison.Ordinal);
     }
 
     [Fact]
