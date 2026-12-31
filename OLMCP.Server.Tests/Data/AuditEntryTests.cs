@@ -165,15 +165,9 @@ public sealed class AuditEntryTests(OwnDatabase database) : IClassFixture<OwnDat
         var id = await AddRoleAsync("Acolytes");
         var clock = new FakeTimeProvider(Noon.AddMinutes(1));
         await ChangeRoleAsync(id, clock, (_, role) => role.Name = "Altar servers");
-        await using (var context = database.Open())
-        {
-            var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
-            role.Name = "Acolytes and servers";
-            var writer = Writer(context, new FakeTimeProvider(Noon));
-            writer.Record(role, "role renamed", AuditActor.System);
-            writer.Record(role, "role renamed", AuditActor.System);
-            await context.SaveChangesAsync(Cancel);
-        }
+        var noon = new FakeTimeProvider(Noon);
+        await ChangeRoleAsync(id, noon, (_, role) => role.Name = "Acolytes and servers");
+        await ChangeRoleAsync(id, noon, (_, role) => role.Name = "Servers and acolytes");
 
         var entries = await EntriesOfAsync(id);
 

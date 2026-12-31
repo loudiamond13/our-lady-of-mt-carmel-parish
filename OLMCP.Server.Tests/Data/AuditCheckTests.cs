@@ -216,7 +216,11 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
 
         await AssertRefusedAsync(context);
 
+        // A second entry does not mend the first one (D-452).
         Writer(context).Record(role, "role changed", Maria);
+        await AssertRefusedAsync(context);
+
+        Drop(context, "role renamed");
         await context.SaveChangesAsync(Cancel);
     }
 
@@ -526,9 +530,9 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal(["saved first"], (await EntriesOfAsync(id)).Select(entry => entry.Action));
     }
 
-    // Each entry has its change in the save, which is all that is asked.
+    // D-452: the log tells each change once.
     [Fact]
-    public async Task ARetryThatRecordsItsChangeAgainKeepsBothEntries()
+    public async Task ARetryThatRecordsItsChangeAgainIsRefusedUntilTheFirstEntryIsDropped()
     {
         var id = await AddRoleAsync("Tried again");
         await using var context = database.Open();
@@ -541,11 +545,70 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         role.Name = "Tried again, renamed";
         Writer(context).Record(role, "second try", Maria);
 
+        await AssertRefusedAsync(context);
+        Assert.Equal(["saved first"], (await EntriesOfAsync(id)).Select(entry => entry.Action));
+
+        Drop(context, "first try");
         await context.SaveChangesAsync(Cancel);
 
+        Assert.Equal("Tried again, renamed", await NameOfAsync(id));
         Assert.Equal(
-            ["first try", "saved first", "second try"],
+            ["saved first", "second try"],
             (await EntriesOfAsync(id)).Select(entry => entry.Action).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("person")]
+    [InlineData("system")]
+    [InlineData("unknown")]
+    public async Task ASecondEntryForAnItemInOneSaveIsRefused(string actor)
+    {
+        var id = await AddRoleAsync($"Recorded twice by {actor}");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = $"Recorded twice by {actor}, renamed";
+        Writer(context).Record(role, "recorded", Maria);
+        context.Add(Entry(Actor(actor), "role", id, "Name"));
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("A change has two audit entries in this save. Kind: role.", error.Message);
+        Assert.Equal($"Recorded twice by {actor}", await NameOfAsync(id));
+        Assert.Empty(await EntriesOfAsync(id));
+    }
+
+    [Fact]
+    public async Task ASecondJobEntryOfAKindInOneSaveIsRefused()
+    {
+        var id = await AddRoleAsync("A job records twice");
+        await using var context = database.Open();
+        (await context.Roles.SingleAsync(entry => entry.Id == id, Cancel)).Name = "A job records twice, renamed";
+        Writer(context).RecordJob("role", "job recorded once");
+        Writer(context).RecordJob("role", "job recorded twice");
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("A change has two audit entries in this save. Kind: role.", error.Message);
+        Assert.Equal("A job records twice", await NameOfAsync(id));
+    }
+
+    [Fact]
+    public async Task TwoItemsWithOneEntryEachAreSaved()
+    {
+        var first = await AddRoleAsync("First with its own entry");
+        var second = await AddRoleAsync("Second with its own entry");
+        await using var context = database.Open();
+        foreach (var id in new[] { first, second })
+        {
+            var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+            role.Name += ", renamed";
+            Writer(context).Record(role, "role renamed", Maria);
+        }
+
+        await context.SaveChangesAsync(Cancel);
+
+        Assert.Single(await EntriesOfAsync(first));
+        Assert.Single(await EntriesOfAsync(second));
     }
 
     [Fact]
@@ -636,6 +699,19 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
     }
 
     [Fact]
+    public async Task TwoEventsWithoutAnItemAreSavedTogether()
+    {
+        await using var context = database.Open();
+        Writer(context).RecordEvent("happened twice", Maria);
+        Writer(context).RecordEvent("happened twice", Maria);
+
+        await context.SaveChangesAsync(Cancel);
+
+        await using var read = database.Open();
+        Assert.Equal(2, await read.AuditEntries.CountAsync(entry => entry.Action == "happened twice", Cancel));
+    }
+
+    [Fact]
     public async Task AnEventWithoutAnItemIsSavedWithNoChangeAndBesideOne()
     {
         var id = await AddRoleAsync("Beside an event");
@@ -662,6 +738,11 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Writer(context).Record(role, action, Maria);
         await context.SaveChangesAsync(Cancel);
     }
+
+    // Takes back an entry that was never saved.
+    private static void Drop(AppDbContext context, string action) =>
+        context.ChangeTracker.Entries<AuditEntry>().Single(entry => entry.Entity.Action == action).State =
+            EntityState.Detached;
 
     // As a library may call it. The app's own code cannot (D-447).
     private static void Update<T>(DbContext context, T item)
