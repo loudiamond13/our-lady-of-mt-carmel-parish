@@ -31,6 +31,10 @@ internal sealed class EmailQueue(AppDbContext db, TimeProvider clock, EmailWakeU
         // Checked here, because a database error would quote the address.
         ArgumentException.ThrowIfNullOrWhiteSpace(address);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(address.Length, WaitingEmail.AddressLength, nameof(address));
+        if (!MailSettings.IsPlainAddress(address))
+        {
+            throw new ArgumentException("This is not one plain email address.", nameof(address));
+        }
 
         var row = db.Add(Waiting(EmailKind.AddressChanged, accountId, reference));
         row.Property(email => email.OldAddress).CurrentValue = address;

@@ -89,9 +89,8 @@ internal sealed class MailSettings
             return MissingOrWrong("Mail:Security");
         }
 
-        // The address alone, with no name beside it.
         var from = configuration["Mail:From"];
-        if (!MailAddress.TryCreate(from, out var sender) || sender.Address != from)
+        if (!IsPlainAddress(from))
         {
             return MissingOrWrong("Mail:From");
         }
@@ -115,6 +114,10 @@ internal sealed class MailSettings
             },
             null);
     }
+
+    // One address alone, with no name beside it.
+    public static bool IsPlainAddress([NotNullWhen(true)] string? text) =>
+        MailAddress.TryCreate(text, out var parsed) && parsed.Address == text;
 
     // Provisional: B-140 is open.
     private static bool IsLiveSite(IConfiguration configuration, IHostEnvironment environment) =>
