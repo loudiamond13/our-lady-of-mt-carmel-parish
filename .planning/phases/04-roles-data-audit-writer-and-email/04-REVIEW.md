@@ -1,7 +1,7 @@
 ---
 phase: 04-roles-data-audit-writer-and-email
 created: "2026-12-31T04:57:42-06:00"
-updated: "2026-12-31T04:57:42-06:00"
+updated: "2026-12-31T08:23:26-06:00"
 reviewed: "2026-12-31T04:17:25-06:00"
 depth: standard
 files_reviewed: 96
@@ -104,9 +104,9 @@ files_reviewed_list:
   - tools/get-tools.test.mjs
 findings:
   critical: 0
-  warning: 8
-  info: 9
-  total: 17
+  warning: 10
+  info: 16
+  total: 26
 status: issues_found
 ---
 
@@ -160,3 +160,21 @@ None.
 The change of the server code from `ee7f66d` to `c90ff02` was read in full, and no new fault was found. This was one reading by the session that ordered the fixes, not a new review by a separate reviewer.
 
 After the fixes, all 1167 server tests passed twice, once for the agent that made them and once more after it. The agent's build had 0 warnings. Its coverage was 99.13% of lines and 94.67% of branches.
+
+## Second review: the rulings of 2026-12-31 and plan 04-15
+
+Read at `01e93a3`, from `2d919ea`. MailKit was read in its source for 5.2.1. No critical fault was found. What happened to each finding is in `04-REVIEW-DISPOSITION.md`.
+
+| Id | Where | Finding |
+|---|---|---|
+| WR-09 | `BannedSymbols.txt`, `AuditRules.cs` | The build ban of Attach and Update left a side way open. |
+| WR-10 | `AuditRules.cs` | Permissions read after the role was removed were deleted without being named. |
+| IN-10 | `MailSender.cs` | A slow or stopped TLS greeting was logged like a bad certificate. |
+| IN-11 | `MailSettings.cs` | The settings accepted an address that the mail package cannot use. |
+| IN-12 | `EmailSending.cs` | A wrong mail password or server uses up the tries of an email. |
+| IN-13 | `BannedSymbols.txt` | No test noticed a missing line of the ban. |
+| IN-14 | `tools/dev.mjs` | A forced stop of the dev command left old emails in the temp folder. |
+| IN-15 | `EmailSending.cs` | Two branches for "no sender" can only be reached by tests. |
+| IN-16 | `MailSender.cs` | The mail message was not disposed. |
+
+The fixes after `01e93a3` were read once more by the session, not by a second reviewer.
