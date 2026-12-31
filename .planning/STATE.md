@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
-status: executing
-stopped_at: Completed 04-14-PLAN.md
-last_updated: "2026-12-31T10:10:51.452Z"
+status: verifying
+stopped_at: Completed 04-15-PLAN.md
+last_updated: "2026-12-31T13:32:35.667Z"
 last_activity: 2026-12-31
 last_activity_desc: Phase 4 execution started
-state_head: 446b94aa1cbf6bfcb3a4beee4f8ae37e03d0182d
+state_head: 89c07cb036459720b89328d32b4fdcd798488967
 progress:
   total_phases: 12
   completed_phases: 3
   total_plans: 101
-  completed_plans: 98
+  completed_plans: 99
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-31T04:10:57-06:00"
+updated: "2026-12-31T07:32:43-06:00"
 ---
 
 # Project State
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 
 Phase: 4 (Roles data, audit writer and email) — EXECUTING
 Plan: 15 of 15
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-31 — Phase 4 execution started
 
 Progress: [███░░░░░░░] 25%
@@ -155,6 +155,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 04 P12 | 9min | 2 tasks | 7 files |
 | Phase 04 P13 | 34min | 3 tasks | 14 files |
 | Phase 4 P14 | 8min | 2 tasks | 3 files |
+| Phase 04 P15 | 34min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -375,6 +376,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 04]: [04-13] A sending pass now returns the earliest next retry, end of a claim or new room. This replaces the 04-12 note that it returns new room only
 - [Phase 4]: 04-14: the threat model is a draft; it says one open hole (D-101) and calls only D-15's risk accepted
 - [Phase 4]: 04-14: SEC-02 stays open until the owner approves (B-146); B-157 asks whether an IT Admin with an app may still use an emailed code
+- [Phase 4]: 04-15: an email that the mail server has taken counts as sent, also when the goodbye fails, the 8 seconds run out or the app stops
+- [Phase 4]: 04-15: with no Site:Address, the greeting and the message id use the domain of Mail:From
 
 ### Pending Todos
 
@@ -430,6 +433,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T10:10:49.749Z
-Stopped at: Completed 04-14-PLAN.md
+Last session: 2026-12-31T13:32:33.677Z
+Stopped at: Completed 04-15-PLAN.md
 Resume file: None
