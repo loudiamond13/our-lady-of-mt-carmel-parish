@@ -744,6 +744,42 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         Assert.DoesNotContain(name, Written(app.LogFiles), StringComparison.Ordinal);
     }
 
+    // A visitor chooses the path, so what looks like a printed error there must not hide it.
+    [Theory]
+    [InlineData("Microsoft.Data.SqlClient.SqlException")]
+    [InlineData("MailKit.PlantedException")]
+    [InlineData("MimeKit.Planted.ParseException")]
+    public async Task APathThatLooksLikeAPrintedErrorStaysInTheLine(string asked)
+    {
+        var path = "/api/v1/nothing/" + asked;
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        using var missing = await client.GetAsync(Site + path, Cancel);
+
+        var line = Assert.Single(await RequestLines(app.LogFiles, 1));
+        Assert.Equal((path, path), (Text(line, "Path"), Text(line, "RequestPath")));
+    }
+
+    [Fact]
+    public async Task APathThatIsNoAddressOfARequestOrHoldsTheTextOfTheErrorIsRemoved()
+    {
+        var said = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+        var logger = Planting(app);
+        var mail = Thrown(new PlantedSendException(said));
+
+        // A printed error under the name of a path, with the error itself not at hand.
+        LogPath(logger, mail.ToString());
+        // And the text of the error at hand, inside a path.
+        LogPathAndError(logger, "/api/v1/" + said, mail);
+
+        var logged = PlantedEntries(app);
+        Assert.All(logged, entry => Assert.Equal("[removed]", Text(entry, "Path")));
+        Assert.DoesNotContain(said, Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
     private static AppFactory App(params (string Key, string Value)[] settings) =>
         AppFactory.WithoutDatabase("Production", planted: true, settings: settings.ToDictionary(set => set.Key, set => set.Value));
 
@@ -787,6 +823,12 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Save failed: {Error}")]
     private static partial void LogValue(ILogger logger, object error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Read {Path}")]
+    private static partial void LogPath(ILogger logger, string path);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Read {Path}")]
+    private static partial void LogPathAndError(ILogger logger, string path, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Could not connect.")]
     private static partial void LogRefused(ILogger logger, Exception exception);
