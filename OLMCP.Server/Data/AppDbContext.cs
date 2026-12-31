@@ -60,7 +60,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<WaitingEmail>(email =>
         {
             email.Property(entry => entry.Kind).HasMaxLength(40);
-            email.Property(entry => entry.OldAddress).HasMaxLength(254);
+            email.Property(entry => entry.OldAddress).HasMaxLength(WaitingEmail.AddressLength);
             email.Property(entry => entry.Status).HasMaxLength(16).HasConversion(
                 status => status.ToString().ToLowerInvariant(),
                 text => Enum.Parse<EmailStatus>(text, true));

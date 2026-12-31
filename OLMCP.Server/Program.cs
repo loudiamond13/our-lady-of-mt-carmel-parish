@@ -56,6 +56,7 @@ builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("AppDb")));
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddScoped<RolePermissions>();
+builder.Services.AddScoped<EmailQueue>();
 
 builder.Services.AddAuthentication(NoSignInHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, NoSignInHandler>(NoSignInHandler.SchemeName, null);

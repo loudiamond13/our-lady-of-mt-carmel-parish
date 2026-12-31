@@ -4,6 +4,8 @@ namespace OLMCP.Server.Data.Email;
 // when the email is sent (D-409).
 internal sealed class WaitingEmail
 {
+    public const int AddressLength = 254;
+
     public Guid Id { get; set; }
 
     // One of EmailKind. A newer release may write a kind that this one does not know.

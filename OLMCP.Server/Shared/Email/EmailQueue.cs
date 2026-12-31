@@ -1,11 +1,42 @@
 using OLMCP.Server.Data;
+using OLMCP.Server.Data.Email;
 
 namespace OLMCP.Server.Shared.Email;
 
+// The one way to ask for an email. It only adds a row to the context, so the caller's save
+// stores the email together with its change. No mail server is involved here.
 internal sealed class EmailQueue(AppDbContext db, TimeProvider clock)
 {
-    public void Add(string kind, Guid? accountId, Guid? reference) => _ = (db, clock, kind, accountId, reference);
+    public void Add(string kind, Guid? accountId, Guid? reference)
+    {
+        if (!EmailKind.All.Contains(kind))
+        {
+            throw new ArgumentException("This is not a kind of email.", nameof(kind));
+        }
 
-    public void AddToOldAddress(Guid accountId, Guid? reference, string address) =>
-        _ = (db, clock, accountId, reference, address);
+        if (kind == EmailKind.AddressChanged)
+        {
+            throw new ArgumentException($"This kind needs {nameof(AddToOldAddress)}.", nameof(kind));
+        }
+
+        db.Add(Waiting(kind, accountId, reference));
+    }
+
+    // The only way an address gets into a row (D-429).
+    public void AddToOldAddress(Guid accountId, Guid? reference, string address)
+    {
+        // Checked here, because a database error would quote the address.
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(address.Length, WaitingEmail.AddressLength, nameof(address));
+
+        var row = db.Add(Waiting(EmailKind.AddressChanged, accountId, reference));
+        row.Property(email => email.OldAddress).CurrentValue = address;
+    }
+
+    // Due at once.
+    private WaitingEmail Waiting(string kind, Guid? accountId, Guid? reference)
+    {
+        var now = clock.GetUtcNow();
+        return new() { Kind = kind, AccountId = accountId, Reference = reference, CreatedAt = now, NextTryAt = now };
+    }
 }
