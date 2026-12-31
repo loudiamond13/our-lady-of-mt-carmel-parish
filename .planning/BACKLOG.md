@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T04:09:53-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T04:57:02-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -35,9 +35,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - The button in the two notices. D-421 asks for one code or one button, and a notice needs no action. So "Your email address was changed" has "Contact the parish", and "The payment details were changed" has "Look at the Give page".
   - A line for people who did not ask. The password, invitation and confirm emails have none today. A (recommended): add "If you did not ask for this, you can ignore this email." to the password and confirm emails. B: leave them as they are.
 - **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. It is a draft. To approve it, you give a date for its approval line, or you say what to correct. Only you can do this. Phase 5 is not planned before that (D-425). Please judge these:
-  - The risks that stay. None of them is accepted. Say yes or no to each: a false sign-in page; a second email after a crash or a database failure; emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup; the test inbox program in CI; two app copies that each go one over the hourly limit; a role name that the build does not see (B-151); a private value that the cleaners miss (B-152); two ways of saving that the audit check does not fully see (B-153); a very low email limit (B-154); a code that waits after a database fault (B-156).
+  - The risks that stay. None of them is accepted. Say yes or no to each: emailed codes are a weaker second step than an app (D-15 chose this, but does not say that you accept the risk); a false sign-in page; the same email more than once after a crash, a database failure or a slow mail server (up to 3 or 5 times); emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup, or in the table without an end if the mail settings are missing; the test inbox program in CI; two app copies that each go one over the hourly limit; a role name that the build does not see (B-151); a private value that the cleaners miss (B-152); two ways of saving that the audit check does not fully see (B-153); a very low email limit (B-154); a code that waits after a database fault (B-156).
   - The open questions B-143 (how long a code works), B-144 (who gets the payment notice), B-148 (a long token in a page address in the log) and B-157 (IT Admins and emailed codes).
-  - The one accepted risk: emailed codes are a weaker second step (D-15). Check that the file says what you meant.
+  - Three risks also stand in the security check as "not accepted": the test inbox program in CI (T-04-17), direct access to the database (T-04-37) and an email sent twice (T-04-42).
   - The count "Open holes: 1". It is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45, D-424). If it has none, a private advisory is waiting to be written. Nothing was sent to GitHub.
   - A (recommended): read it, answer the points above, then give the date.
   - B: give the date now and leave the listed risks as "proposed". Phase 5 can then be planned, but those risks stay undecided.
@@ -61,7 +61,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-152, a private value inside an object written as text (Phase 4, SEC-10, plan 04-03, 2026-12-31). Can wait for your review of the phase:** the log cleaner knows a private value by the name of its field or by its shape. A whole object can end up in the log as one piece of text. The field names are then inside the text, so a short password there is not seen. Email addresses, links and long tokens are still removed. No code writes such an object today.
   - A (recommended): leave it. The first rule stays: never log such a value. It costs nothing.
   - B: also remove what follows a private name inside any text. It is stricter, but it can hide harmless words.
-- **B-153, two unusual ways to save that the audit check does not fully see (Phase 4, D-408, plan 04-10, 2026-12-31). Can wait for your review of the phase:** the check learns what changed by comparing an object with what was read from the database. Code can also build an object itself and save it without reading it first. The two usual ways of doing that are now refused without an entry. Two unusual ways are not. First: attach such an object and mark single fields to be written, and it saves with no entry. Second: change such an object again after `Update`, and the entry it needs names only the fields that differ. No code in the app does either today.
+- **B-153, two unusual ways to save that the audit check does not fully see (Phase 4, D-408, plan 04-10, 2026-12-31). Can wait for your review of the phase:** the check learns what changed by comparing an object with what was read from the database. Code can also build an object itself and save it without reading it first. The two usual ways of doing that are now refused without an entry. Two unusual ways are not. First: attach such an object and mark single fields to be written, and it saves with no entry. Second: change such an object again after `Update`, and the entry it needs names only the fields that differ. The bulk copy of the database driver, which only adds rows, is not seen either. No code in the app does any of these today.
   - A (recommended): also stop the build when the app's own code calls `Attach` or `Update`, so an object is read before it is changed. It is small and closes both for our code. The sign-in library of Phase 5 is not affected.
   - B: let the app remember which objects it read, and count every written field of any other object. It closes both for any code, but it is more code, and one test of plan 04-06 changes.
   - C: leave it, and let code review catch it.
@@ -79,6 +79,23 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-157, may an IT Admin who has an authenticator app still sign in with an emailed code? (Phase 5, AUTH-02, AUTH-15, 2026-12-31). Needed before Phase 5 is planned:** D-15 says that IT Admins must set up the app. No ruling says that emailed codes then stop working for them. If they still work, the app does not protect an IT Admin account from someone who reads the mailbox.
   - A (recommended): no. After the setup, an IT Admin uses the app or a recovery code only. It is the safer rule for the strongest accounts.
   - B: yes, either one works. It is easier when a phone is lost, but the app then adds little safety.
+- **B-158, a deleted role can leave an entry without its permissions (Phase 4, review WR-01, 2026-12-31). Needed before roles can be deleted (Phase 6):** the database removes a role's permissions by itself. If the code has not read them first, the audit entry does not say which ones were lost. No code deletes a role today.
+  - A (recommended): the database stops removing them by itself. A delete that has not read them then fails, and a test shows it. It changes one rule in the database. No data is lost.
+  - B: the audit writer reads them itself before it records a delete. The database stays as it is, but the writer does more work.
+- **B-159, an audit entry with no change behind it can be saved (Phase 4, D-408, review WR-02, 2026-12-31). Needed before the first screen that changes audited data:** the check makes sure that every change has an entry. It does not ask whether every entry has a change. After a save that failed, a second save could keep the old entry, and the log would tell of a change that did not happen. No code does this today.
+  - A (recommended): refuse such an entry too. It is stricter than D-408 asks, and the log then tells only what happened.
+  - B: throw away the waiting entries when a save fails. It is softer, but an entry for a field that was set back is still kept.
+  - C: leave it, and let code review catch it.
+- **B-160, a web address typed as a name can become a link in our emails (Phase 4, review IN-08, 2026-12-31). Needed before names can be typed (Phase 5 or 6):** a name cannot add HTML to an email. But many mail apps turn a typed web address into a link. A name has no length limit either. Nobody can type a name today.
+  - A (recommended): check names where they are saved: no web address, no hidden characters, and a length limit. It helps every screen, not only emails.
+  - B: leave the name out of the notice to an old address. It changes a text that waits in B-145.
+  - C: both.
+- **B-161, may the limits on "Forgot password" come with Phase 5? (Phase 4, threat T-04-44, SEC-07, 2026-12-31). Needed before Phase 5 is planned:** someone could use "Forgot password" to use up the emails of the hour. The limits against it stand in SEC-07, which is planned for Phase 5, together with the page itself. The page does not exist, so nobody can do this today. The security check rates it high, and wants your ruling that it moves. Until then, the check of Phase 4 stays open.
+  - A (recommended): yes. Phase 5 builds the page and the limits together, and the page does not ship without them.
+  - B: no. Build the limits now, before the page. They could not be tried out on a real page.
+- **B-162, do the limits named in the threat model count as holes? (Phase 4, D-424, 2026-12-31). Needed before this branch is pushed:** D-424 keeps holes that are not fixed out of public files. The threat model, this backlog and the review name what some defenses do not cover (B-148, B-151 to B-154, B-156, B-158 to B-161). A stranger can use none of them today. Nothing of this branch is on GitHub yet, and what is pushed cannot be taken back.
+  - A (recommended): they are not holes. They are limits that matter only for code that is not written yet, and later plans need to read about them.
+  - B: they are holes. Move the details to a private GitHub advisory and leave only a count. The branch history then also has to be cleaned before the push.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
@@ -289,3 +306,5 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 
 - The client builds and passes its tests. The owner ran F5 on 2026-12-23 and it works. No test covers it.
 - `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
+- For every later phase that queues an email: add a test that each queued kind has a handler (Phase 4 review, IN-09). A kind without one waits without an end, and the log says nothing.
+- An audit entry of a role now also keeps whether the role has every permission (Phase 4 review, WR-04). It follows D-404, which names permissions. Say so if you did not mean it.

@@ -1,10 +1,10 @@
 # Threat model: sign-in, roles, audit log and email
 
-*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T04:09:30-06:00*
+*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T04:57:02-06:00*
 
 This file says what could go wrong, what we do about it, and what is still left. It is for the owner to judge before sign-in is planned (SEC-02, D-425). It is a draft until the approval line at the end has a date.
 
-This file is public. It describes no hole that is still open (D-424). It only says how many there are.
+This file is public. Holes that are not fixed yet are only counted here (D-424). The file does name limits of some defenses. No stranger can use one today, because there is no sign-in and no screen that changes data. Whether these limits count as holes is the open question B-162.
 
 It follows the four questions of OWASP, a free and well known security project.
 
@@ -94,7 +94,7 @@ A border is a place where we must not trust what arrives:
 - **built:** the whole defense in the row is in the code, and the named tests hold it.
 - **planned:** part or all of it is not built. The row says what is built now.
 - **accepted (D-nn):** you accepted the risk in that ruling.
-- **proposed, waiting for the owner (B-146):** a risk that stays. You have not accepted it.
+- **proposed, waiting for the owner (B-nn):** a risk that stays, also when a defense is built. You have not accepted it. The number is the backlog item that asks you.
 
 ### The threats
 
@@ -105,7 +105,7 @@ A border is a place where we must not trust what arrives:
 | 2 | Someone guesses a 6-digit code | S | T1110, CAPEC-112 | Planned: few tries, a short life, works once, a new code ends the old one, and a limit for each account | AUTH-04, AUTH-06, AUTH-16, SEC-07 | Phase 5: tests of the end time, of a second use and of the limits | planned |
 | 3 | Codes can be predicted | S | CAPEC-59 | Planned: codes come from a cryptographic random number generator | AUTH-03 | Phase 5: a test of where codes come from | planned |
 | 4 | Someone can read a staff member's mailbox, and so their codes and links | S, I | T1114, T1111 | Planned: an authenticator app and recovery codes. IT Admins must set them up. See the open question B-157 | AUTH-15, AUTH-02 | Phase 5: tests of the setup and of sign-in with the app | planned |
-| 5 | An emailed code is a weaker second step than an app (ASVS 5.0, 6.3.6) | S | T1111 | Emailed codes stay in use. The app is optional for people who are not IT Admins | AUTH-02 | Not tested: it is a choice | accepted (D-15) |
+| 5 | An emailed code is a weaker second step than an app (ASVS 5.0, 6.3.6) | S | T1111 | Emailed codes stay in use. The app is optional for people who are not IT Admins | AUTH-02 | Not tested: it is a choice | proposed, waiting for the owner (B-146) |
 | 6 | A false sign-in page passes on the password and the code | S | T1557, T1111 | Nothing stops this, with an emailed code or an app code. "Passkeys" could stop it later | AUTH-02 | Not tested | proposed, waiting for the owner (B-146) |
 | 7 | Someone floods a person with codes | D | T1621, CAPEC-125 | Planned: a new code only after a wait, and a limit for each account | AUTH-16, SEC-07 | Phase 5: tests of the wait and the limit | planned |
 | 8 | Someone uses "Forgot password" to use up the email limit of the hour, so that codes wait | D | T1499, CAPEC-125 | Built now: the app counts the emails of the last hour, and near the limit only codes and resets go. This alone does not stop it. Planned: limits for each account and address, nothing sent for an unknown account, and an authenticator app that needs no email. The phase that adds the page must close this | SEC-07, AUTH-07, AUTH-15, MAIL-03 | `EmailLimitTests` for the built part. Phase 5 for the rest | planned |
@@ -132,37 +132,36 @@ A border is a place where we must not trust what arrives:
 | | **Roles and permissions** | | | | | | |
 | 28 | A Parish Admin gets more rights, or touches an IT Admin account | E | T1098, T1078 | Built now: IT Admin has every permission by a mark on the role, not by its name. Planned: the server refuses changes to IT Admins, a person gives no role with more rights than their own, the last IT Admin stays, and a role change asks for the password | ROLE-07, ROLE-10, ROLE-13, AUTH-17 | `RolePermissionsTests`. Phase 6 for the rest | planned |
 | 29 | A server address is left open by mistake | E | CAPEC-87 | It is refused unless it says who may use it | ROLE-08 | `EndpointPolicyTests` | built |
-| 30 | Code decides access by the name of a role, so a new name changes who may do what | E | CAPEC-1 | Permissions are read by the id of the role. The build refuses the usual calls that ask for a role name. See B-151 for what it does not see | ROLE-02 | `RolePermissionsTests`, and the build itself | built |
+| 30 | Code decides access by the name of a role, so a new name changes who may do what | E | CAPEC-1 | Permissions are read by the id of the role. The build refuses the usual calls that ask for a role name. See B-151 for what it does not see | ROLE-02 | `RolePermissionsTests` for reading by id. No test holds the list of refused calls | proposed, waiting for the owner (B-146) |
 | | **Audit log** | | | | | | |
 | 31 | Someone hides what they did by changing or removing entries | R | T1070 | Built now: the app refuses to change or delete an entry. Planned: only the daily job removes old ones, and no screen edits them | AUDIT-02 | `AuditCheckTests`, `BulkCallGuardTests`. Later phases for the job | planned |
-| 32 | A change is saved with no entry, because the code forgot it | R | None fits | The save is refused, on the live site too. The change and its entry are saved together or not at all. See B-153 | AUDIT-01, AUDIT-04 | `AuditCheckTests`, `AuditTogetherTests`, `ModelRuleTests` | built |
-| 33 | A change of many rows at once skips that check | R, T | None fits | Such a change is refused for every kind of data except waiting emails | AUDIT-04 | `BulkCallGuardTests` | built |
+| 32 | A change is saved with no entry, because the code forgot it | R | None fits | In the usual ways of saving, the save is refused, on the live site too. The change and its entry are saved together or not at all. Two unusual ways, and a second database class, are not fully seen: B-153 | AUDIT-01, AUDIT-04 | `AuditCheckTests`, `AuditTogetherTests`, `ModelRuleTests` | proposed, waiting for the owner (B-146) |
+| 33 | A change of many rows at once skips that check | R, T | None fits | Such a change is refused for every kind of data except waiting emails. The bulk copy of the database driver, which only adds rows, is not seen. No code uses it (B-153) | AUDIT-04 | `BulkCallGuardTests` | proposed, waiting for the owner (B-146) |
 | 34 | A break-in is not seen, because sign-ins, lockouts and role changes are not recorded | R | T1078 | Built now: the table and the way to write such an entry. Planned: record them, with the IP address for sign-ins and lockouts only (D-406) | AUDIT-01 | `AuditEntryTests`. Phase 5 and 6 for the rest | planned |
-| 35 | The audit log itself holds private values | I | T1213 | Values are kept only for listed fields. The app reads them itself. Addresses and long tokens are removed from names | AUDIT-03 | `AuditRulesTests`, `AuditEntryTests` | built |
+| 35 | The audit log itself holds private values | I | T1213 | Values are kept only for listed fields. The app reads them itself. Addresses and long tokens are removed from names. A short private value in a name stays (B-152) | AUDIT-03 | `AuditRulesTests`, `AuditEntryTests` | proposed, waiting for the owner (B-146) |
 | | **Email, logs and stored data** | | | | | | |
-| 36 | A code, link, token or email address ends up in the log, or a code or link ends up in the table of waiting emails | I | T1552.001 | A cleaner checks every log entry. The table has no column for a code or a link. A failed send logs ids and the kind of error only. See B-152 | SEC-10, AUTH-05, MAIL-03 | `LogSafetyTests`, `PrivateTextTests`, `EmailQueueTests`, `EmailRetryTests` | built |
-| 37 | A long token that stands in the path of an address is written to the log | I | T1552.001 | Our own links put the secret after `#`, not in the path. The log keeps a long token in a path, which is the open question B-148 | SEC-10 | `EmailLinkTests`, `LogSafetyTests` | built |
+| 36 | A code, link, token or email address ends up in the log, or a code or link ends up in the table of waiting emails | I | T1552.001 | A cleaner checks every log entry. The table has no column for a code or a link. A failed send logs ids and the kind of error only. A code inside a sentence, or a short private value inside a whole object, is missed (B-152) | SEC-10, AUTH-05, MAIL-03 | `LogSafetyTests`, `PrivateTextTests`, `EmailQueueTests`, `EmailRetryTests` | proposed, waiting for the owner (B-146) |
+| 37 | A long token that stands in the path of an address is written to the log | I | T1552.001 | Our own links put the secret after `#`, not in the path. The log still keeps a long token in a path, and the tests hold that. Whether it should is the open question B-148 | SEC-10 | `EmailLinkTests`, `LogSafetyTests` | proposed, waiting for the owner (B-148) |
 | 38 | Someone reads the database or a backup | I | T1213 | Built now: the table of waiting emails holds no code and no link. Planned: passwords, codes and links are kept only as hashes, codes with a secret server key. Recovery codes and app keys are question 28 of the roadmap | AUTH-05, AUTH-20 | `EmailQueueTests`. Phase 5 for the rest | planned |
-| 39 | A backup made while the "address was changed" notice waits holds the old address | I | T1213 | The address is erased as soon as the notice is sent or has failed (D-429). A backup made before that keeps it | ACCT-07 | `EmailEndingTests` for the erasing. Backups are not tested | proposed, waiting for the owner (B-146) |
+| 39 | A backup made while the "address was changed" notice waits holds the old address | I | T1213 | The address is erased as soon as the notice is sent or has failed (D-429). A backup made before that keeps it. If the mail settings are missing, the notice waits without an end, and so does the address | ACCT-07 | `EmailEndingTests` for the erasing. Backups are not tested | proposed, waiting for the owner (B-146) |
 | 40 | Someone with direct access to the database, or to the hosting account, changes data or the audit log | T, R | T1565.001, T1078 | The app cannot stop this | AUDIT-02 | Not tested | proposed, waiting for the owner (B-146) |
 | 41 | Someone reads or changes an email on its way to the mail server | T, I | T1557 | Built now: the settings allow a server on another machine only with TLS. Planned: the sending part never falls back to an open connection and checks the certificate | MAIL-01 | `MailSettingsTests`. The sending part is not built | planned |
-| 42 | A mail server that hangs, or is hostile, stops the site or the email | D | T1499.004 | Built now: no page waits for email, a slow send is cut off, tries have a fixed number, and a failed round does not stop the app. Planned: the real sending part. Which mail package version it uses is an open question (B-139) | MAIL-03 | `EmailWorkerTests`, `EmailRetryTests` | planned |
+| 42 | A mail server that hangs, or is hostile, stops the site or the email | D | T1499.004 | Built now: no page waits for email, a slow send is cut off, tries have a fixed number, one faulty email costs only its own try, and a failed round or a failed clean-up does not stop the app. Planned: the real sending part. Which mail package version it uses is an open question (B-139) | MAIL-03 | `EmailWorkerTests`, `EmailRetryTests` | planned |
 | 43 | The mail password gets into git, a log or an error | I | T1552.001 | It is only a setting on the PC or the host. A message names the setting, never its value. Every commit is scanned for secrets | SEC-08, SEC-10 | `MailSettingsTests`, `MailStartTests`, `tools/hooks/pre-commit.test.mjs` | built |
 | 44 | False emails in the parish's name | S | T1566.002, CAPEC-98 | Built now: short emails with no pictures and a plain-text version. Planned: SPF, DKIM and DMARC records, which let other mail services spot a false sender | MAIL-02, MAIL-05 | `EmailLayoutTests`, `EmailSampleTests`. Phase 6 for the records | planned |
-| 45 | A name that someone typed turns into a link or code inside our email | T | CAPEC-242 | Built now: every value is made harmless in the email body. Planned: the mail package writes the email headers | MAIL-05 | `EmailLayoutTests`. The sending part is not built | planned |
+| 45 | A name that someone typed turns into a link or code inside our email | T | CAPEC-242 | Built now: no value can add HTML to the email body. A web address typed as a name can still become a link in a mail app: B-160. Planned: the mail package writes the email headers | MAIL-05 | `EmailLayoutTests`. The sending part is not built | planned |
 | 46 | A test or a development run emails real people | I | None fits | In development and in tests the app does not start with a mail server on another machine. A run marked as production sends nothing unless a setting also says that it is the live site (B-140 is still open). Test apps do not run the background email part, unless a test turns it on, and read no private settings | MAIL-04 | `MailStartTests`, `MailSettingsTests`, `AppFactoryTests` | built |
-| 47 | Two copies of the app send the same email, or pass the hourly limit | D | None fits | One copy claims an email before it sends it. Each copy can still go one over the limit | MAIL-03 | `EmailClaimTests` | built |
-| 48 | An email arrives twice after a crash or a database failure | D | None fits | The app sends at least once, not exactly once. Later phases make a new code for each try, and the email says that only the newest one works | MAIL-03 | `EmailRetryTests` for a new try. A database failure right after a send is not tested | proposed, waiting for the owner (B-146) |
+| 47 | Two copies of the app send the same email, or pass the hourly limit | D | None fits | One copy claims an email before it sends it. The limit is not exact: each copy can still go one over it | MAIL-03 | `EmailClaimTests` | proposed, waiting for the owner (B-146) |
+| 48 | An email arrives more than once after a crash, a database failure or a slow mail server | D | None fits | The app sends at least once, not exactly once. A mail server that takes an email but answers after 8 seconds can get it again, up to 3 or 5 times. Later phases make a new code for each try, and the email says that only the newest one works | MAIL-03 | `EmailRetryTests` for a new try. A database failure right after a send is not tested | proposed, waiting for the owner (B-146) |
 | 49 | Waiting emails stay unsent while the host has stopped an idle app | D | None fits | They are kept in the database and go when the app runs again | MAIL-03 | `EmailRetryTests` | proposed, waiting for the owner (B-146) |
 | 50 | The test inbox program that CI downloads is harmful | E | T1195.002 | One exact version, checked against a written checksum. The job that runs it can only read, and holds no stored secret | MAIL-04 | `tools/get-tools.test.mjs`, `tools/gates/workflow-content.test.mjs` | proposed, waiting for the owner (B-146) |
+| 51 | An audit entry is not complete, or tells of a change that did not happen | R | None fits | Built now: a change and its entry are saved together. Not decided: a role deleted without reading its permissions first leaves an entry without them (B-158), and an entry with no change behind it can be saved (B-159). No code does either today | AUDIT-01, AUDIT-04 | `AuditTogetherTests` for the built part | planned |
 
 ## 3. What risks stay?
 
 ### Accepted by the owner
 
-Only a risk that a ruling accepts stands here.
-
-- **Row 5, emailed codes are a weaker second step (ASVS 5.0, 6.3.6).** D-15 requires the authenticator app from IT Admins and leaves it optional for everyone else. So other staff can rely on emailed codes. D-15 does not say whether an IT Admin who has the app can still use an emailed code. That is B-157.
+Nothing yet. Only a risk that a ruling accepts stands here.
 
 Risks about the repo, its checks and the deploy are outside this file. Their rulings, such as D-106, stay as they are.
 
@@ -172,16 +171,17 @@ Nothing in this list is accepted. Each line says why it seems small enough.
 
 | Risk | Why it seems small enough | State |
 |---|---|---|
+| An emailed code is a weaker second step than an app (row 5, ASVS 5.0, 6.3.6) | D-15 requires the app from IT Admins and leaves it optional for everyone else. It chose this, but does not say that you accept the risk. Whether an IT Admin can still use an emailed code is B-157 | proposed, waiting for the owner (B-146) |
 | A false sign-in page (row 6) | It takes an attack aimed at this parish. Passkeys, a sign-in that works only on the real site, can be added later | proposed, waiting for the owner (B-146) |
-| A second email after a crash or a database failure (row 48) | Sending twice is safer than not sending. Only the newest code or link works, once built | proposed, waiting for the owner (B-146) |
+| The same email more than once after a crash, a database failure or a slow mail server (row 48) | Sending twice is safer than not sending. Only the newest code or link works, once built | proposed, waiting for the owner (B-146) |
 | Emails wait while the host is idle (row 49) | Nothing is lost. A person who asks for a code is using the site, so the app is running | proposed, waiting for the owner (B-146) |
 | Direct access to the database or the hosting account (row 40) | It needs a private login. Nothing inside the app can stop someone who has one | proposed, waiting for the owner (B-146) |
-| An old address in a backup (row 39) | The address is kept only while the notice waits | proposed, waiting for the owner (B-146) |
+| An old address in a backup (row 39) | The address is kept only while the notice waits. That is short when email works. Without mail settings it has no end | proposed, waiting for the owner (B-146) |
 | The test inbox program in CI (row 50) | It is checked before use, runs only in tests, and the job can only read | proposed, waiting for the owner (B-146) |
 | Two copies of the app can each go one over the hourly limit (row 47) | Two copies run together only for a short time | proposed, waiting for the owner (B-146) |
 | The build does not see every way of asking for a role by name (row 30, B-151) | No code does this today, and code is reviewed | proposed, waiting for the owner (B-146) |
 | The log and audit cleaners can miss a private value that has no clear shape, such as inside a whole object or a sentence (rows 35 and 36, B-152) | The first rule is never to log or name such a value. This is a second net | proposed, waiting for the owner (B-146) |
-| The audit check does not fully see two unusual ways of saving, or a second database class (row 32, B-153) | No code uses either today, and code is reviewed | proposed, waiting for the owner (B-146) |
+| The audit check does not fully see two unusual ways of saving, a second database class, or a bulk copy (rows 32 and 33, B-153) | No code uses any of them today, and code is reviewed | proposed, waiting for the owner (B-146) |
 | With a very low hourly email limit, other emails can use the room kept for codes (row 8, B-154) | By the rule, it cannot happen with the normal limit. No test shows this | proposed, waiting for the owner (B-146) |
 | After a long database fault, a sign-in code can wait several minutes before it goes (row 42, B-156) | It needs a database fault first, and the wait ends by itself | proposed, waiting for the owner (B-146) |
 
@@ -191,8 +191,12 @@ These are not risks that anyone accepted. They wait for your answer in the backl
 
 - **B-143, how long a code works.** AUTH-04 says 15 minutes. ASVS 5.0, 6.5.5 says 10 at most.
 - **B-144, who gets the notice that payment details changed** (INFO-07).
-- **B-148, a long token in the path of a request.** Until you answer, it stays in the log.
+- **B-148, a long token in the path of a request (row 37).** Until you answer, it stays in the log.
 - **B-157, may an IT Admin with an authenticator app still sign in with an emailed code?** If yes, the app does not protect that account from someone who reads the mailbox.
+- **B-158 and B-159, audit entries that are not complete or not true (row 51).**
+- **B-160, a web address typed as a name (row 45).**
+- **B-161, the limits on "Forgot password" come with Phase 5 (row 8).** It needs your ruling.
+- **B-162, do the limits named in this file count as holes?**
 
 Sign-in also has questions that are asked when Phase 5 is planned. They stand under that phase in `ROADMAP.md`. Two of them matter most here: how to stop the only IT Admin from being locked out for good (26), and whether a stranger's wrong tries may block a person (27).
 
@@ -203,7 +207,8 @@ ASVS is the checklist of OWASP for app security. The two points named here are f
 ### What was checked
 
 - Each "built" row was compared with the code and names tests that exist.
-- On 2026-12-31, on the development PC, all 1123 server tests passed, and so did the 211 tests in the three tool test files named above.
+- On 2026-12-31, on the development PC, all 1167 server tests passed. The 211 tests in the three tool test files named above passed earlier that day, and those files have not changed since.
+- Two code reviews and a security check of plans 04-01 to 04-14 read the code. Their results are in `04-REVIEW.md` and `04-SECURITY.md` of Phase 4. After them, several states in the table were lowered from "built".
 - The ids of ATT&CK and CAPEC were checked against the MITRE pages.
 
 ### What was not checked
@@ -212,7 +217,7 @@ ASVS is the checklist of OWASP for app security. The two points named here are f
 - Nothing was tested on the real host, which does not exist yet.
 - The tests have not run in CI for this phase, because nothing was pushed.
 - The sending part of email is not built (plan 04-15).
-- The code review and the security check of this phase have not run yet.
+- Plan 04-15 has had no review, because it is not built.
 - No person outside the project has read this file.
 
 ### When to update this file
@@ -229,9 +234,7 @@ ASVS is the checklist of OWASP for app security. The two points named here are f
 
 Open holes: 1
 
-Counted on 2026-12-31 from the records in the repo. It is an older private finding from Phase 1 that waits for the feature it belongs to (D-101). It was not rated high. You have the details. The repo holds no description of it.
-
-Two low findings from Phase 3 were also given to you in private. You accepted them (D-383), so they are not counted. One is looked at again before launch (B-125).
+Counted on 2026-12-31 from the records in the repo (D-101). The repo holds no description of it.
 
 ### Approval
 
