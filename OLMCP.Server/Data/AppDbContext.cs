@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using OLMCP.Server.Data.Audit;
+using OLMCP.Server.Data.Email;
 using OLMCP.Server.Data.Roles;
 
 namespace OLMCP.Server.Data;
@@ -13,6 +14,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     internal DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
+    internal DbSet<WaitingEmail> WaitingEmails => Set<WaitingEmail>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,6 +55,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             audit.Property(entry => entry.Version).IsRowVersion();
             audit.HasIndex(entry => entry.At);
             audit.HasIndex(entry => new { entry.ItemKind, entry.ItemId });
+        });
+
+        modelBuilder.Entity<WaitingEmail>(email =>
+        {
+            email.Property(entry => entry.Kind).HasMaxLength(40);
+            email.Property(entry => entry.OldAddress).HasMaxLength(254);
+            email.Property(entry => entry.Status).HasMaxLength(16).HasConversion(
+                status => status.ToString().ToLowerInvariant(),
+                text => Enum.Parse<EmailStatus>(text, true));
+            email.Property(entry => entry.Version).IsRowVersion();
+            email.HasIndex(entry => new { entry.Status, entry.NextTryAt });
         });
     }
 }
