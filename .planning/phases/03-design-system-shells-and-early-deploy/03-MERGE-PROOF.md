@@ -1,6 +1,6 @@
 # Phase 3: proof for the merge
 
-*Created: 2026-12-30T18:24:32-06:00 · Updated: 2026-12-30T18:32:27-06:00*
+*Created: 2026-12-30T18:24:32-06:00 · Updated: 2026-12-30T21:32:35-06:00*
 
 The steps are in `03-MERGE-STEPS.md`. The merge itself is the owner's act and has not happened yet.
 
@@ -12,6 +12,7 @@ The steps are in `03-MERGE-STEPS.md`. The merge itself is the owner's act and ha
 | Code, second look | 8 | 7 | 1 (D-382) | 0 | 0 |
 | Code, third look | 13 | 13 | 0 | 0 | 0 |
 | Code, fourth look | 0 | 0 | 0 | 0 | 0 |
+| Design, 6 points | 6 | 4 (D-398) | 1 (D-400) | 1 waits for a real phone (D-399) | 0 |
 | Security, 107 threats | 107 | 91 closed | 2 | 14 wait for the host | 0 |
 
 - Put off: IN-02 (kept with B-82) and IN-04 (until the first plan that reads data).
@@ -20,7 +21,7 @@ The steps are in `03-MERGE-STEPS.md`. The merge itself is the owner's act and ha
 
 ## Changes after the reviews
 
-The code review covered `6e2f5f5` and the security review `5cc2d80`. The older one counts. Everything below was read again by the session for both reviews. **LAST, the reviewed commit, is `cc5199a7ae00206fd4e1cc6dcc7042fcfa15a11f`.**
+The code review covered `6e2f5f5` and the security review `5cc2d80`. The older one counts. Everything below was read again by the session for both reviews. **LAST, the reviewed commit, is `f489103d16161e3ab2005b3e0c8ae0b249c58937`.**
 
 | Files | Why they changed | Both reviews | Outcome |
 |---|---|---|---|
@@ -32,15 +33,25 @@ The code review covered `6e2f5f5` and the security review `5cc2d80`. The older o
 | `package-lock.json`, `package-exceptions.json`, `package-age.test.mjs` | `ws` 8.23.4 (D-395) | No finding | Kept |
 | `queryClient.test.ts`, `PageLink.test.tsx`, `Skeleton.test.tsx`, `NotFoundPage.test.tsx` | No fixed waits (D-385), and a steadier test | No finding | Kept |
 | `playwright.config.ts`, all changed files in `e2e/` | The browser tests hold in Firefox and WebKit too, and a failed one says why | No finding. Each exception names one browser and its reason | Kept |
+| `coming-soon.html`, `preview.css`, `PreviewFiles.cs`, `logo.svg` (removed) and `ComingSoonTests.cs` | In high contrast the logo takes the color of the text (D-398) | No finding. The drawing has no script and no style in it, so the page rules did not change. One public file less | Kept |
+| `PublicHeader.tsx`, `MoreSheet.tsx`, `AdminFirstLoad.tsx` and their tests | The current page on a tablet, the line of the More sheet, and the loading admin header (D-398) | No finding | Kept |
+| `pages.spec.ts` | In Firefox the test left a page while the home page was loading early under its pointer. The pointer now leaves the links first | No finding. The fault was in the test, not in the site | Kept |
+| `TestDatabaseRefusalTests.cs` | The reason beside two waits (D-401) | No finding | Kept |
 
 ## Checks on GitHub at that commit
 
 | Check | Result |
 |---|---|
-| `ci` 52862989435, `codeql` 52862989211, `hygiene` 52862989264 | passed |
-| `weekly` 52863023712 | passed. Chromium, Firefox and WebKit: 754 tests each, none failed or skipped |
+| `ci` 52888328936, `codeql` 52888328667, `hygiene` 52888328681 | passed |
+| `weekly` 52888323359 | passed. Chromium, Firefox and WebKit: 756 tests each, none failed or skipped |
+
+Two weekly runs failed before this one, and both faults were repaired:
+
+- 52881686349, in WebKit: the logo of "Coming soon" turned black in imitated high contrast. It now takes the color of the text of the page.
+- 52884947633, in Firefox: `pages.spec.ts` broke off an early load. The table above has the reason.
 
 ## Answers of the owner
 
 - Push the branch, start the weekly run, and push repairs until the checks pass: yes (2026-12-30, D-396).
+- The five questions of the design review and the final check: answered (2026-12-30, D-397 to D-401).
 - The merge: not asked yet.

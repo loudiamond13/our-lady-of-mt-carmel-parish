@@ -6,7 +6,7 @@ status: verified
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-30T18:32:27-06:00"
+updated: "2026-12-30T20:52:22-06:00"
 ---
 
 # Phase 3: Security
@@ -102,7 +102,7 @@ Line numbers are from `25ec037`. Short forms: `Shared/` is `OLMCP.Server/Shared/
 | T-03-59 | 03-29 | Repudiation | A switched-off axe rule hides a fault | low | mitigate: search finds none | closed | Search of `client/e2e` run again: no hit. One component test turns off the rule `region` for a part drawn alone (`WelcomeArea.test.tsx:265`), outside the folder the plan names |
 | T-03-60 | 03-30 | Information disclosure | Lock off with unfinished pages | low | mitigate: launch check, named in the readme | closed | `tools/launch-check/not-ready.mjs`, `not-ready.test.mjs:46`, `README.md:7`. It runs by hand |
 | T-03-61 | 03-31 | Information disclosure | Local paths or design pictures in the record | low | mitigate: words only, staged change read | closed | `03-OWNER-CHECK.md` in commit `11580bc`: words only, no picture, no local path, scans clean |
-| T-03-70 | 03-35 | Information disclosure | A secret in the pushed history | high | mitigate: full scans before each push | closed | `03-EARLY-CHECKS.md`, "What was pushed". Run again on all refs in this review: betterleaks, gitleaks and `private-details.mjs --history`, nothing found. Every later push was scanned the same way, up to `cc5199a` |
+| T-03-70 | 03-35 | Information disclosure | A secret in the pushed history | high | mitigate: full scans before each push | closed | `03-EARLY-CHECKS.md`, "What was pushed". Run again on all refs in this review: betterleaks, gitleaks and `private-details.mjs --history`, nothing found. Every later push was scanned the same way, up to `f489103` |
 | T-03-71 | 03-35 | Elevation of privilege | A push or merge the owner did not allow | high | mitigate: blocking question, no merge | closed | D-335. `origin/main` is still `ecaaebb` |
 | T-03-72 | 03-35 | Information disclosure | Open weaknesses in public notes | medium | mitigate: numbers and outcomes only | closed | `03-EARLY-CHECKS.md`. The text and comments of pull request 25 were read: no weakness described |
 | T-03-62 | 06-01 | Information disclosure | Secret or host name in chat, file or log | high | mitigate: the owner types all values and reads the log signed out | waits (Phase 6) | No secret exists yet |
@@ -202,6 +202,7 @@ The list is the one in `01-CWE-REVIEW.md`. Only rows that Phase 3 changed are he
 | 2026-12-29 | `11580bc` | 107 | 91 | 0 (14 more wait, 2 accepted) | the orchestrator, T-03-61 only |
 | 2026-12-30 | `5cc2d80` | the lines changed since `25ec037` | no new problem | 0 | the orchestrator |
 | 2026-12-30 | `cc5199a` | the lines changed since `5cc2d80` | no new problem | 0 | the orchestrator |
+| 2026-12-30 | `f489103` | the lines changed since `cc5199a` | no new problem | 0 | the orchestrator |
 
 The second look: the lock now also serves the tab icon, a fixed drawing without script. The deploy tools also stop on Ctrl+Break, and the package check became stricter (N-1). The client has no new address, storage or raw HTML. No package and no workflow changed.
 
