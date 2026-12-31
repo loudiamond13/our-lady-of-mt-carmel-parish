@@ -1,22 +1,15 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T06:26:13-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T06:28:14-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-- **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. They are in `OLMCP.Server.Tests/Unit/Shared/Email/Samples/`, with made-up names and links. Open the `.html` files in a browser. The `.txt` files are the plain-text versions. Nothing in them is approved: only you can approve them. The parish contact in the footer is made up and goes away (D-444). Please judge these:
-  - The words. All of them are a draft.
-  - The button in the two notices. D-421 asks for one code or one button, and a notice needs no action. So "Your email address was changed" has "Contact the parish", and "The payment details were changed" has "Look at the Give page".
-  - The line for people who did not ask is decided (D-448).
-- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. It is a draft. To approve it, you give a date for its approval line, or you say what to correct. Only you can do this. Phase 5 is not planned before that (D-425). Please judge these:
-  - The risks that stay. None of them is accepted. Say yes or no to each: emailed codes are a weaker second step than an app (D-15 chose this, but does not say that you accept the risk); a false sign-in page; the same email more than once after a crash, a database failure or a slow mail server (up to 3 or 5 times); emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup, or in the table without an end if the mail settings are missing; the test inbox program in CI; two app copies that each go one over the hourly limit; a role name that the build does not see (B-151); a private value that the cleaners miss (B-152); two ways of saving that the audit check does not fully see (B-153); a very low email limit (B-154); a code that waits after a database fault (B-156).
-  - Three risks also stand in the security check as "not accepted": the test inbox program in CI (T-04-17), direct access to the database (T-04-37) and an email sent twice (T-04-42).
-  - The count "Open holes: 1". It is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45, D-424). If it has none, a private advisory is waiting to be written. Nothing was sent to GitHub.
-  - A (recommended): read it, answer the points above, then give the date.
-  - B: give the date now and leave the listed risks as "proposed". Phase 5 can then be planned, but those risks stay undecided.
-  - C: ask for changes first.
+- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. You accepted its risks (D-451). It is being brought up to date with the last parts of Phase 4. After that, only the date is missing, and only you can give it.
+  - A (recommended): give the date when the file is up to date.
+  - B: ask for changes first.
+  - One check for you: the count "Open holes: 1" is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45). If it has none, one still has to be written. Nothing was sent to GitHub.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
@@ -240,6 +233,7 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-149, how strict the audit check is:** it stays strict (D-446).
 - **B-153, two unusual ways to save:** the build stops them (D-447).
 - **B-150, B-151, B-152, B-154 and B-155, five small points:** nothing changes now (D-449).
+- **B-145, the six emails:** approved (D-450).
 
 ## Good to know
 

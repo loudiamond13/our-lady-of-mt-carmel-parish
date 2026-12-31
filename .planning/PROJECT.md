@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T06:26:13-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T06:28:14-06:00*
 
 ## What This Is
 
@@ -580,6 +580,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-447 | The build stops when the app's own code calls `Attach` or `Update` (owner, 2026-12-31) | D-408, AUDIT-04 | It closes two unusual ways of saving that the audit check does not fully see |
 | D-448 | The emails about a new password and about a new address also say "If you did not ask for this, you can ignore this email." The rest of the six emails still waits for the owner (owner, 2026-12-31) | D-422, MAIL-05 | People who did not ask know what to do |
 | D-449 | These five points stay as they are. Nothing is changed for them now (owner, 2026-12-31) | B-150, B-151, B-152, B-154, B-155 | Each is rare or has no code that meets it today |
+| D-450 | The six emails are approved: words, look and the button in the two notices, together with the changes of D-444 and D-448 (owner, 2026-12-31) | D-422, MAIL-05, WEB-09 | The owner looked at the samples |
+| D-451 | Ten risks of the threat model are accepted: emailed codes for people who are not IT Admins; a false sign-in page; an email that arrives more than once; emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup, or in the waiting table while the mail settings are missing; the test inbox program in CI; two app copies that each go one over the hourly limit; rare coding mistakes that no check catches (a role name used for access, a private value inside a longer text, a bulk copy with no entry); an hourly limit of 20 or less that delays codes (owner, 2026-12-31) | SEC-02, D-15, B-146, T-04-17, T-04-37, T-04-42 | The approval date of the threat model is still to come |
 
 ### Follow-on effects to carry into requirements
 

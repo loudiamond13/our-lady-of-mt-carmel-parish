@@ -7,7 +7,7 @@ threats_open: 0
 threats_not_built: 7
 asvs_level: 1
 created: "2026-12-31T04:57:42-06:00"
-updated: "2026-12-31T06:26:13-06:00"
+updated: "2026-12-31T06:28:14-06:00"
 ---
 
 # Phase 4: Security
@@ -21,12 +21,12 @@ updated: "2026-12-31T06:26:13-06:00"
 | Severity | Closed | Open | Not accepted yet | Not built (04-15) |
 |---|---|---|---|---|
 | high | 26 | 0 | 0 | 4 |
-| medium | 20 | 0 | 1 | 2 |
-| low | 6 | 0 | 2 | 1 |
-| total | 52 | 0 | 3 | 7 |
+| medium | 21 | 0 | 0 | 2 |
+| low | 8 | 0 | 0 | 1 |
+| total | 55 | 0 | 0 | 7 |
 
 - No threat was rated critical.
-- "Not accepted yet" means that a plan proposed to accept or move the threat, and no ruling says so. The three are in B-146.
+- The owner accepted T-04-17, T-04-37 and T-04-42 (D-451). They count as closed.
 - Four of the threats that are not built are rated high. They must be checked after plan 04-15.
 
 ## Trust Boundaries
@@ -62,7 +62,7 @@ Line numbers are from `ee7f66d`. `S/` is `OLMCP.Server/`, `T/` is `OLMCP.Server.
 | T-04-SC (05) | Tampering | high | mitigate | `tools/get-tools.sh:16-17,55,59`. `tools/get-tools.test.mjs:84,101,151`. D-416 approves the version. Remark: no test holds "https only"; the curl stand-in ignores the flags. | CLOSED |
 | T-04-15 | Tampering | medium | mitigate | `get-tools.sh:49,75`. `get-tools.test.mjs:92,119,132`. | CLOSED |
 | T-04-16 | Tampering | high | mitigate | `tools/gates/workflow-content.test.mjs:1009-1014`; planted cases at `:1101-1103`. | CLOSED |
-| T-04-17 | Elevation | low | accept | No ruling in `.planning/PROJECT.md`. Waits in B-146. The facts hold: `ci.yml` gives `contents: read` and uses no `secrets.`. | NOT ACCEPTED |
+| T-04-17 | Elevation | low | accept | Accepted by the owner (D-451). The facts hold: `ci.yml` gives `contents: read` and uses no `secrets.`. | CLOSED (accepted) |
 | T-04-18 | Info discl. | high | mitigate | `S/Data/Audit/AuditRules.cs:185-186`, `AuditWriter.cs:8-43` takes no field value. `T/Data/AuditEntryTests.cs:192,255`, `T/Unit/Data/AuditRulesTests.cs:43`. Remarks: the table test plants only in names and the action. `AuditEntry` has an internal constructor, so only habit stops app code from passing values. B-152. | CLOSED |
 | T-04-19 | Info discl. | medium | mitigate | `AuditActor.cs:26`, `AuditRules.cs:71,84,222`. `AuditEntryTests.cs:192`, `AuditRulesTests.cs:216`. | CLOSED |
 | T-04-20 | Repudiation | medium | mitigate | `AuditEntry.cs` stores names; the migration has no foreign key. `AuditEntryTests.cs:52,229`. | CLOSED |
@@ -83,13 +83,13 @@ Line numbers are from `ee7f66d`. `S/` is `OLMCP.Server/`, `T/` is `OLMCP.Server.
 | T-04-34 | Repudiation | high | mitigate | `S/Data/Audit/BulkCallGuard.cs:14-27`, `AppDbContext.cs:36`. `T/Data/BulkCallGuardTests.cs:29`. Remark: `SqlBulkCopy` (inserts only) is not banned and not seen. No code uses it. | CLOSED |
 | T-04-35 | Tampering | high | mitigate | `AuditCheck.cs:16-18` and the guard. `AuditCheckTests.cs:315`, `BulkCallGuardTests.cs:29`. | CLOSED |
 | T-04-36 | Info discl. | low | mitigate | `AuditCheck.cs:28-29`. `AuditCheckTests.cs:346`. | CLOSED |
-| T-04-37 | Tampering | medium | accept | No ruling. Waits in B-146. Threat model row 40. | NOT ACCEPTED |
+| T-04-37 | Tampering | medium | accept | Accepted by the owner (D-451). Threat model row 40. | CLOSED (accepted) |
 | T-04-59 | Repudiation | high | mitigate | `AuditWriter.cs:20`, `AuditCheck.cs:37`. `AuditEntryTests.cs:119`, `AuditCheckTests.cs:210,223,241`. Remark: inside a web request, `Record(item, action, AuditActor.System)` for one item is still accepted. It is not a job entry, so the declared defense holds. Worth a later rule. | CLOSED |
 | T-04-38 | Info discl. | high | mitigate | `S/Shared/Email/EmailSending.cs:183,262-279`. `T/Shared/Email/EmailRetryTests.cs:225` reads the file. | CLOSED |
 | T-04-39 | DoS | medium | mitigate | `EmailSending.cs:14,16,175`, `EmailRules.cs:15-19`. `EmailRetryTests.cs:32,152`, `EmailClaimTests.cs:40`. The handler is cut off after 8 seconds too, since `317b1ee`. | CLOSED |
 | T-04-40 | Tampering | medium | mitigate | `EmailSending.cs:139-157,240`. `EmailClaimTests.cs:57` is a real race; `EmailEndingTests.cs:147`. | CLOSED |
 | T-04-41 | Info discl. | medium | mitigate | `EmailSending.cs:222-232`. `EmailEndingTests.cs:75` covers all four endings. | CLOSED |
-| T-04-42 | Repudiation | low | accept | No ruling. Waits in B-146. Threat model row 48. | NOT ACCEPTED |
+| T-04-42 | Repudiation | low | accept | Accepted by the owner (D-451). Threat model row 48. | CLOSED (accepted) |
 | T-04-43 | DoS | medium | mitigate | `EmailLimit.cs:47-58`, `EmailSending.cs:40`. `EmailLimitTests.cs:33,70`. B-147, B-154. | CLOSED |
 | T-04-44 | DoS | high | transfer | The move to Phase 5 is written in SEC-07, the roadmap and threat model row 8. The limits themselves rest on D-14. Not reachable now: there is no "Forgot password" page. D-433 records the transfer. | CLOSED (moved to Phase 5) |
 | T-04-45 | Info discl. | low | mitigate | `EmailCleanUp.cs:11,21`. `EmailCleanUpTests.cs:29`. D-412. | CLOSED |
@@ -121,4 +121,4 @@ Line numbers are from `ee7f66d`. `S/` is `OLMCP.Server/`, `T/` is `OLMCP.Server.
 
 ## Approval
 
-The owner has not approved this check or the threat model (B-146).
+The owner accepted the risks that stay (D-451). The threat model still waits for its approval date (B-146).
