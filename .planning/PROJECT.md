@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T07:44:45-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T08:17:49-06:00*
 
 ## What This Is
 
@@ -587,6 +587,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-454 | The test `ARefusedLoginIsLoggedWithoutTheNames` tries a refused login again when the local database drops the connection (number 233), and only then. This replaces D-449 for B-155 (owner, 2026-12-31) | D-449, B-82, B-155 | It failed again. What it checks stays the same |
 | D-455 | The app refuses a save when the values that an audit entry keeps are not the ones that are saved (owner, 2026-12-31) | D-408, D-446, AUDIT-04 | The log is then always true |
 | D-456 | A wrong mail password or server on the live site still uses up the tries of an email. A real test email is sent when the live site is set up in Phase 6 (owner, 2026-12-31) | D-410, D-411, D-418, MAIL-01 | The log shows the kind of error for each email |
+| D-457 | An audit entry of an item must fit what is saved exactly: its name, its fields and its values (owner, 2026-12-31) | D-446, D-455, AUDIT-04 | The log is then always true |
+| D-458 | The step that compares the versions of an edited item is one shared, named piece of code. Only it may use the database call that D-447 stops, and every edit screen uses it (owner, 2026-12-31) | D-108, D-447 | Nobody overwrites the work of another, and the build stops the call everywhere else |
 
 ### Follow-on effects to carry into requirements
 

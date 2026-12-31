@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T07:32:43-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T08:17:49-06:00*
 
 ## Overview
 
@@ -370,7 +370,7 @@ Plans:
 - Nothing signs in yet, so this phase proves the audit writer with tests. Real entries for sign-ins, lockouts and role changes follow in phases 5 and 6.
 - This phase makes the layouts of all emails (D-422). Nobody reads replies, and the footer says so (D-427).
 - First real data. Tests must show that every record type has a row version and that no date is stored as text (D-108).
-- The step that compares a person's row version with the saved one is only in test code. Share it or test it with the first item that staff can edit.
+- The step that compares a person's row version with the saved one is only in test code. It becomes one shared, named step with the first item that staff can edit, and the only exception to the write scan `TrackerWriteTests` (D-458).
 
 ### Phase 5: Sign-in
 **Goal**: Staff can sign in safely with a password and a second step, stay signed in, and get back in when something goes wrong.
