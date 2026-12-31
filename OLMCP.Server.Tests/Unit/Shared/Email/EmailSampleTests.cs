@@ -114,6 +114,25 @@ public sealed partial class EmailSampleTests
         Assert.Contains("newest email", text, StringComparison.Ordinal);
     }
 
+    // D-448: only these two, word for word.
+    [Theory]
+    [InlineData("sign-in-code", false)]
+    [InlineData("new-password", true)]
+    [InlineData("invitation", false)]
+    [InlineData("confirm-address", true)]
+    [InlineData("address-changed", false)]
+    [InlineData("payment-details-changed", false)]
+    public void TheEmailsAboutANewPasswordOrAddressSayThatTheyCanBeIgnored(string kind, bool says)
+    {
+        var email = Write(kind);
+
+        foreach (var version in new[] { email.Text, email.Html })
+        {
+            Assert.Equal(
+                says, version.Contains("If you did not ask for this, you can ignore this email.", StringComparison.Ordinal));
+        }
+    }
+
     [Fact]
     public void TheSignInEmailSaysWhatToDoIfYouDidNotTry() =>
         Assert.Contains("If you did not try to sign in", Write("sign-in-code").Text, StringComparison.Ordinal);
