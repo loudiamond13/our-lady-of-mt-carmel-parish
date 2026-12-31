@@ -239,6 +239,11 @@ public sealed class AuditRulesTests
         var found = Assert.IsType<AuditFinding>(Planted.Find(context.ChangeTracker, person));
         Assert.Equal(tooLong[..200], found.Name);
         Assert.Equal(tooLong[..200], found.Changes.Single(change => change.Field == "Status").New);
+
+        // A character that takes two is not cut in half.
+        person.Name = tooLong[..199] + "\U0001F600";
+
+        Assert.Equal(tooLong[..199], Planted.Find(context.ChangeTracker, person)?.Name);
     }
 
     [Fact]
