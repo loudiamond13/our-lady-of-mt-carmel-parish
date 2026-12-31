@@ -12,6 +12,8 @@ namespace OLMCP.Server.Data.Audit;
 internal sealed record AuditFinding(string Kind, Guid Id, IReadOnlyList<AuditChange> Changes)
 {
     public string? Name { get; init; }
+
+    public bool Removed { get; init; }
 }
 
 internal abstract record AuditRule(Type Type);
@@ -82,7 +84,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
             ?? throw new ArgumentException($"No audit rule for {item.GetType().Name}.", nameof(item));
         var id = rule.Id(item);
         var found = Changed(tracker).SingleOrDefault(finding => finding.Kind == rule.Kind && finding.Id == id);
-        return found is null ? null : found with { Name = Kept(rule.Name(item)) };
+        // A removed item keeps the name that was saved.
+        return found is null or { Removed: true } ? found : found with { Name = Kept(rule.Name(item)) };
     }
 
     // Every item with a change, with its name when the item is tracked. A child row counts as its parent.
@@ -93,7 +96,7 @@ internal sealed class AuditRules(params AuditRule[] rules)
         tracker.CascadeChanges();
         var items = new Dictionary<(string Kind, Guid Id), List<AuditChange>>();
         var rows = new Dictionary<(ChildRule Rule, Guid Parent), (List<string> Old, List<string> New)>();
-        var names = new Dictionary<(string Kind, Guid Id), string>();
+        var names = new Dictionary<(string Kind, Guid Id), (string Name, bool Removed)>();
 
         foreach (var entry in tracker.Entries())
         {
@@ -101,7 +104,9 @@ internal sealed class AuditRules(params AuditRule[] rules)
             // Also of an item with no change of its own, because its rows can have one.
             if (rule is ItemRule named)
             {
-                names[(named.Kind, named.Id(entry.Entity))] = Kept(named.Name(entry.Entity));
+                var removed = entry.State == EntityState.Deleted;
+                var name = Kept(named.Name(removed ? AsSaved(entry) : entry.Entity));
+                names[(named.Kind, named.Id(entry.Entity))] = (name, removed);
             }
 
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
@@ -160,9 +165,22 @@ internal sealed class AuditRules(params AuditRule[] rules)
                 item.Key.Id,
                 [.. item.Value.OrderBy(change => change.Field, StringComparer.Ordinal)])
             {
-                Name = names.GetValueOrDefault(item.Key),
+                Name = names.GetValueOrDefault(item.Key).Name,
+                Removed = names.GetValueOrDefault(item.Key).Removed,
             }),
         ];
+    }
+
+    // The item as the database has it: what was changed on it before its removal is never saved.
+    private static object AsSaved(EntityEntry entry)
+    {
+        var values = entry.CurrentValues.Clone();
+        foreach (var property in entry.Properties)
+        {
+            values[property.Metadata] = property.OriginalValue;
+        }
+
+        return values.ToObject();
     }
 
     private static List<AuditChange> ChangesOf(

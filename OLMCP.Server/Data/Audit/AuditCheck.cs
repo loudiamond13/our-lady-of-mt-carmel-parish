@@ -74,8 +74,14 @@ internal static class AuditCheck
                         + $"Kind: {entry.ItemKind}. Fields: {string.Join(", ", wrong)}.");
             }
 
-            // There is no name to compare with when only rows of the item change and it was not read.
-            if (saved.Name is not null && saved.Name != entry.ItemName)
+            // Only rows of the item change and it was not read, so its name is not known.
+            if (saved.Name is null)
+            {
+                throw new AuditRefusedException(
+                    $"The item of an audit entry must be read before the save. Kind: {entry.ItemKind}.");
+            }
+
+            if (saved.Name != entry.ItemName)
             {
                 throw new AuditRefusedException(
                     $"An audit entry does not keep the name of its item. Kind: {entry.ItemKind}.");
