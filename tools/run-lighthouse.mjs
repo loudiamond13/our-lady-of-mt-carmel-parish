@@ -72,8 +72,10 @@ export async function run(args, replaced = {}) {
     if (!existsSync(browser)) return refuse(`the browser of Playwright is missing. Run ${install}`);
 
     const env = { ...parts.env, CHROME_PATH: browser };
+    // D-328: without --disable-gpu the score can measure the start of the machine's graphics card, not the page.
     // Without --no-sandbox the browser does not start on the CI machine, which is thrown away.
-    const flags = ['--headless=new', '--ignore-certificate-errors', ...(parts.env.CI ? ['--no-sandbox'] : [])];
+    const sandbox = parts.env.CI ? ['--no-sandbox'] : [];
+    const flags = ['--headless=new', '--ignore-certificate-errors', '--disable-gpu', ...sandbox];
     for (let number = 1; number <= runs; number++) {
       step = `run ${number}`;
       const options = [

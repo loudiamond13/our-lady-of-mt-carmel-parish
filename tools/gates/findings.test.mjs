@@ -95,9 +95,9 @@ function assertUndecided(actual, why = /^findings check could not run: /) {
   assert.match(actual.errors, why);
 }
 
-test('the list in the repo holds the three warnings of D-204 and nothing else', async () => {
+test('the list in the repo holds the warnings of D-204 and D-336 and nothing else', async () => {
   const cache = 'Both are public and hold nothing private. Browsers must ask for a fresh copy each time.';
-  const entry = (rule, alert, where, reason) => ({ tool: 'zap', rule, alert, where, reason, ruling: 'D-204' });
+  const entry = (rule, alert, where, reason, ruling = 'D-204') => ({ tool: 'zap', rule, alert, where, reason, ruling });
 
   assert.deepEqual(parseAccepted(await readFile(acceptedFile, 'utf8')), [
     entry(
@@ -109,6 +109,13 @@ test('the list in the repo holds the three warnings of D-204 and nothing else', 
     entry('10015', '10015', '/', cache),
     entry('10015', '10015', '/robots.txt', cache),
     entry('10109', '10109', '/', 'This only says that the page uses JavaScript.'),
+    entry(
+      '10027',
+      '10027',
+      '/assets/*',
+      'The build takes our comments out. ZAP reads the // of a web address in library code as a comment.',
+      'D-336',
+    ),
   ]);
 });
 

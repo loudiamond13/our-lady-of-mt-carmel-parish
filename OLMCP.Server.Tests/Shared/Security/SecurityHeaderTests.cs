@@ -17,8 +17,6 @@ public sealed class SecurityHeaderTests
     // HSTS skips localhost, so the tests use a made-up host.
     private const string Site = "https://parish.example.test";
 
-    private const string PageText = "Stand-in page";
-
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     // The page, health, an unknown API path, a missing file and a refused call.
@@ -60,7 +58,7 @@ public sealed class SecurityHeaderTests
 
         using var response = await client.GetAsync(Site + "/", Cancel);
 
-        Assert.Contains(PageText, await response.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
+        Assert.Contains(PageFolder.Text, await response.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -134,18 +132,4 @@ public sealed class SecurityHeaderTests
         response.Headers.TryGetValues(name, out var values) || response.Content.Headers.TryGetValues(name, out values)
             ? string.Join(", ", values)
             : null;
-
-    // A small web folder for one test, because the client is not built here.
-    private sealed class PageFolder : IDisposable
-    {
-        public PageFolder()
-        {
-            Path = Directory.CreateDirectory(System.IO.Path.Combine(AppContext.BaseDirectory, "page-" + Guid.NewGuid().ToString("N"))).FullName;
-            File.WriteAllText(System.IO.Path.Combine(Path, "index.html"), $"<!doctype html><title>{PageText}</title>");
-        }
-
-        public string Path { get; }
-
-        public void Dispose() => Directory.Delete(Path, recursive: true);
-    }
 }

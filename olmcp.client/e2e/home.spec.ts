@@ -1,11 +1,9 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-declare global {
-  interface Window {
-    reportBlocked: (blocked: string) => Promise<void>;
-  }
-}
+import { openPage, pages } from './support/pages';
+import { screens, sidewaysScroll } from './support/screens';
+import { expect, test } from './support/watch';
 
 const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; " +
@@ -13,40 +11,13 @@ const policy =
 
 const parishName = (page: Page) => page.getByRole('heading', { level: 1, name: 'Our Lady of Mt. Carmel Parish' });
 
-const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
-
-// Console messages of any level, errors, failed requests and blocked content.
-let problems: string[];
-
-test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => problems.push(`console ${message.type()}: ${message.text()}`));
-  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-  page.on('requestfailed', (request) => problems.push(`failed request: ${request.url()}`));
-  page.on('response', (response) => {
-    if (response.status() >= 400) {
-      problems.push(`answer ${response.status()}: ${response.url()}`);
-    }
-  });
-  await page.exposeFunction('reportBlocked', (blocked: string) => problems.push(`blocked by the policy: ${blocked}`));
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (event) => {
-      void window.reportBlocked(`${event.violatedDirective} ${event.blockedURI}`);
-    });
-  });
-});
-
-test.afterEach(() => {
-  expect(problems).toEqual([]);
-});
-
 test('the page shows under the strict policy and fits the screen', async ({ page }) => {
   const answer = await page.goto('/');
 
   await expect(parishName(page)).toBeVisible();
   await expect(page).toHaveTitle('Our Lady of Mt. Carmel Parish');
   expect(answer?.headers()['content-security-policy']).toBe(policy);
-  expect(await pageWidth(page)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+  expect(await sidewaysScroll(page)).toEqual([]);
 });
 
 test('axe finds nothing', async ({ page }) => {
@@ -58,21 +29,48 @@ test('axe finds nothing', async ({ page }) => {
   expect(violations.map((violation) => violation.id)).toEqual([]);
 });
 
-for (const width of [320, 768]) {
-  test(`the page fits a screen of ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 640 });
-    await page.goto('/');
+for (const { width, height } of screens) {
+  test(`every page fits a screen of ${width} by ${height} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const shown of pages) {
+      await openPage(page, shown);
 
-    await expect(parishName(page)).toBeVisible();
-    expect(await pageWidth(page)).toBeLessThanOrEqual(width);
+      await expect(page.getByRole('heading', { level: 1, name: shown.heading })).toBeVisible();
+      expect(await sidewaysScroll(page), shown.address).toEqual([]);
+    }
   });
 }
 
-test('an unknown page address still shows the page', async ({ page }) => {
-  const answer = await page.goto('/no-such-page');
+test('a page is measured with its own fonts, also when they come late', async ({ page }) => {
+  await page.route('**/*.woff2', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  for (const shown of pages) {
+    await openPage(page, shown, { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { level: 1, name: shown.heading })).toBeVisible();
 
-  expect(answer?.status()).toBe(200);
-  await expect(parishName(page)).toBeVisible();
+    await sidewaysScroll(page);
+
+    expect(await page.evaluate(() => document.fonts.status), shown.address).toBe('loaded');
+  }
+});
+
+test('an unknown page address answers 404 and says so', async ({ page, watch }) => {
+  watch.expectBadStatus('/no-such-page', 404);
+  const answer = await page.goto('/no-such-page');
+  const main = page.getByRole('main');
+
+  expect(answer?.status()).toBe(404);
+  await expect(main.getByRole('heading', { level: 1, name: 'We could not find that page.' })).toBeVisible();
+  await expect(main.getByText('It may have moved, or the address may be mistyped.')).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+  await expect(main.getByRole('link', { name: 'Mass Times' })).toHaveAttribute('href', '/mass-times');
+  await expect(main.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/news');
+  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page).toHaveTitle('Page not found | Our Lady of Mt. Carmel Parish');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((violation) => violation.id)).toEqual([]);
 });
 
 test('an unknown API address is not found', async ({ request }) => {

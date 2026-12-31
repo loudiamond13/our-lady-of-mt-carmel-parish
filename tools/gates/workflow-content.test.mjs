@@ -79,6 +79,16 @@ const resultSteps = [
   ),
 ];
 
+// Checkout without a kept key, and the pinned Node.
+const toolSteps = resultSteps.slice(0, 2);
+
+// DEP-05: the stored login of the host and the address of the website.
+const login = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
+const loginLines = login.map((key) => `${key}: \${{ secrets.${key} }}`);
+
+// What both jobs of deploy.yml hand to the download of the package.
+const packageValues = ['env:', 'DEPLOY_COMMIT: ${{ inputs.sha }}', 'GH_TOKEN: ${{ github.token }}'];
+
 const expected = {
   'ci.yml': {
     head: [
@@ -216,6 +226,12 @@ const expected = {
             'working-directory: olmcp.client',
           ),
           lines(
+            'run: >-',
+            'node --test --test-reporter=spec --test-reporter-destination=stdout',
+            '--test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr',
+            'tools/gates/lint-rules.check.mjs',
+          ),
+          lines(
             'run: npm run format:check',
             'working-directory: olmcp.client',
           ),
@@ -237,6 +253,7 @@ const expected = {
             'working-directory: olmcp.client',
           ),
           'run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot',
+          'run: node tools/gates/theme-tokens.mjs OLMCP.Server/wwwroot',
         ],
       },
       browser: {
@@ -247,12 +264,17 @@ const expected = {
           'timeout-minutes: 40',
           'permissions:',
           'contents: read',
+          // D-342: one job for each browser.
+          'strategy:',
+          'fail-fast: false',
+          'matrix:',
+          'browser: ${{ fromJSON(inputs.browsers == \'all\' && \'["chromium", "firefox", "webkit"]\' || \'["chromium"]\') }}',
           ...sqlService,
           'env:',
           'RestoreLockedMode: "true"',
           'PLAYWRIGHT_SKIP_BROWSER_GC: "1"',
           'TZ: America/New_York',
-          'E2E_BROWSERS: ${{ inputs.browsers || \'chromium\' }}',
+          'E2E_BROWSER: ${{ matrix.browser }}',
         ],
         steps: [
           lines(
@@ -278,12 +300,7 @@ const expected = {
           ),
           'run: node tools/gates/licenses.mjs --installed',
           lines(
-            'run: npm exec --no -- playwright install --with-deps chromium',
-            'working-directory: olmcp.client',
-          ),
-          lines(
-            'if: inputs.browsers == \'all\'',
-            'run: npm exec --no -- playwright install --with-deps firefox webkit',
+            'run: npm exec --no -- playwright install --with-deps "$E2E_BROWSER"',
             'working-directory: olmcp.client',
           ),
           lines(
@@ -333,6 +350,8 @@ const expected = {
             'with:',
             'persist-credentials: false',
           ),
+          lines('run: bash tools/get-tools.sh betterleaks', 'shell: bash'),
+          lines('run: tools/bin/betterleaks version', 'shell: bash'),
           lines(
             'uses: actions/setup-dotnet',
             'with:',
@@ -345,6 +364,12 @@ const expected = {
           ),
           'run: node tools/gates/licenses.mjs',
           'run: node tools/gates/package-age.mjs',
+          lines(
+            'run: >-',
+            'node --test --test-reporter=spec --test-reporter-destination=stdout',
+            '--test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr',
+            'tools/deploy/keep-rules.check.mjs',
+          ),
           lines(
             'run: npm ci',
             'working-directory: olmcp.client',
@@ -613,6 +638,76 @@ const expected = {
       },
     },
   },
+  // DEP-01, D-303: only the owner starts a deploy. D-325: "check" scans with both scanners, and the
+  // Windows machine of "deploy" with betterleaks only.
+  'deploy.yml': {
+    head: [
+      'on:',
+      '  workflow_dispatch:',
+      '    inputs:',
+      '      action:',
+      '        description: What to do',
+      '        type: choice',
+      '        options: [dry-run, deploy, offline, online]',
+      '        default: dry-run',
+      '      sha:',
+      '        description: Full commit id of main (for deploy only)',
+      '        type: string',
+      '      database_script:',
+      '        description: I ran the database script of this version',
+      '        type: boolean',
+      '        default: false',
+      'permissions: {}',
+      'concurrency:',
+      '  group: deploy',
+      '  cancel-in-progress: false',
+    ].join('\n'),
+    jobs: {
+      check: {
+        settings: [
+          'if: ${{ inputs.action == \'deploy\' && github.ref == \'refs/heads/main\' }}',
+          'runs-on: ubuntu-24.04',
+          'timeout-minutes: 15',
+          'permissions:',
+          'contents: read',
+          'actions: read',
+        ],
+        steps: [
+          ...toolSteps,
+          'run: bash tools/get-tools.sh betterleaks gitleaks',
+          lines('run: node tools/deploy/download-package.mjs "$RUNNER_TEMP/package"', ...packageValues),
+        ],
+      },
+      deploy: {
+        settings: [
+          'needs: check',
+          'if: ${{ !cancelled() && github.ref == \'refs/heads/main\' && (inputs.action != \'deploy\' || needs.check.result == \'success\') }}',
+          'runs-on: windows-2025-vs2026',
+          'environment: production',
+          'timeout-minutes: 45',
+          'permissions:',
+          'contents: read',
+          'actions: read',
+        ],
+        steps: [
+          ...toolSteps,
+          lines('if: inputs.action == \'deploy\'', 'run: bash tools/get-tools.sh betterleaks', 'shell: bash'),
+          lines(
+            'if: inputs.action == \'deploy\'',
+            'run: node tools/deploy/download-package.mjs "$env:RUNNER_TEMP/package" betterleaks',
+            ...packageValues,
+          ),
+          lines(
+            'run: node tools/deploy/deploy.mjs "$env:RUNNER_TEMP/package"',
+            'env:',
+            'DEPLOY_ACTION: ${{ inputs.action }}',
+            'DEPLOY_DATABASE_SCRIPT: ${{ inputs.database_script }}',
+            ...loginLines,
+          ),
+        ],
+      },
+    },
+  },
   'hygiene.yml': {
     head: [
       'on:',
@@ -703,6 +798,8 @@ const expected = {
             'pkg:npm/lightningcss-linux-x64-musl,',
             'pkg:npm/lightningcss-win32-arm64-msvc,',
             'pkg:npm/lightningcss-win32-x64-msvc,',
+            'pkg:npm/%40fontsource-variable/red-hat-display,',
+            'pkg:npm/%40fontsource-variable/red-hat-text,',
             'pkg:nuget/Microsoft.Identity.Client.NativeInterop',
           ),
         ],
@@ -877,10 +974,135 @@ test('D-197: every part of the CodeQL action is at the approved commit', () => {
   assert.deepEqual(found, [use('codeql.yml', 'init'), use('codeql.yml', 'analyze'), use('zap.yml', 'upload-sarif')]);
 });
 
-test('no workflow uses a stored secret', () => {
+// Each line that names a stored secret, but for the login in the one step of deploy.yml that needs it.
+function secretProblems(name, text) {
+  const naming = (all) => all.map((line) => line.trim()).filter((line) => /\bsecrets\b/i.test(line));
+  const found = naming(withoutComments(text));
+  if (name !== 'deploy.yml') return found;
+  const steps = contentOf(text).jobs.deploy?.steps ?? [];
+  const given = steps.find((step) => step.startsWith('run: node tools/deploy/deploy.mjs '))?.split('\n') ?? [];
+  for (const line of loginLines) {
+    const at = found.indexOf(line);
+    if (at >= 0 && given.includes(line)) found.splice(at, 1);
+  }
+  return found;
+}
+
+// D-303: each job that names an environment, but for "deploy" with "production".
+function environmentProblems(name, text) {
+  return Object.entries(contentOf(text).jobs).flatMap(([id, { settings }]) =>
+    settings
+      .filter((line) => line.startsWith('environment'))
+      .map((line) => `${name} ${id}: ${line}`)
+      .filter((found) => found !== 'deploy.yml deploy: environment: production'),
+  );
+}
+
+// T-03-35: a command of a deploy is one line, and GitHub fills nothing into its text.
+function commandProblems(name, text) {
+  if (name !== 'deploy.yml') return [];
+  return withoutComments(text).filter((line) => /^\s*(- )?(run|shell):.*(\$\{\{|[|>][+-]?$)/.test(line));
+}
+
+// D-332: the Windows job of CI tries the install of the deploy machine. It scans nothing.
+const installTrial = 'ci.yml published-app: run: bash tools/get-tools.sh betterleaks';
+
+// D-325: each command that works with one scanner only, outside the job "deploy" of deploy.yml.
+function scannerProblems(name, text) {
+  const oneOnly = (line) =>
+    (line.includes('get-tools.sh') && !(line.includes('betterleaks') && line.includes('gitleaks'))) ||
+    /(package-content|download-package)\.mjs +("[^"]*"|[^ "]+) +\S/.test(line);
+  return Object.entries(contentOf(text).jobs)
+    .filter(([id]) => !(name === 'deploy.yml' && id === 'deploy'))
+    .flatMap(([id, { steps }]) =>
+      steps
+        .flatMap((step) => step.split('\n'))
+        .filter(oneOnly)
+        .map((line) => `${name} ${id}: ${line}`)
+        .filter((found) => found !== installTrial),
+    );
+}
+
+test('DEP-01: the deploy workflow is there, and only a press of Run starts it', () => {
   const names = readdirSync(folder);
-  assert.ok(names.length >= 3);
-  for (const name of names) assert.doesNotMatch(withoutComments(read(name)).join('\n'), /\bsecrets\b/i, name);
+  assert.ok(names.includes('deploy.yml'), 'the deploy workflow is missing');
+  const on = blocks(withoutComments(read('deploy.yml')), 0).get('on');
+  assert.deepEqual(
+    on.filter((line) => /^ {2}\S/.test(line)),
+    ['  workflow_dispatch:'],
+  );
+  for (const name of names.filter((name) => name !== 'deploy.yml')) {
+    assert.doesNotMatch(withoutComments(read(name)).join('\n'), /deploy\.yml|gh workflow/i, name);
+  }
+});
+
+for (const [rule, problems] of [
+  ['DEP-05: a stored secret is only the login, in the step of deploy.mjs', secretProblems],
+  ['D-303: only the job "deploy" names an environment', environmentProblems],
+  ['T-03-35: no command of a deploy holds a value from GitHub', commandProblems],
+  ['D-325, D-332: only the job "deploy" scans with one scanner', scannerProblems],
+]) {
+  test(rule, () => {
+    const names = readdirSync(folder);
+    assert.ok(names.length >= 3);
+    for (const name of names) assert.deepEqual(problems(name, read(name)), [], name);
+  });
+}
+
+test('D-332: the Windows job of CI installs betterleaks with the lines of the deploy', () => {
+  const install = (name, job) =>
+    contentOf(read(name))
+      .jobs[job].steps.filter((step) => step.includes('get-tools.sh'))
+      .map((step) => step.split('\n').filter((line) => !line.startsWith('if:')));
+  assert.deepEqual(install('ci.yml', 'published-app'), install('deploy.yml', 'deploy'));
+});
+
+test('D-333: each field of the Run window has plain words', () => {
+  const words = withoutComments(read('deploy.yml'))
+    .filter((line) => /^ {8}description:/.test(line))
+    .map((line) => line.trim());
+  assert.deepEqual(words, [
+    'description: What to do',
+    'description: Full commit id of main (for deploy only)',
+    'description: I ran the database script of this version',
+  ]);
+});
+
+const inCheck = '          DEPLOY_COMMIT: ${{ inputs.sha }}\n';
+const password = '          HOST_PASSWORD: ${{ secrets.HOST_PASSWORD }}\n';
+
+for (const [what, problems, name, from, to] of [
+  ['a stored secret in the check job', secretProblems, 'deploy.yml', inCheck, inCheck + password],
+  ['a secret that is not on the list', secretProblems, 'deploy.yml', 'secrets.HOST_PASSWORD', 'secrets.OTHER_PASSWORD'],
+  ['a listed name with another secret', secretProblems, 'deploy.yml', 'secrets.HOST_USER', 'secrets.HOST_PASSWORD'],
+  ['one secret given twice', secretProblems, 'deploy.yml', password, password + password],
+  ['the login given to the whole job', secretProblems, 'deploy.yml', '    environment: production\n', `    environment: production\n    env:\n      HOST_PASSWORD: \${{ secrets.HOST_PASSWORD }}\n`],
+  ['all secrets at once', secretProblems, 'deploy.yml', '${{ secrets.HOST_SITE }}', '${{ toJSON(secrets) }}'],
+  ['a stored secret', secretProblems, 'ci.yml', '      TZ: America/New_York\n', '      TZ: America/New_York\n      HOST_PASSWORD: ${{ secrets.HOST_PASSWORD }}\n'],
+  ['secrets handed to a called workflow', secretProblems, 'weekly.yml', '      browsers: all\n', '      browsers: all\n    secrets: inherit\n'],
+  ['the environment on the check', environmentProblems, 'deploy.yml', '    runs-on: ubuntu-24.04\n', '    runs-on: ubuntu-24.04\n    environment: production\n'],
+  ['the environment on another job', environmentProblems, 'ci.yml', '  web:\n', '  web:\n    environment: production\n'],
+  ['another environment', environmentProblems, 'deploy.yml', 'environment: production', 'environment: other'],
+  ['an input inside a command', commandProblems, 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" ${{ inputs.sha }}\n'],
+  ['a command in a block', commandProblems, 'deploy.yml', 'run: bash tools/get-tools.sh betterleaks gitleaks', 'run: |\n          echo ok'],
+  ['a check with one scanner', scannerProblems, 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" betterleaks\n'],
+  ['a check that installs one scanner', scannerProblems, 'deploy.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
+  ['a package check with one scanner', scannerProblems, 'ci.yml', 'package-content.mjs TestResults/package\n', 'package-content.mjs TestResults/package betterleaks\n'],
+  ['a package job that installs one scanner', scannerProblems, 'ci.yml', /(\n  package:\n[\s\S]*?get-tools\.sh betterleaks) gitleaks/, (all, start) => start],
+  ['a web job that installs one scanner', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
+  ['the install of the Windows job in another job', scannerProblems, 'ci.yml', /\n  lighthouse:\n[\s\S]*?\n    steps:\n/, (start) => `${start}      - run: bash tools/get-tools.sh betterleaks\n        shell: bash\n`],
+  ['another single scanner in the Windows job', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks\n', 'get-tools.sh gitleaks\n'],
+]) {
+  test(`its own rule catches ${name} with ${what}`, () => {
+    const original = read(name);
+    const changed = original.replace(from, typeof to === 'function' ? to : () => to);
+    assert.notEqual(changed, original, 'the sample no longer matches the workflow');
+    assert.notDeepEqual(problems(name, changed), []);
+  });
+}
+
+test('its own rule catches the login in a workflow of another name', () => {
+  assert.deepEqual(secretProblems('other.yml', read('deploy.yml')), loginLines);
 });
 
 for (const [what, name, from, to] of [
@@ -903,10 +1125,12 @@ for (const [what, name, from, to] of [
   ['a browser report read only after passed tests', 'ci.yml', '      - if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs', '      - run: node tools/gates/client-reports.mjs'],
   ['a browser report that is never read', 'ci.yml', 'if: ${{ !cancelled() }}\n        run: node tools/gates/client-reports.mjs', 'if: false\n        run: node tools/gates/client-reports.mjs'],
   ['no size check', 'ci.yml', '      - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot\n', ''],
+  ['no stylesheet check', 'ci.yml', '      - run: node tools/gates/theme-tokens.mjs OLMCP.Server/wwwroot\n', ''],
   ['no runtime check', 'ci.yml', '      - run: node tools/gates/runtime-packs.mjs\n', ''],
   ['a database script that is not run', 'ci.yml', /      - run: node tools\/gates\/apply-migrations\.mjs .*\n        env:\n          SQL_CONTAINER: .*\n/, ''],
   ['browser tests without the database settings', 'ci.yml', /(      - run: npm run e2e\n        working-directory: olmcp\.client\n)        env:\n(?:          .*\n){4}/, (all, step) => step],
   ['a check that cannot fail', 'ci.yml', 'run: npm audit', 'run: npm audit || true'],
+  ['no lint rule check', 'ci.yml', /      - run: >-\n(?: {10}.*\n)*? {10}tools\/gates\/lint-rules\.check\.mjs\n/, ''],
   ['a step in a comment', 'ci.yml', '      - run: npm run lint\n        working-directory: olmcp.client\n', '      # - run: npm run lint\n'],
   ['a step with a condition', 'ci.yml', '- run: npm run e2e\n', '- run: npm run e2e\n        if: false\n'],
   ['a job with a condition', 'hygiene.yml', '  hygiene:\n', '  hygiene:\n    if: false\n'],
@@ -963,7 +1187,9 @@ for (const [what, name, from, to] of [
   ['no start button', 'weekly.yml', '  workflow_dispatch:\n', ''],
   ['another time zone', 'weekly.yml', 'America/Chicago', 'America/New_York'],
   ['another browser choice', 'weekly.yml', 'browsers: all', 'browsers: chromium'],
-  ['a Firefox and WebKit install without its condition', 'ci.yml', "      - if: inputs.browsers == 'all'\n        run:", '      - run:'],
+  ['a weekly run without WebKit', 'ci.yml', '"firefox", "webkit"]', '"firefox"]'],
+  ['the same browser in each job', 'ci.yml', 'E2E_BROWSER: ${{ matrix.browser }}', 'E2E_BROWSER: chromium'],
+  ['a browser job that stops the others', 'ci.yml', '      fail-fast: false\n', ''],
   ['a group without the event name', 'ci.yml', 'ci-${{ github.event_name }}-', 'ci-'],
   ['no score check', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, ''],
   ['an upload of the Lighthouse reports', 'ci.yml', /      - run: node tools\/gates\/lighthouse-scores\.mjs .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/lighthouse\n'],
@@ -980,6 +1206,9 @@ for (const [what, name, from, to] of [
   ['no findings step', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, ''],
   ['the database uploaded', 'codeql.yml', 'upload-database: false', 'upload-database: true'],
   ['an upload of the results', 'codeql.yml', /      - run: node tools\/gates\/findings\.mjs codeql .*\n/, (step) => step + '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: ${{ runner.temp }}/codeql\n'],
+  ['no keep rules check', 'ci.yml', /      - run: >-\n(?: {10}.*\n)*? {10}tools\/deploy\/keep-rules\.check\.mjs\n/, ''],
+  ['a keep rules check with a condition', 'ci.yml', /      - run: (>-\n(?: {10}.*\n)*? {10}tools\/deploy\/keep-rules\.check\.mjs\n)/, (all, command) => `      - if: false\n        run: ${command}`],
+  ['a keep rules check that may skip', 'ci.yml', / {10}--test-reporter=.*\n(?= {10}tools\/deploy\/keep-rules\.check\.mjs\n)/, ''],
   // D-153 and the limits of D-149.
   ['a key kept on disk', 'codeql.yml', /(\n  scan:\n(?:.*\n)*?) {8}with:\n {10}persist-credentials: false\n/, (all, start) => start],
   ['one more permission for the scan', 'codeql.yml', '      security-events: write\n', '      security-events: write\n      actions: read\n'],
@@ -999,6 +1228,34 @@ for (const [what, name, from, to] of [
   ['an init step that limits the scan again', 'codeql.yml', '          build-mode: none\n', '          build-mode: none\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
   ['an analyze step that limits the scan again', 'codeql.yml', '          upload-database: false\n', '          upload-database: false\n        env:\n          CODEQL_ACTION_DIFF_INFORMED_QUERIES: "true"\n'],
   ['the overlay mode forced on', 'codeql.yml', 'QUERIES: "false"\n', 'QUERIES: "false"\n      CODEQL_OVERLAY_DATABASE_MODE: overlay\n'],
+  // DEP-01, DEP-08.
+  ['a push trigger', 'deploy.yml', '  workflow_dispatch:\n', '  push:\n    branches: [main]\n  workflow_dispatch:\n'],
+  ['a schedule', 'deploy.yml', '  workflow_dispatch:\n', '  schedule:\n    - cron: "17 4 * * 1"\n  workflow_dispatch:\n'],
+  ['a start from another workflow', 'deploy.yml', '  workflow_dispatch:\n', '  workflow_call:\n  workflow_dispatch:\n'],
+  ['a running deploy that is cancelled', 'deploy.yml', 'cancel-in-progress: false', 'cancel-in-progress: true'],
+  ['a group for each branch', 'deploy.yml', 'group: deploy', 'group: deploy-${{ github.ref }}'],
+  ['no time limit', 'deploy.yml', '    timeout-minutes: 45\n', ''],
+  ['deploy first in the choices', 'deploy.yml', '[dry-run, deploy, offline, online]\n        default: dry-run', '[deploy, dry-run, offline, online]\n        default: deploy'],
+  ['a box that is ticked at the start', 'deploy.yml', 'default: false', 'default: true'],
+  ['a tick that is not handed over', 'deploy.yml', '${{ inputs.database_script }}', '"true"'],
+  // DEP-02: nothing is built or handed over, and the package is the one of the typed commit.
+  ['a build step', 'deploy.yml', '      - run: node tools/deploy/deploy.mjs', '      - run: dotnet publish OLMCP.Server/OLMCP.Server.csproj\n      - run: node tools/deploy/deploy.mjs'],
+  ['an upload step', 'deploy.yml', /$/, '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n        with:\n          path: package\n'],
+  ['the tools of the typed commit', 'deploy.yml', 'persist-credentials: false\n', 'persist-credentials: false\n          ref: ${{ inputs.sha }}\n'],
+  ['the package of another commit', 'deploy.yml', 'DEPLOY_COMMIT: ${{ inputs.sha }}', 'DEPLOY_COMMIT: ${{ github.sha }}'],
+  ['an input inside a command', 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" ${{ inputs.sha }}\n'],
+  // DEP-05, D-303: who gets the login.
+  ['a stored secret in the check job', 'deploy.yml', inCheck, inCheck + password],
+  ['a secret with a name that is not on the list', 'deploy.yml', 'secrets.HOST_PASSWORD', 'secrets.OTHER_PASSWORD'],
+  ['a wider permission', 'deploy.yml', 'contents: read', 'contents: write'],
+  ['one more permission', 'deploy.yml', '      actions: read\n', '      actions: read\n      id-token: write\n'],
+  ['a check from any branch', 'deploy.yml', " && github.ref == 'refs/heads/main' }}", ' }}'],
+  ['a deploy from any branch', 'deploy.yml', " && github.ref == 'refs/heads/main' && (", ' && ('],
+  ['a deploy without a passed check', 'deploy.yml', "needs.check.result == 'success'", "needs.check.result != 'cancelled'"],
+  ['no environment', 'deploy.yml', '    environment: production\n', ''],
+  // D-325: only the Windows machine of "deploy" scans with betterleaks alone.
+  ['a check with one scanner', 'deploy.yml', '"$RUNNER_TEMP/package"\n', '"$RUNNER_TEMP/package" betterleaks\n'],
+  ['a package check with one scanner', 'ci.yml', 'package-content.mjs TestResults/package\n', 'package-content.mjs TestResults/package betterleaks\n'],
 ]) {
   test(`${name} with ${what} is refused`, () => {
     const original = read(name);

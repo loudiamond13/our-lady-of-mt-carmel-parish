@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
-import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -13,6 +13,10 @@ const script = fileURLToPath(new URL('./package-content.mjs', import.meta.url));
 const toolsDir = fileURLToPath(new URL('..', import.meta.url));
 
 const settings = '{\n  "AllowedHosts": "*"\n}\n';
+const hidden = (...names) => names.map((name) => `<add segment="${name}" />`).join('');
+const webConfig = (inside) =>
+  `<configuration><system.webServer><security><requestFiltering>${inside}</requestFiltering></security></system.webServer></configuration>\n`;
+const goodWebConfig = webConfig(`<hiddenSegments>${hidden('logs', 'keep')}</hiddenSegments>`);
 const needed = [
   'app/OLMCP.Server.exe',
   'app/OLMCP.Server.dll',
@@ -20,6 +24,7 @@ const needed = [
   'app/coreclr.dll',
   'app/Microsoft.Data.SqlClient.dll',
   'app/appsettings.json',
+  'app/web.config',
   'app/wwwroot/index.html',
   'database/migrations.sql',
   'THIRD-PARTY-NOTICES.txt',
@@ -39,7 +44,8 @@ async function makePackage(t) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const folder = join(root, 'package');
   await write(root, 'OLMCP.Server/appsettings.json', settings);
-  for (const name of good) await write(folder, name, name.endsWith('appsettings.json') ? settings : 'words\n');
+  const contents = { 'app/appsettings.json': settings, 'app/web.config': goodWebConfig };
+  for (const name of good) await write(folder, name, contents[name] ?? 'words\n');
   return {
     root,
     folder,
@@ -136,6 +142,8 @@ for (const name of [
   'app/wwwroot/.vite/manifest.json',
   'app/.git/config',
   'app/Logs/today.txt',
+  'app/Keep/marker.txt',
+  'app/wwwroot/data/keep/marker.txt',
   'database/old.log',
 ]) {
   test(`${name} is refused`, async (t) => {
@@ -146,7 +154,7 @@ for (const name of [
 
     assert.equal(result.status, 1, result.output);
     // A banned folder is named itself.
-    const named = /^(.*?(?:\.vite|\.git|Logs))\//.exec(name)?.[1] ?? name;
+    const named = /^(.*?(?:\.vite|\.git|Logs|Keep|keep))\//.exec(name)?.[1] ?? name;
     assert.ok(result.output.includes(named), result.output);
   });
 }
@@ -230,6 +238,9 @@ const notAllowed = [
   'app/wwwroot/assets/.NPMRC',
   'app/dump.sql',
   'app/wwwroot/data/site.SQL',
+  'app/app_offline.htm',
+  'app/wwwroot/APP_OFFLINE.HTM',
+  'app/wwwroot/assets/App_Offline.htm',
 ];
 
 for (const name of notAllowed) {
@@ -297,11 +308,47 @@ test('copies in capitals and names that only hold such a word have no findings',
   assert.deepEqual(checkPaths([...good, ...paths]), []);
 });
 
-test('an empty logs folder is refused', async (t) => {
-  const sample = await makePackage(t);
-  await mkdir(join(sample.folder, 'app', 'logs'));
+for (const name of ['logs', 'keep']) {
+  test(`an empty ${name} folder is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await mkdir(join(sample.folder, 'app', name));
 
-  refused(check(sample), 'app/logs');
+    refused(check(sample), `"app/${name}": not allowed in the package`);
+  });
+}
+
+for (const [what, content, missing] of [
+  ['hides no folder', webConfig(''), ['logs', 'keep']],
+  ['hides only logs', webConfig(`<hiddenSegments>${hidden('logs')}</hiddenSegments>`), ['keep']],
+  ['hides only keep', webConfig(`<hiddenSegments>${hidden('keep')}</hiddenSegments>`), ['logs']],
+  ['names them in a comment', webConfig(`<!-- <hiddenSegments>${hidden('logs', 'keep')}</hiddenSegments> -->`), ['logs', 'keep']],
+  ['names them outside the hidden list', webConfig(`<hiddenSegments></hiddenSegments>${hidden('logs', 'keep')}`), ['logs', 'keep']],
+]) {
+  test(`a web.config that ${what} is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add('app/web.config', content);
+
+    const result = check(sample);
+
+    for (const name of missing) refused(result, `"app/web.config": does not hide the folder ${name}`);
+    assert.equal(result.output.match(/does not hide/g).length, missing.length, result.output);
+  });
+}
+
+test('every web.config of the package is checked', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/wwwroot/Web.Config', webConfig(''));
+
+  refused(check(sample), '"app/wwwroot/Web.Config": does not hide the folder logs');
+});
+
+test('the tracked web.config hides both folders', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/web.config', await readFile(join(toolsDir, '..', 'OLMCP.Server', 'web.config')));
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
 });
 
 for (const [what, make] of [
@@ -365,6 +412,84 @@ for (const key of ['ConnectionStrings', 'connectionstrings', 'CONNECTIONSTRINGS:
     assert.ok(!result.output.includes('differs'), result.output);
   });
 }
+
+// The lock is on when nothing is set, so the package brings no setting of it (D-244).
+for (const key of ['Preview', 'preview:Lock', 'PREVIEW', 'Site', 'site:Address', 'SITE']) {
+  test(`settings with the key ${key} are refused, also when the tracked file has it`, async (t) => {
+    const sample = await makePackage(t);
+    const content = `{\n  // words\n  "${key}": {},\n}\n`;
+    await sample.add('app/appsettings.json', content);
+    await write(sample.root, 'OLMCP.Server/appsettings.json', content);
+
+    const result = check(sample);
+
+    refused(result, 'app/appsettings.json');
+    assert.match(result.output, /Preview or Site/);
+    assert.ok(!result.output.includes('differs'), result.output);
+  });
+}
+
+test('the words Preview and Site as values are not a setting', async (t) => {
+  const sample = await makePackage(t);
+  const content = '{\n  "Name": "Preview",\n  "Other": ["Site"],\n  "WebSite": {}\n}\n';
+  await sample.add('app/appsettings.json', content);
+  await write(sample.root, 'OLMCP.Server/appsettings.json', content);
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
+});
+
+const published = (inside, start = '') =>
+  webConfig(`<hiddenSegments>${hidden('logs', 'keep')}</hiddenSegments>`).replace(
+    '</system.webServer>',
+    `<aspNetCore processPath=".\\OLMCP.Server.exe" ${start} hostingModel="inprocess">${inside}</aspNetCore></system.webServer>`,
+  );
+const variable = (name) =>
+  `<environmentVariables><environmentVariable name="${name}" value="words" /></environmentVariables>`;
+
+for (const [title, config] of [
+  ['a variable that switches the lock', published(variable('Preview__Lock'))],
+  ['a variable of the code in small letters', published(variable('preview__code'))],
+  ['a variable of the site address', published(variable('Site__Address'))],
+  ['a variable that names the environment', published(variable('ASPNETCORE_ENVIRONMENT'))],
+  ['the other variable that names the environment', published(variable('DOTNET_ENVIRONMENT'))],
+  ['a setting on the start command', published('', 'arguments="--Preview:Lock=off"')],
+  ['the lock behind the first prefix that the app reads', published(variable('ASPNETCORE_Preview__Lock'))],
+  ['the lock behind the other prefix', published(variable('DOTNET_Preview__Lock'))],
+  ['a name in single quotes', published(variable('ASPNETCORE_ENVIRONMENT').replaceAll('"', "'"))],
+  ['the environment on the start command', published('', 'arguments="--environment Development"')],
+  ['the environment after a slash', published('', 'arguments="/environment Development"')],
+  ['the environment with no sign before it', published('', 'arguments="environment=Development"')],
+]) {
+  test(`a web.config with ${title} is refused`, async (t) => {
+    const sample = await makePackage(t);
+    await sample.add('app/web.config', config);
+
+    const result = check(sample);
+
+    refused(result, 'app/web.config');
+    assert.match(result.output, /could open the lock/);
+  });
+}
+
+test('the web.config of the publish step passes', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/web.config', `<!-- Preview:Lock -->\n${published('', 'stdoutLogEnabled="false"')}`);
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
+});
+
+test('a web.config with a variable that opens nothing passes', async (t) => {
+  const sample = await makePackage(t);
+  await sample.add('app/web.config', published(variable('DOTNET_GCHeapHardLimit')));
+
+  const result = check(sample);
+
+  assert.equal(result.status, 0, result.output);
+});
 
 test('a planted value in the settings and in the database script is found by both scanners', async (t) => {
   const sample = await makePackage(t);
@@ -444,4 +569,77 @@ test('a missing scanner ends with 2, and so does a missing folder name', async (
   assert.equal(missing.status, 2, missing.stderr);
   assert.match(missing.stderr, /tools\/get-tools\.sh betterleaks/);
   assert.equal(unnamed.status, 2, unnamed.stderr);
+});
+
+// The names of the scanners that a run asks for, and how it ends.
+async function scannersUsed(t, ...choice) {
+  const { root, folder } = await makePackage(t);
+  const used = [];
+  const lines = [];
+  const say = (line) => lines.push(line);
+  const scan = (scanner) => {
+    used.push(scanner);
+    return [];
+  };
+  const status = run([folder, ...choice], { root, scan, log: say, report: say });
+  return { status, used, output: lines.join('\n') };
+}
+
+test('D-325: with no choice both scanners check the package', async (t) => {
+  const { status, used, output } = await scannersUsed(t);
+
+  assert.equal(status, 0, output);
+  assert.deepEqual(used, ['betterleaks', 'gitleaks']);
+});
+
+test('D-325: betterleaks alone checks the package when it is asked for by name', async (t) => {
+  const { status, used, output } = await scannersUsed(t, 'betterleaks');
+
+  assert.equal(status, 0, output);
+  assert.deepEqual(used, ['betterleaks']);
+});
+
+test('D-325: any other choice ends with 2, and nothing is scanned', async (t) => {
+  for (const choice of [
+    [''],
+    ['gitleaks'],
+    ['both'],
+    ['BetterLeaks'],
+    ['betterleaks '],
+    ['betterleaks,gitleaks'],
+    ['--betterleaks'],
+    [undefined],
+    ['betterleaks', 'gitleaks'],
+    ['betterleaks', 'betterleaks'],
+  ]) {
+    const { status, used, output } = await scannersUsed(t, ...choice);
+
+    assert.equal(status, 2, `${JSON.stringify(choice)}\n${output}`);
+    assert.deepEqual(used, [], JSON.stringify(choice));
+    assert.match(output, /could not run/);
+  }
+});
+
+// The Windows deploy machine: the tools, with betterleaks and no gitleaks.
+test('D-325: a machine with betterleaks only can check, when betterleaks is named', async (t) => {
+  const { folder } = await makePackage(t);
+  const copy = await mkdtemp(join(tmpdir(), 'olmcp-tools-'));
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  await cp(toolsDir, join(copy, 'tools'), {
+    recursive: true,
+    filter: (source) => !basename(source).startsWith('gitleaks'),
+  });
+  await write(copy, 'OLMCP.Server/appsettings.json', settings);
+  const start = (...args) =>
+    spawnSync(process.execPath, [join(copy, 'tools', 'gates', 'package-content.mjs'), ...args], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+
+  const named = start(folder, 'betterleaks');
+  const unnamed = start(folder);
+
+  assert.equal(named.status, 0, named.stderr);
+  assert.equal(unnamed.status, 2, unnamed.stderr);
+  assert.match(unnamed.stderr, /tools\/get-tools\.sh gitleaks/);
 });

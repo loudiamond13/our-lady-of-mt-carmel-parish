@@ -35,12 +35,15 @@ public sealed class EndpointPolicyTests
         Assert.Empty(Undeclared(Endpoints(app)));
     }
 
+    // The lock stands before routing, so it adds no route.
     [Theory]
-    [InlineData("Testing")]
-    [InlineData("Development")]
-    public void ThePublicRoutesAreExactlyTheListedOnes(string environment)
+    [InlineData("Testing", "off")]
+    [InlineData("Development", "off")]
+    [InlineData("Testing", null)]
+    [InlineData("Development", "on")]
+    public void ThePublicRoutesAreExactlyTheListedOnes(string environment, string? previewLock)
     {
-        using var app = AppFactory.WithoutDatabase(environment);
+        using var app = AppFactory.WithoutDatabase(environment, previewLock: previewLock);
 
         Assert.Equal(PublicRoutes, Public(Endpoints(app)));
     }

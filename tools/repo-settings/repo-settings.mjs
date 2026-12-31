@@ -108,7 +108,7 @@ const read = (gh, path) => bodyOf(ask(gh, 'GET', path));
 
 const kindOf = (value) => (value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value);
 // What tells two entries of one list apart. Account ids are left out of the output.
-const nameOf = (item) => item?.type ?? item?.context ?? item?.actor_type ?? item;
+const nameOf = (item) => item?.name ?? item?.type ?? item?.context ?? item?.actor_type ?? item;
 const show = (value) => JSON.stringify(value);
 
 // Notes each planned value that GitHub does not show. Fields that GitHub adds are ignored.
@@ -189,21 +189,39 @@ function plan({ repo, steps, log }) {
     log(`${index + 1}. ${name}`);
     log(`   ${method} repos/${repo}${path}${body === undefined ? '' : ` ${show(body)}`}`);
   });
-  log('The rule is sent only when no rule of that name exists. --apply sends the calls, --check reads them back.');
+  log('The rule is sent only when no rule of that name exists, and the branch only when no branch or tag is listed.');
+  log('--apply sends the calls, --check reads them back.');
   log('--update-rule changes a rule that exists, after a yes.');
   return 0;
 }
 
+// What GitHub holds for a step that is not sent over it: the rule, or a list that the step adds to.
+function held(gh, base, { body, isRule, addsTo, readPath }) {
+  if (isRule) return readRules(gh, base, body.name).found;
+  if (!addsTo) return undefined;
+  const answer = read(gh, `${base}${readPath}`);
+  const list = answer?.[addsTo];
+  if (!Array.isArray(list) || !list.every((item) => kindOf(item) === 'object')) {
+    throw new Unreadable(`${addsTo}: a shape that is not known`);
+  }
+  return list.length === 0 && answer.total_count === 0 ? undefined : answer;
+}
+
 // Sends one step. False means that nothing after it may be sent.
-function send({ name, method, path, body, isRule }, { base, gh, log, error }) {
-  const { found } = isRule ? readRules(gh, base, body.name) : {};
+function send(step, { base, gh, log, error }) {
+  const { name, method, path, body, expect = body, isRule } = step;
+  const found = held(gh, base, step);
   if (found) {
     const report = { different: [], unknown: [] };
-    compare(body, found, '', report);
+    compare(expect, found, '', report);
     if (report.unknown.length > 0) throw new Unreadable(report.unknown.join(', '));
     if (report.different.length > 0) {
       for (const line of report.different) error(`different: ${name}: ${line}`);
-      error('stopped: a rule of this name exists and differs. It was not changed.');
+      error(
+        isRule
+          ? 'stopped: a rule of this name exists and differs. It was not changed.'
+          : 'stopped: the list differs from the plan. Nothing was removed or added.',
+      );
       return false;
     }
     log(`already as planned: ${name}`);
@@ -234,6 +252,32 @@ function apply({ repo, steps, gh, log, error }) {
   return 0;
 }
 
+// D-388: only a login in the environment production is kept from other branches.
+export const hostSecrets = ['HOST_SERVER', 'HOST_SITE', 'HOST_USER', 'HOST_PASSWORD', 'SITE_ADDRESS'];
+const loginStep = { name: 'The login of the host is only in the environment production (D-388)' };
+
+// GitHub gives the names of secrets here, never a value. Other names are not printed.
+function checkLogin(gh, base, report) {
+  const names = (path, field) => {
+    const { total_count, [field]: list } = read(gh, `${base}/${path}?per_page=100`) ?? {};
+    if (!Array.isArray(list) || !list.every((entry) => typeof entry?.name === 'string') || total_count !== list.length) {
+      throw new Unreadable(`the list of ${field} is not complete, or has a shape that is not known`);
+    }
+    return list.map((entry) => entry.name);
+  };
+  const look = (path, where) => {
+    const stored = names(path, 'secrets').map((name) => name.toUpperCase());
+    for (const name of hostSecrets.filter((entry) => stored.includes(entry))) {
+      report.different.push(`${name}: ${where}. It belongs in the environment production only.`);
+    }
+  };
+  look('actions/secrets', 'any branch could read it');
+  for (const place of names('environments', 'environments')) {
+    if (place.toLowerCase() === 'production') continue;
+    look(`environments/${encodeURIComponent(place)}/secrets`, `it is also in the environment ${show(place)}`);
+  }
+}
+
 function check({ repo, steps, gh, log, error }) {
   const base = `repos/${repo}`;
   const top = read(gh, base);
@@ -250,19 +294,36 @@ function check({ repo, steps, gh, log, error }) {
     if (found) compare(body, found, '', report);
     else report.different.push('there is no rule of this name');
   };
-  const setting = ({ path, body, expect = body, readStatus, offStatus }, report) => {
-    const answer = path === '' ? { status: 200, body: top } : ask(gh, 'GET', `${base}${path}`);
-    if (answer.status === offStatus) report.different.push('off');
-    else if (answer.status !== (readStatus ?? 200)) report.unknown.push(said(answer));
-    else if (readStatus === undefined) compare(expect, answer.body, '', report);
+  // The addresses of the settings that are not there.
+  const gone = [];
+  const setting = (step, report) => {
+    const { path, readPath = path, body, expect = body, readStatus, offStatus, off = 'off', ifNull = {} } = step;
+    const answer = path === '' ? { status: 200, body: top } : ask(gh, 'GET', `${base}${readPath}`);
+    if (answer.status === offStatus) {
+      report.different.push(off);
+      gone.push(path);
+    } else if (answer.status !== (readStatus ?? 200)) report.unknown.push(said(answer));
+    else if (readStatus === undefined) {
+      // GitHub gives null for a limit that is off. That is a difference, not an unknown shape.
+      const lifted = Object.keys(ifNull).filter((field) => answer.body?.[field] === null);
+      for (const field of lifted) report.different.push(`${field}: ${ifNull[field]}`);
+      const rest = Object.entries(expect ?? {}).filter(([field]) => !lifted.includes(field));
+      compare(lifted.length > 0 ? Object.fromEntries(rest) : expect, answer.body, '', report);
+    }
   };
 
   let differences = 0;
   let unknown = 0;
-  for (const step of steps) {
+  for (const step of [...steps, loginStep]) {
+    // What belongs to a missing setting has nothing of its own to report.
+    if (gone.some((path) => step.path?.startsWith(`${path}/`))) {
+      log(`not checked: ${step.name}: what it belongs to is not there`);
+      continue;
+    }
     const report = { different: [], unknown: [] };
     try {
-      (step.isRule ? rule : setting)(step, report);
+      if (step === loginStep) checkLogin(gh, base, report);
+      else (step.isRule ? rule : setting)(step, report);
     } catch (problem) {
       if (!(problem instanceof Unreadable)) throw problem;
       report.unknown.push(problem.message);

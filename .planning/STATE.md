@@ -1,21 +1,21 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 3
-current_phase_name: Design system, shells and early deploy
+current_phase: 4
+current_phase_name: Roles data, audit writer and email
 status: planning
-stopped_at: Phase 02 complete, ready to plan Phase 3
-last_updated: "2026-12-26T21:43:38.503Z"
-last_activity: 2026-12-26
-last_activity_desc: Phase 02 complete, transitioned to Phase 3
-state_head: 3214f94bfc845e57cae491d20d5ff950389b4091
+stopped_at: Phase 3 complete, ready to plan Phase 4
+last_updated: "2026-12-31T03:38:55.286Z"
+last_activity: 2026-12-30
+last_activity_desc: Phase 3 complete, transitioned to Phase 4
+state_head: c8a7219eea933f2354cf35c5f7c5fb5f4db3392e
 progress:
   total_phases: 12
-  completed_phases: 2
-  total_plans: 51
-  completed_plans: 51
-  percent: 17
+  completed_phases: 3
+  total_plans: 86
+  completed_plans: 84
+  percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-26T18:59:43-06:00"
+updated: "2026-12-30T21:39:15-06:00"
 ---
 
 # Project State
@@ -25,21 +25,21 @@ updated: "2026-12-26T18:59:43-06:00"
 See: .planning/PROJECT.md (updated 2026-12-26)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 3: Design system, shells and early deploy
+**Current focus:** The merge of Phase 3 (owner), then planning Phase 4
 
 ## Current Position
 
-Phase: 3: Design system, shells and early deploy
+Phase: 4 — Roles data, audit writer and email
 Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-26: Phase 02 complete, transitioned to Phase 3
+Status: Ready to plan. The merge of Phase 3 waits for the owner (`03-MERGE-STEPS.md`)
+Last activity: 2026-12-30 — Phase 3 complete, transitioned to Phase 4
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 25%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 51
+- Total plans completed: 84
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -49,6 +49,7 @@ Progress: [██░░░░░░░░] 17%
 |-------|-------|-------|----------|
 | 1 | 15 | - | - |
 | 02 | 36 | - | - |
+| 3 | 33 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -107,6 +108,39 @@ Progress: [██░░░░░░░░] 17%
 | Phase 02 P34 | 6 min | 3 tasks | 11 files |
 | Phase 02 P31 | 10 min | 4 tasks | 6 files |
 | Phase 02 P36 | 17 min | 3 tasks | 9 files |
+| Phase 03 P01 | 19 min | 3 tasks | 27 files |
+| Phase 03 P02 | 9 min | 3 tasks | 10 files |
+| Phase 03 P03 | 11 min | 3 tasks | 8 files |
+| Phase 03 P04 | 6min | 2 tasks | 4 files |
+| Phase 03 P05 | 5 min | 2 tasks | 3 files |
+| Phase 03 P06 | 12 min | 2 tasks | 12 files |
+| Phase 03 P07 | 7 min | 2 tasks | 2 files |
+| Phase 03 P08 | 17 min | 3 tasks | 10 files |
+| Phase 03 P09 | 9 min | 3 tasks | 5 files |
+| Phase 03 P10 | 10 min | 2 tasks | 11 files |
+| Phase 03 P11 | 11 min | 3 tasks | 11 files |
+| Phase 03 P12 | 23 min | 2 tasks | 13 files |
+| Phase 03 P13 | 11 min | 2 tasks | 6 files |
+| Phase 03 P14 | 11 min | 2 tasks | 6 files |
+| Phase 03 P15 | 12 min | 2 tasks | 5 files |
+| Phase 03 P16 | 22min | 2 tasks | 19 files |
+| Phase 03 P19 | 17 min | 3 tasks | 11 files |
+| Phase 03 P23 | 18min | 3 tasks | 16 files |
+| Phase 03 P25 | 26min | 3 tasks | 16 files |
+| Phase 03 P27 | 37min | 2 tasks | 13 files |
+| Phase 03 P34 | 33min | 2 tasks | 18 files |
+| Phase 03 P08 | 27min | 3 tasks | 12 files |
+| Phase 03 P34 | 48 min | 2 tasks | 23 files |
+| Phase 03 P18 | 23min | 2 tasks | 14 files |
+| Phase 03 P20 | 27 min | 3 tasks | 19 files |
+| Phase 03 P21 | 29min | 2 tasks | 9 files |
+| Phase 03 P17 | 12 min | 2 tasks | 6 files |
+| Phase 03 P22 | 45min | 2 tasks | 15 files |
+| Phase 03 P24 | 36 min | 2 tasks | 21 files |
+| Phase 03 P26 | 40min | 3 tasks | 30 files |
+| Phase 03 P28 | 65 min | 3 tasks | 22 files |
+| Phase 03 P29 | 70min | 2 tasks | 12 files |
+| Phase 03 P30 | 45 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -211,6 +245,93 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 02]: 02-31: the merge script wants its own pull request in the list of open ones only while it is open, so a closed one is still refused with 1
 - [Phase 02]: 02-31: the rule update hides any id inside a setting that only GitHub has
 - [Phase 02]: 02-36: the console watch runs from load to the last clean-up, and a kept console function still reaches it
+- [Phase 03]: 03-01: the 404 answer holds no description, because no words are approved for one, and a page file without both head markers is sent as it is
+- [Phase 03]: 03-02: the two font names are on GitHub's dependency review list too, as D-94 keeps it in step with the exceptions file
+- [Phase 03]: 03-02: no page or API address may use logs or keep as one of its parts, because IIS refuses it on the host
+- [Phase 03]: 03-03: the client has a seventh error kind, rejected, for refusals such as 400, 409 and 429
+- [Phase 03]: 03-03: the admin import lint rule covers every file outside modules/admin and layouts/Admin*
+- [Phase 03]: 03-03: Phase 5 must run the sign-in refresh call through its own client from createClient(), or it waits for itself
+- [Phase 03]: Deploy package scripts take the commit from DEPLOY_COMMIT and unpack with PowerShell Expand-Archive (powershell.exe on Windows, pwsh on Linux)
+- [Phase 03]: The download script checks the zip file list before unpacking and never prints the error text of gh, only its HTTP number
+- [Phase 03]: 03-05: --apply adds main only to an empty branch list; any other branch or tag rule is named and left alone
+- [Phase 03]: 03-05: the settings script does not list secret names; DEP-05 stays open until Plan 32 creates the environment
+- [Phase 03]: Browser tests import test and expect from e2e/support/watch; new pages go into the list in e2e/support/screens
+- [Phase 03]: An expected bad status names its address and status, and the answer and its console line must both come
+- [Phase 03]: The size check reads admin code as files under src/modules/admin, the admin layout and two phrases; a file that the build folds into a public page is left to the lint rule
+- [Phase 03]: 03-08: lucide-react and TanStack Query are not installed. New findings showed, so the owner is asked first
+- [Phase 03]: 03-08: the stylesheet check refuses unlisted fonts, sizes, radii, shadows, ranges and animations, not only colors. A new token goes in index.css and theme-tokens.mjs
+- [Phase 03]: 03-09: the calls that put or remove the offline page do not skip it, or they would do nothing
+- [Phase 03]: 03-09: the site name is the destination path, so msdeploy gets it on the command line; it is never printed, and the owner has not ruled on this
+- [Phase 03]: 03-09: the offline page words sit in the middle of the screen; the contract does not say, and the owner has not ruled
+- [Phase 03]: 03-10: a busy button has no look of its own yet, because the UI contract gives none; the owner has not ruled
+- [Phase 03]: 03-10: skeleton text shapes keep the height the browser gives them, so two lines of a tight title touch; the owner has not ruled
+- [Phase 03]: 03-10: the secondary button takes the size of the message button and buttons show the hand pointer; the owner has not ruled
+- [Phase 03]: 03-11: the ground in the arch is the brighter blue, so the ridgeline stays whole in front of it; the contract names no color per part and the owner has not ruled
+- [Phase 03]: 03-11: the share picture breaks the name as 'Our Lady of' and 'Mt. Carmel Parish', with the home heading's line height and letter spacing; the owner has not ruled
+- [Phase 03]: 03-12: a press outside a menu counts when the press is finished, so a menu that pushes the page down does not move what is pressed
+- [Phase 03]: 03-12: the skip link has the secondary button look, as the contract gives none; the owner has not ruled
+- [Phase 03]: 03-12: an open menu stays open on Back and Forward, as D-295 does not list it; the owner has not ruled
+- [Phase 03]: 03-12: no later plan says where the Announcer goes on the page; Plan 16 or Plan 26 has to add it
+- [Phase 03]: 03-13: only the exact word off switches the preview lock off, so Off and OFF keep it on; the owner has not ruled
+- [Phase 03]: 03-13: a preview code with small letters in the host setting counts as no code, while a typed code may have them; the owner has not ruled
+- [Phase 03]: 03-14: a 503 that is the app's own health answer does not count as stopped, because the app still runs then
+- [Phase 03]: 03-14: the website address and the package folder are checked before the offline page goes up
+- [Phase 03]: 03-14: a stop signal after the offline page was removed puts it up again
+- [Phase 03]: 03-14: after a failed first upload of the offline page the script looks at the host, so the closing line stays true
+- [Phase 03]: 03-15: the step of the keep rule check in CI uses the skip reporter, as D-84 asks
+- [Phase 03]: 03-15: the real Web Deploy lists lines about the path of one file; only those kinds are not counted as files, an unknown kind still counts toward the removal limit
+- [Phase 03]: 03-16: each visit's first history entry gets a key of its own, so a new visit starts at the top
+- [Phase 03]: 03-16: the first load placeholder stays on the root route, or a reload loses its place (matters for Plan 26)
+- [Phase 03]: 03-16: the Announcer is in RootLayout; skip link and main id are left to Plans 18 and 20
+- [Phase 03]: 03-16: the two links of page not found are 16 px, as the contract gives no size; the owner has not ruled
+- [Phase 03]: 03-19: admin tab titles are the page name with 'OLMC Admin', as UP-24 decided by D-292 shows
+- [Phase 03]: 03-19: the card title is the tab title, og:type is website and admin pages get the card too; the owner has not ruled
+- [Phase 03]: 03-19: Site:Address may end with one slash; the owner has not ruled
+- [Phase 03]: 03-19: a page is listed by search engines only with Listed: true in PageList
+- [Phase 03]: 03-23: the lock opens only GET and HEAD on its named addresses; every other method without a pass gets Coming soon, so plan 25 must let POST /preview through
+- [Phase 03]: 03-23: the package check also refuses a web.config that sets Preview, Site or the environment name
+- [Phase 03]: Only /preview, by its exact name, takes POST without a pass; every other method and address stays closed
+- [Phase 03]: An empty code and a form the page could not have sent are not counted as tries (plan 03-25, open for the owner)
+- [Phase 03]: Browser tests that need the lock use lockedOrigin, traces off, and share 20 wrong codes per run
+- [Phase 03]: 03-27: the app writes no keep/marker.txt inside a code repository, so a developer's PC gets none (the owner has not ruled)
+- [Phase 03]: 03-27: the framework's start lines that name the app's address and folder are no longer written, also not in the developer's console (the owner has not ruled)
+- [Phase 03]: 03-27: a line about the host holds numbers and yes or no only; the first request line is written outside the request so it gets no path
+- [Phase 03]: 03-34: a page file loads through the route's loader (lazyPage), not the router's lazy, which shows no error part when it fails. Plan 20 must do the same for the admin layout
+- [Phase 03]: 03-34: when the one more try fails, the page is opened fresh at once; focus reads the heading and the polite line reads the second sentence (the owner has not ruled)
+- [Phase 03]: 03-08: lucide-react 1.90.0 and @tanstack/react-query 5.108.7 are installed (D-323, D-322). The first test that imports one adds it to optimizeDeps.include in vite.config.ts
+- [Phase 03]: 03-08: new TanStack reports cannot touch the app only while the query client keeps networkMode 'always' and retry false and no mutation uses a scope (see 03-08-SUMMARY.md)
+- [Phase 03]: 03-34: a failed early read is removed from the store so the next page reads for itself (reading of D-322: removing is not a query reset; the owner has not ruled)
+- [Phase 03]: 03-34: a reading service is a plain object typed ReadingQuery; TanStack queryOptions() results do not fit, as their type allows select and initialData
+- [Phase 03]: 03-34: the first page with data sets its own staleTime (not decided), draws stored data before an error, and its Try again calls refetch, never a reset
+- [Phase 03]: 03-18: the tablet header menu is named Main, as in the designed screen; the contract gives it no name
+- [Phase 03]: 03-18: a phone reads the home link as it shows, without Parish; the owner has not ruled
+- [Phase 03]: 03-18: Give Online keeps its look on its own page, as gold words on white fail contrast
+- [Phase 03]: Plan 03-20: the admin layout is a route without an address loaded with lazyPage; admin titles and items stay in admin files, the router names only addresses and import()
+- [Phase 03]: Plan 03-20: a tablet screen reader hears the full name Weekly Bulletins (PDF), as the contract changes only two names (reading, the owner has not ruled)
+- [Phase 03]: Plan 03-20: when the admin layout file itself cannot load, the load error stands alone and the tab keeps the server's title (reading, the owner has not ruled)
+- [Phase 03]: Plan 03-21: the home heading keeps letter spacing -0.035em at every size, as the type table and screens give it (reading, the owner has not ruled)
+- [Phase 03]: Plan 03-21: the ridgeline draws one cut picture for each screen range, so it cannot cause sideways scroll
+- [Phase 03]: Plan 03-21: a picture that failed is removed, because the browser draws a grey frame around it
+- [Phase 03]: Plan 03-17: betterleaks alone is asked for as a second argument of package-content.mjs and download-package.mjs; deploy.yml gives the login to one PowerShell step
+- [Phase 03]: Plan 03-35: the branch is in a pull request that is not for merging yet; all checks of a pull request pass on GitHub, and Web Deploy keeps the kept folders there
+- [Phase 03]: Phone menus (03-22): below 768px a fixed bottom menu and a More sheet, with the room for them kept by the footer
+- [Phase 03]: Phone menus (03-22): viewport-fit=cover added; the body keeps the sides clear of a notch and each fixed part adds its own safe area
+- [Phase 03]: Phone menus (03-22): with enlarged text the bottom menu wraps to a second row, whole words. Executor reading, the owner has not ruled
+- [Phase 03]: [03-24] The admin layout gives the tab the name of an admin page that could not load. LoadError takes the layout's look from the outlet context and imports no admin file. The owner has not ruled
+- [Phase 03]: [03-24] On a phone the admin panel's margins and padding stay in px when text grows, so long words fit at 200%. The owner has not ruled
+- [Phase 03]: [03-24] PUB-13 is marked done. WEB-09 stays open: no email exists yet. ADM-01 and LOAD-04 wait for later plans
+- [Phase 03]: Between the public site and the admin portal the present page stays, busy, and Loading is said: a layout has no shapes of the other one (03-26)
+- [Phase 03]: The first load of an admin address shows the menu shapes and an empty busy page area: public files hold no admin title (03-26)
+- [Phase 03]: The open page is hidden by a rule on the main area while shapes show, so nothing is put between the two (03-26)
+- [Phase 03]: The start message is pure style: a 15 second delayed step, and at once with the scripting media rule (03-26)
+- [Phase 03]: B-100 is settled by the contract: the admin name wraps beside the button, and the 40 px mark and side spaces do not grow with the text
+- [Phase 03]: The offline page gives its letter sizes in rem, so it follows the reader's text size like the other pages
+- [Phase 03]: The phone browser project measures the phone sizes and the very low screen only; the desktop project measures every size
+- [Phase 03]: Focus on the header, footer or bottom menu is handed to the same control when the first page arrives (03-29)
+- [Phase 03]: The words under a loading shape are not visible, so no contrast check reads them (03-29)
+- [Phase 03]: A11Y-03 stays open: phase 3 has nothing that saves, cancels or deletes (03-29, owner to confirm)
+- [Phase 03]: 03-30: a page that gets built is marked ready in its list; tools/launch-check/not-ready.mjs lists the others (19 today) and is run before the lock is switched off
+- [Phase 03]: 03-30: every limit holds on the finished layouts with no limit changed; public 117.6 KB, admin 120.7 KB, Lighthouse middle 100
 
 ### Pending Todos
 
@@ -229,12 +350,13 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - Phase 3: check the memory use of the server's garbage collection against the 200 MB limit.
 
 **Ask now, because answers take time:**
-- Phase 3, host support: how the 256 MB is measured
-- Phase 3, owner: which data center the parish account is in
-- Phase 4, owner: mailboxes with other providers, and existing SPF, DKIM and DMARC records (kept out of git)
+- Phase 6, owner: buys the hosting and the domain before the phase starts (D-339)
+- Phase 6, host support: how the 256 MB is measured
+- Phase 6, owner: mailboxes with other providers, and existing SPF, DKIM and DMARC records, if there are any (kept out of git)
 - Phase 7, owner and parish: a Cloudinary account with PDF delivery on, and who answers for privacy
 - Phase 8, parish office: holy days, fiesta date, chapels and Mass types
 - Phase 12, parish: real details and photos to replace the placeholders
+- 03-14: before plan 06-01 the owner decides how the first deploy gets past the wait for the app to stop, on an empty site folder (open point 1 of 03-14-SUMMARY.md)
 
 ### Quick Tasks Completed
 
@@ -247,6 +369,13 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 | 261224-uju | Build rulings D-170, D-171, D-173, D-175, D-176 and D-179 to D-181 | 2026-12-24 | b688440 | [261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-](./quick/261224-uju-build-rulings-d-170-d-171-d-173-d-175-d-/) |
 | 261225-2fr | Build rulings D-184 and D-186 | 2026-12-25 | 785c2cc | [261225-2fr-build-rulings-d-184-and-d-186](./quick/261225-2fr-build-rulings-d-184-and-d-186/) |
 | 261226-g17 | Merge and rule window with buttons: D-224 and D-234 to D-240 | 2026-12-26 | f6338d5 | [261226-g17-merge-and-rule-window-with-buttons](./quick/261226-g17-merge-and-rule-window-with-buttons/) |
+| 261229-fr1 | Build rulings D-326, D-328 and D-330; D-327 waits for the owner | 2026-12-29 | 953965e | [261229-fr1-build-rulings-d-326-to-d-330](./quick/261229-fr1-build-rulings-d-326-to-d-330/) |
+| 261229-gw2 | Build rulings D-332 and D-333 | 2026-12-29 | e3b2773 | [261229-gw2-build-rulings-d-332-and-d-333](./quick/261229-gw2-build-rulings-d-332-and-d-333/) |
+| 261229-hk3 | Build ruling D-334: the blue frame after "Skip to main content" | 2026-12-29 | 05662e6 | [261229-hk3-build-ruling-d-334](./quick/261229-hk3-build-ruling-d-334/) |
+| 261229-orb | Build ruling D-340 and steady two client tests | 2026-12-29 | c1e3525 | [261229-orb-build-ruling-d-340-and-steady-two-client](./quick/261229-orb-build-ruling-d-340-and-steady-two-client/) |
+| 261229-pws | Build ruling D-342: one job for each browser in the weekly run | 2026-12-29 | 8a313d3 | [261229-pws-build-ruling-d-342](./quick/261229-pws-build-ruling-d-342/) |
+| 261229-rv3 | Fix the clear findings of the phase 3 reviews | 2026-12-29 | ebb9bc1 | [261229-rv3-fix-the-clear-review-findings](./quick/261229-rv3-fix-the-clear-review-findings/) |
+| 13 | Server test of a failed start no longer depends on the timing of the test host | 2026-12-29 | 3792193 | — |
 
 ## Deferred Items
 
@@ -258,6 +387,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T15:44:06-06:00
-Stopped at: Phase 02 complete, ready to plan Phase 3
+Last session: 2026-12-30T14:24:08.241Z
+Stopped at: Phase 3 complete, ready to plan Phase 4
 Resume file: None

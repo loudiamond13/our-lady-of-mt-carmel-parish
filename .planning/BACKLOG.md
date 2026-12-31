@@ -1,12 +1,109 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-24T09:23:58-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T21:38:49-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-Nothing is waiting.
+- **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
+  - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
+  - B: add a small script check for it.
+- **B-40, going back to an older package (plan 03-04, 2026-12-27). Needed before the first deploy, plan 06-01 in Phase 6:** the deploy checks every package against the rules and the settings file of today. When those change later, an older good package can be refused. D-255 counts on going back to an earlier package when a deploy fails.
+  - A (recommended): check an older package against the rules and settings of its own commit. Then going back keeps working. An old package then also skips any newer rule.
+  - B: keep it as built. A problem is then fixed with a new commit instead of going back.
+- **B-41, admin code inside a public page (plan 03-07, 2026-12-27). Blocks nothing:** the new size check stops the build when a public file loads admin code. It misses one case: an admin file that only one public page uses is folded into that page's file and loses its name. The lint rules do refuse that case, and CI runs them, so it is still stopped. The agent tried it on a real build: the size check passed it and lint refused it.
+  - A (recommended): keep it as it is. Two checks together cover it.
+  - B: also list the source files inside each built file and check that list. It closes the gap, but adds code and a build setting to look after.
+  - C: search for more admin-only words. Cheap, but it only finds files that hold those words.
+- **B-45, the hosting site name on Web Deploy's command line (plan 03-09, 2026-12-27). Please answer before the first deploy, plan 06-01 in Phase 6:** the plan says login values never go on the command line. User name, password and server address do not. The site name does, because Web Deploy needs it as the place to copy to. Our script never prints or stores it, and on GitHub it is only seen inside one machine that is thrown away after the run.
+  - A (recommended): accept it.
+  - B: let a later plan try to hide it in a settings file for Web Deploy. It is not proven to work and needs a test with the real program.
+- **B-53, how strict the preview lock reads its two settings (plan 03-13, 2026-12-27). Blocks nothing. Good to know before you type them on the host, plan 06-01 in Phase 6:** the lock goes off only for exactly `off` in small letters. The code on the host must be in capitals, or it counts as no code and nobody gets in. People who type the code on the page may use small letters, as D-287 says.
+  - A (recommended, built now): keep both strict. A typing mistake then keeps the site closed, never open, and the log will say when the code does not count (plan 03-23).
+  - B: accept small and capital letters in both settings.
+- **B-54, the very first deploy will probably stop halfway (plan 03-14, 2026-12-27). Needed before the first deploy, plan 06-01 in Phase 6:** a deploy puts up the offline page, then waits until the site answers "offline" (status 503), and only then copies the app. The host gives that answer only when the app's file `web.config` is already in the site folder. The first time the folder is empty, so the answer is probably "not found". The deploy then stops, copies nothing, and every new try stops the same way. This is not proven, because no host was used. The script is built as the plan says.
+  - A (recommended): before the offline page, the script looks whether `web.config` is there. If not, there is no app to stop, and it skips the wait. It only reads. Later deploys work as planned.
+  - B: keep it as built and see. If it stops, the repair needs both reviews and a merge in the middle of the first deploy.
+  - C: copy even when the app does not stop. Files could then change under a running app.
+- **B-55, what the log says when the app did not stop (plan 03-14, 2026-12-27). Blocks nothing. Good to have before plan 06-01 in Phase 6:** the plan has one sentence for every failure after the offline page: "The website is offline. Deploy an earlier package." When the app did not stop, nothing was copied, and an earlier package is not needed.
+  - A (recommended): for this one case say "The offline page is up. No app file was changed. Look at the website, or run the action online."
+  - B: keep the one sentence for all.
+- **B-56, new sentences in the deploy log (plan 03-14, 2026-12-27). Blocks nothing:** no ruling gives words for these cases.
+  - "The offline page could not be put up again. The website may be online with a version that does not work. Run the action offline, or put app_offline.htm into the site folder by hand."
+  - "The app was not changed, but the offline page may be up. Look at the website."
+  - "The offline page may not be up. Look at the website."
+  - "The offline page may still be up. Look at the website."
+  - "Dry run: the login, the port and the certificate are fine. Nothing was written."
+  - A (recommended): keep them.
+  - B: your own words.
+- **B-59, a slash at the end of the site address you type on the host (plan 03-19, 2026-12-28). Blocks nothing. Good to know before plan 06-01 in Phase 6:**
+  - A (recommended, built now): accept the address with or without one slash at the end. Browsers often copy it with one.
+  - B: refuse it. Shared links then have no address and no picture until it is corrected.
+- **B-60, the title on a shared link (plan 03-19, 2026-12-28). Blocks nothing:**
+  - A (recommended, built now): the full tab title, such as "News | Our Lady of Mt. Carmel Parish". It shows whose page it is.
+  - B: the page name only, such as "News".
+- **B-61, share cards for admin addresses (plan 03-19, 2026-12-28). Blocks nothing:** the server sends a title and a description for them, such as "Mass Schedule | OLMC Admin". They hold no data.
+  - A (recommended, built now): the same tags as other pages.
+  - B: no share tags below `/admin`.
+- **B-67, a broken or much too long form sent to the code page (plan 03-25, 2026-12-29). Blocks nothing:** our page cannot send one, only a program can. It is refused with "That code is not right" and does not count as one of the 20 tries. The limit is 1 KB, about 40 times a code.
+  - A (recommended, built now): do not count it. No code is compared, so nobody can guess with it, and it does not use up your tries.
+  - B: count it as a try.
+- **B-68, the code page when no valid code is set on the host (plan 03-25, 2026-12-29). Blocks nothing. Good to know before plan 06-01 in Phase 6:** the page still shows and refuses every code, so a right code that "does not work" can mean that the setting on the host is missing or wrong. The log of the app says so.
+  - A (recommended, built now): keep it, so nobody outside can tell whether a code is set.
+  - B: show "Coming soon" there until a valid code is set.
+- **B-69, a link to the code page shared in a chat (plan 03-25, 2026-12-29). Blocks nothing:**
+  - A (recommended, built now): it shows the same "Coming soon" card as every other address, so it gives nothing away.
+  - B: no card for this page.
+- **B-70, the marker file when the app runs on your own PC (plan 03-27, 2026-12-29). Blocks nothing:** on the host the app writes one small file into the folder `keep`, to show that it can write there (D-304).
+  - A (recommended, built now): write nothing when the app runs inside a code folder, as on your PC. The project stays clean, and the log says why there is no file.
+  - B: skip it only in Development mode.
+  - C: always write it. Git ignores the file.
+- **B-71, two start lines of .NET that are gone (plan 03-27, 2026-12-29). Blocks nothing:** "Now listening on ..." and "Content root path ..." are no longer written, because on a host they can hold the website's name and the name of the account's folder. They are also gone from the console on your PC. This was not in the plan.
+  - A (recommended, built now): leave them out everywhere. One rule, and no address in any log.
+  - B: show them again, but only in the console on your PC.
+- **B-73, when the fresh open happens (plan 03-34, 2026-12-29). Blocks nothing:** D-307 can be read in two ways.
+  - A (recommended, built now): one press of "Try again" does both. It tries once more, and when that fails it opens the page fresh by itself.
+  - B: the message comes back after the failed try, and the next press opens the page fresh.
+- **B-74, a check for the rules about the data package and the router (plan 03-08, 2026-12-29). Blocks nothing:** D-321 and D-322 forbid some parts of the two packages. Today only a reviewer would notice a slip. The lint tool can refuse the parts for resetting and for saving in the browser. It has no rule for `initialData` or `select`.
+  - A (recommended): a small later change that covers all of them, with lint rules and a small check of the source files.
+  - B: lint only. Reviews cover the other two.
+  - C: no check.
+- **B-75, two more things to avoid in the data package (plan 03-08, 2026-12-29). Please answer before the first form that saves something:** new open reports from the last days are about saving data: [with a `scope`](https://github.com/TanStack/query/issues/12949), or when a save starts after its screen has closed. The app saves nothing yet.
+  - A (recommended): add both to the list of D-322. Nothing planned needs them.
+  - B: look again when the first form is built.
+- **B-76, a service that reads must not send a change (plan 03-34, 2026-12-29). Please answer before the first page with real data:** a link can read a page's data early. The code refuses a save there, but it cannot see when a service that says it only reads sends a change inside.
+  - A (recommended): with the first real service, build all reading services with one helper that can only read (GET).
+  - B: leave it to code review.
+- **B-77, how long data that was read early counts as fresh (plan 03-34, 2026-12-29). Please answer before the first page with real data:** no time is set now. The page then shows the early data at once, and reads it a second time in the background.
+  - A (recommended): each page sets its own time when it is built, for example 30 seconds for news.
+  - B: one time for the whole app.
+  - C: no time. Every visit reads twice and is always up to date.
+- **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
+  - A (recommended, built now): allow it. No data is lost, because the entry is empty.
+  - B: remove nothing. The page then shows "This page could not load." without having tried.
+- **B-82, a server test that failed once (full check after plan 03-18, 2026-12-29). Blocks nothing:** `ARefusedLoginIsLoggedWithoutTheNames` failed in one full run. The database refused the login within 149 ms, but with another error than expected, and the test did not say which. It passed three times alone and in the next full run. The cause is unknown. The test now prints the error number.
+  - A (recommended, done now): wait for the next failure and use its number to find the cause.
+  - B: look for the cause now, by running the server tests many times under load.
+- **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
+  - A (recommended, built now): show the message and "Try again" alone.
+  - B: show a plain navy bar above it, without admin words.
+- **B-104, moving between the public site and the admin portal on a slow connection (plan 03-26, 2026-12-29). Blocks nothing:** the page that is open stays on screen until the other side has loaded. It shows no shapes. Screen readers hear "Loading."
+  - A (recommended, because it is quiet and nothing jumps): keep it.
+  - B: show the shapes of the other side after the short wait.
+- **B-112, what the security scan looks at (plan 03-30, 2026-12-29). Blocks nothing:** the ZAP scan on GitHub starts at the home page. The page that the server sends has no links and no form, so the scan sees little more than that page and its files. The other pages, "page not found" and the code page are not scanned. Server tests do check their headers.
+  - A (recommended, because those answers hold little that a scan could judge, and nothing changes before launch): leave it for now.
+  - B: add a few addresses in a small round: an inner page, an unknown address, and the code page with the lock on. It may bring new findings to judge.
+- **B-114, the big heading of the home page on a very small phone with very large text (plan 03-31, 2026-12-29). Blocks nothing:** at 320 px wide with text at 200%, "Carmel" breaks into "Carm" and "el". All letters show. B-101 is the same for the admin headings. Row L7 of the checklist shows it.
+  - A (recommended, because the heading size is from the design): leave it.
+  - B: a smaller heading on very narrow phones.
+- **B-125, before launch: look again at the private finding IN-03 of phase 3 (D-383).** Nothing to answer now. It is accepted until launch, and the details are with the owner's private notes.
+
+From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks nothing:
+
+- **B-138, six unfinished requirements are missing in the table for later phases:** WEB-07, WEB-09, NET-01, NET-02, LOAD-03 and LOAD-04 stay open, but only a note under phase 3 in `ROADMAP.md` says so. The table "Requirements That Reach Across Phases" does not list them, and later plans read that table.
+  - A (recommended, so that no later plan forgets them): add the six to the table, with the phase or event that finishes each.
+  - B: leave it. The note is enough.
 
 ## Answered
 
@@ -46,6 +143,74 @@ Nothing is waiting.
 - **B-19, a reference on smaller errors:** only server errors carry one (D-73).
 - **B-21, code that server coverage counts:** all but code marked as written by a tool (D-78).
 - **B-22, key files of the published app test:** the test stays as it is (D-79). The files are not deleted without a yes.
+- **B-42, the data package:** TanStack Query 5.108.7 goes in, without the parts that have faults (D-322).
+- **B-43, the icon package:** lucide-react 1.90.0 goes in (D-323).
+- **B-39, the second secret scanner on the deploy machine:** the deploy machine uses betterleaks only, and the other checks on GitHub keep both (D-325, which replaces D-324).
+- **B-52, an open menu on Back or Forward:** every change of page closes the menu (D-326).
+- **B-79, the frame after "Skip to main content":** it is drawn inside the page area, on the public site and in the admin portal (D-327).
+- **B-86, the speed test:** it runs with the graphics card off. No limit changes (D-328).
+- **B-87, the big home heading:** slightly tight letter spacing on tablet and desktop, as built (D-329).
+- **B-88, the hills on a very narrow phone with large text:** they get a fixed height, so the arch shows (D-330).
+- **B-89, who can press the deploy button:** the owner's personal Claude settings ask before `gh workflow run`. The owner makes that change (D-331).
+- **B-90, betterleaks on GitHub's Windows machine:** the Windows job of CI installs it too, before plan 03-35 (D-332).
+- **B-91, the words in the Run window:** "What to do" and "Full commit id of main (for deploy only)" (D-333).
+- **B-92, the color of the frame after "Skip to main content":** a single blue line with all four sides showing. Its weak contrast on navy is an approved exception (D-334).
+- **B-100, the admin name on a small phone with very large text:** settled by the design contract ("Words wrap and rows grow, with nothing cut off"). The name wraps beside the button. Built in plan 03-28.
+- **B-107, the hills on "Coming soon" with very large text:** a fixed height, as on the home page (D-340). Built in quick round 261229-orb.
+- **B-108, the logo mark in the admin portal with very large text:** it stays at 40 px, as built (D-341).
+- **B-109, the time limit of the weekly run:** one job for each browser (D-342). Built in quick round 261229-pws.
+- **B-110, a menu that is open when the first page arrives:** it may close, as built (D-343).
+- **B-111, "save, cancel and delete are announced" (A11Y-03):** open until the first phase with a save (D-344).
+- **B-96, the "More" button while its sheet is open:** yellow with dark words while the sheet is open (D-347, which replaces D-345).
+- **B-98, a link of the More sheet under a mouse pointer:** it stays as it is (D-346).
+- **B-80, "Give Online" on its own page:** it stays without a mark (D-348).
+- **B-58, where the text starts on wide screens:** it stays as the design screens show (D-349).
+- **B-57, size of the two links on "We could not find that page.":** they stay at 16 px (D-350).
+- **B-85, the current page in the admin menu of a phone:** pale blue in the side panel (D-354, which replaces D-353).
+- **B-97, the bottom menu with very large text:** keep the second row (D-355).
+- **B-101, long admin headings on a small phone:** leave it (D-356).
+- **B-44, where the words of the offline page sit:** keep the middle (D-357).
+- **B-50, where the name breaks on the picture for shared links:** keep the break (D-358).
+- **B-95, high contrast mode of Windows:** repair both now (D-359).
+- **B-62, the small icon in the browser tab:** show the icon (D-360).
+- **B-63, the line break in the parish name:** two balanced lines (D-361).
+- **B-64, numbers the contract does not give for "Coming soon":** keep them (D-362).
+- **B-65, the front hill on "Coming soon":** keep it (D-363).
+- **B-66, looks the contract does not give for the code page:** keep them (D-364).
+- **B-46, how a busy button looks:** the look of a disabled button (D-365).
+- **B-72, "Try again" with no connection at all:** show our message again (D-366).
+- **B-47, loading shapes on big titles touch each other:** make the shapes a little shorter (D-367).
+- **B-105, the first load of an admin page:** keep it (D-368).
+- **B-106, the two bottom shapes of the admin menu touch:** keep them (D-369).
+- **B-51, how the link "Skip to main content" looks:** keep it (D-370).
+- **B-93, the frame on a page taller than the screen:** keep it (D-371).
+- **B-94, the frame after a mouse press and then a key:** keep it (D-372).
+- **B-81, what a screen reader calls the home link on a phone:** it reads what shows (D-373).
+- **B-83, what a screen reader calls "Bulletins" on a tablet:** keep the full name (D-374).
+- **B-48, the size of the secondary button:** keep it (D-375).
+- **B-49, the colors of the hills in the arch:** keep them (D-376).
+- **B-99, the strips beside the notch when a phone is turned sideways:** the colors run to the edge (D-377).
+- **B-102, one exception to a code rule in a browser test:** keep it (D-378).
+- **B-113, your look at the finished layouts:** done on 2026-12-30. The answers are in `03-OWNER-CHECK.md`.
+- **B-116, the logo mark in the admin sidebar with very large text:** 40 px there too (D-379).
+- **B-122, the menu button of the admin phone with very large text:** the button stays 44 px (D-380).
+- **B-123, the menus in high contrast mode:** lines in that mode only (D-381).
+- **B-124, loading shapes with a smallest font size in the browser:** accepted (D-382).
+- **B-115, a page for a break in the header or footer:** the approved message shows there too, on its own (D-384).
+- **B-117, tests that wait a fixed short time:** changed where a later event can be waited for, the rest allowed by name (D-385).
+- **B-118, how strict the stylesheet check is:** it also refuses typed colors and screen widths that are not in the design (D-386).
+- **B-119, the login file of the host:** git ignores both kinds of file, and a test checks it (D-387).
+- **B-120, where the host login is stored on GitHub:** the settings check reports one stored in the wrong place (D-388).
+- **B-121, two rules for the real host:** both are steps of plan 06-01 (D-389).
+- **B-126, one test database left over from a stopped check:** removed with its record on 2026-12-30 (D-390).
+- **B-127, pictures that load only when needed:** LOAD-02 moved to Phase 7 (D-391).
+- **B-128, two loading rules shown only with test data:** both stay open until the first page reads real data (D-392).
+- **B-129, four checks not done with Narrator:** accepted for phase 3, and done in the phone check of plan 06-02 (D-393).
+- **B-103 and B-137, when WEB-09 and PUB-19 are done:** both stay open, until the first email and the news posts (D-397).
+- **B-130 to B-133, four points of the design review:** all four repaired before the merge (D-398).
+- **B-134, "Coming soon" beside a notch:** looked at in the phone check of plan 06-02 (D-399).
+- **B-135, "Open the website" pressed twice:** it stays as it is (D-400).
+- **B-136, two older server tests that wait 0.2 seconds:** the reason stands beside each (D-401).
 
 ## Good to know
 

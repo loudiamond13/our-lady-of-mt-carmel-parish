@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -246,13 +247,14 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         var page = Directory.CreateTempSubdirectory("olmcp-test-page-");
         try
         {
-            await File.WriteAllTextAsync(Path.Combine(page.FullName, "index.html"), "<p>planted</p>", Cancel);
+            await File.WriteAllTextAsync(
+                Path.Combine(page.FullName, "index.html"), "<!-- page-head --><!-- /page-head --><p>planted</p>", Cancel);
             await using var app = AppFactory.WithoutDatabase("Production", webRoot: page.FullName);
             using var client = app.CreateClient();
 
             using var response = await client.GetAsync(Site + "/some/page", Cancel);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             Assert.Equal("/some/page", Text(Assert.Single(await RequestLines(app.LogFiles, 1)), "Path"));
         }
         finally
@@ -399,8 +401,8 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
             Pooling = false,
         });
         // The server's own texts do name them.
-        Assert.True(noSuchDatabase.Message.Contains(missing, StringComparison.Ordinal), "The database is not named.");
-        Assert.True(noSuchUser.Message.Contains(user, StringComparison.Ordinal), "The user is not named.");
+        Assert.True(noSuchDatabase.Message.Contains(missing, StringComparison.Ordinal), $"The database is not named: number {noSuchDatabase.Number}.");
+        Assert.True(noSuchUser.Message.Contains(user, StringComparison.Ordinal), $"The user is not named: number {noSuchUser.Number}.");
         await using var app = App();
         using var client = app.CreateClient();
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Planted");
@@ -429,6 +431,14 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         using var feed = await client.GetAsync(Site + "/api/v1/nothing%0Aplanted", Cancel);
         using var both = await client.GetAsync(Site + "/api/v1/nothing%0D%0Aplanted", Cancel);
         var requests = await RequestLines(app.LogFiles, 2);
+        // The last line that the app writes by itself after its start, so the count below holds still.
+        var waited = Stopwatch.StartNew();
+        while (!app.Logs.Entries.Any(entry => entry.Message.StartsWith("Database version:", StringComparison.Ordinal)))
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The app's line about the database is missing.");
+            await Task.Delay(50, Cancel);
+        }
+
         Write(app, Broken);
 
         Assert.Equal(
@@ -448,7 +458,8 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         await using var broken = app.WithWebHostBuilder(builder => builder.ConfigureServices(
             services => services.AddSingleton(new TimeZoneFinder(_ => null))));
 
-        Assert.Throws<InvalidOperationException>(() => broken.CreateClient());
+        // Which error the test host reports depends on timing. The log does not.
+        Assert.ThrowsAny<Exception>(() => broken.CreateClient());
 
         var entry = Assert.Single(Entries(app.LogFiles), logged => Text(logged, "@l") == "Fatal");
         Assert.Contains("parish time zone", Text(entry, "@x"), StringComparison.Ordinal);

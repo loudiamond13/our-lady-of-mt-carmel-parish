@@ -1,0 +1,313 @@
+/* The "Coming soon" page and the code page. The colors are the tokens of the client, and the fonts are
+   its latin files. */
+@font-face {
+  font-family: 'Red Hat Display Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('/preview-files/red-hat-display.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Red Hat Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/preview-files/red-hat-text.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --color-navy: #0b1b45;
+  --color-on-navy: #d5def8;
+  --color-page-public: #f7f9fd;
+  --color-surface: #ffffff;
+  --color-ink: #0b1736;
+  --color-text-body: #3d4b69;
+  --color-primary: #2446e0;
+  --color-primary-small: #1f3dc4;
+  --color-border-panel: #dce3f0;
+  --color-border-input: #7886a6;
+  --color-error: #b3261e;
+  --color-focus-light: #2446e0;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+/* The page is at least one screen high, and scrolls when the screen is very low. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--color-navy);
+  color: var(--color-surface);
+  font-family: 'Red Hat Text Variable', 'Segoe UI', sans-serif;
+  text-align: center;
+}
+
+/* The words stand in the middle of the space above the ridgeline. */
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.mark {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+/* In high contrast the lines take the color of the text, as in the app (D-398). */
+@media (forced-colors: active) {
+  .mark > * {
+    stroke: currentcolor;
+  }
+}
+
+h1,
+p {
+  max-width: 45rem;
+  margin: 0.875rem 0 0;
+}
+
+h1 {
+  font-family: 'Red Hat Display Variable', sans-serif;
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  /* The lines of the parish name are about the same length (D-361). */
+  text-wrap: balance;
+}
+
+p {
+  color: var(--color-on-navy);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* The last strip has the page color, so that no thin navy line shows. In px: the hills do not grow with the
+   text (D-340). */
+.ridge {
+  height: 170px;
+  overflow: hidden;
+  background: linear-gradient(to top, var(--color-page-public) 10px, transparent 10px);
+}
+
+/* It sits 2 px low. A phone shows the middle half of the drawing. */
+.ridge img {
+  position: relative;
+  top: 2px;
+  display: block;
+  width: 200%;
+  height: 100%;
+  margin-left: -50%;
+}
+
+@media (min-width: 48rem) {
+  main {
+    padding: 2rem;
+  }
+
+  .mark {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  h1,
+  p {
+    margin-top: 1.5rem;
+  }
+
+  h1 {
+    font-size: 3.625rem;
+    line-height: 1.02;
+  }
+
+  p {
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+
+  .ridge {
+    height: 200px;
+    background: linear-gradient(to top, var(--color-page-public) 12px, transparent 12px);
+  }
+
+  .ridge img {
+    width: 150%;
+    margin-left: -25%;
+  }
+}
+
+@media (min-width: 80rem) {
+  main {
+    padding: 1.5rem;
+  }
+
+  p {
+    font-size: 1.1875rem;
+  }
+
+  .ridge {
+    height: 250px;
+  }
+
+  .ridge img {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* Very low screens. */
+@media (height < 31.25rem) {
+  .ridge {
+    height: 100px;
+  }
+}
+
+/* The code page: a light page with one panel in its middle. */
+.code-page {
+  background: var(--color-page-public);
+  color: var(--color-text-body);
+  text-align: left;
+}
+
+/* On a phone the panel is as wide as the screen, less this room at each side. In px, so that large text
+   gets the room. */
+.code-page main {
+  padding: 20px;
+}
+
+.panel {
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--color-border-panel);
+  border-radius: 1.125rem;
+  background: var(--color-surface);
+}
+
+.code-page h1,
+.code-page p {
+  max-width: none;
+  margin: 0;
+}
+
+.code-page h1 {
+  color: var(--color-ink);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: wrap;
+}
+
+.code-page p {
+  margin-top: 0.5rem;
+  color: var(--color-text-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.code-page form {
+  margin-top: 1.5rem;
+}
+
+.code-page label {
+  display: block;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.code-page .error {
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}
+
+#code {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+#code[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+/* The whole line is the target of the check box. */
+.code-page .show {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
+
+.show input {
+  margin: 0;
+}
+
+/* The border shows only where the system replaces the colors. */
+.code-page button {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 1rem;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.code-page button:hover {
+  background: var(--color-primary-small);
+}
+
+.code-page button:active {
+  background: var(--color-navy);
+}
+
+.code-page :focus-visible {
+  outline: 3px solid var(--color-focus-light);
+  outline-offset: 2px;
+}
+
+@media (min-width: 48rem) {
+  .panel {
+    width: 27.5rem;
+    padding: 2rem;
+  }
+
+  .code-page h1 {
+    font-size: 2.125rem;
+  }
+
+  .code-page :focus-visible {
+    outline-offset: 3px;
+  }
+}

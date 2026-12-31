@@ -19,6 +19,120 @@
     // Off: the automatic JSX transform needs no React import.
     "react/react-in-jsx-scope": "off",
     // The stylesheet import has no name, by design.
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
-  }
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    // NET-02: core/api is the one place that calls the server.
+    "no-restricted-globals": ["error", { "name": "fetch", "message": "Only core/api calls fetch." }],
+    "no-restricted-properties": [
+      "error",
+      { "object": "window", "property": "fetch", "message": "Only core/api calls fetch." },
+      { "object": "globalThis", "property": "fetch", "message": "Only core/api calls fetch." },
+      { "object": "self", "property": "fetch", "message": "Only core/api calls fetch." }
+    ],
+    // WEB-06 and NET-04: one icon source, and no admin code outside the admin folders.
+    // tools/gates/lint-rules.check.mjs proves these rules. An override replaces a rule, so each one repeats the icons.
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "lucide-react",
+            "importNames": ["icons"],
+            "message": "Icons come from lucide-react only, each imported by its name."
+          }
+        ],
+        "patterns": [
+          { "regex": "^lucide-react/", "message": "Icons come from lucide-react only, each imported by its name." },
+          {
+            "regex": "^(lucide|lucide-static|lucide-react-native|@lucide/.*)$",
+            "message": "Icons come from lucide-react only, each imported by its name."
+          },
+          {
+            "regex": "^([^./@]|@[^/]).*(icon|feather|fortawesome|phosphor|symbols)",
+            "message": "Icons come from lucide-react only, each imported by its name."
+          },
+          {
+            "regex": "(^|/)(admin(/|$)|AdminLayout(\\.tsx)?$)",
+            "message": "Public and shared files import no admin code."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    // The admin's own files. AdminFirstLoad.tsx is not one: every visitor's first file holds it.
+    {
+      "files": [
+        "src/modules/admin/**",
+        "src/layouts/AdminLayout.tsx",
+        "src/layouts/AdminLayout.test.tsx",
+        "src/layouts/AdminFirstLoad.test.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "lucide-react",
+                "importNames": ["icons"],
+                "message": "Icons come from lucide-react only, each imported by its name."
+              }
+            ],
+            "patterns": [
+              { "regex": "^lucide-react/", "message": "Icons come from lucide-react only, each imported by its name." },
+              {
+                "regex": "^(lucide|lucide-static|lucide-react-native|@lucide/.*)$",
+                "message": "Icons come from lucide-react only, each imported by its name."
+              },
+              {
+                "regex": "^([^./@]|@[^/]).*(icon|feather|fortawesome|phosphor|symbols)",
+                "message": "Icons come from lucide-react only, each imported by its name."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // The router may load admin code with import(), which this form of the pattern lets through.
+    {
+      "files": ["src/core/routes/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "lucide-react",
+                "importNames": ["icons"],
+                "message": "Icons come from lucide-react only, each imported by its name."
+              }
+            ],
+            "patterns": [
+              { "regex": "^lucide-react/", "message": "Icons come from lucide-react only, each imported by its name." },
+              {
+                "regex": "^(lucide|lucide-static|lucide-react-native|@lucide/.*)$",
+                "message": "Icons come from lucide-react only, each imported by its name."
+              },
+              {
+                "regex": "^([^./@]|@[^/]).*(icon|feather|fortawesome|phosphor|symbols)",
+                "message": "Icons come from lucide-react only, each imported by its name."
+              },
+              {
+                "regex": "(^|/)(admin(/|$)|AdminLayout(\\.tsx)?$)",
+                "importNamePattern": "^",
+                "message": "Public and shared files import no admin code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/core/api/**"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
 }

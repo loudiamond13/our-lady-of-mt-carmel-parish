@@ -1,10 +1,12 @@
-// Checks the deploy package: its files, their names, its settings, and both secret scanners.
-// Usage: node tools/gates/package-content.mjs <package folder>
+// Checks the deploy package: its files, their names, its settings, and the secret scanners.
+// Usage: node tools/gates/package-content.mjs <package folder> [betterleaks]
+// Both scanners check, unless betterleaks is named to check alone (D-325).
 // Exit codes: 0 clean, 1 findings, 2 the check could not run.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutComments } from './comments.mjs';
 import { isKeyFile } from './key-files.mjs';
 import { printable } from './package-age.mjs';
 import { piecesOf, scan as scanFolder } from './scan-text.mjs';
@@ -18,6 +20,7 @@ const needed = [
   'app/coreclr.dll',
   'app/Microsoft.Data.SqlClient.dll',
   'app/appsettings.json',
+  'app/web.config',
   'app/wwwroot/index.html',
   databaseScript,
   'THIRD-PARTY-NOTICES.txt',
@@ -35,15 +38,36 @@ const banned = [
   /^appsettings\..+\.json$/,
   /msalruntime/,
   /^microsoft\.identity\.client\.nativeinterop\.dll$/,
-  /^(\.vite|\.git|logs)$/,
+  // The deploy keeps the host's folders of these names and its own offline page, at any depth.
+  /^(\.vite|\.git|logs|keep)$/,
+  /^app_offline\.htm$/,
 ];
 // The publish step makes these copies of the files of the web page.
 const compressedCopy = /\.(br|gz)$/i;
 const trackedSettings = 'OLMCP.Server/appsettings.json';
 const connectionStrings = /"connectionstrings(:[^"]*)?"\s*:/i;
+// The lock is on when nothing is set (D-244), so the package brings no setting of it, nor of the site.
+const lockSettings = /"(preview|site)(:[^"]*)?"\s*:/i;
+// A variable or the start command of web.config could open it too, with or without a prefix such as ASPNETCORE_.
+// The word "environment" alone names the environment. The tags of web.config go on with more letters.
+const lockInWebConfig = /(?<![a-z])(preview|site)(__|:)|environment(?![a-z])/i;
 const scanners = ['betterleaks', 'gitleaks'];
+const hiddenFolders = ['logs', 'keep'];
+
+// D-325: the Windows deploy machine has no gitleaks, so it names betterleaks. Nothing else can be named.
+export function scannersFor(...choice) {
+  if (choice.length === 0) return scanners;
+  if (choice.length === 1 && choice[0] === 'betterleaks') return ['betterleaks'];
+  throw new Error('the one scanner that can be named is betterleaks');
+}
 
 const isPageScript = (path) => path.startsWith(pageFolder) && /\.js$/i.test(path);
+
+// IIS refuses every request for a segment on this list. A comment hides nothing.
+function hides(webConfig, name) {
+  const lists = withoutComments(webConfig).match(/<hiddenSegments>[\s\S]*?<\/hiddenSegments>/g) ?? [];
+  return lists.some((list) => new RegExp(`<add\\s+segment="${name}"\\s*/>`, 'i').test(list));
+}
 
 // Paths start at the package folder and use forward slashes. A folder ends in one.
 export function checkPaths(paths) {
@@ -102,7 +126,14 @@ function checkContent(root, folder, files) {
     add(settings, `differs from the tracked ${trackedSettings}`);
   }
   for (const path of files.filter((path) => /(^|\/)appsettings[^/]*\.json$/i.test(path))) {
-    if (connectionStrings.test(read(path).toString())) add(path, 'holds connection strings');
+    const text = read(path).toString();
+    if (connectionStrings.test(text)) add(path, 'holds connection strings');
+    if (lockSettings.test(text)) add(path, 'holds a Preview or Site part');
+  }
+  for (const path of files.filter((path) => /(^|\/)web\.config$/i.test(path))) {
+    const text = read(path).toString();
+    for (const name of hiddenFolders.filter((name) => !hides(text, name))) add(path, `does not hide the folder ${name}`);
+    if (lockInWebConfig.test(withoutComments(text))) add(path, 'sets a value that could open the lock');
   }
   return findings;
 }
@@ -123,8 +154,10 @@ function copyForScan(folder, files, into) {
 export function run(args, { root, scan = scanFolder, log = console.log, report = console.error }) {
   let work;
   try {
-    if (args.length !== 1 || !args[0]) throw new Error('name the package folder');
-    const folder = resolve(args[0]);
+    const [named, ...choice] = args;
+    if (!named) throw new Error('name the package folder');
+    const chosen = scannersFor(...choice);
+    const folder = resolve(named);
     const entries = existsSync(folder) ? walk(folder) : [];
     if (entries.length === 0) {
       report('the package folder is empty or missing');
@@ -142,7 +175,7 @@ export function run(args, { root, scan = scanFolder, log = console.log, report =
     mkdirSync(copies);
     copyForScan(folder, files, copies);
     const found = new Set();
-    for (const scanner of scanners) {
+    for (const scanner of chosen) {
       for (const { File: file, RuleID: rule } of scan(scanner, copies, join(work, `${scanner}.json`))) {
         const path = files[Number(/(\d+)-\d+\.txt$/.exec(file)?.[1])] ?? 'unknown file';
         // The value and the line are never printed.

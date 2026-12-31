@@ -79,7 +79,8 @@ test('each run asks for the four scores of a phone, with no error report to Goog
       '--only-categories=performance,accessibility,best-practices,seo',
       '--no-enable-error-reporting',
       '--quiet',
-      '--chrome-flags=--headless=new --ignore-certificate-errors',
+      // D-328: the graphics card of a machine must not decide the score.
+      '--chrome-flags=--headless=new --ignore-certificate-errors --disable-gpu',
     ]);
   }
 });
@@ -101,7 +102,7 @@ test('only in CI does the browser run without its sandbox', async () => {
 
   assert.equal(
     seen.starts[0]?.args.at(-1),
-    '--chrome-flags=--headless=new --ignore-certificate-errors --no-sandbox',
+    '--chrome-flags=--headless=new --ignore-certificate-errors --disable-gpu --no-sandbox',
   );
 });
 

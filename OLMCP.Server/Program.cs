@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
 using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
+using OLMCP.Server.Shared.Hosting;
 using OLMCP.Server.Shared.Logging;
+using OLMCP.Server.Shared.Pages;
+using OLMCP.Server.Shared.Preview;
 using OLMCP.Server.Shared.Security;
 using OLMCP.Server.Shared.Time;
 
@@ -32,6 +35,8 @@ if (!builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddLogFiles();
+// What only the host can tell, as lines in the log (DEP-11).
+builder.Services.AddHostedService<HostReport>();
 builder.Services.AddErrorResponses();
 // In every environment, so a lost save never shows as a server error.
 builder.Services.AddControllers(options => options.Filters.Add<SaveConflictFilter>());
@@ -79,6 +84,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler();
 }
 
+// Before the redirect and the lock, so it sees the first request as it arrived.
+app.UseProxyReport();
+
 // Before the redirect, so the redirect carries the headers too.
 app.UseSecurityHeaders();
 if (!app.Environment.IsDevelopment())
@@ -87,12 +95,26 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+var site = SiteAddress.Read(app.Configuration, app.Logger);
+// Before routing, so no page, file or call is reached without a pass (D-244).
+app.UsePreviewLock(site);
 // Named here, so that routing runs inside the error handler.
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets().AllowAnonymous();
+var files = app.MapStaticAssets().AllowAnonymous();
+// The built page file and its copies open at no address of their own, because the server fills the
+// head of a page first. A route of our own does not win over a file, so their answer is replaced.
+files.Add(endpoint =>
+{
+    if (endpoint is RouteEndpointBuilder { RoutePattern.RawText: { } route }
+        && route.Contains(".html", StringComparison.OrdinalIgnoreCase))
+    {
+        endpoint.RequestDelegate = context =>
+            Results.Problem(statusCode: StatusCodes.Status404NotFound).ExecuteAsync(context);
+    }
+});
 
 if (app.Environment.IsDevelopment())
 {
@@ -102,7 +124,11 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponse.WriteAsync }).AllowAnonymous();
 app.MapControllers();
 app.Map("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound)).AllowAnonymous();
-app.MapFallbackToFile("/index.html").AllowAnonymous();
+// Every page address. The server writes the head of the page before any script runs.
+var pages = PageAnswer.Read(app.Environment.WebRootFileProvider, site);
+app.MapMethods("{*path:nonfile}", [HttpMethods.Get, HttpMethods.Head], pages.For)
+    .WithOrder(int.MaxValue)
+    .AllowAnonymous();
 // A path that looks like a file and matched nothing else.
 app.MapMethods(
         "{*path:file}",

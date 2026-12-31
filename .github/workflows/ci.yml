@@ -149,6 +149,11 @@ jobs:
         working-directory: olmcp.client
       - run: npm run lint
         working-directory: olmcp.client
+      # The planted files need the client's packages, so this is not one of the tests above.
+      - run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr
+          tools/gates/lint-rules.check.mjs
       - run: npm run format:check
         working-directory: olmcp.client
       - run: npm exec --no -- playwright install --with-deps chromium
@@ -162,6 +167,7 @@ jobs:
       - run: npm run build:report
         working-directory: olmcp.client
       - run: node tools/gates/size-budgets.mjs TestResults/client-report OLMCP.Server/wwwroot
+      - run: node tools/gates/theme-tokens.mjs OLMCP.Server/wwwroot
   # A job of its own, so a draft can skip the browser tests.
   browser:
     needs: mode
@@ -170,6 +176,11 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: read
+    # D-342: the weekly run gives each browser a job of its own.
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(inputs.browsers == 'all' && '["chromium", "firefox", "webkit"]' || '["chromium"]') }}
     services:
       sql:
         # 2025-CU11-GDR1-ubuntu-24.04
@@ -194,7 +205,7 @@ jobs:
       RestoreLockedMode: "true"
       PLAYWRIGHT_SKIP_BROWSER_GC: "1"
       TZ: America/New_York
-      E2E_BROWSERS: ${{ inputs.browsers || 'chromium' }}
+      E2E_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -210,11 +221,8 @@ jobs:
       - run: npm ci
         working-directory: olmcp.client
       - run: node tools/gates/licenses.mjs --installed
-      - run: npm exec --no -- playwright install --with-deps chromium
-        working-directory: olmcp.client
       # D-137: Firefox and WebKit, on GitHub's machines only.
-      - if: inputs.browsers == 'all'
-        run: npm exec --no -- playwright install --with-deps firefox webkit
+      - run: npm exec --no -- playwright install --with-deps "$E2E_BROWSER"
         working-directory: olmcp.client
       - run: npm run build
         working-directory: olmcp.client
@@ -253,6 +261,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The deploy machine is the same kind, so the install of its scanner is tried here first (D-332).
+      - run: bash tools/get-tools.sh betterleaks
+        shell: bash
+      - run: tools/bin/betterleaks version
+        shell: bash
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -261,6 +274,11 @@ jobs:
           node-version: 24.24.0
       - run: node tools/gates/licenses.mjs
       - run: node tools/gates/package-age.mjs
+      # The real Web Deploy, between temporary folders. Without it, or with a skip, the step fails.
+      - run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tools/gates/no-skips.mjs --test-reporter-destination=stderr
+          tools/deploy/keep-rules.check.mjs
       - run: npm ci
         working-directory: olmcp.client
       - run: node tools/gates/licenses.mjs --installed

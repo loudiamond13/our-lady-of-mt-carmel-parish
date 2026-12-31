@@ -401,6 +401,7 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         await using (File.OpenRead(RecordFile(Name)))
         {
             saving = Task.Run(() => Running(Name).Save(folder), Cancel);
+            // Nothing outside shows that the change is trying, so it gets time to try while the file is open.
             await Task.Delay(TimeSpan.FromMilliseconds(200), Cancel);
         }
 
@@ -417,6 +418,7 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         await using (File.OpenRead(RecordFile(Name)))
         {
             removing = Task.Run(() => DatabaseRecord.Delete(folder, Name), Cancel);
+            // Nothing outside shows that the change is trying, so it gets time to try while the file is open.
             await Task.Delay(TimeSpan.FromMilliseconds(200), Cancel);
         }
 

@@ -47,9 +47,17 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
 {
     public LogFolder LogFiles { get; } = new();
 
+    // The "Coming soon" lock (D-263), off unless a test says otherwise. Null leaves the setting out.
+    public string? PreviewLock { get; init; } = "off";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Logs:Folder", LogFiles.Path);
+        if (PreviewLock is not null)
+        {
+            builder.UseSetting("Preview:Lock", PreviewLock);
+        }
+
         configure?.Invoke(builder);
     }
 

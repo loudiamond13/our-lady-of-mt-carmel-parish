@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-26T18:59:43-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T19:28:52-06:00*
 
 ## What This Is
 
@@ -69,7 +69,7 @@ The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active unti
 ### Out of Scope
 
 - Public sign-up: excluded by the owner
-- Paid tools, services or licenses: excluded, beyond the hosting and domain already paid for
+- Paid tools, services or licenses: excluded, beyond the hosting and the domain, which the owner buys before Phase 6 (D-339)
 - Automatic deploys on merge: excluded by the owner
 - Database migrations at app startup: excluded by the owner
 - Online donation processing (the Give page only shows how to give, D-30), parishioner accounts, newsletters, comments, sacrament registration, native apps: never requested
@@ -80,7 +80,7 @@ The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active unti
 ## Context
 
 - **The parish is in the Philippines.** Its time zone is `Asia/Manila` (UTC+8), which has no daylight saving time. The build machine and the host may use other time zones, so "today" must never come from the server's own clock setting.
-- **No live site exists on the domain and there is no fixed launch date.** The owner controls the domain's DNS. The domain name stays out of git.
+- **No live site exists and there is no fixed launch date.** The domain and the hosting are not bought yet (D-339). The domain name stays out of git.
 - **Existing code is only the Visual Studio starter template:** `OLMCP.Server` (.NET 10 with the weather sample) and `olmcp.client` (React 19 and Vite 8). It is not committed yet. Phase 1 must deal with these gaps:
   - The client is JavaScript. WEB-01 requires strict TypeScript.
   - `Microsoft.AspNetCore.SpaProxy` uses the floating version `10.*-*`. SUP-03 forbids that.
@@ -95,7 +95,7 @@ The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active unti
 
 - **Tech stack**: .NET 10, ASP.NET Core controllers, EF Core, SQL Server 2025, React, strict TypeScript, Vite, Tailwind CSS, `lucide-react`, zod. No axios. Stated by the owner.
 - **Design**: the design is a strict contract. Improvements are proposed first, never made silently.
-- **Budget**: free only, beyond the hosting and domain already paid for.
+- **Budget**: free only, beyond the hosting and the domain, which the owner buys before Phase 6 (D-339).
 - **Licenses**: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and 0BSD, plus the named exceptions in D-05. Never GPL, AGPL, SSPL or commercial.
 - **Packages**: each exact version is checked and at least 15 days old, and the owner approves it before it is added. D-24 covers urgent fixes.
 - **Memory**: under 200 MB under load, because Basic restarts apps at 256 MB.
@@ -127,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. Its questions 21 to 48 are still open, except the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. D-244 to D-271 came from the Phase 3 discussion. Its questions 21 to 48 are still open, except 23, the React Router and TanStack Query part of 21, and the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -374,6 +374,164 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-241 | One-time exception for pull request 24 (branch `feat/merge-window`): the owner said in the chat to tick the boxes and to merge it when green. The session does both, without the typed number, after the checks of the merge script on `main` (owner, 2026-12-26) | D-118, D-211, D-224 | The window is not on `main` yet, so it cannot merge its own pull request. Later pull requests use the window |
 | D-242 | The npm updates of pull request 20 are approved: `@playwright/test`, `playwright` and `playwright-core` 1.66.0, `@types/node` 24.19.5, `vite` 8.4.2, and with them `rolldown` and its `@rolldown/binding-*` packages 1.4.0 and `@oxc-project/types` 0.161.0. The Blue Oak code inside Playwright is accepted. The session brings the branch up to date and fixes the stop of D-188. The merge needs its own yes (owner, 2026-12-26) | SUP-04, D-188 | No known holes, all at least 15 days old, licenses MIT and Apache-2.0. The Rolldown helper is the same in 1.3.4 and 1.4.0. Playwright is only used in tests, and the older version holds Blue Oak code too |
 | D-243 | One-time exception for pull request 20: the owner said in the chat to tick the boxes and that the session merges it itself when green. The session does both, without the window, after the checks of the merge script on `main` (owner, 2026-12-26) | D-118, D-211, D-224, D-242 | Later pull requests use the window, and a session never clicks it |
+| D-244 | Until launch, the owner gets past the "Coming soon" page by opening a preview address and typing one long code. The code is never in an address, the browser history or a log, tries are limited, and changing the code locks every browser (owner, 2026-12-26) | D-36 | Works on any device, and nothing can be forwarded by mistake |
+| D-245 | A browser stays unlocked for 30 days after the code (owner, 2026-12-26) | D-244 | The owner chose this over 7 days |
+| D-246 | The "Coming soon" page reads "Our Lady of Mt. Carmel Parish" and "Our new website is coming soon.", with no link to the preview address (owner, 2026-12-26) | D-36 | Nothing in it can become outdated |
+| D-247 | Before launch, a shared link shows the parish name, "Our new website is coming soon." and a plain navy picture with the parish name (owner, 2026-12-26) | PUB-19, D-36 | Unfinished pages never show in a card |
+| D-248 | A link to a page that is not built opens a simple page with its real title and "This page is not ready yet." A check before launch makes sure none is left (owner, 2026-12-26) | PUB-11 | The full designed menu can be tested now, with no dead links |
+| D-249 | In Phase 3 the public home page shows only the designed welcome area, inside the real header and footer (owner, 2026-12-26) | Phase 3 discussion | The other sections belong to later phases |
+| D-250 | Office hours, phone and email show the design's own placeholders until staff can enter them (owner, 2026-12-26) | Phase 3 discussion | Nothing real enters the public repo |
+| D-251 | The arched photo space shows a plain drawn picture in the design's colors, made for this project (owner, 2026-12-26) | Phase 3 discussion | No rights questions, and no parish photo in the repo |
+| D-252 | The Mass Intentions link goes in the footer (owner, 2026-12-26) | D-33 | The main menu stays as designed |
+| D-253 | Until Phase 5, anyone with the preview code may open the empty admin layout on the real host (owner, 2026-12-26) | ADM-01, D-244 | It holds no data, and it can be tested on real devices |
+| D-254 | Until they are built, "Staff sign in" and "Sign out" open the simple page of D-248. The admin start page has the title "Dashboard" and the same note, with no made-up names or numbers (owner, 2026-12-26) | D-248 | Nothing pretends to be a sign-in |
+| D-255 | When the health check fails after a deploy, the site stays offline and the run fails. The owner then deploys an earlier package (owner, 2026-12-26) | DEP-04 | Simple, and an old version is never put on a changed database by itself |
+| D-256 | While a deploy has the site offline, visitors read "Our Lady of Mt. Carmel Parish. We are updating our website. Please try again in a few minutes." (owner, 2026-12-26) | DEP-04 | True before and after launch |
+| D-257 | A deploy removes old files on the host, except a named keep list such as logs and keys. A dry listing is checked first, and a marker file proves that kept files survive (owner, 2026-12-26) | DEP-09 | Nothing outdated stays reachable |
+| D-258 | The owner measures the speed to the Philippines with a free online test that has a test point in or near Manila (owner, 2026-12-26) | D-85 | Free, and nobody has to be asked |
+| D-259 | Logs on the host are read only in the host's file manager. The website refuses every request for a log (owner, 2026-12-26) | D-85 | The host offers no private folder |
+| D-260 | Approved for Phase 3: `react-router` 8.5.4, `@tanstack/react-query` 5.108.7, `lucide-react` 1.90.0, `@fontsource-variable/red-hat-display` and `@fontsource-variable/red-hat-text` 5.3.1, and with them `@tanstack/query-core` 5.108.7, `cookie-es` 3.1.1 and `@remix-run/route-pattern` 0.22.1 (owner, 2026-12-27) | Research 21 (part), SUP-04, D-05 | Checked on 2026-12-26: no known holes, none deprecated, all at least 15 days old, licenses MIT, ISC and OFL-1.1 |
+| D-261 | No pictures of the design go in the public repo. The design contract holds words and numbers only (owner, 2026-12-27) | Research 23, D-13 | A public picture cannot be recalled |
+| D-262 | The files of a public home page that loads on demand count toward the 150 KB limit (owner, 2026-12-27) | TEST-07, R3-IN-03 | The number is what a visitor really downloads |
+| D-263 | CI quality checks run with the "Coming soon" lock off. Separate tests prove the lock and that search engines are kept out (owner, 2026-12-27) | TEST-07, D-36, D-145 | The limits stay as they are |
+| D-264 | The parish hosting account is in a United States data center (owner, 2026-12-27) | D-85 | Needed to read the speed results |
+| D-265 | "Page not found" sits inside the normal header and footer. It reads "We could not find that page." and "It may have moved, or the address may be mistyped.", with a "Go to the home page" button and links to Mass Times and News (owner, 2026-12-27) | PUB-13, D-25 | The things people look for most |
+| D-266 | When a page cannot load, the header and menu stay, and the page area reads "This page could not load. Check your connection and try again." with a "Try again" button. The app does not retry silently (owner, 2026-12-27) | Phase 3 discussion | The visitor knows at once what is wrong |
+| D-267 | Skeletons appear after about a fifth of a second and fade softly and slowly. They stand still when the device asks for reduced motion (owner, 2026-12-27) | LOAD-01, A11Y-04 | Fast pages do not flicker |
+| D-268 | Early loading of a page is off when data saver is on or the browser reports a very slow (2G) connection. Where a browser reports neither, it stays on (owner, 2026-12-27) | LOAD-04 | Saves phone data |
+| D-269 | On public pages wider than 1440 px, colored bands reach both edges and the content keeps its 1440 px design width in the middle (owner, 2026-12-27) | WEB-05 | Lines of text stay easy to read |
+| D-270 | In the admin portal wider than 1440 px, the sidebar keeps its fixed width at the left and the work area grows. Forms keep a readable width (owner, 2026-12-27) | ADM-01 | Tables show more |
+| D-271 | On very low screens, such as a phone held sideways, the header scrolls away and only the bottom menu stays fixed (owner, 2026-12-27) | WEB-05 | More room to read |
+| D-272 | The home page has no "Next Mass" bar until Phase 8 brings real times (owner, 2026-12-27) | UP-01, D-249 | Nothing made up is shown |
+| D-273 | Phones show the same footer as other screens, above the fixed bottom menu (owner, 2026-12-27) | UP-02, D-252 | Mass Intentions, Privacy and Staff sign in stay reachable |
+| D-274 | The public header scrolls away with the page on every screen (owner, 2026-12-27) | UP-05, D-271 | As designed, with the most room to read |
+| D-275 | A screen 768 px wide or more gets the tablet layout, also when it is very low. The fixed bottom menu of D-271 is for screens under 768 px wide only (owner, 2026-12-27) | UP-07, D-271 (narrowed), UI-02 | One simple rule by width |
+| D-276 | The admin sidebar and icon strip stay in view while the page scrolls, and scroll by themselves on low screens. This differs from the drawing (owner, 2026-12-27) | UP-10, ADM-01 | The menu and Sign out are always in reach |
+| D-277 | The arched picture shows a simple church front with a cross, hills behind it and a gold star (owner, 2026-12-27) | UP-16, D-251 | It stands in for the church photo |
+| D-278 | Public pages other than home have the navy header, then a light page with a dark title. No title band and no ridgeline (owner, 2026-12-27) | UP-17, D-25 | Quiet and quick to load |
+| D-279 | "Coming soon" is a full navy page with the logo mark, the two lines of D-246 and the ridgeline at the bottom (owner, 2026-12-27) | UP-36, D-25, D-246 | It looks like the parish site from the first day |
+| D-280 | The code page is a white panel on a light page. The code is hidden, with a "Show code" box. Its words are those in the "Code page" part of the Phase 3 UI contract (owner, 2026-12-27) | UP-37, D-25, D-244 | The code is easy to check and stays private |
+| D-281 | After 20 wrong preview codes in 15 minutes, all new tries wait until the 15 minutes end. The limit is shared by everyone, so a stranger can make the owner wait. Unlocked browsers are not affected (owner, 2026-12-27) | UP-39, D-244, D-85 | Room for typing mistakes |
+| D-282 | Menu links and "See Mass Times" open their own pages, now and later. They do not jump to a part of the home page (owner, 2026-12-27) | UP-46, D-248 | One address for each subject |
+| D-283 | The "1440 px design width" of D-269 means the 1440 px layout with its 1240 px text column. The text stays 1240 px wide on wider screens (owner, 2026-12-27) | D-269 (made exact) | A wide screen looks like the design |
+| D-284 | Skeletons appear after 200 ms, in the design's pale blues, at the exact size of the real text and parts. They fade to 55% and back in 1.8 seconds. Screen readers hear "Loading." once (owner, 2026-12-27) | UP-28, UP-29, UP-30, UP-31, D-267, D-25 | Soft and slow, and nothing jumps |
+| D-285 | The "not ready yet" page has only the title and the sentence. "Page not found" has its text at the left. An unknown admin address shows the same words in the admin layout, in a white panel, with a "Go to the dashboard" button and the tab title "Page not found \| OLMC Admin" (owner, 2026-12-27) | UP-32, UP-33, UP-34, D-248, D-265, D-25 | Same place as every other title, and staff keep their menu |
+| D-286 | The load error shows after 15 seconds, or at once when loading fails. Its first sentence is the heading and the second is normal text, with the button below. In the admin portal the text and button sit in a white panel. On the home page it shows on a light page (owner, 2026-12-27) | UP-35, UP-45, D-266, NET-01, D-25 | Fair to slow phones, and easy to scan |
+| D-287 | The preview code has 20 letters and digits with no look-alikes. It is typed at `/preview`, and then the home page opens (owner, 2026-12-27) | UP-38, UP-40, D-244 | Too long to guess. The code protects the site, not the address |
+| D-288 | The offline page is plain navy with words only, in the device's own font. The parish name is the heading, so its period is dropped (owner, 2026-12-27) | UP-41, D-256, D-25 | One small file with nothing to load |
+| D-289 | The share picture is 1200 by 630 px, navy, with the parish name only. After launch it also serves pages without their own picture (owner, 2026-12-27) | UP-42, UP-43, D-247, PUB-19 | One picture to keep |
+| D-290 | Footer links are in the order Mass Intentions, Privacy, Staff sign in, and the footer shows the current year in the Philippines. The top strip says "Parish office: [OFFICE HOURS]". "Plan a Visit" stays off the phone home page (owner, 2026-12-27) | UP-03, UP-04, UP-08, UP-27, D-250, D-252 | Nothing looks real that is not |
+| D-291 | A "very low" screen is under 500 px high. The ridgeline stretches to both edges. The desktop welcome heading grows from 42 to 76 px with the window. The parish name has normal letter spacing on desktop and tablet (owner, 2026-12-27) | UP-06, UP-18, UP-19, UP-47, D-269, D-271 | As in the designed screens |
+| D-292 | Page addresses, tab titles and descriptions are those in the "Pages and titles" part of the Phase 3 UI contract. Pages not built yet are described as "[Page title] at Our Lady of Mt. Carmel Parish." (owner, 2026-12-27) | UP-23, UP-24, UP-25, PUB-14, D-105 | Short plain words, the same as the menu |
+| D-293 | "Pages and Links" joins the admin menu now, after Parish Information, with the short label "Pages". The phone admin header stays shallow until the dashboard numbers exist. Admin forms are at most 720 px wide. On tablets, screen readers hear "Home, Dashboard" and "View site, public" (owner, 2026-12-27) | UP-09, UP-11, UP-20, UP-44, D-08, D-270, A11Y-01 | The menu is tested once at its final size |
+| D-294 | Hover, pressed and disabled looks are those in the "Control states" table of the Phase 3 UI contract. The current public menu item is gold with a gold line. White secondary buttons keep the border `#B9C5DF`. `#6F86CC` joins the color list (owner, 2026-12-27) | UP-12, UP-13, UP-21, UP-22, WEB-04 | Only the design's own colors |
+| D-295 | Menus open and close at once, one at a time. They close on Escape, a chosen link, a press outside, tabbing out, the button, or a change of size range. Both shells have a "Skip to main content" link. After choosing a link, the page starts at the top with focus on its heading, and Back returns to the old scroll place (owner, 2026-12-27) | UP-14, UP-15, UP-26, A11Y-01 to A11Y-05 | Easy by keyboard and screen reader |
+| D-296 | When the site has not started after 15 seconds, or scripts are off, the page itself shows the parish name and "This page could not load. Check your connection and try again." (owner, 2026-12-27) | D-266, D-286 | A visitor never faces an empty page without a reason |
+| D-297 | When the connection drops while the preview code is sent, the browser's own "no connection" page shows (owner, 2026-12-27) | D-244, D-280 | The code page stays simple and works without scripts |
+| D-298 | When the arched picture is slow or does not load, the arch keeps its size and shows the design's plain blue, with no broken picture icon (owner, 2026-12-27) | D-251, D-277 | Nothing jumps |
+| D-299 | The app uses the smaller .NET memory mode from now on. Memory is then measured on the real host (owner, 2026-12-27) | HOST-02, D-03 | It suits a limit of 256 MB and costs nothing |
+| D-300 | The deploy fetches the stored package with GitHub's own command line tool, which is already on the build machine. Our script checks the digest. No new action is added (owner, 2026-12-27) | DEP-02, SUP-04 | Nothing new to approve |
+| D-301 | The preview code and the switch for the "Coming soon" page are app settings in the host's control panel, next to the database connection. That the account offers such settings is still to be confirmed (owner, 2026-12-27) | D-244, DEP-12 | A deploy cannot touch them, and no secret lies in the site folder |
+| D-302 | The Run window of the deploy has a tick box: "I ran the database script of this version". Without it the deploy stops (owner, 2026-12-27) | DEP-07 | The step cannot be forgotten |
+| D-303 | Our settings script creates the `production` environment on GitHub, limited to `main`. The owner types the secrets. Pressing Run is the approval, with no second click (owner, 2026-12-27) | DEP-01, DEP-05 | One place for the settings, and no secret passes through a script |
+| D-304 | The keep list has two folders: `logs` and a new one named `keep`. `keep` holds the test marker and is the folder for the write test of question 25. Where the sign-in keys live is still open (owner, 2026-12-27) | D-257, DEP-09 | A short list that is easy to check |
+| D-305 | The script checks the dry listing. It stops when a kept folder is on the list, or when far more files than usual would go. For the first deploy only, the owner also looks at the folder in the host's file manager (owner, 2026-12-27) | D-257 | No file names in the public log |
+| D-306 | After a deploy the site goes online and is checked for up to 2 minutes. When the check fails, it goes offline again and the run fails (owner, 2026-12-27) | D-255, DEP-03 | The app must run to be checked |
+| D-307 | "Try again" tries once more. When that fails too, it opens the page fresh from the server (owner, 2026-12-27) | D-266 | It helps when a deploy removed a page part. The visitor pressed the button, so it is not a silent retry |
+| D-308 | The count of wrong preview codes is kept in memory. A restart of the app sets it back to zero, and that is accepted (owner, 2026-12-27) | D-244 | The code is far too long to guess |
+| D-309 | The website address for share pictures is a setting on the host, never in the repo. When it is missing, the card has no picture (owner, 2026-12-27) | D-247, PUB-19 | A visitor cannot fake it |
+| D-310 | The fetch client gets the place for sign-in refresh now, tested with a stand-in. Phase 5 adds the real part, and NET-01 is marked done then (owner, 2026-12-27) | NET-01 | The client does not need a rebuild later |
+| D-311 | The "Coming soon" page answers with status 200, a normal page (owner, 2026-12-27) | D-244, D-245 | The page works as intended, so no monitoring tool raises an alarm |
+| D-312 | Phase 3 builds the shared parts its pages use. Each later part is built with the first page that needs it, and WEB-07 is marked done when all of them exist (owner, 2026-12-27) | WEB-07 | A part is proven by a real page |
+| D-313 | In Development on a PC the lock is off when nothing is set, and it can be switched on to test it. Everywhere else it is on when nothing is set (owner, 2026-12-27) | D-244, D-263, D-301 | The real site shows right away while building |
+| D-314 | The deploy stops when it would remove more files than half the number of files in the new package (owner, 2026-12-27) | D-305 | A normal update stays well below that |
+| D-315 | After too many wrong preview codes the page answers with status 429 (owner, 2026-12-27) | D-244, D-308 | The standard number, so guessing is easy to see in the logs |
+| D-316 | The code review and the security review of Phase 3 come before its merge to `main`, so before the first deploy (owner, 2026-12-27) | DEP-01 | Problems are fixed before anything reaches the real host |
+| D-317 | The host's control panel offers app settings: the owner has seen the place. The plans still test that a setting really reaches the app, and stop with options for the owner when it does not (owner, 2026-12-27) | D-301 | Seeing the place does not prove that the app gets the value |
+| D-318 | After the deploy parts are built, the plan stops and asks the owner whether the branch may be pushed, so the checks that run only on GitHub run early. Without a yes nothing is pushed (owner, 2026-12-27) | DEP-01 | Problems show up before the first deploy |
+| D-319 | NET-02 stays open after Phase 3. It is marked done when the first real public and admin data calls exist and are proven separate (owner, 2026-12-27) | NET-02 | Phase 3 has the client and the rule, but nothing real to separate yet |
+| D-320 | The small second change after the first deploy also gets a code review and a security review before its own merge (owner, 2026-12-27) | D-316 | It also goes to the real host |
+| D-321 | `react-router` 8.5.4 stays, with three new bug reports open (16019, 16020 and 16024 of its repo). While they are open, the app uses no view transitions, no background form sends (fetchers) and not `react-router-serve` (owner, 2026-12-27) | D-260, SUP-04 | The app uses none of these today, and no security warning was found |
+| D-322 | `@tanstack/react-query` 5.108.7 goes in as approved in D-260. The app uses no `initialData`, no `select`, no query reset and no saving of data in the browser, and sign-out empties all stored data (owner, 2026-12-29) | B-42, D-260, SUP-04 | The known faults of this version sit in those parts, and nothing planned needs them |
+| D-323 | `lucide-react` 1.90.0 goes in as approved in D-260 (owner, 2026-12-29) | B-43, D-260, SUP-04 | The new reports are about building it from source and about icons the design does not use |
+| D-324 | The Windows deploy machine also gets gitleaks 8.30.1, the version CI uses, pinned by its checksum. The owner sees its checksum and open bugs before it is added (owner, 2026-12-29) | B-39, SUP-04 | The deploy checks the package with the same two scanners as CI |
+| D-325 | On the Windows deploy machine only betterleaks 1.10.1 scans the package. All other checks on GitHub keep both scanners. This replaces D-324, so gitleaks for Windows is not added (owner, 2026-12-29) | D-324, D-43, D-59, B-39 | betterleaks for Windows is approved and pinned already, and CI has scanned the same package with both before it is downloaded |
+| D-326 | Every change of page closes an open menu, also Back and Forward. This adds to the list in D-295 (owner, 2026-12-29) | B-52, D-295 | A menu never hangs over a new page |
+| D-327 | The focus frame after "Skip to main content" is drawn inside the page area, in both layouts (owner, 2026-12-29) | B-79 | All four sides of the frame can be seen |
+| D-328 | Our Lighthouse test runs with the graphics card off. No limit changes (owner, 2026-12-29) | B-86, D-263 | It then measures the page and not the start of the graphics card of one PC. It no longer shows drawing that is slow on a graphics card |
+| D-329 | The big home heading keeps slightly tight letter spacing on tablet and desktop. The normal spacing of D-291 is for the name beside the logo (owner, 2026-12-29) | B-87, D-291 | The design screens and the type table of the contract show it |
+| D-330 | The hills of the ridgeline get a fixed height that does not grow with the text size (owner, 2026-12-29) | B-88 | At 320 px with text at 200% they hid most of the arch |
+| D-331 | The owner's personal Claude settings ask before `gh workflow run`. The owner makes that change before plan 03-32 (owner, 2026-12-29) | B-89, D-229, D-303 | A session on the PC cannot start a deploy unasked with this command. A direct call to the API is not caught |
+| D-332 | The Windows job of CI also installs betterleaks, before plan 03-35 (owner, 2026-12-29) | B-90, D-325 | The install is proven before the merge, not by the first real deploy |
+| D-333 | The Run window of the deploy says "What to do" and "Full commit id of main (for deploy only)" (owner, 2026-12-29) | B-91, D-302 | Plain words instead of the raw names |
+| D-334 | The frame of D-327 is a single blue line on every page, above the content, with all four sides showing. On navy its contrast is 2.4 to 1. That is an approved exception to the 3 to 1 of the design contract, for this one frame only (owner, 2026-12-29) | B-92, D-327 | The owner wants a plain line. Every other focus frame keeps its color and its contrast |
+| D-335 | The branch of phase 3 may go to GitHub early, with an open pull request that is not for merging yet. Repairs may be pushed to it until its checks pass. The first push is the newest commit that passed the full check on the PC, not the end of wave 4 (owner, 2026-12-29) | D-318, D-332, plan 03-35 | Problems that only GitHub can show are cheaper to solve now. The whole history is scanned before each push. No merge and no deploy |
+| D-336 | The ZAP warning 10027, "suspicious comments", is accepted for the built files under `/assets/` (owner, 2026-12-29) | D-121, D-205, plan 03-35 | The build takes our comments out. ZAP reads the `//` of a web address in the library code as a comment. Every other ZAP rule still applies to these files, and both secret scanners check the package |
+| D-337 | The hosting is not bought yet. The first deploy (plan 03-32) and the second deploy with the host measurements (plan 03-33) move from Phase 3 to Phase 6 (owner, 2026-12-29) | D-03, D-86, D-264, DEP-11, Phase 3 criterion 5 | The host in D-03, D-86 and D-264 is the plan to buy, not an account that exists. Until the deploy, the cautious case of D-85 stays |
+| D-338 | The test email from the real host (Phase 4 criterion 3) moves to Phase 6, right after the first deploy. Phase 4 builds the email parts and tests them on the PC, where no real email is sent (owner, 2026-12-29) | D-337, MAIL-01, Phase 4 criterion 3 | There is no host to send from before Phase 6 |
+| D-339 | The domain name is not bought yet either. The owner buys the hosting and the domain before Phase 6 starts (owner, 2026-12-29) | D-337, D-338, MAIL-02 | Nothing before the first deploy needs them. Lines that call them already paid for are out of date |
+| D-340 | The hills on "Coming soon" keep their height when the text grows, as on the home page (owner, 2026-12-29) | B-107, D-330 | It is the same drawing, and the design gives its height in px |
+| D-341 | The logo mark in the admin portal stays at 40 px when the text grows, as built in plan 03-28 (owner, 2026-12-29) | B-108 | Every word stays whole on a small phone |
+| D-342 | The weekly run on GitHub tests each browser in its own job, side by side. Every test still runs and no time limit changes (owner, 2026-12-29) | B-109, D-225 | One job for all three browsers would probably pass its 40 minute limit |
+| D-343 | A menu that is open when the first page arrives may close. It stays as built in plan 03-29 (owner, 2026-12-29) | B-110 | It is rare, only on a slow first load, and costs one more press |
+| D-344 | A11Y-03 (save, cancel and delete are announced) stays open until the first phase with something to save (owner, 2026-12-29) | B-111 | Nothing on the site saves yet, so there is nothing to prove it with |
+| D-345 | The "More" button looks the same while its sheet is open. It stays as built (owner, 2026-12-30) | B-96 | The design shows it so. A screen reader is told the state |
+| D-346 | A link of the More sheet keeps its small color change under a mouse pointer. It stays as built (owner, 2026-12-30) | B-98 | Only a narrow window on a computer shows it. Phones have no pointer |
+| D-347 | While its sheet is open, the "More" button is yellow (`gold`) with dark words and dots. This replaces D-345 (owner, 2026-12-30) | B-96, D-345 | The owner asked for yellow. Yellow words on white are 1.54 to 1 and cannot be read, so the button itself is yellow. Dark on yellow is 11.47 to 1 |
+| D-348 | "Give Online" shows no mark when it is the current page. It stays as built (owner, 2026-12-30) | B-80 | Gold words on its white button are too hard to read. Screen readers are told |
+| D-349 | On wide screens the text starts where the design screens show it, 124 px from the left at 1440 px. It stays as built (owner, 2026-12-30) | B-58 | It lines up with the logo in the header |
+| D-350 | The two links on "We could not find that page." are 16 px. They stay as built (owner, 2026-12-30) | B-57 | The size of normal text |
+| D-351 | Every button shows the hand pointer of the mouse. It stays as built (owner, 2026-12-30) | B-48 | The size of the secondary button is still open in B-48 |
+| D-352 | The menu of the public header, on a phone and a tablet, slides open and shut in 200 ms, and the three lines of its button turn into the cross and back. Nothing moves with reduced motion. This replaces "at once" of D-295 for this menu only (owner, 2026-12-30) | UP-14, D-295, A11Y-04 | The owner asked for it. A closing menu can no longer be used, though it shows for a moment. On a very low screen it opens at once, because it scrolls inside itself there |
+| D-353 | The admin menu of a phone has no visible mark for the current page. Screen readers are told (owner, 2026-12-30) | B-85 | As designed |
+| D-354 | On a phone the admin menu is a white side panel with the icons of the sidebar. It slides in from the left in 200 ms over a page that turns dark, and the current page is pale blue. The tablet strip and the desktop sidebar do not change. Nothing moves with reduced motion. This replaces D-353, and "at once" of D-295 for this menu (owner, 2026-12-30) | B-85, D-295, D-353 | The owner asked for a side panel. The button at the top right stays above the dark area and closes it |
+| D-355 | With very large text on a narrow phone the bottom menu keeps its second row (owner, 2026-12-30) | B-97 | Every word stays whole |
+| D-356 | At 320 px with text at 200% the admin heading may break inside a word. Its size does not change (owner, 2026-12-30) | B-101 | The heading size is from the design, and all letters show |
+| D-357 | The words of the offline page stay in the middle of the screen (owner, 2026-12-30) | B-44 | The same as the "Coming soon" page |
+| D-358 | On the picture for shared links the name breaks after "Our Lady of" (owner, 2026-12-30) | B-50 | The two lines are closer in length, and the phone header breaks there too |
+| D-359 | In high contrast mode the buttons keep their shape and the logo keeps its lines. The normal look does not change (owner, 2026-12-30) | B-95 | It is a small repair |
+| D-360 | "Coming soon" and the code page show the parish icon in the browser tab. A copy of the approved icon (D-62) is open in front of the lock (owner, 2026-12-30) | B-62 | The tab then looks finished, and the icon gives nothing away |
+| D-361 | On "Coming soon" the browser makes the two lines of the parish name about the same length (owner, 2026-12-30) | B-63 | It looks more balanced. No word or size changes |
+| D-362 | The gap under the logo and the letters of the name on "Coming soon" stay as built (owner, 2026-12-30) | B-64 | They follow the home page |
+| D-363 | The front hill on "Coming soon" stays light (owner, 2026-12-30) | B-65 | It is the drawing as approved |
+| D-364 | The code page keeps its look: the gaps, the normal weight of the error, the check box of the browser, and no logo (owner, 2026-12-30) | B-66 | It is plain and clear, and only the owner uses it |
+| D-365 | A busy button has the look of a disabled button: pale, with grey words. No words change (owner, 2026-12-30) | B-46 | The visitor then sees that the press worked, and the colors are already in the design |
+| D-366 | When the browser says it is offline, a failed "Try again" shows our message again. With a connection, the page still opens fresh (D-307) (owner, 2026-12-30) | B-72 | The header and the button stay, so the visitor is not thrown off the site |
+| D-367 | The loading shape of a line of text is about as tall as its letters, so the lines of a big title do not touch. The page does not move (owner, 2026-12-30) | B-47 | Each line then has its own bar |
+| D-368 | On the first load of an admin page only the shapes of the menu show, and the page area stays empty (owner, 2026-12-30) | B-105 | It follows the design |
+| D-369 | The two bottom shapes of the admin menu may touch (owner, 2026-12-30) | B-106 | Each shape stands exactly where its item comes |
+| D-370 | The link "Skip to main content" keeps the look of the white secondary button (owner, 2026-12-30) | B-51 | It reads well on navy and on white |
+| D-371 | The blue frame goes around the whole page area, also on a page taller than the screen (owner, 2026-12-30) | B-93 | The frame marks what it is meant to mark |
+| D-372 | The blue frame may show after a mouse press and then a key (owner, 2026-12-30) | B-94 | It is the standard behavior of browsers |
+| D-373 | On a phone a screen reader reads the home link as it shows, without "Parish" (owner, 2026-12-30) | B-81 | What people see and what they hear are the same |
+| D-374 | On a tablet a screen reader calls "Bulletins" by its full name, "Weekly Bulletins (PDF)" (owner, 2026-12-30) | B-83 | It follows the design |
+| D-375 | The secondary button keeps the size of the button "Go to the home page" (owner, 2026-12-30) | B-48 | The buttons then match |
+| D-376 | The arch has a bright blue ground with dark hills (owner, 2026-12-30) | B-49 | The ridgeline of the page stays whole in front of it |
+| D-377 | On a phone with a notch, held sideways, the colors run to the edge of the screen. Only the words and buttons stay clear of the notch (owner, 2026-12-30) | B-99 | The navy bands then reach the edges as on every other screen |
+| D-378 | One line in `e2e/support/adminPages.ts` may read the list of admin pages, as an exception to the rule "public files use no admin code" (owner, 2026-12-30) | B-102 | It is one visible line with its reason |
+| D-379 | With very large text the logo mark stays at 40 px in the admin sidebar and on the tablet strip too (owner, 2026-12-30) | B-116 | The words beside it get the room, and it is one rule for the whole admin portal. This widens D-341 |
+| D-380 | The menu button of the admin phone stays 44 px when the text grows (owner, 2026-12-30) | B-122 | The open side panel then never covers it, and no word loses room |
+| D-381 | In high contrast mode only, a line stands around the current page in the menus and around an open "More", and at the edge of the side panel. The normal look does not change (owner, 2026-12-30) | B-123 | That mode takes the fills away, so the marks were lost |
+| D-382 | When a visitor sets a smallest font size in the browser, the loading shapes of small text may be a little too large. This is accepted (owner, 2026-12-30) | B-124 | Few people use that setting, and nothing is lost |
+| D-383 | The two low findings of the phase 3 review that were given in private are accepted. One of them is accepted until launch, and is looked at again before it (owner, 2026-12-30) | 03-REVIEW IN-03, 03-SECURITY N-3 | Neither gives a stranger a way in. The details stay out of the repo (D-45, D-101) |
+| D-384 | When the header, the footer, a menu or the frame around them breaks, the visitor sees the approved "This page could not load." message, on its own (owner, 2026-12-30) | B-115 | Without it the router shows its own error page with code details |
+| D-385 | Tests do not wait a fixed time. Each one that can wait for a later event does so. The rest are allowed by name, each with its reason beside it (owner, 2026-12-30) | B-117 | A slow machine could make a fixed wait pass wrongly |
+| D-386 | The stylesheet check also refuses a color or a screen width in the built styles that is not in the design (owner, 2026-12-30) | B-118 | A color typed straight into a component would pass today |
+| D-387 | Git ignores the login files of a host (`*.PublishSettings`, `*.pubxml`), and a test checks it (owner, 2026-12-30) | B-119 | The repo is public, and such a file can hold the login |
+| D-388 | The settings check also looks at the names of the secrets on GitHub, and reports a host login that is not in the environment `production`. It never reads a value (owner, 2026-12-30) | B-120 | A login stored for the whole repo works the same and could be read from any branch |
+| D-389 | Plan 06-01 gets two more steps for the real host: the app accepts only the real site names (`AllowedHosts`), and the answers of the host do not name the server software (owner, 2026-12-30) | B-121 | Phase 1 noted both for the first deploy, and no plan had them |
+| D-390 | The one test database left over from the stopped check of 2026-12-30 is removed, with its record (owner, 2026-12-30) | B-126 | It held no table and nothing used it |
+| D-391 | LOAD-02 (pictures that load only when needed) moves to Phase 7 and is checked there (owner, 2026-12-30) | B-127 | The first pictures below the first screen come in Phase 7 |
+| D-392 | LOAD-04 and the data half of LOAD-03 stay open until the first page reads real data. B-76 is answered then (owner, 2026-12-30) | B-128 | Until then they are shown with stand-ins only, as with NET-02 (D-319) |
+| D-393 | The checks K3, K4, K6 and K9 of phase 3 are accepted without a screen reader. They are done with one in the phone check of plan 06-02 (owner, 2026-12-30) | B-129 | The keyboard part was done by the owner, and tests check the names and messages |
+| D-394 | On phones the page keeps 128 px free above the bottom edge when it scrolls to a focused control, not 88 px (owner, 2026-12-30) | S3-13 | Firefox does not scroll to a link that shows in part above that space, so the menu covered 4 px of its ring. 128 px holds the menu, a whole link and its ring. This replaces the 88 px in `03-UI-SPEC.md` |
+| D-395 | `ws` 8.23.4 replaces 8.23.1 now, as an urgent security fix under D-24 (owner, 2026-12-30) | D-24, SUP-04 | 8.23.1 has four high-severity flaws that can stop a program or fill its memory. 8.23.4 was 12 days old. Only the browser test tool and the page speed tool use it, so it is no part of the site |
+| D-396 | The branch of phase 3 goes to GitHub at its newest commit, the weekly browser tests run on it, and repairs are pushed until the checks pass (owner, 2026-12-30) | D-335, `03-MERGE-STEPS.md` question 2 | The final checks have to run on the code that is to be merged. No merge |
+| D-397 | WEB-09 and PUB-19 stay open. WEB-09 is ticked with the first email, PUB-19 with the news posts in Phase 9 (owner, 2026-12-30) | B-103, B-137 | The part that exists now is done. The rest does not exist yet |
+| D-398 | Four repairs before the merge. In high contrast the lines of the logo on "Coming soon" take the color of the text, and the "More" sheet has a line at its top. On a tablet the current page is gold with a gold line, as on the desktop. The admin header of a phone has its 20 px at the bottom while it loads (owner, 2026-12-30) | B-130 to B-133, UP-11, D-294, D-359, D-381 | They are small and belong to this phase |
+| D-399 | "Coming soon" on a phone with a notch, held sideways, is looked at in the phone check of plan 06-02 (owner, 2026-12-30) | B-134, D-377, plan 06-02 | It needs a real phone |
+| D-400 | "Open the website" on the code page may be pressed twice. A second press with a wrong code uses one more of the 20 tries (owner, 2026-12-30) | B-135, D-365 | Few people use this page, and it goes away at launch |
+| D-401 | D-385 also holds for the two older server tests of the database records. The reason stands beside each wait (owner, 2026-12-30) | B-136, D-385 | Nothing outside shows that a change is trying, so there is no event to wait for |
 
 ### Follow-on effects to carry into requirements
 
@@ -385,8 +543,8 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 
 | Item | Needed by |
 |---|---|
-| Measured on the parish account: idle time, proxy, self-contained hosting, database version. Support's answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85) | First deploy, Phase 3 |
-| Existing SPF, DKIM and DMARC records, kept out of git | Sign-in phase |
+| Measured on the parish account: idle time, proxy, self-contained hosting, database version. Support's answers are in `phases/01-core-gates/01-HOST-QUESTIONS.md` (D-85) | First deploy, Phase 6 |
+| Existing SPF, DKIM and DMARC records, if the new domain has any, kept out of git | Phase 6 |
 | Cloudinary account, with PDF delivery turned on | First phase with uploads |
 | Real parish details and photos to replace the bracketed placeholders | Launch |
 

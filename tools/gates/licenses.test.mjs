@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { allowedLicenses, checkLicenses, licenseAllowed, run } from './licenses.mjs';
+import { parseExceptions } from './package-age.mjs';
 
 const sdk = 'Microsoft.VisualStudio.JavaScript.Sdk';
 const sdkVersion = '1.0.6165494';
@@ -92,6 +93,17 @@ test('an exception covers one exact name and version', () => {
   assert.deepEqual(failed([npm('axe-core', 'MPL-2.0', '4.14.1')]), []);
   assert.deepEqual(failed([npm('axe-core', 'MPL-2.0', '4.14.0')]), ['axe-core']);
   assert.deepEqual(failed([npm('Axe-Core', 'MPL-2.0', '4.14.1')]), ['Axe-Core']);
+});
+
+test('each font is allowed at its one approved version only', async () => {
+  const real = parseExceptions(await readFile(new URL('./package-exceptions.json', import.meta.url), 'utf8'));
+  for (const font of ['@fontsource-variable/red-hat-display', '@fontsource-variable/red-hat-text']) {
+    const failures = (version) => checkLicenses({ packages: [npm(font, 'OFL-1.1', version)], exceptions: real }).failures;
+
+    assert.deepEqual(failures('5.3.1'), [], font);
+    assert.equal(failures('5.3.2').length, 1, font);
+    assert.equal(failures('5.3.0').length, 1, font);
+  }
 });
 
 test('failures are sorted by name and version', () => {

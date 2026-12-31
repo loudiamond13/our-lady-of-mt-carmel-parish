@@ -1,1 +1,366 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/red-hat-display/wght.css';
+@import '@fontsource-variable/red-hat-text/wght.css';
+
+/* The tokens of the UI contract. "static" writes each one into the build, also before a class uses it.
+   tools/gates/theme-tokens.mjs holds the same list and checks the built stylesheet. */
+@theme static {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --text-shadow-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --breakpoint-*: initial;
+  --animate-*: initial;
+
+  --color-navy: #0b1b45;
+  --color-ink: #0b1736;
+  --color-primary: #2446e0;
+  --color-primary-small: #1f3dc4;
+  --color-gold: #ffc857;
+  --color-page-public: #f7f9fd;
+  --color-page-admin: #f1f4fb;
+  --color-surface: #ffffff;
+  --color-pale-blue: #e4ecff;
+  --color-selected-row: #edf2ff;
+  --color-day-column: #eaeffa;
+  --color-placeholder-light: #dce6ff;
+  --color-placeholder-navy: #2b4598;
+  --color-text-secondary: #51607f;
+  --color-text-body: #3d4b69;
+  --color-text-nav-admin: #33415f;
+  --color-text-tab: #46536f;
+  --color-on-navy: #d5def8;
+  --color-on-navy-small: #c3d0f5;
+  --color-border-panel: #dce3f0;
+  --color-divider: #e6ecf8;
+  --color-divider-pale-blue: #b3c3ee;
+  --color-divider-navy: #263a75;
+  --color-border-input: #7886a6;
+  --color-border-secondary: #b9c5df;
+  --color-border-on-navy: #6f86cc;
+  --color-tab-track-admin: #dfe6f5;
+  --color-ridge-back: #1c3789;
+  --color-ridge-back-facet: #284ab0;
+  --color-ridge-middle: #3e63ee;
+  --color-ridge-middle-facet: #6e8cf6;
+  --color-published: #125c38;
+  --color-published-bg: #dbf2e5;
+  --color-draft: #664600;
+  --color-draft-bg: #ffe9b5;
+  --color-pinned: #1f3dc4;
+  --color-pinned-bg: #dce6ff;
+  --color-success: #17784a;
+  --color-attention: #8a3a00;
+  --color-dot-urgent: #c2410c;
+  --color-dot-notice: #e0a100;
+  --color-error: #b3261e;
+  --color-confession: #d3deff;
+  --color-focus-light: #2446e0;
+  --color-focus-navy: #ffc857;
+
+  --font-display: 'Red Hat Display Variable', sans-serif;
+  --font-text: 'Red Hat Text Variable', 'Segoe UI', sans-serif;
+
+  /* Bottom menu labels, then tablet strip labels. */
+  --text-tab: 0.8125rem;
+  --text-tab--line-height: normal;
+  --text-strip: 0.8125rem;
+  --text-strip--line-height: 1.2;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  /* Desktop menu, admin sidebar, footer, small buttons and field labels. */
+  --text-control: 0.9375rem;
+  --text-control--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  /* Text on inner pages, and the welcome paragraph on phones. */
+  --text-page: 1.0625rem;
+  --text-page--line-height: 1.5;
+  --text-welcome-tablet: 1.125rem;
+  --text-welcome-tablet--line-height: 1.55;
+  --text-welcome: 1.1875rem;
+  --text-welcome--line-height: 1.55;
+  --text-eyebrow: 1.125rem;
+  --text-eyebrow--line-height: 1.5;
+  --text-brand-phone: 1.0625rem;
+  --text-brand-phone--line-height: 1.15;
+  --text-brand-phone--letter-spacing: -0.02em;
+  --text-brand: 1.125rem;
+  --text-brand--line-height: 1.2;
+  --text-brand-admin: 1.125rem;
+  --text-brand-admin--line-height: 1.25;
+  --text-brand-admin--letter-spacing: -0.02em;
+  --text-panel-title: 1.3125rem;
+  --text-panel-title--line-height: 1.2;
+  --text-panel-title--letter-spacing: -0.02em;
+  --text-code-title-phone: 1.75rem;
+  --text-code-title-phone--line-height: 1.15;
+  --text-code-title-phone--letter-spacing: -0.02em;
+  /* Admin page heading, and the code page heading from tablet. */
+  --text-admin-title: 2.125rem;
+  --text-admin-title--line-height: 1.15;
+  --text-admin-title--letter-spacing: -0.02em;
+  --text-title-phone: 2rem;
+  --text-title-phone--line-height: 1.15;
+  --text-title-phone--letter-spacing: -0.02em;
+  --text-title-tablet: 2.5rem;
+  --text-title-tablet--line-height: 1.1;
+  --text-title-tablet--letter-spacing: -0.03em;
+  --text-title: 2.875rem;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.03em;
+  --text-hero-phone: 2.75rem;
+  --text-hero-phone--line-height: 1.03;
+  --text-hero-phone--letter-spacing: -0.035em;
+  --text-hero-tablet: 3.625rem;
+  --text-hero-tablet--line-height: 1.02;
+  --text-hero-tablet--letter-spacing: -0.035em;
+  --text-hero: clamp(2.625rem, 5.4vw, 4.75rem);
+  --text-hero--line-height: 1.02;
+  --text-hero--letter-spacing: -0.035em;
+
+  /* A skeleton shape that stands for a line of text. */
+  --radius-line: 6px;
+  --radius-label: 7px;
+  --radius-tab: 9px;
+  --radius-control: 10px;
+  --radius-control-large: 12px;
+  --radius-panel: 18px;
+  --radius-sheet: 20px;
+  --radius-arch-phone: 140px;
+  --radius-arch-tablet: 150px;
+  --radius-arch: 230px;
+
+  --shadow-sheet: 0 -16px 40px -16px rgb(11 27 69 / 35%);
+  --shadow-next-mass: 0 24px 60px -24px rgb(11 27 69 / 35%);
+
+  /* Below md is the phone layout. */
+  --breakpoint-md: 48rem;
+  --breakpoint-xl: 80rem;
+
+  /* Room below the content of a phone page that has the bottom menu. */
+  --spacing-menu-room: calc(5.5rem + env(safe-area-inset-bottom));
+
+  /* The fade of a skeleton. */
+  --animate-skeleton: skeleton-fade 1.8s ease-in-out infinite;
+
+  @keyframes skeleton-fade {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+/* A screen under 500 px high. */
+@custom-variant low (@media (height < 31.25rem));
+
+/* Each surface sets the color of the focus ring. Admin keeps the narrow offset. */
+@utility surface-light {
+  --focus-color: var(--color-focus-light);
+}
+
+@utility surface-navy {
+  --focus-color: var(--color-focus-navy);
+}
+
+@utility surface-admin {
+  --focus-offset: 2px;
+}
+
+/* D-377: beside a notch the color of a part runs to the edge of the screen, and its content stays clear. The body
+   keeps the room. A part with room of its own at the sides gives it as --edge-room. */
+@utility to-edges {
+  margin-right: calc(-1 * env(safe-area-inset-right));
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  padding-right: calc(var(--edge-room, 0px) + env(safe-area-inset-right));
+  padding-left: calc(var(--edge-room, 0px) + env(safe-area-inset-left));
+}
+
+/* The same for the white menu at the left of the admin portal, which keeps its place and width. */
+@utility to-left-edge {
+  box-shadow: calc(-1 * env(safe-area-inset-left)) 0 0 var(--color-surface);
+}
+
+/* D-352: the menu of the public header slides open and shut. With less motion, on a very low screen and in older
+   browsers it opens at once. The clip leaves room for the focus ring. Only a closing menu keeps its display: with an
+   opening one, a Tab in the wrong moment passes by its links. */
+@utility menu-slide {
+  @media (prefers-reduced-motion: no-preference) and (height >= 31.25rem) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    clip-path: inset(-6px);
+    transition: grid-template-rows 200ms ease-out;
+
+    & > * {
+      min-height: 0;
+    }
+
+    &[hidden] {
+      grid-template-rows: minmax(0, 0fr);
+      transition:
+        grid-template-rows 200ms ease-out,
+        display 200ms allow-discrete;
+    }
+
+    @starting-style {
+      grid-template-rows: minmax(0, 0fr);
+    }
+  }
+}
+
+/* D-354: the admin menu of a phone slides in from the left, over a page that turns dark. */
+@utility side-panel {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 200ms ease-out;
+
+    &[hidden] {
+      translate: -100% 0;
+      transition:
+        translate 200ms ease-out,
+        display 200ms allow-discrete;
+    }
+
+    @starting-style {
+      translate: -100% 0;
+    }
+  }
+}
+
+@utility side-dark {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms ease-out,
+      display 200ms allow-discrete;
+
+    &[hidden] {
+      opacity: 0;
+    }
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* D-352, D-354: the three lines of the menu icon become a cross while the menu is open. */
+@utility menu-lines {
+  & > path {
+    transform-origin: center;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        transform 200ms ease-out,
+        opacity 200ms ease-out;
+    }
+  }
+
+  [aria-expanded='true'] & > path:nth-child(1) {
+    transform: rotate(45deg) translateY(7px);
+  }
+
+  [aria-expanded='true'] & > path:nth-child(2) {
+    opacity: 0;
+  }
+
+  [aria-expanded='true'] & > path:nth-child(3) {
+    transform: rotate(-45deg) translateY(-7px);
+  }
+}
+
+/* D-296: index.html holds a message that the app takes the place of. It shows when the app has not started
+   after 15 seconds, and at once where scripts are off. Nothing moves. */
+@layer components {
+  .start-message {
+    visibility: hidden;
+    animation: start-message 0s linear 15s forwards;
+  }
+
+  @media (scripting: none) {
+    .start-message {
+      visibility: visible;
+      animation: none;
+    }
+  }
+}
+
+@keyframes start-message {
+  to {
+    visibility: visible;
+  }
+}
+
+@layer base {
+  :root {
+    --focus-color: var(--color-focus-light);
+    --focus-offset: 2px;
+  }
+
+  @media (width >= 48rem) {
+    :root {
+      --focus-offset: 3px;
+    }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* D-327, D-334: the frame of the main area, after "Skip to main content", is one blue line inside it and above
+     its content. On navy it is below 3 to 1, which D-334 allows for this frame only. */
+  main:focus-visible {
+    position: relative;
+    /* Keeps the line under whatever is fixed over the page. */
+    isolation: isolate;
+    outline: none;
+  }
+
+  main:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    border: 3px solid var(--color-focus-light);
+    pointer-events: none;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-page-public);
+    color: var(--color-text-body);
+    font-family: var(--font-text);
+    /* The page may draw into the safe areas (index.html). Its sides stay clear of a notch. */
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
+
+  /* The page behind the open admin menu of a phone stands still. */
+  html:has(.side-dark:not([hidden])) {
+    overflow: hidden;
+  }
+
+  /* The bottom menu never covers a focused control. Firefox leaves one where it is when a part of it shows above
+     this space, so the space holds the menu, a whole link and its ring (D-394). In em, as WebKit does not follow
+     the text size of the page with rem here. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: calc(8em + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --animate-skeleton: none;
+    }
+  }
+}

@@ -35,6 +35,8 @@ id_dsa
 id_ecdsa
 id_ed25519
 appsettings.*.local.json
+*.[Pp]ublish[Ss]ettings
+*.pubxml
 
 # Database backups
 *.bak
@@ -51,3 +53,5 @@ playwright-report/
 test-results/
 logs/
 .vscode/
+# The marker the app writes on a host (D-304). It writes none inside a repository
+/OLMCP.Server/keep/

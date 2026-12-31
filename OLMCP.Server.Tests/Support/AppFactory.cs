@@ -47,7 +47,7 @@ public sealed class AppFactory : TestApp
     // For tests that need no database. Nothing listens at the address, so they need no server.
     public static AppFactory WithoutDatabase(
         string environment = "Testing", bool planted = false, string? webRoot = null,
-        IReadOnlyDictionary<string, string>? settings = null) =>
+        IReadOnlyDictionary<string, string>? settings = null, string? previewLock = "off") =>
         new(NoDatabase, new SqlConnectionStringBuilder
         {
             DataSource = "127.0.0.1,1",
@@ -60,6 +60,7 @@ public sealed class AppFactory : TestApp
             WithPlantedEndpoints = planted,
             WebRoot = webRoot,
             Settings = settings ?? new Dictionary<string, string>(),
+            PreviewLock = previewLock,
         };
 
     // The built client is not there in a test run, so the app gets an empty web root.

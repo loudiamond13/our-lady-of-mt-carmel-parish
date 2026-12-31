@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-26T17:44:04-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T19:28:52-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -86,18 +86,18 @@
 - [ ] **PUB-10**: Parish Information, contact details and office hours come from saved data. Phone and email are working `tel:` and `mailto:` links.
 - [ ] **PUB-11**: Every link and button goes somewhere real. No `href="#"` and no dead controls. Links that staff set, such as Directions, are hidden while empty. The map is an image that links to a map service. [D-19]
 - [ ] **PUB-12**: Bracketed placeholders such as `[PARISH PHONE]` stay until the parish supplies the real values. Nobody invents them.
-- [ ] **PUB-13** (derived): Unknown addresses show a "page not found" page with the public layout.
-- [ ] **PUB-14** (derived): Each public page has its own title and description.
+- [x] **PUB-13** (derived): Unknown addresses show a "page not found" page with the public layout.
+- [x] **PUB-14** (derived): Each public page has its own title and description.
 - [ ] **PUB-15**: Visitors can read the Plan a Visit, About and Privacy pages and a page for each of the four sacraments. [D-19]
 - [ ] **PUB-16**: Visitors can open the parish Facebook page from the site when staff have set its link. [D-33]
 - [ ] **PUB-17**: "Give Online" opens a Give page with the bank details, QR image and optional outside link that staff entered. The site never handles money. [D-30]
 - [ ] **PUB-18**: Visitors can read a Mass Intentions page that explains how to request one. It has no form. [D-33]
-- [ ] **PUB-19**: Each public page and news post sends its own title, description and share image from the server, so shared links look right. [D-26 (S-07)]
+- [ ] **PUB-19**: Each public page and news post sends its own title, description and share image from the server, so shared links look right. The pages do since Phase 3. This is ticked with the news posts in Phase 9. [D-26 (S-07), D-397]
 - [ ] **PUB-20**: Content marked as Filipino is announced as Filipino to screen readers. [D-32]
 
 ### Admin shell and dashboard
 
-- [ ] **ADM-01**: The admin shell matches the design: sidebar on desktop, icon strip on tablet, header menu on phones.
+- [x] **ADM-01**: The admin shell matches the design: sidebar on desktop, icon strip on tablet, header menu on phones.
 - [ ] **ADM-02**: Navigation shows only destinations the user may open. The API still enforces access.
 - [ ] **ADM-03**: Dashboard numbers come from the same data as the management pages, never from fixed values.
 - [ ] **ADM-04**: "Needs attention" is calculated from real data: missing holy day times, notices about to end and unpublished drafts.
@@ -170,43 +170,43 @@
 - [x] **WEB-01**: React, TypeScript in strict mode, Vite and Tailwind CSS.
 - [x] **WEB-02**: The folders follow `design/React.ts File Structure.txt` exactly. Its sample items are examples only, and each test sits beside the file it tests. [D-12]
 - [x] **WEB-03**: No CSS files beyond Tailwind's entry, unless one is truly needed and explained.
-- [ ] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
-- [ ] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
-- [ ] **WEB-06**: Icons come from `lucide-react` only.
-- [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere.
-- [ ] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
-- [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". [D-21]
+- [x] **WEB-04**: Colors, fonts, sizes and radii are theme tokens from section 3 of the design spec. Tailwind's default palette is not used in their place.
+- [x] **WEB-05**: The UI strictly follows the design spec and the design HTML. Any improvement is proposed first. A screen without a design gets a UI contract that the owner approves before it is built. [D-25]
+- [x] **WEB-06**: Icons come from `lucide-react` only.
+- [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
+- [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
+- [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". The screens do since Phase 3. This is ticked with the first email. [D-21, D-397]
 
 ### API client
 
-- [ ] **NET-01**: No axios. One small client over `fetch` provides a base URL, JSON in and out, interceptors, timeouts, cancellation, typed errors and sign-in refresh.
-- [ ] **NET-02**: Public and admin calls use that one client in `core/api/`, but stay separate in `modules/public/services/` and `modules/admin/services/`. [D-12]
+- [ ] **NET-01**: No axios. One small client over `fetch` provides a base URL, JSON in and out, interceptors, timeouts, cancellation, typed errors and sign-in refresh. Phase 3 builds the place for sign-in refresh, and Phase 5 adds the real part and ticks this. [D-310]
+- [ ] **NET-02**: Public and admin calls use that one client in `core/api/`, but stay separate in `modules/public/services/` and `modules/admin/services/`. [D-12] Phase 3 builds the client and the rule. This is ticked when the first real public and admin calls are proven separate. [D-319]
 - [ ] **NET-03** (derived): When several requests fail because the sign-in expired, the client refreshes once and retries each request once.
-- [ ] **NET-04** (derived): The public bundle contains no admin code. A test checks this.
+- [x] **NET-04** (derived): The public bundle contains no admin code. A test checks this.
 
 ### Loading
 
-- [ ] **LOAD-01**: Every loading state has a skeleton that matches the final layout, so nothing jumps.
-- [ ] **LOAD-02**: Routes and images load lazily, except the hero image and other first-screen images.
-- [ ] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link.
-- [ ] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting.
+- [x] **LOAD-01**: Every loading state has a skeleton that matches the final layout, so nothing jumps.
+- [ ] **LOAD-02**: Routes and images load lazily, except the hero image and other first-screen images. Pages load only when opened since Phase 3. Phase 7 has the first pictures further down a page, and checks them. [D-391]
+- [ ] **LOAD-03**: A page's code and data start loading on hover, focus or touch start of its link. The code half is done in Phase 3. This is ticked when the first page reads real data. [D-392]
+- [ ] **LOAD-04** (derived): Prefetch only reads data, never changes it, and respects the browser's data-saver setting. Phase 3 builds it. This is ticked when the first page reads real data. [D-392]
 
 ### Layout and forms
 
-- [ ] **UI-01**: The site works from 320 to 1920 px, portrait and landscape, with no horizontal scroll.
-- [ ] **UI-02**: Layout ranges follow the design spec: phone below 768 px, tablet from 768 to 1279 px, desktop from 1280 px.
-- [ ] **UI-03**: Touch targets are at least 44 px.
+- [x] **UI-01**: The site works from 320 to 1920 px, portrait and landscape, with no horizontal scroll.
+- [x] **UI-02**: Layout ranges follow the design spec: phone below 768 px, tablet from 768 to 1279 px, desktop from 1280 px.
+- [x] **UI-03**: Touch targets are at least 44 px.
 - [ ] **UI-04**: Client-side validation with zod mirrors every server-side rule, so errors show before a request is sent.
 - [ ] **UI-05** (derived): A test proves that client and server rules agree, so they cannot drift apart. The server always validates too.
 - [ ] **UI-06**: The client takes its validation limits from the server's API description. [D-26 (S-11)]
 
 ### Accessibility
 
-- [ ] **A11Y-01**: All pages meet WCAG 2.2 AA, with zero axe violations.
-- [ ] **A11Y-02**: Every control works by keyboard with a visible focus indicator. The focus ring is `#2446E0` on light surfaces and `#FFC857` on navy. Input borders are `#7886A6`. [D-07]
+- [x] **A11Y-01**: All pages meet WCAG 2.2 AA, with zero axe violations.
+- [x] **A11Y-02**: Every control works by keyboard with a visible focus indicator. The focus ring is `#2446E0` on light surfaces and `#FFC857` on navy. Input borders are `#7886A6`. [D-07]
 - [ ] **A11Y-03**: Save, cancel and delete results are announced to screen readers, and focus moves somewhere predictable.
-- [ ] **A11Y-04**: Reduced-motion settings are respected.
-- [ ] **A11Y-05** (derived): Each phase includes a manual keyboard and screen reader check, because axe cannot find every WCAG problem.
+- [x] **A11Y-04**: Reduced-motion settings are respected.
+- [x] **A11Y-05** (derived): Each phase includes a manual keyboard and screen reader check, because axe cannot find every WCAG problem.
 
 ### Images
 
@@ -283,11 +283,11 @@
 - [ ] **DEP-04**: It has offline, online and dry-run options. The dry run checks only the login, port and certificate.
 - [ ] **DEP-05**: The GitHub environment `production` holds the Web Deploy secrets and is limited to `main`. [D-04]
 - [ ] **DEP-06**: The app is always published self-contained for `win-x64`. [D-48]
-- [ ] **DEP-07**: The owner applies the reviewed idempotent migration script by hand before a deploy.
+- [ ] **DEP-07**: The owner applies the reviewed idempotent migration script by hand before a deploy, and ticks a box in the Run window. [D-302]
 - [ ] **DEP-08**: Two deploys never run at once, and a running deploy is never cancelled.
 - [ ] **DEP-09** (derived): A deploy never deletes files the app needs to keep, such as keys and logs.
 - [ ] **DEP-10** (derived): A written, tested rollback exists: redeploy an earlier package. Migrations therefore stay compatible with the previous release.
-- [ ] **DEP-11**: The empty app is deployed to the real host early, right after the design system phase. [D-26 (S-06)]
+- [ ] **DEP-11**: The app is deployed to the real host early, at the start of Phase 6. [D-26 (S-06), D-337]
 - [ ] **DEP-12**: Until launch, visitors see only a "Coming soon" page, and search engines are told not to list the unfinished site. The owner can still open it to test. [D-36]
 
 ### Maintenance
@@ -418,8 +418,8 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | AUTH-19 | Phase 5 | Pending |
 | AUTH-20 | Phase 5 | Pending |
 | AUTH-21 | Phase 5 | Pending |
-| MAIL-01 | Phase 4 | Pending |
-| MAIL-02 | Phase 4 | Pending |
+| MAIL-01 | Phase 6 | Pending |
+| MAIL-02 | Phase 6 | Pending |
 | MAIL-03 | Phase 4 | Pending |
 | MAIL-04 | Phase 4 | Pending |
 | MAIL-05 | Phase 4 | Pending |
@@ -435,15 +435,15 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | PUB-10 | Phase 7 | Pending |
 | PUB-11 | Phase 11 | Pending |
 | PUB-12 | Phase 7 | Pending |
-| PUB-13 | Phase 3 | Pending |
-| PUB-14 | Phase 3 | Pending |
+| PUB-13 | Phase 3 | Complete |
+| PUB-14 | Phase 3 | Complete |
 | PUB-15 | Phase 7 | Pending |
 | PUB-16 | Phase 7 | Pending |
 | PUB-17 | Phase 7 | Pending |
 | PUB-18 | Phase 7 | Pending |
-| PUB-19 | Phase 3 | Pending |
+| PUB-19 | Phase 3 | Deferred |
 | PUB-20 | Phase 7 | Pending |
-| ADM-01 | Phase 3 | Pending |
+| ADM-01 | Phase 3 | Complete |
 | ADM-02 | Phase 6 | Pending |
 | ADM-03 | Phase 11 | Pending |
 | ADM-04 | Phase 11 | Pending |
@@ -492,31 +492,31 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-01 | Phase 1 | Complete |
 | WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
-| WEB-04 | Phase 3 | Pending |
-| WEB-05 | Phase 3 | Pending |
-| WEB-06 | Phase 3 | Pending |
-| WEB-07 | Phase 3 | Pending |
-| WEB-08 | Phase 3 | Pending |
-| WEB-09 | Phase 3 | Pending |
-| NET-01 | Phase 3 | Pending |
-| NET-02 | Phase 3 | Pending |
+| WEB-04 | Phase 3 | Complete |
+| WEB-05 | Phase 3 | Complete |
+| WEB-06 | Phase 3 | Complete |
+| WEB-07 | Phase 3 | Deferred |
+| WEB-08 | Phase 3 | Complete |
+| WEB-09 | Phase 3 | Deferred |
+| NET-01 | Phase 3 | Deferred |
+| NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |
-| NET-04 | Phase 3 | Pending |
-| LOAD-01 | Phase 3 | Pending |
-| LOAD-02 | Phase 3 | Pending |
-| LOAD-03 | Phase 3 | Pending |
-| LOAD-04 | Phase 3 | Pending |
-| UI-01 | Phase 3 | Pending |
-| UI-02 | Phase 3 | Pending |
-| UI-03 | Phase 3 | Pending |
+| NET-04 | Phase 3 | Complete |
+| LOAD-01 | Phase 3 | Complete |
+| LOAD-02 | Phase 7 | Pending |
+| LOAD-03 | Phase 3 | Deferred |
+| LOAD-04 | Phase 3 | Deferred |
+| UI-01 | Phase 3 | Complete |
+| UI-02 | Phase 3 | Complete |
+| UI-03 | Phase 3 | Complete |
 | UI-04 | Phase 5 | Pending |
 | UI-05 | Phase 5 | Pending |
 | UI-06 | Phase 5 | Pending |
-| A11Y-01 | Phase 3 | Pending |
-| A11Y-02 | Phase 3 | Pending |
-| A11Y-03 | Phase 3 | Pending |
-| A11Y-04 | Phase 3 | Pending |
-| A11Y-05 | Phase 3 | Pending |
+| A11Y-01 | Phase 3 | Complete |
+| A11Y-02 | Phase 3 | Complete |
+| A11Y-03 | Phase 3 | Deferred |
+| A11Y-04 | Phase 3 | Complete |
+| A11Y-05 | Phase 3 | Complete |
 | IMG-01 | Phase 7 | Pending |
 | IMG-02 | Phase 7 | Pending |
 | IMG-03 | Phase 7 | Pending |
@@ -559,18 +559,18 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | CI-10 | Phase 2 | Complete |
 | CI-11 | Phase 2 | Complete |
 | CI-12 | Phase 2 | Complete |
-| DEP-01 | Phase 3 | Pending |
-| DEP-02 | Phase 3 | Pending |
-| DEP-03 | Phase 3 | Pending |
-| DEP-04 | Phase 3 | Pending |
-| DEP-05 | Phase 3 | Pending |
-| DEP-06 | Phase 3 | Pending |
-| DEP-07 | Phase 3 | Pending |
-| DEP-08 | Phase 3 | Pending |
-| DEP-09 | Phase 3 | Pending |
+| DEP-01 | Phase 6 | Pending |
+| DEP-02 | Phase 6 | Pending |
+| DEP-03 | Phase 6 | Pending |
+| DEP-04 | Phase 6 | Pending |
+| DEP-05 | Phase 6 | Pending |
+| DEP-06 | Phase 6 | Pending |
+| DEP-07 | Phase 6 | Pending |
+| DEP-08 | Phase 6 | Pending |
+| DEP-09 | Phase 6 | Pending |
 | DEP-10 | Phase 12 | Pending |
-| DEP-11 | Phase 3 | Pending |
-| DEP-12 | Phase 3 | Pending |
+| DEP-11 | Phase 6 | Pending |
+| DEP-12 | Phase 6 | Pending |
 | OPS-01 | Phase 12 | Pending |
 | OPS-02 | Phase 12 | Pending |
 | OPS-03 | Phase 12 | Pending |
