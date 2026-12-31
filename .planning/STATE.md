@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-12-31T07:05:25.029Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-12-31T07:10:40.263Z"
 last_activity: 2026-12-31
 last_activity_desc: Phase 4 execution started
-state_head: fd68cdda01c56259e1404da971e49decf2ac588a
+state_head: e72fdfe947009e0e2bed25832b639f0add46eaa3
 progress:
   total_phases: 12
   completed_phases: 3
   total_plans: 101
-  completed_plans: 85
+  completed_plans: 86
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-31T01:05:32-06:00"
+updated: "2026-12-31T01:10:55-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 4 (Roles data, audit writer and email) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 Status: Ready to execute
 Last activity: 2026-12-31 — Phase 4 execution started
 
@@ -142,6 +142,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P29 | 70min | 2 tasks | 12 files |
 | Phase 03 P30 | 45 min | 2 tasks | 13 files |
 | Phase 04 P01 | 17min | 3 tasks | 16 files |
+| Phase 04 P02 | 4min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -335,6 +336,7 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: 03-30: every limit holds on the finished layouts with no limit changed; public 117.6 KB, admin 120.7 KB, Lighthouse middle 100
 - [Phase 04]: 04-01: role permissions are read by role id and the flag, never by name; RolePermissions has a cascading foreign key to Roles
 - [Phase 04]: 04-01: a test class that writes rows uses OwnDatabase, a temporary database made by the migrations
+- [Phase 04]: 04-02: the build refuses seven calls that ask for a role by name; a banned class member does not cover its interface member, so both are listed
 
 ### Pending Todos
 
@@ -390,6 +392,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T07:05:23.613Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-12-31T07:10:38.841Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None

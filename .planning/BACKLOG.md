@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T01:05:32-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T01:10:55-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -43,6 +43,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-150, one server test failed once and its name was lost (Phase 4, plan 04-01, 2026-12-31). Blocks nothing:** the first full run with coverage had 1 failure in 615 tests. My command kept only the end of the output, so the test is not known. Nine later full runs all passed, eight of them with coverage. The failed run also showed a log file that was closed too early. None of the nine later runs shows that.
   - A (recommended): keep the whole output of every later full run, and repair the test when it fails again. It costs nothing now.
   - B: spend a task now on running all tests many times until it fails.
+- **B-151, two ways of asking by role name that the build cannot see (Phase 4, ROLE-02, plan 04-02, 2026-12-31). Can wait until the users and roles screens are planned:** the build now stops seven calls that ask for a role by name. It cannot stop code that compares the text of a role name, or that reads a role name out of the sign-in details ("claims"). No code does either today.
+  - A (recommended): leave it, and let code review catch it. It costs nothing.
+  - B: when those screens are built, also stop every reading of a role name, with a named exception for each screen that shows it. It is stricter, but adds exceptions to look after.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
