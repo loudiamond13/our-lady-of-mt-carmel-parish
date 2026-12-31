@@ -124,15 +124,14 @@ test('in high contrast the logo of Coming soon takes the color of the text (D-39
       text: getComputedStyle(document.body).color,
     }));
   const [white, gold] = ['rgb(255, 255, 255)', 'rgb(255, 200, 87)'];
-  const usual = [white, white, gold, gold];
   await page.goto('/');
-  expect((await colors()).lines).toEqual(usual);
+  expect((await colors()).lines).toEqual([white, white, gold, gold]);
 
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' });
 
   const { lines, text } = await colors();
-  // Safari has no forced colors and keeps its own.
-  expect(lines).toEqual(browserName === 'webkit' ? usual : Array(4).fill(text));
+  expect(lines).toEqual([text, text, text, text]);
+  // WebKit keeps the page's own colors.
   expect(text === white).toBe(browserName === 'webkit');
 });
 
