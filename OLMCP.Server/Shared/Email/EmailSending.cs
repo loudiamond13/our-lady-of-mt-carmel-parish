@@ -7,7 +7,7 @@ namespace OLMCP.Server.Shared.Email;
 
 // Sends the emails that are due, one by one. Two copies of the app may do this at once.
 internal sealed partial class EmailSending(
-    IServiceScopeFactory scopes, MailSettings settings, EmailLink link, TimeProvider clock,
+    IServiceScopeFactory scopes, MailSettings settings, EmailLink link, EmailLimit limit, TimeProvider clock,
     ILogger<EmailSending> logger)
 {
     // Longer than a send can take, so a live claim is never taken over.
@@ -18,7 +18,8 @@ internal sealed partial class EmailSending(
     private static readonly string[] First =
         [.. EmailRules.ByKind.Where(rule => rule.Value.GoesFirst).Select(rule => rule.Key)];
 
-    // Works until nothing is due.
+    // Works until nothing is due, or until the hourly limit holds the rest. The time is when
+    // there is room again. Null means that the limit holds no email.
     public async Task<DateTimeOffset?> RunOnceAsync(CancellationToken cancel)
     {
         // Nothing is claimed, so no try is used.
@@ -31,9 +32,17 @@ internal sealed partial class EmailSending(
         while (kinds.Length > 0)
         {
             var now = clock.GetUtcNow();
-            if (await NextAsync(kinds, now, cancel) is not { } row)
+            // Asked before each claim (D-413).
+            var room = await InDatabaseAsync(db => limit.RoomAsync(db, now, cancel));
+            string[] open = room switch
             {
-                return null;
+                EmailRoom.All => kinds,
+                EmailRoom.FirstOnly => [.. kinds.Where(kind => First.Contains(kind))],
+                _ => [],
+            };
+            if (await NextAsync(open, now, cancel) is not { } row)
+            {
+                return await HeldUntilAsync([.. kinds.Except(open)], now, cancel);
             }
 
             // A row with no try left was left by an app that stopped during its last one.
@@ -80,6 +89,20 @@ internal sealed partial class EmailSending(
             .ThenBy(row => row.CreatedAt)
             .ThenBy(row => row.Id)
             .FirstOrDefaultAsync(cancel));
+
+    // When there is room for a due email that only the limit holds. Null: it holds none.
+    private Task<DateTimeOffset?> HeldUntilAsync(string[] held, DateTimeOffset now, CancellationToken cancel) =>
+        InDatabaseAsync<DateTimeOffset?>(async db =>
+        {
+            var due = await Due(db, now)
+                .Where(row => held.Contains(row.Kind))
+                .Select(row => row.Kind)
+                .Distinct()
+                .ToListAsync(cancel);
+            return due.Count == 0
+                ? null
+                : await limit.RoomAgainAsync(db, due.Exists(kind => First.Contains(kind)), now, cancel);
+        });
 
     // One conditional update, so of two copies only one changes the row. The try is counted here,
     // so an app that stops while it sends cannot try for ever.

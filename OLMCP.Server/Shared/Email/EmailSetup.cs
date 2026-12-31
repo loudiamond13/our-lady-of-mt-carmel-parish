@@ -8,6 +8,7 @@ internal static class EmailSetup
             provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
         services.AddSingleton<EmailLink>();
         services.AddScoped<EmailQueue>();
+        services.AddSingleton<EmailLimit>();
         services.AddSingleton<EmailSending>();
         return services;
     }
