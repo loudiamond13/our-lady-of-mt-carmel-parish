@@ -33,6 +33,7 @@ internal sealed class FakeMailServer : IAsyncDisposable
     private readonly ConcurrentQueue<string> commands = new();
     private readonly TaskCompletionSource connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource goodbye = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource handshake = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? serving;
     private X509Certificate2? certificate;
@@ -41,6 +42,9 @@ internal sealed class FakeMailServer : IAsyncDisposable
     public bool Silent { get; init; }
 
     public FakeTls Tls { get; init; }
+
+    // It never answers the greeting of TLS.
+    public bool SilentHandshake { get; init; }
 
     public bool RefuseReceiver { get; init; }
 
@@ -60,6 +64,9 @@ internal sealed class FakeMailServer : IAsyncDisposable
     public Task Connected => connected.Task.WaitAsync(Limit, Cancel);
 
     public Task Goodbye => goodbye.Task.WaitAsync(Limit, Cancel);
+
+    // Ends when the sender has begun a greeting of TLS that gets no answer.
+    public Task Handshake => handshake.Task.WaitAsync(Limit, Cancel);
 
     // Ends when the connection is gone.
     public Task Closed => closed.Task.WaitAsync(Limit, Cancel);
@@ -97,12 +104,13 @@ internal sealed class FakeMailServer : IAsyncDisposable
         Stream stream = client.GetStream();
         try
         {
-            if (Tls == FakeTls.OnConnect)
+            var unanswered = SilentHandshake && Tls == FakeTls.OnConnect;
+            if (Tls == FakeTls.OnConnect && !unanswered)
             {
                 stream = await SecureAsync(stream);
             }
 
-            if (!Silent)
+            if (!Silent && !unanswered)
             {
                 stream = await TalkAsync(stream);
             }
@@ -136,6 +144,11 @@ internal sealed class FakeMailServer : IAsyncDisposable
                     break;
                 case "STARTTLS":
                     await SayAsync(stream, "220 go ahead");
+                    if (SilentHandshake)
+                    {
+                        return stream;
+                    }
+
                     stream = await SecureAsync(stream);
                     break;
                 case "AUTH":
@@ -222,6 +235,10 @@ internal sealed class FakeMailServer : IAsyncDisposable
         var rest = new byte[256];
         while (stream.CanRead && await stream.ReadAsync(rest, stop.Token) > 0)
         {
+            if (SilentHandshake)
+            {
+                handshake.TrySetResult();
+            }
         }
     }
 }

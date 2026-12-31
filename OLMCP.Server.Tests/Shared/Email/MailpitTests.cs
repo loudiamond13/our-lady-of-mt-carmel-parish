@@ -110,7 +110,27 @@ public sealed partial class MailpitTests(TestInbox inbox, OwnDatabase database)
         await server.Closed;
         string[] said = tls == FakeTls.StartTls ? ["EHLO parish.example.test", "STARTTLS"] : [];
         Assert.Equal(said, server.Commands);
-        await AssertFailedTryAsync(host, row, "SslHandshakeException");
+        // The kind of the inner error tells a bad certificate from a slow server.
+        await AssertFailedTryAsync(host, row, "SslHandshakeException, inner AuthenticationException");
+    }
+
+    // The greeting of TLS is wrapped by the mail package, also when it is cut off.
+    [Theory]
+    [InlineData("tls", FakeTls.OnConnect)]
+    [InlineData("starttls", FakeTls.StartTls)]
+    public async Task ASendCutOffDuringTheGreetingOfTlsStaysACancel(string security, FakeTls tls)
+    {
+        await using var server = new FakeMailServer { Tls = tls, SilentHandshake = true }.Start();
+        await using var host = Sending(server.Port, security);
+        using var cut = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        var send = host.Service<IEmailSender>().SendAsync(
+            PlantedHandler.Address, Written(EmailKind.SignInCode), () => { }, cut.Token);
+        await server.Handshake;
+
+        await cut.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send.WaitAsync(TimeSpan.FromSeconds(30), Cancel));
+        await server.Closed;
     }
 
     [Fact]
