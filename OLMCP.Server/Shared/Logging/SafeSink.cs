@@ -66,13 +66,15 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
             entry.SpanId ?? default);
     }
 
-    private static LogEventPropertyValue Cleaned(string name, LogEventPropertyValue value) =>
-        Shortened(
-            name,
-            // Provisional (B-148): a request path loses its addresses only, so a long token in it stays.
-            name is "Path" or "RequestPath" && value is ScalarValue { Value: string path }
-                ? new ScalarValue(PrivateText.CleanAddresses(path))
-                : Scrubbed(name, value));
+    private static LogEventPropertyValue Cleaned(string name, LogEventPropertyValue value) => name switch
+    {
+        // ASP.NET Core's id of the action that ran. It is long enough to read as a token.
+        "ActionId" when value is ScalarValue { Value: string id } && Guid.TryParseExact(id, "D", out _) => value,
+        // Provisional (B-148): a request path loses its addresses only, so a long token in it stays.
+        "Path" or "RequestPath" when value is ScalarValue { Value: string path } =>
+            Shortened(name, new ScalarValue(PrivateText.CleanAddresses(path))),
+        _ => Shortened(name, Scrubbed(name, value)),
+    };
 
     private static LogEventPropertyValue Shortened(string name, LogEventPropertyValue value) =>
         name is "Method" or "Path" or "RequestPath"
