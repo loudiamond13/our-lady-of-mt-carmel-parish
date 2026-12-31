@@ -60,6 +60,9 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
     // so the switch is here.
     public bool RunEmailWorker { get; init; }
 
+    // The source that AddUserSecrets adds. Only its name is looked at, never a value.
+    public static bool IsOwnersSecrets(JsonConfigurationSource source) => source.Path == "secrets.json";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Logs:Folder", LogFiles.Path);
@@ -71,8 +74,7 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
         // Development would load the owner's user secrets, and tests must not use them.
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
-            var secrets = configuration.Sources.OfType<JsonConfigurationSource>()
-                .Where(source => source.Path == "secrets.json").ToList();
+            var secrets = configuration.Sources.OfType<JsonConfigurationSource>().Where(IsOwnersSecrets).ToList();
             secrets.ForEach(source => configuration.Sources.Remove(source));
         });
 

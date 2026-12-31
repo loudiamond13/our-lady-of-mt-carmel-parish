@@ -70,12 +70,17 @@ public sealed class AppFactoryTests
     [Fact]
     public async Task NoAppUnderTestReadsTheOwnersSecrets()
     {
+        // First, that the rule finds what a host in Development adds. The list is never built,
+        // so no file is read.
+        var added = new ConfigurationBuilder().AddUserSecrets<Program>(optional: true).Sources;
+        Assert.Single(added.OfType<JsonConfigurationSource>(), TestApp.IsOwnersSecrets);
         await using var plain = Plain("Development");
 
         var configuration = (IConfigurationRoot)plain.Services.GetRequiredService<IConfiguration>();
 
         Assert.DoesNotContain(
-            configuration.Providers.OfType<JsonConfigurationProvider>(), one => one.Source.Path == "secrets.json");
+            configuration.Providers.OfType<JsonConfigurationProvider>(),
+            one => TestApp.IsOwnersSecrets((JsonConfigurationSource)one.Source));
     }
 
     // Started as some tests do it, with the class itself and no database.
