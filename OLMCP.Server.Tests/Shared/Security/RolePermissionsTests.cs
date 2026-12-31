@@ -117,9 +117,11 @@ public sealed class RolePermissionsTests(OwnDatabase database) : IClassFixture<O
     private async Task RenameAsync(Guid id, string name)
     {
         await using var context = database.Open();
-        var changed = await context.Roles.Where(role => role.Id == id)
-            .ExecuteUpdateAsync(set => set.SetProperty(role => role.Name, name), Cancel);
-        Assert.Equal(1, changed);
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = name;
+        Writer(context).Record(role, "test role renamed", AuditActor.System);
+        await context.SaveChangesAsync(Cancel);
+        Assert.Equal(1, await context.Roles.CountAsync(entry => entry.Id == id && entry.Name == name, Cancel));
     }
 
     private async Task<Guid> AddRoleAsync(string name, params string[] codes)
@@ -146,9 +148,12 @@ public sealed class RolePermissionsTests(OwnDatabase database) : IClassFixture<O
     private async Task RemoveAsync(Guid role, string? code = null)
     {
         await using var context = database.Open();
-        await context.RolePermissions
+        context.RolePermissions.RemoveRange(await context.RolePermissions
             .Where(grant => grant.RoleId == role && (code == null || grant.Permission == code))
-            .ExecuteDeleteAsync(Cancel);
+            .ToListAsync(Cancel));
+        var owner = await context.Roles.SingleAsync(entry => entry.Id == role, Cancel);
+        Writer(context).Record(owner, "test grants removed", AuditActor.System);
+        await context.SaveChangesAsync(Cancel);
     }
 
     private async Task PutBackAsync(Guid role, IEnumerable<string> codes)
