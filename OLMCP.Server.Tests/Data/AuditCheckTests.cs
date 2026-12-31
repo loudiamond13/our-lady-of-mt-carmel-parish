@@ -362,6 +362,94 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal(0, await GrantsOfAsync(id));
     }
 
+    // EF writes such an item, but its old values are a copy of the new ones, so no field shows a change.
+    [Theory]
+    [InlineData("update")]
+    [InlineData("state")]
+    [InlineData("one field")]
+    [InlineData("update with an old row version")]
+    public async Task AnItemThatWasNeverReadNeedsAnEntryThatNamesWhatIsWritten(string way)
+    {
+        var id = await AddRoleAsync($"Never read, {way}");
+        var version = await VersionOfAsync(id);
+        var after = $"Never read, {way}, renamed";
+        await using var context = database.Open();
+        var role = new Role { Id = id, Name = after, Version = version };
+        switch (way)
+        {
+            case "update":
+                context.Update(role);
+                break;
+            case "state":
+                context.Entry(role).State = EntityState.Modified;
+                break;
+            case "one field":
+                context.Attach(role);
+                context.Entry(role).Property(entry => entry.Name).IsModified = true;
+                break;
+            default:
+                role.Version = [];
+                context.Update(role);
+                context.Entry(role).Property(entry => entry.Version).OriginalValue = version;
+                break;
+        }
+
+        await AssertRefusedAsync(context);
+        Assert.Equal($"Never read, {way}", await NameOfAsync(id));
+
+        Writer(context).Record(role, "role changed", Maria);
+        await context.SaveChangesAsync(Cancel);
+
+        Assert.Equal(after, await NameOfAsync(id));
+        var entry = Assert.Single(await EntriesOfAsync(id));
+        string[] written = way == "one field" ? ["Name"] : ["HasEveryPermission", "Name"];
+        Assert.Equal(written.Select(field => new AuditChange(field, null, null)), entry.Changes);
+    }
+
+    [Fact]
+    public async Task AnItemThatWasNeverReadGivesNoOldAndNoNewValue()
+    {
+        var planted = new AuditRules(
+            ItemRule.For<Role>("role", role => role.Id, role => role.Name, keepValues: [nameof(Role.Name)]));
+        var id = await AddRoleAsync("No values to keep");
+        await using var context = database.Open();
+        context.Update(new Role { Id = id, Name = "No values to keep, renamed" });
+
+        var finding = Assert.Single(planted.Changed(context.ChangeTracker));
+
+        Assert.Contains(new AuditChange(nameof(Role.Name), null, null), finding.Changes);
+    }
+
+    [Fact]
+    public async Task AReadItemPassedToUpdateWithNothingDifferentStillNeedsAnEntry()
+    {
+        var id = await AddRoleAsync("Written again as it is");
+        await using var context = database.Open();
+        context.Update(await context.Roles.SingleAsync(entry => entry.Id == id, Cancel));
+
+        await AssertRefusedAsync(context);
+    }
+
+    // A library may read an item, change one field and pass it to Update. Its old values are true.
+    [Fact]
+    public async Task AReadItemThatDiffersAndIsPassedToUpdateNamesOnlyWhatDiffers()
+    {
+        var planted = new AuditRules(
+            ItemRule.For<Role>("role", role => role.Id, role => role.Name, notAudited: [nameof(Role.Name)]));
+        var id = await AddRoleAsync("Read and updated");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Read and updated, renamed";
+        context.Update(role);
+
+        AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted);
+        Writer(context).Record(role, "role renamed", Maria);
+        await context.SaveChangesAsync(Cancel);
+
+        var entry = Assert.Single(await EntriesOfAsync(id));
+        Assert.Equal([new(nameof(Role.Name), null, null)], entry.Changes);
+    }
+
     private static AuditWriter Writer(AppDbContext context) =>
         new(context, new FakeTimeProvider(Noon), AuditRules.App, new HttpContextAccessor());
 
@@ -413,6 +501,12 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
     {
         await using var context = database.Open();
         return await context.Roles.Where(role => role.Id == id).Select(role => role.Name).SingleOrDefaultAsync(Cancel);
+    }
+
+    private async Task<byte[]> VersionOfAsync(Guid id)
+    {
+        await using var context = database.Open();
+        return await context.Roles.Where(role => role.Id == id).Select(role => role.Version).SingleAsync(Cancel);
     }
 
     private async Task<int> GrantsOfAsync(Guid role)
