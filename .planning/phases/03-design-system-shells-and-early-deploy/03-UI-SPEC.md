@@ -5,7 +5,7 @@ status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-27T14:54:20-06:00"
-updated: "2026-12-30T14:56:54-06:00"
+updated: "2026-12-30T19:28:52-06:00"
 ---
 
 # Phase 03: UI Design Contract
@@ -192,7 +192,7 @@ WCAG AA needs 4.5 to 1 for text, and 3 to 1 for control borders and focus rings.
 | Gold words on white ("Give Online" hover in the screens) | 1.54 | **Fails. Not used** |
 | Wrong ring on wrong surface: blue on navy / gold on white | 2.41 / 1.54 | **Fails. The ring color must follow the surface** |
 
-**High contrast mode (D-359):** the system replaces the colors. Buttons then show a border, and the lines of the logo take the text color. A busy button is grey, as a disabled one. A line stands around the current page in the bottom menu and the admin menus, around an open "More", and at the edge of the side panel (D-381). The normal look does not change.
+**High contrast mode (D-359):** the system replaces the colors. Buttons then show a border, and the lines of the logo take the text color. A busy button is grey, as a disabled one. A line stands around the current page in the bottom menu and the admin menus, around an open "More", at the edge of the side panel (D-381) and at the top of the More sheet (D-398). On "Coming soon" the lines of the logo take the text color too. The normal look does not change.
 
 ---
 
@@ -344,6 +344,7 @@ The line width of menu icons is 1.9, except the "More" dots at 3.4, as in the sc
 ### Header, tablet
 
 - The same strip, with side padding 32.
+- The current page is gold with a 2 px gold line, in the open menu and at "Mass Times" (D-398).
 - Row: identity as on desktop, then with a gap of 10: "Mass Times" (16 px, weight 600, padding 11 12), "Give Online" (16 px, weight 600, white button, padding 11 20, radius 10), menu button of 46 by 46, radius 12, `ridge-back`, white icon of 22 px.
 - The open menu sits inside the header and pushes the page down. Three equal columns, column gap 24, bottom padding 12, bottom line `divider-navy`. Items: 16 px, weight 600, padding 14 0, top line `divider-navy`: **Mass Times, News, Bulletin Board, Sacraments, About, Contact**.
 
@@ -555,7 +556,7 @@ On tablet, screen readers hear the full name (screens). Two items need a small c
 
 ### Phone
 
-- **Header:** navy, scrolls away, padding 14 20 20 (UP-11). Logo 40 px (white, gold cross), "OLMC Admin" 18 px, "Parish website" 14 px `on-navy-small`. Menu button 44 by 44, also when the text grows (D-380).
+- **Header:** navy, scrolls away, padding 14 20 20 (UP-11), also while it loads (D-398). Logo 40 px (white, gold cross), "OLMC Admin" 18 px, "Parish website" 14 px `on-navy-small`. Menu button 44 by 44, also when the text grows (D-380).
 - **Open menu (D-354):** a white side panel at the left, named "Admin", 280 px wide and as high as the screen. It leaves at least 76 px at the right, for the button. Inside it looks like the desktop sidebar: brand, the seven items with icons, and the bottom group. The current page is `pale-blue`. The rest of the page is under `ink` at 55% and does not scroll. The menu button stays above it and shows the cross. The cross, a press on the dark area, Escape or a chosen link closes it. It scrolls by itself on a low screen.
 - The page heading sits in the navy header, 34 px, white, 26 px below the row. Main has padding 28 20.
 - There is no bottom menu in the admin portal.
@@ -701,7 +702,7 @@ Words fixed by D-246. Look: UP-36.
 - Text is centered, at most 720 px wide, in the middle of the space above the ridgeline. The lines of the heading are about the same length (D-361). On very low screens the ridgeline is 100 px high and the page may scroll.
 - No header, menu, footer or link. No mention of the preview address (D-246).
 - It shows at every address until launch, except the code page, the health check, `robots.txt` and the few files these two pages need.
-- It works without scripts. Its style, fonts, icon and ridgeline are separate files, because nothing may be inline.
+- It works without scripts. Its style, fonts, icon and ridgeline are separate files, because no style or script may be inline. The logo is a drawing in the page, so that high contrast can color it (D-398).
 - Tab title: "Our Lady of Mt. Carmel Parish". Description: "Our new website is coming soon." The tab shows the icon of the site, here and on the code page (D-360).
 - Search engines are told not to list it (DEP-12).
 - **Screen reader:** one main area, one heading, one sentence. The logo mark and ridgeline are skipped. Nothing takes focus.

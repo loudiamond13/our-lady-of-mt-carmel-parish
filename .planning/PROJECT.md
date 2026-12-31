@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T18:32:27-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T19:28:52-06:00*
 
 ## What This Is
 
@@ -527,6 +527,11 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-394 | On phones the page keeps 128 px free above the bottom edge when it scrolls to a focused control, not 88 px (owner, 2026-12-30) | S3-13 | Firefox does not scroll to a link that shows in part above that space, so the menu covered 4 px of its ring. 128 px holds the menu, a whole link and its ring. This replaces the 88 px in `03-UI-SPEC.md` |
 | D-395 | `ws` 8.23.4 replaces 8.23.1 now, as an urgent security fix under D-24 (owner, 2026-12-30) | D-24, SUP-04 | 8.23.1 has four high-severity flaws that can stop a program or fill its memory. 8.23.4 was 12 days old. Only the browser test tool and the page speed tool use it, so it is no part of the site |
 | D-396 | The branch of phase 3 goes to GitHub at its newest commit, the weekly browser tests run on it, and repairs are pushed until the checks pass (owner, 2026-12-30) | D-335, `03-MERGE-STEPS.md` question 2 | The final checks have to run on the code that is to be merged. No merge |
+| D-397 | WEB-09 and PUB-19 stay open. WEB-09 is ticked with the first email, PUB-19 with the news posts in Phase 9 (owner, 2026-12-30) | B-103, B-137 | The part that exists now is done. The rest does not exist yet |
+| D-398 | Four repairs before the merge. In high contrast the lines of the logo on "Coming soon" take the color of the text, and the "More" sheet has a line at its top. On a tablet the current page is gold with a gold line, as on the desktop. The admin header of a phone has its 20 px at the bottom while it loads (owner, 2026-12-30) | B-130 to B-133, UP-11, D-294, D-359, D-381 | They are small and belong to this phase |
+| D-399 | "Coming soon" on a phone with a notch, held sideways, is looked at in the phone check of plan 06-02 (owner, 2026-12-30) | B-134, D-377, plan 06-02 | It needs a real phone |
+| D-400 | "Open the website" on the code page may be pressed twice. A second press with a wrong code uses one more of the 20 tries (owner, 2026-12-30) | B-135, D-365 | Few people use this page, and it goes away at launch |
+| D-401 | D-385 also holds for the two older server tests of the database records. The reason stands beside each wait (owner, 2026-12-30) | B-136, D-385 | Nothing outside shows that a change is trying, so there is no event to wait for |
 
 ### Follow-on effects to carry into requirements
 

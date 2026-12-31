@@ -2,7 +2,7 @@
 phase: "03"
 slug: "design-system-shells-and-early-deploy"
 created: "2026-12-30T18:27:00-06:00"
-updated: "2026-12-30T18:27:54-06:00"
+updated: "2026-12-30T19:28:52-06:00"
 baseline: "03-UI-SPEC.md and the rulings in PROJECT.md"
 score: "20/24"
 ---
@@ -126,3 +126,12 @@ Skipped. shadcn is not used (D-260).
 - `OLMCP.Server/Shared/Preview`: the two pages, `preview.css`, `show-code.js`, `ridgeline.svg`, `logo.svg`, `PreviewLock.cs`, `PreviewForm.cs`, `PreviewFiles.cs`
 - `tools/deploy/app_offline.htm`
 - `03-UI-SPEC.md`, `03-OWNER-CHECK.md`, `03-CONTEXT.md`, `03-REVIEW.md`, and the related rulings
+
+## Outcomes (owner, 2026-12-30)
+
+| Finding | Outcome |
+|---|---|
+| UI-01 to UI-04 | Fixed before the merge (D-398) |
+| UI-05 | Looked at in the phone check of plan 06-02 (D-399) |
+| UI-06 | Accepted (D-400) |
+| Note: line height of the small line under the brand names | Kept. It is a label of one line beside a logo, and the owner accepted the headers (`03-OWNER-CHECK.md`, rows L1, L2 and L5) |

@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T18:32:39-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T19:28:52-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -88,9 +88,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
-- **B-103, when WEB-09 is done (plan 03-24, 2026-12-29). Blocks nothing:** WEB-09 says that every screen and every email uses the parish name. The screens do. No email exists yet.
-  - A (recommended, because half of it is not built): keep it open until the first email.
-  - B: mark it done now, for the screens.
 - **B-104, moving between the public site and the admin portal on a slow connection (plan 03-26, 2026-12-29). Blocks nothing:** the page that is open stays on screen until the other side has loaded. It shows no shapes. Screen readers hear "Loading."
   - A (recommended, because it is quiet and nothing jumps): keep it.
   - B: show the shapes of the other side after the short wait.
@@ -101,36 +98,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, because the heading size is from the design): leave it.
   - B: a smaller heading on very narrow phones.
 - **B-125, before launch: look again at the private finding IN-03 of phase 3 (D-383).** Nothing to answer now. It is accepted until launch, and the details are with the owner's private notes.
-
-From the design review of phase 3 (`03-UI-REVIEW.md`, 2026-12-30). All six were read in the code, none was seen on a screen. They block nothing.
-
-- **B-130, the logo of "Coming soon" in high contrast mode (UI-01):** with a light contrast theme its white lines disappear.
-  - A (recommended): the lines take the text color in that mode only, as in the app (D-359).
-  - B: keep it.
-- **B-131, the current page in the tablet menu (UI-02):** the desktop menu marks it, the tablet menu does not. The contract does not say that it is for the desktop only.
-  - A (recommended): the same gold mark on the tablet.
-  - B: keep it, and write down that the mark is for the desktop only.
-- **B-132, the edge of the "More" sheet in high contrast mode (UI-03):** it has none, so it runs into the page behind it.
-  - A (recommended): a line at its top in that mode only, as at the side panel (D-381).
-  - B: keep it.
-- **B-133, the admin header on a phone while it loads (UI-04):** the 20 px below it are missing (UP-11).
-  - A (recommended): add them, as in the contract.
-  - B: keep it.
-- **B-134, "Coming soon" on a phone with a notch, held sideways (UI-05):** the hills probably stop short of the edges of the screen (D-377).
-  - A (recommended): look at it in the phone check of plan 06-02, because it needs a real phone.
-  - B: change it now, without seeing it.
-- **B-135, "Open the website" pressed twice (UI-06):** a wrong code then uses two of the 20 tries.
-  - A (recommended): keep it. Few people use this page, and it goes away at launch.
-  - B: block the second press.
-
-From the final check of phase 3 (`03-VERIFICATION.md`, 2026-12-30):
-
-- **B-136, two older server tests that wait 0.2 seconds without a reason beside it (D-385).** Blocks nothing. They are in `TestDatabaseRefusalTests.cs`, lines 404 and 420.
-  - A (recommended): write the reason beside them, or wait for an event where one exists.
-  - B: D-385 is only for the tests of B-117.
-- **B-137, when PUB-19 is done. Needed before phase 3 is closed:** each public page sends its own title and description. News posts do not exist until Phase 9.
-  - A (recommended): keep it open until the news posts.
-  - B: mark it done now, for the pages.
 
 ## Answered
 
@@ -233,6 +200,11 @@ From the final check of phase 3 (`03-VERIFICATION.md`, 2026-12-30):
 - **B-127, pictures that load only when needed:** LOAD-02 moved to Phase 7 (D-391).
 - **B-128, two loading rules shown only with test data:** both stay open until the first page reads real data (D-392).
 - **B-129, four checks not done with Narrator:** accepted for phase 3, and done in the phone check of plan 06-02 (D-393).
+- **B-103 and B-137, when WEB-09 and PUB-19 are done:** both stay open, until the first email and the news posts (D-397).
+- **B-130 to B-133, four points of the design review:** all four repaired before the merge (D-398).
+- **B-134, "Coming soon" beside a notch:** looked at in the phone check of plan 06-02 (D-399).
+- **B-135, "Open the website" pressed twice:** it stays as it is (D-400).
+- **B-136, two older server tests that wait 0.2 seconds:** the reason stands beside each (D-401).
 
 ## Good to know
 

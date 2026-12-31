@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T09:49:32-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T19:28:52-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -92,7 +92,7 @@
 - [ ] **PUB-16**: Visitors can open the parish Facebook page from the site when staff have set its link. [D-33]
 - [ ] **PUB-17**: "Give Online" opens a Give page with the bank details, QR image and optional outside link that staff entered. The site never handles money. [D-30]
 - [ ] **PUB-18**: Visitors can read a Mass Intentions page that explains how to request one. It has no form. [D-33]
-- [ ] **PUB-19**: Each public page and news post sends its own title, description and share image from the server, so shared links look right. [D-26 (S-07)]
+- [ ] **PUB-19**: Each public page and news post sends its own title, description and share image from the server, so shared links look right. The pages do since Phase 3. This is ticked with the news posts in Phase 9. [D-26 (S-07), D-397]
 - [ ] **PUB-20**: Content marked as Filipino is announced as Filipino to screen readers. [D-32]
 
 ### Admin shell and dashboard
@@ -175,7 +175,7 @@
 - [x] **WEB-06**: Icons come from `lucide-react` only.
 - [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
 - [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
-- [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". [D-21]
+- [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". The screens do since Phase 3. This is ticked with the first email. [D-21, D-397]
 
 ### API client
 
@@ -441,7 +441,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | PUB-16 | Phase 7 | Pending |
 | PUB-17 | Phase 7 | Pending |
 | PUB-18 | Phase 7 | Pending |
-| PUB-19 | Phase 3 | Pending |
+| PUB-19 | Phase 3 | Deferred |
 | PUB-20 | Phase 7 | Pending |
 | ADM-01 | Phase 3 | Complete |
 | ADM-02 | Phase 6 | Pending |
@@ -497,7 +497,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-06 | Phase 3 | Complete |
 | WEB-07 | Phase 3 | Deferred |
 | WEB-08 | Phase 3 | Complete |
-| WEB-09 | Phase 3 | Pending |
+| WEB-09 | Phase 3 | Deferred |
 | NET-01 | Phase 3 | Deferred |
 | NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |
