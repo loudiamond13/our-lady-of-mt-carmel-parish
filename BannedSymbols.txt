@@ -36,3 +36,10 @@ T:Microsoft.Data.SqlClient.SqlBatchCommand;No SQL text in the app. Use LINQ, Exe
 P:System.Data.IDbCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
 P:System.Data.Common.DbCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
 P:System.Data.Common.DbBatchCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:System.Security.Claims.ClaimsPrincipal.IsInRole(System.String);Check a permission, never a role name.
+M:Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder.RequireRole(System.String[]);Check a permission, never a role name.
+M:Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder.RequireRole(System.Collections.Generic.IEnumerable{System.String});Check a permission, never a role name.
+P:Microsoft.AspNetCore.Authorization.AuthorizeAttribute.Roles;Check a permission, never a role name.
+M:System.Security.Principal.IPrincipal.IsInRole(System.String);Check a permission, never a role name.
+P:Microsoft.AspNetCore.Authorization.IAuthorizeData.Roles;Check a permission, never a role name.
+M:Microsoft.AspNetCore.Authorization.Infrastructure.RolesAuthorizationRequirement.#ctor(System.Collections.Generic.IEnumerable{System.String});Check a permission, never a role name.

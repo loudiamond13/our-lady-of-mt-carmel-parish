@@ -20,7 +20,9 @@ public sealed class PlantedAccessController : ControllerBase
     [HttpGet("bare"), Authorize]
     public IActionResult Bare() => Ok();
 
+#pragma warning disable RS0030 // Planted, so that a test shows it is refused.
     [HttpGet("roles"), Authorize(Roles = "Planted")]
+#pragma warning restore RS0030
     public IActionResult Roles() => Ok();
 
     // Open to everyone, and not on the public list of the test.
