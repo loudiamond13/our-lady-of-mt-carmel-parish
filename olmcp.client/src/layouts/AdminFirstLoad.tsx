@@ -58,7 +58,7 @@ function PhoneHeader() {
   return (
     <header
       aria-hidden="true"
-      className="to-edges flex items-center justify-between gap-[12px] bg-navy pt-3.5 [--edge-room:20px]"
+      className="to-edges flex items-center justify-between gap-[12px] bg-navy pt-3.5 pb-[20px] [--edge-room:20px]"
     >
       <Brand surface="navy" />
       <SkeletonBlock surface="navy" size="size-[44px] shrink-0" radius="rounded-control-large" />

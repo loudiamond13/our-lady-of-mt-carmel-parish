@@ -69,6 +69,13 @@ main {
   height: 3.5rem;
 }
 
+/* In high contrast the lines take the color of the text, as in the app (D-398). */
+@media (forced-colors: active) {
+  .mark > * {
+    stroke: CanvasText;
+  }
+}
+
 h1,
 p {
   max-width: 45rem;

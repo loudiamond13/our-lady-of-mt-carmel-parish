@@ -60,9 +60,11 @@ const style = (element: Element) => getComputedStyle(element);
 const seen = (element: Element) => element.checkVisibility({ visibilityProperty: true });
 const surface = (header: Element) => [style(header).backgroundColor, style(header).borderRightWidth, ...box(header)];
 
-test.for(sizes)('on a $name the shapes take the place and look of the real menu', async ({ width, height }) => {
+test.for(sizes)('on a $name the shapes take the place and look of the real menu', async ({ name, width, height }) => {
   const real = await open(width, height, 'layout');
   const expected = surface(real.header);
+  // On a phone the navy of the page heading follows the real header. Here the header has that room itself (UP-11).
+  if (name === 'phone') expected[5] = Number(expected[5]) + 20;
   await real.screen.unmount();
 
   const first = await open(width, height, 'first load');

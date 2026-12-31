@@ -117,6 +117,25 @@ async function expectNoAxeFinding(page: Page) {
   expect(violations.map((violation) => violation.id)).toEqual([]);
 }
 
+test('in high contrast the logo of Coming soon takes the color of the text (D-398)', async ({ page, browserName }) => {
+  const colors = () =>
+    page.locator('.mark > *').evaluateAll((parts) => ({
+      lines: parts.map((part) => getComputedStyle(part).stroke),
+      text: getComputedStyle(document.body).color,
+    }));
+  const [white, gold] = ['rgb(255, 255, 255)', 'rgb(255, 200, 87)'];
+  const usual = [white, white, gold, gold];
+  await page.goto('/');
+  expect((await colors()).lines).toEqual(usual);
+
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' });
+
+  const { lines, text } = await colors();
+  // Safari has no forced colors and keeps its own.
+  expect(lines).toEqual(browserName === 'webkit' ? usual : Array(4).fill(text));
+  expect(text === white).toBe(browserName === 'webkit');
+});
+
 test('axe finds nothing on Coming soon and on the code page', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText(soon)).toBeVisible();

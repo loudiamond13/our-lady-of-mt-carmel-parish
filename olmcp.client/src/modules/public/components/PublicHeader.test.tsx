@@ -399,18 +399,32 @@ test('the Give Online button on its own page is marked for screen readers and ke
   expect(c.paint(give)).toEqual({ fill: c.white, text: c.navy });
 });
 
-test.for([
-  [phone, 'About'],
-  [tablet, 'News'],
-] as const)('at %o the current page is marked in the open menu, with no other look', async ([size, name]) => {
-  const app = await open(size, addresses[name]);
+test('on a phone the current page is marked in the open menu, with no other look', async () => {
+  const app = await open(phone, addresses.About);
 
   await app.button.click();
 
-  const item = app.link(name);
+  const item = app.link('About');
   expect(item.getAttribute('aria-current')).toBe('page');
   expect(style(item).color).toBe(c.white);
   expect(style(item).textDecorationLine).toBe('none');
+});
+
+const goldLinks = (header: Element) =>
+  [...header.querySelectorAll('a')]
+    .filter((link) => style(link).color === c.gold && style(link).textDecorationLine === 'underline')
+    .map((link) => [link.textContent, style(link).textDecorationThickness, link.getAttribute('aria-current')]);
+
+// D-398. "Mass Times" stands beside the button too.
+test.for([
+  ['News', 1],
+  ['Mass Times', 2],
+] as const)('on a tablet %s is gold with a gold line when it is the current page', async ([name, times]) => {
+  const app = await open(tablet, addresses[name]);
+
+  await app.button.click();
+
+  expect(goldLinks(app.element)).toEqual(Array(times).fill([name, '2px', 'page']));
 });
 
 test.for([

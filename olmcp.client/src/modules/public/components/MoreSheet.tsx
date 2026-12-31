@@ -10,7 +10,7 @@ export function MoreSheet(props: ComponentProps<'nav'>) {
     <nav
       {...props}
       aria-label="More"
-      className="min-h-0 scroll-py-1.5 overflow-y-auto rounded-t-sheet bg-surface pt-3.5 pr-[max(1.25rem,env(safe-area-inset-right))] pb-2 pl-[max(1.25rem,env(safe-area-inset-left))] shadow-sheet"
+      className="min-h-0 scroll-py-1.5 overflow-y-auto rounded-t-sheet bg-surface forced-colors:border-t pt-3.5 pr-[max(1.25rem,env(safe-area-inset-right))] pb-2 pl-[max(1.25rem,env(safe-area-inset-left))] shadow-sheet"
     >
       <ul>
         {phoneMenu.map(({ name, address }) => (

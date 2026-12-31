@@ -12,8 +12,11 @@ import { giveOnline, mainMenu, massTimes, phoneMenu } from './publicMenus';
 
 const onNavy = 'hover:text-gold active:text-gold';
 
-// D-294: only the desktop menu shows the current page. The wider hit area moves no word.
-const desktopLink = `-mx-1 flex min-h-11 items-center px-1 py-2.75 ${onNavy} aria-[current=page]:text-gold aria-[current=page]:underline aria-[current=page]:decoration-2`;
+// The current page, on desktop and tablet (D-294, D-398).
+const marked = 'aria-[current=page]:text-gold aria-[current=page]:underline aria-[current=page]:decoration-2';
+
+// The wider hit area moves no word.
+const desktopLink = `-mx-1 flex min-h-11 items-center px-1 py-2.75 ${onNavy} ${marked}`;
 
 // D-271: on a very low screen an open menu fits it and scrolls inside itself. The limit is the screen less
 // what stands above the menu, and on a phone the bottom menu. The added room keeps the focus ring whole.
@@ -87,7 +90,7 @@ export function PublicHeader() {
                 <>
                   <PageLink
                     to={massTimes.address}
-                    className={`flex min-h-11 items-center px-3 py-2.75 text-base font-semibold ${onNavy}`}
+                    className={`flex min-h-11 items-center px-3 py-2.75 text-base font-semibold ${onNavy} ${marked}`}
                   >
                     {massTimes.name}
                   </PageLink>
@@ -126,7 +129,7 @@ export function PublicHeader() {
             <ul className="grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-x-6 border-b border-divider-navy pb-3">
               {mainMenu.map(({ name, address }) => (
                 <li key={address} className="border-t border-divider-navy">
-                  <PageLink to={address} className={`block py-3.5 text-base font-semibold ${onNavy}`}>
+                  <PageLink to={address} className={`block py-3.5 text-base font-semibold ${onNavy} ${marked}`}>
                     {name}
                   </PageLink>
                 </li>

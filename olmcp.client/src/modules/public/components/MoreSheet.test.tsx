@@ -7,6 +7,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import * as c from '../../../../test/contract';
+import { highContrast, systemColor } from '../../../../test/highContrast';
 import { BottomMenu } from './BottomMenu';
 import { MoreSheet } from './MoreSheet';
 import { phoneMenu } from './publicMenus';
@@ -14,9 +15,10 @@ import { phoneMenu } from './publicMenus';
 const four = ['Sacraments', 'About', 'Contact', 'Give Online'];
 const pressed = vi.fn<() => void>();
 
-afterEach(() => {
+afterEach(async () => {
   document.documentElement.style.fontSize = '';
   pressed.mockClear();
+  await highContrast(false);
 });
 
 function Layout() {
@@ -231,4 +233,16 @@ test('on a lower screen the sheet scrolls inside itself, and each link can be re
     expect(link.top).toBeGreaterThanOrEqual(box(sheet).top);
     expect(link.bottom).toBeLessThanOrEqual(box(sheet).bottom);
   }
+});
+
+test('in high contrast the sheet has a line at its top (D-398)', async () => {
+  const app = await open();
+  await userEvent.click(app.more);
+  const sheet = app.sheet.element();
+  expect(style(sheet).borderTopWidth).toBe('0px');
+
+  await highContrast(true);
+
+  expect(style(sheet).borderTopWidth).toBe('1px');
+  expect(style(sheet).borderTopColor).not.toBe(systemColor('Canvas'));
 });

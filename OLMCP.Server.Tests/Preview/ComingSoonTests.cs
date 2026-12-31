@@ -17,7 +17,7 @@ public sealed partial class ComingSoonTests
 
     private static readonly string[] Files =
     [
-        "/preview-files/favicon.svg", "/preview-files/logo.svg", "/preview-files/preview.css",
+        "/preview-files/favicon.svg", "/preview-files/preview.css",
         "/preview-files/red-hat-display.woff2", "/preview-files/red-hat-text.woff2", "/preview-files/ridgeline.svg",
     ];
 
@@ -35,7 +35,7 @@ public sealed partial class ComingSoonTests
         Assert.Contains("<html lang=\"en\">", page, StringComparison.Ordinal);
         Assert.Equal(1, Count(page, "<main"));
         Assert.Equal(1, Count(page, "<h1"));
-        Assert.Equal(1, Count(page, "<p"));
+        Assert.Equal(1, Count(page, "<p>"));
         Assert.Equal(1, Count(page, $"<title>{Parish}</title>"));
         Assert.Equal(1, Count(page, $"""<meta name="description" content="{Sentence}" />"""));
         Assert.Equal(1, Count(page, """<meta name="robots" content="noindex" />"""));
@@ -44,7 +44,9 @@ public sealed partial class ComingSoonTests
         Assert.Equal($"{Parish} {Sentence}", Spaces().Replace(Tag().Replace(body, " "), " ").Trim());
         // Pictures are decoration.
         Assert.All(Image().Matches(body), image => Assert.Contains("alt=\"\"", image.Value, StringComparison.Ordinal));
-        Assert.Equal(2, Image().Count(body));
+        Assert.Equal(1, Image().Count(body));
+        Assert.Equal(1, Count(body, "<svg"));
+        Assert.Contains("<svg class=\"mark\" aria-hidden=\"true\"", body, StringComparison.Ordinal);
     }
 
     // Nothing inline, nothing that runs, nothing of the app, and no link anywhere (D-246).
@@ -242,7 +244,8 @@ public sealed partial class ComingSoonTests
             icon.ReplaceLineEndings("\n"));
     }
 
-    // The logo mark on navy, with the numbers of the contract.
+    // The logo mark on navy, with the numbers of the contract. It is part of the page, so that high contrast can color
+    // its lines (D-398).
     [Fact]
     public async Task TheLogoHasTheNumbersOfTheContract()
     {
@@ -250,7 +253,8 @@ public sealed partial class ComingSoonTests
         await using var app = Locked(web, site: null);
         using var client = app.CreateClient();
 
-        var drawing = await client.GetStringAsync("/preview-files/logo.svg", Cancel);
+        var page = await client.GetStringAsync("/", Cancel);
+        var drawing = page[page.IndexOf("<svg", StringComparison.Ordinal)..page.IndexOf("</svg>", StringComparison.Ordinal)];
 
         var white = Tokens()["surface"];
         var gold = Tokens()["gold"];

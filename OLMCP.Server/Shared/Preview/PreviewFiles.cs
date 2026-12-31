@@ -16,7 +16,6 @@ internal static class PreviewFiles
         ("show-code.js", "text/javascript; charset=utf-8"),
         ("favicon.svg", "image/svg+xml"),
         ("ridgeline.svg", "image/svg+xml"),
-        ("logo.svg", "image/svg+xml"),
         ("red-hat-display.woff2", "font/woff2"),
         ("red-hat-text.woff2", "font/woff2"),
     ];
