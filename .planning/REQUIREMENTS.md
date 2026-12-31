@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T01:10:55-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T02:00:38-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -162,7 +162,7 @@
 
 - [ ] **AUDIT-01**: Every staff action that changes data is recorded: who, what, when and which item. Sign-ins, lockouts and role changes are recorded too.
 - [ ] **AUDIT-02**: The log is append-only. No screen or staff endpoint edits or deletes an entry. Only the daily job removes entries, once they are older than 2 years. [D-23]
-- [ ] **AUDIT-03**: Entries never hold passwords, codes, tokens or links that grant access.
+- [x] **AUDIT-03**: Entries never hold passwords, codes, tokens or links that grant access.
 - [ ] **AUDIT-04** (derived): The change and its audit entry are saved together or not at all.
 
 ### Frontend structure and design
@@ -487,7 +487,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | USER-04 | Phase 6 | Pending |
 | AUDIT-01 | Phase 4 | Pending |
 | AUDIT-02 | Phase 6 | Pending |
-| AUDIT-03 | Phase 4 | Pending |
+| AUDIT-03 | Phase 4 | Complete |
 | AUDIT-04 | Phase 4 | Pending |
 | WEB-01 | Phase 1 | Complete |
 | WEB-02 | Phase 1 | Complete |
