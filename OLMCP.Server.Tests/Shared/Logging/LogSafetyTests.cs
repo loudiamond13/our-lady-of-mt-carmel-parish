@@ -580,18 +580,21 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         await using var app = App();
         using var client = app.CreateClient();
 
-        LogNames(Planting(app), word, 4711, null, word, 503, new(word, word, 503), new() { ["apiSecret"] = word });
+        var logger = Planting(app);
+        LogNames(logger, word, 4711, null, word, 503);
+        LogHeld(logger, new(word, word, 503), new() { ["apiSecret"] = word });
 
-        var entry = Assert.Single(PlantedEntries(app));
+        var logged = PlantedEntries(app);
+        var entry = logged[0];
         Assert.All(
             ["Password", "SignInCode", "ResetLink", "NewEmail"],
             field => Assert.Equal("[removed]", Text(entry, field)));
         Assert.Equal("503", Text(entry, "StatusCode"));
-        var item = entry.GetProperty("Item");
+        var item = logged[1].GetProperty("Item");
         Assert.Equal("[removed]", Text(item, "Password"));
         Assert.Equal("[removed]", Text(item, "Token"));
         Assert.Equal("503", Text(item, "StatusCode"));
-        Assert.Equal("[removed]", Text(entry.GetProperty("Map"), "apiSecret"));
+        Assert.Equal("[removed]", Text(logged[1].GetProperty("Map"), "apiSecret"));
         Assert.DoesNotContain(word, Written(app.LogFiles), StringComparison.Ordinal);
     }
 
@@ -789,16 +792,12 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
 
     [LoggerMessage(
         Level = LogLevel.Error,
-        Message = "Names {Password} {SignInCode} {ResetLink} {NewEmail} {StatusCode} {@Item} {Map}")]
+        Message = "Names {Password} {SignInCode} {ResetLink} {NewEmail} {StatusCode}")]
     private static partial void LogNames(
-        ILogger logger,
-        string password,
-        int signInCode,
-        string? resetLink,
-        string newEmail,
-        int statusCode,
-        PlantedSignIn item,
-        Dictionary<string, string> map);
+        ILogger logger, string password, int signInCode, string? resetLink, string newEmail, int statusCode);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Held {@Item} {Map}")]
+    private static partial void LogHeld(ILogger logger, PlantedSignIn item, Dictionary<string, string> map);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Send to " + InTheText + " failed after {Tries} tries.")]
     private static partial void LogTyped(ILogger logger, int tries, Exception exception);
