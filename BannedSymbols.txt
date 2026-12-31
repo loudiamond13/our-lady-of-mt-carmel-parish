@@ -43,3 +43,17 @@ P:Microsoft.AspNetCore.Authorization.AuthorizeAttribute.Roles;Check a permission
 M:System.Security.Principal.IPrincipal.IsInRole(System.String);Check a permission, never a role name.
 P:Microsoft.AspNetCore.Authorization.IAuthorizeData.Roles;Check a permission, never a role name.
 M:Microsoft.AspNetCore.Authorization.Infrastructure.RolesAuthorizationRequirement.#ctor(System.Collections.Generic.IEnumerable{System.String});Check a permission, never a role name.
+M:Microsoft.EntityFrameworkCore.DbContext.Attach(System.Object);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.Attach``1(``0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.AttachRange(System.Object[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.AttachRange(System.Collections.Generic.IEnumerable{System.Object});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.Attach(`0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.AttachRange(`0[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.AttachRange(System.Collections.Generic.IEnumerable{`0});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.Update(System.Object);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.Update``1(``0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.UpdateRange(System.Object[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.UpdateRange(System.Collections.Generic.IEnumerable{System.Object});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.Update(`0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.UpdateRange(`0[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.UpdateRange(System.Collections.Generic.IEnumerable{`0});The audit check does not see all that it writes. Read the item first, then change it.
