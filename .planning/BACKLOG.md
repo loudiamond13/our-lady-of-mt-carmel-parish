@@ -1,19 +1,15 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T07:00:43-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T07:02:16-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. You accepted its risks (D-451). It is being brought up to date with the last parts of Phase 4. After that, only the date is missing, and only you can give it.
+- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. You accepted its risks (D-451, D-453). It is being brought up to date with the last parts of Phase 4. After that, only the date is missing, and only you can give it.
   - A (recommended): give the date when the file is up to date.
   - B: ask for changes first.
-  - One small risk is left to accept: the audit check covers the one database class of the app. A second one would not be checked. There is none.
   - One check for you: the count "Open holes: 1" is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45). If it has none, one still has to be written. Nothing was sent to GitHub.
-- **B-163, may one change have two audit entries? (Phase 4, D-440, 2026-12-31). Needed before the first screen that changes audited data:** when a save fails and the code tries again, it can write a second entry for the same change. The log would then tell of it twice. The app refuses an entry with no change, but not a second one. No code does this today.
-  - A (recommended): refuse it. The code must then drop the first entry before it tries again.
-  - B: leave it. A double line in the log does no harm, but it can confuse.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
@@ -238,6 +234,7 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-153, two unusual ways to save:** the build stops them (D-447).
 - **B-150, B-151, B-152, B-154 and B-155, five small points:** nothing changes now (D-449).
 - **B-145, the six emails:** approved (D-450).
+- **B-163, two audit entries for one change:** the second one is refused (D-452).
 
 ## Good to know
 

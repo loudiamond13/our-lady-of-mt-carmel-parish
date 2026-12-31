@@ -1,6 +1,6 @@
 # Threat model: sign-in, roles, audit log and email
 
-*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T07:00:43-06:00*
+*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T07:02:16-06:00*
 
 This file says what could go wrong, what we do about it, and what is still left. It is for the owner to judge before sign-in is planned (SEC-02, D-425). It is a draft until the approval line at the end has a date.
 
@@ -135,7 +135,7 @@ A border is a place where we must not trust what arrives:
 | 30 | Code decides access by the name of a role, so a new name changes who may do what | E | CAPEC-1 | Permissions are read by the id of the role. The build refuses the usual calls that ask for a role name. It does not see code that compares the text of a role name | ROLE-02 | `RolePermissionsTests` for reading by id. No test holds the list of refused calls | accepted (D-451) |
 | | **Audit log** | | | | | | |
 | 31 | Someone hides what they did by changing or removing entries | R | T1070 | Built now: the app refuses to change or delete an entry. Planned: only the daily job removes old ones, and no screen edits them | AUDIT-02 | `AuditCheckTests`, `BulkCallGuardTests`. Later phases for the job | planned |
-| 32 | A change is saved with no entry, because the code forgot it | R | None fits | In the usual ways of saving, the save is refused, on the live site too. The change and its entry are saved together or not at all. The build stops the two unusual ways (D-447). A second database class would not be checked, and none exists | AUDIT-01, AUDIT-04 | `AuditCheckTests`, `AuditTogetherTests`, `ModelRuleTests` | proposed, waiting for the owner (B-146) |
+| 32 | A change is saved with no entry, because the code forgot it | R | None fits | In the usual ways of saving, the save is refused, on the live site too. The change and its entry are saved together or not at all. The build stops the two unusual ways (D-447). A second database class would not be checked, and none exists | AUDIT-01, AUDIT-04 | `AuditCheckTests`, `AuditTogetherTests`, `ModelRuleTests` | accepted (D-453) |
 | 33 | A change of many rows at once skips that check | R, T | None fits | Such a change is refused for every kind of data except waiting emails. The bulk copy of the database driver, which only adds rows, is not seen. No code uses it | AUDIT-04 | `BulkCallGuardTests` | accepted (D-451) |
 | 34 | A break-in is not seen, because sign-ins, lockouts and role changes are not recorded | R | T1078 | Built now: the table and the way to write such an entry. Planned: record them, with the IP address for sign-ins and lockouts only (D-406) | AUDIT-01 | `AuditEntryTests`. Phase 5 and 6 for the rest | planned |
 | 35 | The audit log itself holds private values | I | T1213 | Values are kept only for listed fields. The app reads them itself. Addresses and long tokens are removed from names. A short private value in a name stays | AUDIT-03 | `AuditRulesTests`, `AuditEntryTests` | accepted (D-451) |
@@ -155,7 +155,7 @@ A border is a place where we must not trust what arrives:
 | 48 | An email arrives more than once after a crash, a database failure or a slow mail server | D | None fits | The app sends at least once, not exactly once. A mail server that takes an email but answers after 8 seconds can get it again, up to 3 or 5 times. Later phases make a new code for each try, and the email says that only the newest one works | MAIL-03 | `EmailRetryTests` for a new try. A database failure right after a send is not tested | accepted (D-451) |
 | 49 | Waiting emails stay unsent while the host has stopped an idle app | D | None fits | They are kept in the database and go when the app runs again | MAIL-03 | `EmailRetryTests` | accepted (D-451) |
 | 50 | The test inbox program that CI downloads is harmful | E | T1195.002 | One exact version, checked against a written checksum. The job that runs it can only read, and holds no stored secret | MAIL-04 | `tools/get-tools.test.mjs`, `tools/gates/workflow-content.test.mjs` | accepted (D-451) |
-| 51 | An audit entry is not complete, or tells of a change that did not happen | R | None fits | A change and its entry are saved together. A role cannot be deleted before its permissions are read (D-439). An entry with no change of its item is refused (D-440). A second entry for the same change is not refused: B-163 | AUDIT-01, AUDIT-04 | `AuditTogetherTests`, `AuditEntryTests`, `AuditCheckTests` | built |
+| 51 | An audit entry is not complete, or tells of a change that did not happen | R | None fits | Built now: a change and its entry are saved together. A role cannot be deleted before its permissions are read (D-439). An entry with no change of its item is refused (D-440). Planned: a second entry for the same change is refused too (D-452) | AUDIT-01, AUDIT-04 | `AuditTogetherTests`, `AuditEntryTests`, `AuditCheckTests` | planned |
 
 ## 3. What risks stay?
 
@@ -177,20 +177,17 @@ You accepted these on 2026-12-31, each for the reason beside it.
 | Rare coding mistakes that no check catches: a role name used for access, a private value inside a longer text, a bulk copy with no entry (rows 30, 33, 35 and 36) | No code does this today, and code is reviewed | D-451, D-449 |
 | With an hourly limit of 20 or less, other emails can use the room kept for codes (row 8) | It cannot happen with the normal limit of 50. The real limit is checked in Phase 6 | D-451, D-449 |
 | A long token in the path of a request stays in the log (row 37) | Our own links never put a secret there, and the log stays useful | D-437 |
+| The audit check covers the one database class of the app. A second one would not be checked (row 32) | There is only one, and code is reviewed | D-453 |
 
 Risks about the repo, its checks and the deploy are outside this file. Their rulings, such as D-106, stay as they are.
 
-### Proposed, waiting for the owner (B-146)
+### Proposed, waiting for the owner
 
-| Risk | Why it seems small enough | State |
-|---|---|---|
-| The audit check covers the one database class of the app. A second one would not be checked (row 32) | There is only one, and code is reviewed | proposed, waiting for the owner (B-146) |
+Nothing now.
 
 ## Open questions
 
 These are not risks that anyone accepted. They wait for your answer in the backlog.
-
-- **B-163, a second audit entry for the same change (row 51).** The log would then tell of one change twice.
 
 Sign-in also has questions that are asked when Phase 5 is planned. They stand under that phase in `ROADMAP.md`. Two of them matter most here: how to stop the only IT Admin from being locked out for good (26), and whether a stranger's wrong tries may block a person (27).
 
