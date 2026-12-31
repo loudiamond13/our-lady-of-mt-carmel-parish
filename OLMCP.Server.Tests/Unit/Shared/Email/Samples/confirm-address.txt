@@ -9,7 +9,7 @@ Confirm that this is your new email address. The link works for 24 hours.
 Confirm this address:
 https://example.test/confirm-address#sample-token
 
-Only the newest email works.
+Only the newest email works. If you did not ask for this, you can ignore this email.
 
 Nobody reads replies to this email.
 Please contact the parish office.

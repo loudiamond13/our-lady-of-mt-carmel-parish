@@ -5,6 +5,9 @@ internal static class EmailTexts
 {
     private const string NewestOnly = "Only the newest email works.";
 
+    // D-448: for the two emails that somebody else can ask for in your name.
+    private const string NotAsked = "If you did not ask for this, you can ignore this email.";
+
     public static WrittenEmail SignInCode(string? firstName, string code, string worksFor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worksFor);
@@ -29,7 +32,7 @@ internal static class EmailTexts
             Text = $"Choose a new password for your account on the parish website. The link works for {worksFor}.",
             ButtonLabel = "Choose a new password",
             Link = link,
-            Note = NewestOnly,
+            Note = $"{NewestOnly} {NotAsked}",
         });
     }
 
@@ -58,7 +61,7 @@ internal static class EmailTexts
             Text = $"Confirm that this is your new email address. The link works for {worksFor}.",
             ButtonLabel = "Confirm this address",
             Link = link,
-            Note = NewestOnly,
+            Note = $"{NewestOnly} {NotAsked}",
         });
     }
 
