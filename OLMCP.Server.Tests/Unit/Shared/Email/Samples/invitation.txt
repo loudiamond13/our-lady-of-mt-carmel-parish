@@ -1,0 +1,15 @@
+Our Lady of Mt. Carmel Parish
+
+Your invitation to the parish website
+
+Hello Maria,
+
+You are invited to the parish website. Your role is Parish Admin. The link works for 72 hours.
+
+Set your password:
+https://example.test/invitation#sample-token
+
+Only the newest email works.
+
+Nobody reads replies to this email.
+Parish office, office@example.test

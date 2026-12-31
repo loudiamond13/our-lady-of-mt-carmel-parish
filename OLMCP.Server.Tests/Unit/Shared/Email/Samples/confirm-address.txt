@@ -1,0 +1,15 @@
+Our Lady of Mt. Carmel Parish
+
+Confirm your new email address
+
+Hello Maria,
+
+Confirm that this is your new email address. The link works for 24 hours.
+
+Confirm this address:
+https://example.test/confirm-address#sample-token
+
+Only the newest email works.
+
+Nobody reads replies to this email.
+Parish office, office@example.test
