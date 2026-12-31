@@ -1,6 +1,6 @@
 # Phase 4: Roles data, audit writer and email - Research
 
-*Created: 2026-12-30T23:47:19-06:00 · Updated: 2026-12-30T23:47:19-06:00*
+*Created: 2026-12-30T23:47:19-06:00 · Updated: 2026-12-31T00:33:28-06:00*
 
 **Researched:** 2026-12-30
 **Domain:** EF Core 10 on SQL Server, audit in the same save, a database email queue, SMTP with MailKit, threat modeling
@@ -801,7 +801,7 @@ After `SendAsync` returns, the email is accepted. An error while disconnecting m
 
 ## Open Questions
 
-The answers in D-426 to D-430 are not repeated here. No question blocks the start.
+The answers in D-426 to D-430 are not repeated here. No question blocks the start. All six are parked for the owner in `.planning/BACKLOG.md`: question 1 is B-139, 2 is B-140, 3 is B-141, 4 is B-142, 5 is B-143 and 6 is B-144. None is decided here.
 
 1. **MailKit 5.1.1 now has published security problems. Which version do we use?**
    - What we know: five advisories cover 5.1.1. One touches our use, with low practical risk. Version 5.2.1 fixes all five. It is MIT, not deprecated, and I found no open bug report on it. It is two days old, so few people have used it. The reason written in D-415 is no longer true.

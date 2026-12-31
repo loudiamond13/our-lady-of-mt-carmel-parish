@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T23:51:05-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T00:33:28-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -31,6 +31,15 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - C: one address in a setting.
 - **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. The place to look will be added here when they exist.
 - **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is written in this phase. Its place will be added here when it exists.
+- **B-147, does "Confirm your new email address" go first near the hourly limit? (Phase 4, D-413, 2026-12-31). Needed before Phase 5 is planned:** D-413 names only codes and resets. The build follows that, so this email waits when the hour is almost full. A person may be waiting for it.
+  - A (recommended): let it go first too, like a code. It already retries like one (D-426). The change is small.
+  - B: keep it waiting, as D-413 says today.
+- **B-148, a long token in a page address in the log (Phase 4, SEC-10, 2026-12-31). Needed before Phase 5 is planned:** the log cleaner removes long tokens everywhere except in the path of a request. A test from an earlier phase keeps the first 200 letters of a long path. Our own links do not put the token there.
+  - A (recommended): keep it so. The log stays useful for finding faults, and our tokens never reach that place.
+  - B: remove them there too, and change that test. It is stricter, but some normal long addresses become unreadable in the log.
+- **B-149, how strict is the audit check? (Phase 4, D-408, 2026-12-31). Can wait for your review of the phase:** D-408 asks for an entry with each change. The build also asks that the entry names every changed field.
+  - A (recommended): keep the stricter check. An old entry then cannot cover a new change.
+  - B: only ask for an entry for the same item.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
