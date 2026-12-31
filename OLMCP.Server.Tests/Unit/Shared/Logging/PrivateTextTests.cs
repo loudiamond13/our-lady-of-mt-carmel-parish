@@ -118,8 +118,16 @@ public sealed class PrivateTextTests
     [InlineData("ResetLink")]
     [InlineData("EMAIL")]
     [InlineData("NewEmail")]
-    // Only the three names themselves are let through.
+    // Only the three names themselves, and their plurals, are let through.
     [InlineData("SmtpStatusCode")]
+    [InlineData("Passwords")]
+    [InlineData("Codes")]
+    [InlineData("RecoveryCodes")]
+    [InlineData("Tokens")]
+    [InlineData("ClientSecrets")]
+    [InlineData("Links")]
+    [InlineData("EMAILS")]
+    [InlineData("SmtpStatusCodes")]
     public void SomeNamesAreAlwaysPrivate(string name) => Assert.True(PrivateText.IsPrivateName(name));
 
     [Theory]
@@ -127,6 +135,9 @@ public sealed class PrivateTextTests
     [InlineData("statusCode")]
     [InlineData("ErrorCode")]
     [InlineData("ExitCode")]
+    [InlineData("StatusCodes")]
+    [InlineData("errorCodes")]
+    [InlineData("ExitCodes")]
     [InlineData("Path")]
     [InlineData("EmailId")]
     [InlineData("CodeCount")]
