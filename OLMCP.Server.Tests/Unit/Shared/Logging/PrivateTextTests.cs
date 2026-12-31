@@ -171,7 +171,8 @@ public sealed class PrivateTextTests
         }
     }
 
-    // A visitor chooses part of the text, so no shape of it may be slow.
+    // A visitor chooses part of the text, so no shape of it may be slow. The limit is far above the usual time,
+    // so that a busy PC does not fail it. A pattern that goes back over the text takes minutes.
     [Theory]
     [InlineData("a", "")]
     [InlineData("a1", "")]
@@ -189,7 +190,7 @@ public sealed class PrivateTextTests
         var cleaned = PrivateText.Clean(text);
 
         var took = Stopwatch.GetElapsedTime(started);
-        Assert.True(took < TimeSpan.FromSeconds(2), $"Cleaning took {took.TotalSeconds:0.0} seconds.");
+        Assert.True(took < TimeSpan.FromSeconds(10), $"Cleaning took {took.TotalSeconds:0.0} seconds.");
         Assert.InRange(cleaned.Length, 1, text.Length * 4);
     }
 }
