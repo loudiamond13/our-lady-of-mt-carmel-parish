@@ -6,13 +6,18 @@ using SmtpCommandException = MailKit.Net.Smtp.SmtpCommandException;
 
 namespace OLMCP.Server.Shared.Email;
 
-// A send that failed. It holds the kind of error and its two numbers only, because the words of
+// A send that failed. It holds kinds of error and two numbers only, because the words of
 // the mail package can name an address, a server or a certificate.
 internal sealed class MailSendException(string message) : Exception(message)
 {
-    public static MailSendException From(Exception error) => new(error is SmtpCommandException command
-        ? $"{error.GetType().Name}, error {(int)command.ErrorCode}, status {(int)command.StatusCode}"
-        : error.GetType().Name);
+    public static MailSendException From(Exception error) => new(error switch
+    {
+        SmtpCommandException command =>
+            $"{error.GetType().Name}, error {(int)command.ErrorCode}, status {(int)command.StatusCode}",
+        // The package wraps every error of the TLS greeting, also a slow server.
+        SslHandshakeException { InnerException: { } cause } => $"{error.GetType().Name}, inner {cause.GetType().Name}",
+        _ => error.GetType().Name,
+    });
 }
 
 // Sends one email over its own connection, with TLS or not at all. There is no protocol log,
@@ -57,6 +62,8 @@ internal sealed class MailSender(MailSettings settings, EmailLink link) : IEmail
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
+            // Also a cancel that the package wrapped.
+            cancel.ThrowIfCancellationRequested();
             throw MailSendException.From(error);
         }
     }
