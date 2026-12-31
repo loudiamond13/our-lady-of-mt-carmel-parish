@@ -329,10 +329,7 @@ public sealed partial class HealthTests(DatabaseFixture database)
     public async Task TheApiDescriptionIsServedInDevelopment()
     {
         await using var app = new App(connectionString: "", environment: "Development");
-        // Development loads the owner's user secrets, and this test must not use them.
-        await using var withoutSecrets = app.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(
-            (_, configuration) => configuration.Sources.Remove(Assert.Single(configuration.Sources, IsUserSecrets))));
-        using var client = withoutSecrets.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        using var client = app.Client();
 
         using var response = await client.GetAsync("/openapi/v1.json", Cancel);
 
