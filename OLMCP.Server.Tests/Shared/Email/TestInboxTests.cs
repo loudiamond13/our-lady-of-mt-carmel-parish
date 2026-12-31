@@ -189,6 +189,54 @@ public sealed class TestInboxTests(TestInbox shared) : IClassFixture<TestInbox>
         Assert.Empty(await other.MessagesAsync());
     }
 
+    [Fact]
+    public async Task AMissingProgramSaysWhichCommandInstallsIt()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "mailpit");
+        await using var inbox = new TestInbox { ProgramPath = missing };
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => inbox.InitializeAsync().AsTask());
+
+        Assert.Contains("bash tools/get-tools.sh mailpit", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AStraySettingForTheProgramDoesNotReachIt()
+    {
+        // It would move the web address that the inbox is asked at.
+        await using var inbox = new TestInbox
+        {
+            Variables = new Dictionary<string, string> { ["MP_WEBROOT"] = "/moved/" },
+        };
+
+        await inbox.InitializeAsync();
+
+        Assert.Empty(await inbox.MessagesAsync());
+    }
+
+    [Fact]
+    public async Task AProgramThatEndsAtOnceFailsTheStartWithItsExitCode()
+    {
+        // A program of the system that refuses the options and ends.
+        var other = OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.SystemDirectory, "whoami.exe")
+            : "/bin/false";
+        await using var inbox = new TestInbox { ProgramPath = other };
+        var since = Stopwatch.GetTimestamp();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => inbox.InitializeAsync().AsTask());
+
+        Assert.InRange(Stopwatch.GetElapsedTime(since), TimeSpan.Zero, TimeSpan.FromSeconds(10));
+        Assert.Contains("exit code 1", error.Message, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(inbox.Folder));
+    }
+
+    // A run that is ended by force runs no clean up. Only Windows can tie the program to the run, and
+    // the Linux machine of CI is thrown away after each run.
+    [Fact]
+    public void OnWindowsItsProgramAlsoEndsWhenTheRunIsEndedByForce() =>
+        Assert.Equal(OperatingSystem.IsWindows(), shared.EndsWithTheTestRun);
+
     // Without this, a mail port that another program took could pass for its own.
     [Fact]
     public async Task AMailPortIsItsOwnOnlyWithTheSizeItWasStartedWith()

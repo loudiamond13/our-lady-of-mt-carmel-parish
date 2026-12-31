@@ -30,9 +30,6 @@ public sealed class TestInbox : IAsyncLifetime
     private static readonly TimeSpan AskEvery = TimeSpan.FromMilliseconds(100);
 
     private readonly StringBuilder output = new();
-    private readonly string programPath = RepositoryFiles.PathOf(
-        "tools", "bin", OperatingSystem.IsWindows() ? "mailpit.exe" : "mailpit");
-
     private Process? program;
     private HttpClient? web;
 
@@ -48,6 +45,15 @@ public sealed class TestInbox : IAsyncLifetime
     internal string Folder { get; private set; } = "";
 
     internal Func<int> PickPort { get; init; } = FreePort;
+
+    // The program to start, and variables to start it with beside those of this process.
+    internal string ProgramPath { get; init; } = RepositoryFiles.PathOf(
+        "tools", "bin", OperatingSystem.IsWindows() ? "mailpit.exe" : "mailpit");
+
+    internal IReadOnlyDictionary<string, string> Variables { get; init; } = new Dictionary<string, string>();
+
+    // Not yet: the program is not tied to the run.
+    internal bool EndsWithTheTestRun { get; private set; }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -145,7 +151,7 @@ public sealed class TestInbox : IAsyncLifetime
 
     private Process Launch(string label, int megabytes)
     {
-        var start = new ProcessStartInfo(programPath)
+        var start = new ProcessStartInfo(ProgramPath)
         {
             WorkingDirectory = Folder,
             RedirectStandardOutput = true,
@@ -166,6 +172,11 @@ public sealed class TestInbox : IAsyncLifetime
         foreach (var name in start.Environment.Keys.Where(IsMailpitSetting).ToList())
         {
             start.Environment.Remove(name);
+        }
+
+        foreach (var (name, value) in Variables)
+        {
+            start.Environment[name] = value;
         }
 
         // Without a database file named, it keeps the email in the temporary folder.
