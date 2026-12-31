@@ -28,13 +28,15 @@ internal static class AuditCheck
             throw new AuditRefusedException($"An audit entry has no change in this save. Kind: {empty.ItemKind}.");
         }
 
-        // By kind and item, so two job entries of one kind count as two for one change. Events have no kind.
+        // Two entries for one item, or a job entry beside another of its kind: it covers that change too.
+        // Events have no kind.
         var twice = added.Where(entry => entry.ItemKind is not null)
-            .GroupBy(entry => (entry.ItemKind, entry.ItemId))
-            .FirstOrDefault(group => group.Count() > 1);
+            .GroupBy(entry => entry.ItemKind)
+            .FirstOrDefault(kind => kind.DistinctBy(entry => entry.ItemId).Count() < kind.Count()
+                || (kind.Count() > 1 && kind.Any(entry => entry.ItemId is null)));
         if (twice is not null)
         {
-            throw new AuditRefusedException($"A change has two audit entries in this save. Kind: {twice.Key.ItemKind}.");
+            throw new AuditRefusedException($"A change has two audit entries in this save. Kind: {twice.Key}.");
         }
 
         var byPerson = added.Any(entry => entry.ActorKind == AuditActorKind.Person);
