@@ -15,7 +15,7 @@ progress:
   completed_plans: 84
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-30T21:39:15-06:00"
+updated: "2026-12-30T23:15:03-06:00"
 ---
 
 # Project State
@@ -25,13 +25,13 @@ updated: "2026-12-30T21:39:15-06:00"
 See: .planning/PROJECT.md (updated 2026-12-26)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** The merge of Phase 3 (owner), then planning Phase 4
+**Current focus:** Phase 4: Roles data, audit writer and email
 
 ## Current Position
 
 Phase: 4 — Roles data, audit writer and email
 Plan: Not started
-Status: Ready to plan. The merge of Phase 3 waits for the owner (`03-MERGE-STEPS.md`)
+Status: Ready to plan. Phase 3 is merged into `main` (`03-MERGE-PROOF.md`)
 Last activity: 2026-12-30 — Phase 3 complete, transitioned to Phase 4
 
 Progress: [███░░░░░░░] 25%

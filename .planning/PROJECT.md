@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T19:28:52-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T23:15:03-06:00*
 
 ## What This Is
 
@@ -532,6 +532,7 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-399 | "Coming soon" on a phone with a notch, held sideways, is looked at in the phone check of plan 06-02 (owner, 2026-12-30) | B-134, D-377, plan 06-02 | It needs a real phone |
 | D-400 | "Open the website" on the code page may be pressed twice. A second press with a wrong code uses one more of the 20 tries (owner, 2026-12-30) | B-135, D-365 | Few people use this page, and it goes away at launch |
 | D-401 | D-385 also holds for the two older server tests of the database records. The reason stands beside each wait (owner, 2026-12-30) | B-136, D-385 | Nothing outside shows that a change is trying, so there is no event to wait for |
+| D-402 | For pull request 25 only, the session ticked the seven boxes and clicked Merge in the merge window, because the owner told it to. For every later merge D-118 and D-224 hold as before: the owner clicks (owner, 2026-12-30) | D-118, D-224 | The owner knew the rule and asked for this one merge |
 
 ### Follow-on effects to carry into requirements
 
