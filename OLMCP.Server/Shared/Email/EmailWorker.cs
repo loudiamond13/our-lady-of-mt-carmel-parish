@@ -12,7 +12,7 @@ internal sealed partial class EmailWorker(
     // So nothing can make the worker spin.
     private static readonly TimeSpan ShortestSleep = TimeSpan.FromSeconds(1);
 
-    // After a failed pass, and then after each further one.
+    // After a failed pass, and then after each further one. A save ends a pause early.
     private static readonly TimeSpan[] Pauses = [.. new[] { 1, 2, 4, 8, 15 }.Select(m => TimeSpan.FromMinutes(m))];
 
     // How long a stop waits for a pass. An email that has just gone is still recorded in it.
@@ -55,8 +55,23 @@ internal sealed partial class EmailWorker(
             {
                 LogPassFailed(logger, error);
                 // Here, so that a pass that keeps failing never runs in a tight loop.
-                await Task.Delay(Pauses[Math.Min(failed++, Pauses.Length - 1)], clock, stoppingToken)
+                await PauseAsync(Pauses[Math.Min(failed++, Pauses.Length - 1)], stoppingToken)
                     .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
+    }
+
+    // A save that works shows that the database is back (D-438). A save during the failed pass counts too.
+    private async Task PauseAsync(TimeSpan most, CancellationToken stop)
+    {
+        var started = clock.GetTimestamp();
+        if (await wakeUp.WaitAsync(most, clock, stop))
+        {
+            // Still the shortest sleep, so that saves cannot make the worker spin.
+            var left = ShortestSleep - clock.GetElapsedTime(started);
+            if (left > TimeSpan.Zero)
+            {
+                await Task.Delay(left, clock, stop);
             }
         }
     }
