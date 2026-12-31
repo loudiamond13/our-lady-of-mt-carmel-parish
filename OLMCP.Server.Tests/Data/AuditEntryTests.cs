@@ -64,7 +64,7 @@ public sealed class AuditEntryTests(OwnDatabase database) : IClassFixture<OwnDat
 
         Assert.Equal(["Singers", "Choir", "Choir"], entries.Select(entry => entry.ItemName));
         Assert.Equal([new("Name", null, null)], entries[1].Changes);
-        Assert.Empty(entries[2].Changes);
+        Assert.Equal([new("HasEveryPermission", "False", null)], entries[2].Changes);
         Assert.All(entries, entry => Assert.Equal("Maria Santos", entry.ActorName));
     }
 

@@ -99,7 +99,7 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
-    public void ADeletedRoleIsAChangeAlsoWithNoFieldToName()
+    public void ADeletedRoleIsAChangeAlsoWithoutItsGrants()
     {
         using var context = App();
         var role = Stored(context, "Editors");
@@ -108,7 +108,29 @@ public sealed class AuditRulesTests
 
         var found = Assert.IsType<AuditFinding>(AuditRules.App.Find(context.ChangeTracker, role));
         Assert.Equal(("role", role.Id, "Editors"), (found.Kind, found.Id, found.Name));
-        Assert.Empty(found.Changes);
+        Assert.Equal([new("HasEveryPermission", "False", null)], found.Changes);
+    }
+
+    // D-404: permissions keep their old and new values, and this is the widest of them.
+    [Fact]
+    public void WhetherARoleHasEveryPermissionIsKeptAsItWasAndAsItIs()
+    {
+        using var context = App();
+        var added = new Role { Name = "Helpers", HasEveryPermission = true };
+        context.Add(added);
+        var changed = Stored(context, "Editors");
+        context.Entry(changed).Property(role => role.HasEveryPermission).CurrentValue = true;
+        var removed = new Role { Id = Guid.NewGuid(), Name = "Owners", HasEveryPermission = true };
+        context.Attach(removed);
+        context.Remove(removed);
+
+        Assert.Equal(
+            [new("HasEveryPermission", null, "True"), Named("Name")],
+            AuditRules.App.Find(context.ChangeTracker, added)?.Changes);
+        Assert.Equal(
+            [new("HasEveryPermission", "False", "True")], AuditRules.App.Find(context.ChangeTracker, changed)?.Changes);
+        Assert.Equal(
+            [new("HasEveryPermission", "True", null)], AuditRules.App.Find(context.ChangeTracker, removed)?.Changes);
     }
 
     [Fact]
@@ -208,7 +230,11 @@ public sealed class AuditRulesTests
         var found = Assert.IsType<AuditFinding>(AuditRules.App.Find(context.ChangeTracker, role));
 
         Assert.Equal(
-            [Named("HasEveryPermission"), Named("Name"), new("Permissions", null, string.Join(", ", Permissions.All))],
+            [
+                new("HasEveryPermission", null, "False"),
+                Named("Name"),
+                new("Permissions", null, string.Join(", ", Permissions.All)),
+            ],
             found.Changes);
     }
 
