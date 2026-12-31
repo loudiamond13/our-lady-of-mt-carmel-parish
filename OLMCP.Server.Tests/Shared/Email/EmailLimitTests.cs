@@ -8,7 +8,7 @@ using static OLMCP.Server.Tests.Support.EmailTestHost;
 
 namespace OLMCP.Server.Tests.Email;
 
-// Near the hourly limit only codes and resets go, and at the limit nothing goes (D-413).
+// Near the hourly limit only codes, resets and new-address checks go (D-413, D-436). At the limit nothing goes.
 public sealed class EmailLimitTests(OwnDatabase database) : IClassFixture<OwnDatabase>, IAsyncLifetime
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -17,12 +17,11 @@ public sealed class EmailLimitTests(OwnDatabase database) : IClassFixture<OwnDat
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    // Written by hand from D-413: the limit is 50, and near it is from 40 on.
+    // Written by hand from D-413 and D-436: the limit is 50, and near it is from 40 on.
     [Theory]
     [InlineData(39, EmailKind.Invitation, true)]
     [InlineData(40, EmailKind.Invitation, false)]
-    // Provisional: B-147 is open.
-    [InlineData(40, EmailKind.ConfirmAddress, false)]
+    [InlineData(40, EmailKind.ConfirmAddress, true)]
     [InlineData(40, EmailKind.AddressChanged, false)]
     [InlineData(40, EmailKind.PaymentDetailsChanged, false)]
     [InlineData(40, EmailKind.SignInCode, true)]
@@ -30,6 +29,7 @@ public sealed class EmailLimitTests(OwnDatabase database) : IClassFixture<OwnDat
     [InlineData(49, EmailKind.SignInCode, true)]
     [InlineData(50, EmailKind.SignInCode, false)]
     [InlineData(50, EmailKind.Reset, false)]
+    [InlineData(50, EmailKind.ConfirmAddress, false)]
     public async Task AnEmailThatWaitsAloneGoesOnlyWhenTheHourHasRoomForItsKind(int used, string kind, bool goes)
     {
         await SentAsync(used, Noon.AddMinutes(-10));
@@ -62,6 +62,24 @@ public sealed class EmailLimitTests(OwnDatabase database) : IClassFixture<OwnDat
         await AssertSentAsync(code);
         await AssertUntouchedAsync(invitation);
         Assert.Single(host.Sender.Sends);
+    }
+
+    // The room above near is for the kinds that go first: an invitation takes none of it, and a code still has some.
+    [Fact]
+    public async Task ANewAddressCheckNearTheLimitLeavesRoomForACode()
+    {
+        await SentAsync(48, Noon.AddMinutes(-10));
+        var invitation = await database.AddEmailAsync(EmailKind.Invitation, Noon.AddMinutes(-5));
+        var confirm = await database.AddEmailAsync(EmailKind.ConfirmAddress, Noon.AddMinutes(-1));
+        var code = await database.AddEmailAsync(EmailKind.SignInCode, Noon);
+        await using var host = new EmailTestHost(database);
+
+        await host.PassAsync();
+
+        await AssertSentAsync(confirm);
+        await AssertSentAsync(code);
+        await AssertUntouchedAsync(invitation);
+        Assert.Equal(2, host.Sender.Sends.Count);
     }
 
     [Theory]

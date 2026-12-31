@@ -136,7 +136,7 @@ public sealed class EmailClaimTests(OwnDatabase database) : IClassFixture<OwnDat
     }
 
     [Fact]
-    public async Task CodesAndResetsGoFirstAndThenTheOneThatWaitedLongest()
+    public async Task CodesResetsAndNewAddressChecksGoFirstAndThenTheOneThatWaitedLongest()
     {
         var invitation = await Add(EmailKind.Invitation, due: -10);
         var code = await Add(EmailKind.SignInCode, due: -1);
@@ -145,13 +145,13 @@ public sealed class EmailClaimTests(OwnDatabase database) : IClassFixture<OwnDat
         var second = await Add(EmailKind.Invitation, due: -5, created: -9, id: 2);
         var first = await Add(EmailKind.Invitation, due: -5, created: -9, id: 1);
         var older = await Add(EmailKind.Invitation, due: -5, created: -20, id: 3);
-        // Provisional: B-147 is open. It does not go before an older invitation.
+        // It goes before the invitation that has waited longer (D-436).
         var confirm = await Add(EmailKind.ConfirmAddress, due: -3);
         await using var host = new EmailTestHost(database);
 
         await host.PassAsync();
 
-        Guid[] expected = [reset, code, invitation, older, first, second, confirm];
+        Guid[] expected = [confirm, reset, code, invitation, older, first, second];
         Assert.Equal(
             expected.Select(id => id.ToString()),
             host.Sender.Sends.Select(sent => sent.Email.Subject.Split(' ')[0]));
