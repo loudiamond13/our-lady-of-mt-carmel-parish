@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T07:02:16-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T07:44:45-06:00*
 
 ## What This Is
 
@@ -584,6 +584,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-451 | Ten risks of the threat model are accepted: emailed codes for people who are not IT Admins; a false sign-in page; an email that arrives more than once; emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup, or in the waiting table while the mail settings are missing; the test inbox program in CI; two app copies that each go one over the hourly limit; rare coding mistakes that no check catches (a role name used for access, a private value inside a longer text, a bulk copy with no entry); an hourly limit of 20 or less that delays codes (owner, 2026-12-31) | SEC-02, D-15, B-146, T-04-17, T-04-37, T-04-42 | The approval date of the threat model is still to come |
 | D-452 | The app refuses a second audit entry for the same change (owner, 2026-12-31) | D-440, AUDIT-04, B-163 | The log tells each change once |
 | D-453 | It is accepted that the audit check covers only the one database class of the app. A second one would not be checked (owner, 2026-12-31) | SEC-02, B-146 | There is only one, and code is reviewed |
+| D-454 | The test `ARefusedLoginIsLoggedWithoutTheNames` tries a refused login again when the local database drops the connection (number 233), and only then. This replaces D-449 for B-155 (owner, 2026-12-31) | D-449, B-82, B-155 | It failed again. What it checks stays the same |
+| D-455 | The app refuses a save when the values that an audit entry keeps are not the ones that are saved (owner, 2026-12-31) | D-408, D-446, AUDIT-04 | The log is then always true |
+| D-456 | A wrong mail password or server on the live site still uses up the tries of an email. A real test email is sent when the live site is set up in Phase 6 (owner, 2026-12-31) | D-410, D-411, D-418, MAIL-01 | The log shows the kind of error for each email |
 
 ### Follow-on effects to carry into requirements
 

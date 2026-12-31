@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T07:30:40-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T07:44:45-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -86,9 +86,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
   - A (recommended, built now): allow it. No data is lost, because the entry is empty.
   - B: remove nothing. The page then shows "This page could not load." without having tried.
-- **B-82, a server test that failed once (full check after plan 03-18, 2026-12-29). Blocks nothing:** `ARefusedLoginIsLoggedWithoutTheNames` failed in one full run. The database refused the login within 149 ms, but with another error than expected, and the test did not say which. It passed three times alone and in the next full run. The cause is unknown. The test now prints the error number.
-  - A (recommended, done now): wait for the next failure and use its number to find the cause.
-  - B: look for the cause now, by running the server tests many times under load.
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
@@ -235,10 +232,12 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-150, B-151, B-152, B-154 and B-155, five small points:** nothing changes now (D-449).
 - **B-145, the six emails:** approved (D-450).
 - **B-163, two audit entries for one change:** the second one is refused (D-452).
+- **B-82 and B-155, a server test that fails now and then:** the cause is a dropped connection, number 233. The test tries again then (D-454).
 
 ## Good to know
 
 - The client builds and passes its tests. The owner ran F5 on 2026-12-23 and it works. No test covers it.
+- For Phase 6, when the live site is set up: send a real test email before anybody is invited (D-456). A wrong mail password or server otherwise uses up the tries of each email.
 - For Phase 6, with the real mail host (D-338): no email has gone over TLS yet, and no sign-in to a real mail server was tried. The tests show only that nothing goes without TLS, because a working send would need a certificate that this PC trusts.
 - `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
 - For every later phase that queues an email: add a test that each queued kind has a handler (Phase 4 review, IN-09). A kind without one waits without an end, and the log says nothing.
