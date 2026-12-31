@@ -1,9 +1,11 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using OLMCP.Server.Data;
+using OLMCP.Server.Data.Audit;
 using OLMCP.Server.Data.Email;
 using OLMCP.Server.Data.Roles;
 using OLMCP.Server.Shared.Email;
@@ -170,11 +172,14 @@ public sealed class EmailQueueTests(OwnDatabase database) : IClassFixture<OwnDat
         var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
         await using (var other = database.Open())
         {
-            (await other.Roles.SingleAsync(entry => entry.Id == id, Cancel)).Name = "Lectors";
+            var first = await other.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+            first.Name = "Lectors";
+            Writer(other).Record(first, "role renamed", AuditActor.System);
             await other.SaveChangesAsync(Cancel);
         }
 
         role.Name = "Ministers of the Word";
+        Writer(context).Record(role, "role renamed", AuditActor.System);
         new EmailQueue(context, new FakeTimeProvider(Noon)).Add(EmailKind.Invitation, null, id);
         Assert.Single(context.ChangeTracker.Entries<WaitingEmail>());
 
@@ -304,9 +309,13 @@ public sealed class EmailQueueTests(OwnDatabase database) : IClassFixture<OwnDat
         await using var context = database.Open();
         var role = new Role { Name = name };
         context.Add(role);
+        Writer(context).Record(role, "test role added", AuditActor.System);
         await context.SaveChangesAsync(Cancel);
         return role.Id;
     }
+
+    private static AuditWriter Writer(AppDbContext context) =>
+        new(context, TimeProvider.System, AuditRules.App, new HttpContextAccessor());
 
     private async Task SaveAsync(params WaitingEmail[] rows)
     {

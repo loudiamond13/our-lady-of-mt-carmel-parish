@@ -17,6 +17,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     internal DbSet<WaitingEmail> WaitingEmails => Set<WaitingEmail>();
 
+    // Every way of saving ends in one of these two.
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        AuditCheck.RefuseUnrecorded(ChangeTracker, AuditRules.App);
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        AuditCheck.RefuseUnrecorded(ChangeTracker, AuditRules.App);
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Role>(role =>

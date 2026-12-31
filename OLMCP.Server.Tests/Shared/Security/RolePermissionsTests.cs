@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using OLMCP.Server.Data;
+using OLMCP.Server.Data.Audit;
 using OLMCP.Server.Data.Roles;
 using OLMCP.Server.Shared.Security;
 using OLMCP.Server.Tests.Support;
@@ -126,6 +129,7 @@ public sealed class RolePermissionsTests(OwnDatabase database) : IClassFixture<O
         context.Roles.Add(role);
         context.RolePermissions.AddRange(
             codes.Select(code => new RolePermission { RoleId = role.Id, Permission = code }));
+        Writer(context).Record(role, "test role added", AuditActor.System);
         await context.SaveChangesAsync(Cancel);
         return role.Id;
     }
@@ -153,6 +157,11 @@ public sealed class RolePermissionsTests(OwnDatabase database) : IClassFixture<O
         await using var context = database.Open();
         context.RolePermissions.AddRange(
             missing.Select(code => new RolePermission { RoleId = role, Permission = code }));
+        var owner = await context.Roles.SingleAsync(entry => entry.Id == role, CancellationToken.None);
+        Writer(context).Record(owner, "test grants put back", AuditActor.System);
         await context.SaveChangesAsync(CancellationToken.None);
     }
+
+    private static AuditWriter Writer(AppDbContext context) =>
+        new(context, TimeProvider.System, AuditRules.App, new HttpContextAccessor());
 }

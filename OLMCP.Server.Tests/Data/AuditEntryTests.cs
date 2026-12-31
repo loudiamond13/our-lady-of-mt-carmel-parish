@@ -295,6 +295,8 @@ public sealed class AuditEntryTests(OwnDatabase database) : IClassFixture<OwnDat
         await using var context = database.Open();
         var role = new Role { Name = name };
         context.Add(role);
+        // By a job, so that no entry of this holds the id of the role.
+        Writer(context, new FakeTimeProvider(Noon)).RecordJob("role", "test role added");
         await context.SaveChangesAsync(Cancel);
         return role.Id;
     }

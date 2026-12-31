@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
+using OLMCP.Server.Data.Email;
 using OLMCP.Server.Data.Roles;
 using OLMCP.Server.Shared.Logging;
 
@@ -62,7 +63,7 @@ internal sealed class AuditRules(params AuditRule[] rules)
             nameof(RolePermission.RoleId), "Permissions", nameof(RolePermission.Permission), Permissions.All));
 
     // Every type of the model that has no rule stands here.
-    public static IReadOnlyList<Type> NotAuditedTypes { get; } = [];
+    public static IReadOnlyList<Type> NotAuditedTypes { get; } = [typeof(AuditEntry), typeof(WaitingEmail)];
 
     public IReadOnlyList<AuditRule> All => rules;
 
@@ -70,6 +71,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
     public static string Kept(string text) => Cut(PrivateText.Clean(text));
 
     public bool HasKind(string kind) => rules.OfType<ItemRule>().Any(rule => rule.Kind == kind);
+
+    public Type TypeOf(string kind) => rules.OfType<ItemRule>().Single(rule => rule.Kind == kind).Type;
 
     // The item with its name, or null when nothing of it changed.
     public AuditFinding? Find(ChangeTracker tracker, object item)
