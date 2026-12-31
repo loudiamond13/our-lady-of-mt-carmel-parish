@@ -110,15 +110,15 @@ internal sealed partial class EmailSending(
         using var limit = new CancellationTokenSource(SendTime, clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, limit.Token);
 
+        AddressedEmail? written;
         try
         {
-            if (await handler.WriteAsync(row, stop.Token) is not { } written)
+            written = await handler.WriteAsync(row, stop.Token);
+            if (written is not null)
             {
-                return;
+                // Also a sender that does not listen to the token is left after the time.
+                await sender.SendAsync(written.Address, written.Email, stop.Token).WaitAsync(stop.Token);
             }
-
-            // Also a sender that does not listen to the token is left after the time.
-            await sender.SendAsync(written.Address, written.Email, stop.Token).WaitAsync(stop.Token);
         }
         catch (Exception error)
         {
@@ -129,7 +129,15 @@ internal sealed partial class EmailSending(
             return;
         }
 
-        await EndAsync(row, claim, EmailStatus.Sent);
+        if (written is null)
+        {
+            // Nothing was sent, so this look gives its try back (D-414).
+            await EndAsync(row, claim, EmailStatus.NotNeeded, triesBack: 1);
+        }
+        else
+        {
+            await EndAsync(row, claim, EmailStatus.Sent);
+        }
     }
 
     // Waits for the next try, or gives up after the last one.
@@ -155,12 +163,15 @@ internal sealed partial class EmailSending(
         }
     }
 
-    private Task<bool> EndAsync(WaitingEmail row, Guid claim, EmailStatus status)
+    // The one way a row ends. In the same update it loses its old address (D-429) and its claim.
+    private Task<bool> EndAsync(WaitingEmail row, Guid claim, EmailStatus status, int triesBack = 0)
     {
         var now = clock.GetUtcNow();
         return RecordAsync(row, claim, set => set
             .SetProperty(mine => mine.Status, status)
             .SetProperty(mine => mine.FinishedAt, now)
+            .SetProperty(mine => mine.Tries, mine => mine.Tries - triesBack)
+            .SetProperty(mine => mine.OldAddress, (string?)null)
             .SetProperty(mine => mine.ClaimId, (Guid?)null)
             .SetProperty(mine => mine.ClaimedUntil, (DateTimeOffset?)null));
     }
