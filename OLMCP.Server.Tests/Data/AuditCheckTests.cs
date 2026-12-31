@@ -159,6 +159,40 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
             deleted.Changes);
     }
 
+    // Removing the role takes the permissions with it, also those read afterwards, so the entry holds them.
+    [Fact]
+    public async Task PermissionsReadAfterARoleIsRemovedAreInItsEntry()
+    {
+        var id = await AddRoleWithPermissionsAsync("Removed, then read");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        context.Remove(role);
+        await context.RolePermissions.Where(grant => grant.RoleId == id).LoadAsync(Cancel);
+        Writer(context).Record(role, "removed then read", Maria);
+
+        await context.SaveChangesAsync(Cancel);
+
+        Assert.Equal(0, await GrantsOfAsync(id));
+        var deleted = Assert.Single(await EntriesOfAsync(id), entry => entry.Action == "removed then read");
+        Assert.Contains(
+            new AuditChange("Permissions", $"{Permissions.ManageNews}, {Permissions.ManagePages}", null),
+            deleted.Changes);
+    }
+
+    [Fact]
+    public async Task AnEntryMadeBeforeThePermissionsOfARemovedRoleAreReadDoesNotCount()
+    {
+        var id = await AddRoleWithPermissionsAsync("Recorded, then read");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        context.Remove(role);
+        Writer(context).Record(role, "recorded then read", Maria);
+        await context.RolePermissions.Where(grant => grant.RoleId == id).LoadAsync(Cancel);
+
+        await AssertRefusedAsync(context);
+        Assert.Equal(2, await GrantsOfAsync(id));
+    }
+
     [Fact]
     public async Task AnEntryForAnotherRoleDoesNotCount()
     {
@@ -798,6 +832,17 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Writer(context).RecordJob("role", "test role added");
         await context.SaveChangesAsync(Cancel);
         return role.Id;
+    }
+
+    private async Task<Guid> AddRoleWithPermissionsAsync(string name)
+    {
+        var id = await AddRoleAsync(name);
+        await using var context = database.Open();
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+        context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManagePages });
+        Writer(context).RecordJob("role", "test permissions given");
+        await context.SaveChangesAsync(Cancel);
+        return id;
     }
 
     private async Task<string?> NameOfAsync(Guid id)
