@@ -5,8 +5,10 @@ namespace OLMCP.Server.Shared.Email;
 
 // The one way to ask for an email. It only adds a row to the context, so the caller's save
 // stores the email together with its change. No mail server is involved here.
-internal sealed class EmailQueue(AppDbContext db, TimeProvider clock)
+internal sealed class EmailQueue(AppDbContext db, TimeProvider clock, EmailWakeUp? wakeUp = null)
 {
+    private readonly EmailWakeUp? wakeUp = wakeUp;
+
     public void Add(string kind, Guid? accountId, Guid? reference)
     {
         if (!EmailKind.All.Contains(kind))

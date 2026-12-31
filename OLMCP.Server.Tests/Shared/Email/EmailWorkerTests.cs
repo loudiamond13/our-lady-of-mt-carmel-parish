@@ -201,12 +201,248 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         Assert.False(await IsThereAsync(later));
     }
 
+    // The test holds the sender, gets the answer, and only then lets the sender go.
+    [Fact]
+    public async Task APageAnswersWhileTheMailServerHangsAndTheEmailGoesWithoutTheClockMoving()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts();
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        parts.Sender.During = _ =>
+        {
+            sending.SetResult();
+            return held.Task;
+        };
+        await using var app = App(clock, parts.Into, planted: true);
+        using var client = app.CreateClient();
+        await clock.SleepAsync();
+
+        using var answer = await client.PostAsync("/api/v1/planted-emails", null, Cancel)
+            .WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        await sending.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+        var row = await SingleRowAsync();
+        Assert.Equal(EmailStatus.Waiting, row.Status);
+
+        held.SetResult();
+        await clock.SleepAsync();
+
+        Assert.Equal(EmailStatus.Sent, (await SingleRowAsync()).Status);
+        Assert.Equal(Noon, clock.GetUtcNow());
+    }
+
+    [Fact]
+    public async Task OnlyASaveThatWorkedAndThatHeldAnEmailGivesASignal()
+    {
+        var clock = new SleepingClock();
+        var wakeUp = new EmailWakeUp();
+        var taken = await database.AddEmailAsync(EmailKind.SignInCode, Noon);
+        await using var context = database.Open();
+        new EmailQueue(context, clock, wakeUp).Add(EmailKind.SignInCode, Guid.NewGuid(), null);
+        var twice = context.Add(new WaitingEmail
+        {
+            Id = taken.Id,
+            Kind = EmailKind.SignInCode,
+            CreatedAt = Noon,
+            NextTryAt = Noon,
+        });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Cancel));
+        Assert.False(await CalledAsync(wakeUp, clock));
+
+        twice.State = EntityState.Detached;
+        await context.SaveChangesAsync(Cancel);
+        Assert.True(await CalledAsync(wakeUp, clock));
+
+        // A later save of the same context holds no new email.
+        context.Add(new WaitingEmail { Kind = EmailKind.SignInCode, CreatedAt = Noon, NextTryAt = Noon });
+        await context.SaveChangesAsync(Cancel);
+        Assert.False(await CalledAsync(wakeUp, clock));
+    }
+
+    // 150 seconds is not a whole number of the worker's longest sleeps.
+    [Fact]
+    public async Task AnEmailThatWaitsForItsNextTryGoesAtThatTimeAndNotBefore()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts();
+        await database.AddEmailAsync(EmailKind.SignInCode, Noon.AddSeconds(150));
+        await using var app = App(clock, parts.Into);
+        using var client = app.CreateClient();
+
+        Assert.Equal(Minutes(1), await clock.SleepAsync());
+        Assert.Equal(Minutes(1), await clock.AfterAsync(Minutes(1)));
+        Assert.Equal(TimeSpan.FromSeconds(30), await clock.AfterAsync(Minutes(1)));
+        clock.Advance(TimeSpan.FromSeconds(29));
+        Assert.Empty(parts.Sender.Sends);
+        await clock.AfterAsync(TimeSpan.FromSeconds(1));
+
+        Assert.Single(parts.Sender.Sends);
+    }
+
+    // A timer counts whole milliseconds. Cut off, it would fire just before the email is due.
+    [Fact]
+    public async Task ADueTimeBetweenTwoMillisecondsIsNotWokenForTooEarly()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts();
+        await database.AddEmailAsync(EmailKind.SignInCode, Noon.AddSeconds(30).AddTicks(5000));
+        await using var app = App(clock, parts.Into);
+        using var client = app.CreateClient();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(30_001), await clock.SleepAsync());
+        await clock.AfterAsync(TimeSpan.FromMilliseconds(30_001));
+
+        Assert.Single(parts.Sender.Sends);
+    }
+
+    [Fact]
+    public async Task AnEmailThatAnotherCopyAddedIsFoundWithinAMinute()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts();
+        await using var app = App(clock, parts.Into);
+        using var client = app.CreateClient();
+        Assert.Equal(Minutes(1), await clock.SleepAsync());
+
+        // Put straight into the table, so no signal is given here.
+        await database.AddEmailAsync(EmailKind.SignInCode, Noon);
+        clock.Advance(TimeSpan.FromSeconds(59));
+        Assert.Empty(parts.Sender.Sends);
+        await clock.AfterAsync(TimeSpan.FromSeconds(1));
+
+        Assert.Single(parts.Sender.Sends);
+    }
+
+    // No handler for the invitation, no address of the site for the reset, and another copy holds the code.
+    [Fact]
+    public async Task EmailsThatCannotGoNowDoNotKeepTheWorkerBusy()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts(EmailKind.SignInCode, EmailKind.Reset);
+        var rows = new[]
+        {
+            await database.AddEmailAsync(EmailKind.Invitation, Noon.AddMinutes(-1)),
+            await database.AddEmailAsync(EmailKind.Reset, Noon.AddMinutes(-1)),
+            await database.AddEmailAsync(EmailKind.SignInCode, Noon.AddMinutes(-1), row =>
+            {
+                row.ClaimId = Guid.NewGuid();
+                row.ClaimedUntil = Noon.AddMinutes(30);
+            }),
+        };
+        await using var app = App(clock, parts.Into, settings: new() { ["Site:Address"] = "" });
+        using var client = app.CreateClient();
+        Assert.Equal(Minutes(1), await clock.SleepAsync());
+        var eachPass = parts.Made;
+
+        for (var pass = 2; pass <= 6; pass++)
+        {
+            Assert.Equal(Minutes(1), await clock.AfterAsync(Minutes(1)));
+            Assert.Equal(pass * eachPass, parts.Made);
+        }
+
+        Assert.Empty(parts.Sender.Sends);
+        foreach (var row in rows)
+        {
+            Assert.Equal(0, (await database.EmailAsync(row.Id)).Tries);
+        }
+    }
+
+    [Theory]
+    [InlineData("no sender", "The app has no part that sends email, so emails wait.")]
+    [InlineData("missing setting", "Mail:Port is missing or wrong, so emails wait.")]
+    [InlineData("not live", "Mail:LiveSite does not mark this run as the live site, so no email is sent.")]
+    [InlineData("no site address", "Site:Address is missing or wrong, so emails with a link wait.")]
+    public async Task EmailsThatCannotGoGetOneLineThatSaysWhyAndNoValue(string why, string line)
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts(EmailKind.Invitation) { HasSender = why != "no sender" };
+        // Made-up values, so that the test can look for them in the log.
+        var settings = new Dictionary<string, string>
+        {
+            ["Mail:From"] = "planted-from@example.test",
+            ["Mail:User"] = "planted-user",
+            ["Mail:Password"] = "planted-word",
+        };
+        if (why == "missing setting")
+        {
+            settings["Mail:Port"] = "planted-port";
+        }
+        else if (why == "not live")
+        {
+            settings["Mail:LiveSite"] = "planted-yes";
+        }
+        else if (why == "no site address")
+        {
+            settings["Site:Address"] = "http://planted-site.example.test";
+        }
+
+        await using var app = App(clock, parts.Into, settings, why == "not live" ? "Production" : "Testing");
+        using var client = app.CreateClient();
+        await clock.SleepAsync();
+
+        for (var pass = 0; pass < 10; pass++)
+        {
+            await clock.AfterAsync(Minutes(1));
+        }
+
+        Assert.Equal([line], AboutEmail(app.Logs));
+        Assert.DoesNotContain(app.Logs.Entries, one => one.Message.Contains("planted", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ANewReasonGetsOneNewLine()
+    {
+        const string NoSender = "The app has no part that sends email, so emails wait.";
+        const string NoSite = "Site:Address is missing or wrong, so emails with a link wait.";
+        var clock = new SleepingClock();
+        var parts = new Parts(EmailKind.Invitation) { HasSender = false };
+        await using var app = App(clock, parts.Into, settings: new() { ["Site:Address"] = "" });
+        using var client = app.CreateClient();
+        await clock.SleepAsync();
+
+        foreach (var hasSender in new[] { false, true, true, false, false })
+        {
+            parts.HasSender = hasSender;
+            await clock.AfterAsync(Minutes(1));
+        }
+
+        Assert.Equal([NoSender, NoSite, NoSender], AboutEmail(app.Logs));
+    }
+
+    // The warnings that speak of email. The log puts quotes around a value of text.
+    private static List<string> AboutEmail(CapturedLogs logs) =>
+        [.. logs.Entries
+            .Where(one => one.Level == LogLevel.Warning && one.Message.Contains("email", StringComparison.Ordinal))
+            .Select(one => one.Message.Trim('"'))];
+
+    // Whether a signal is waiting. Without one, the test's clock ends the wait.
+    private static async Task<bool> CalledAsync(EmailWakeUp wakeUp, SleepingClock clock)
+    {
+        var wait = wakeUp.WaitAsync(Minutes(1), clock, Cancel);
+        if (!wait.IsCompleted)
+        {
+            clock.Advance(Minutes(1));
+        }
+
+        return await wait.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+    }
+
+    private async Task<WaitingEmail> SingleRowAsync()
+    {
+        await using var context = database.Open();
+        return await context.WaitingEmails.AsNoTracking().SingleAsync(Cancel);
+    }
+
     // The app with the worker on, on the database of this class and on the test's clock.
     private AppFactory App(
         SleepingClock clock,
         Action<IServiceCollection>? parts = null,
         Dictionary<string, string>? settings = null,
-        string environment = "Testing")
+        string environment = "Testing",
+        bool planted = false)
     {
         // A mail server on the same machine that no test ever calls.
         var values = new Dictionary<string, string>
@@ -225,6 +461,7 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         return new(database.Name, database.ConnectionString)
         {
             EnvironmentName = environment,
+            WithPlantedEndpoints = planted,
             RunEmailWorker = true,
             Settings = values,
             ExtraServices = services =>
@@ -286,21 +523,43 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         }
     }
 
-    // A sender, and a handler for codes. Making the handler can fail, which fails the pass.
+    // A sender, and handlers. Making a handler can fail, which fails the pass.
     private sealed class Parts
     {
+        private readonly string[] kinds;
+        private int made;
+
+        public Parts(params string[] kinds)
+        {
+            this.kinds = kinds.Length > 0 ? kinds : [EmailKind.SignInCode];
+            Handler = new(this.kinds[0]);
+        }
+
         public bool Fails { get; set; }
+
+        public bool HasSender { get; set; } = true;
+
+        // How often a handler was asked for. A worker that does not rest would raise it fast.
+        public int Made => Volatile.Read(ref made);
 
         public PlantedSender Sender { get; } = new();
 
-        public PlantedHandler Handler { get; } = new(EmailKind.SignInCode);
+        // The handler of the first kind.
+        public PlantedHandler Handler { get; }
 
         public void Into(IServiceCollection services)
         {
             services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(Sender);
-            services.AddScoped<IEmailHandler>(
-                _ => Fails ? throw new InvalidOperationException("Planted fault.") : Handler);
+            services.AddTransient<IEmailSender>(_ => HasSender ? Sender : null!);
+            foreach (var kind in kinds)
+            {
+                var handler = kind == Handler.Kind ? Handler : new PlantedHandler(kind);
+                services.AddScoped<IEmailHandler>(_ =>
+                {
+                    Interlocked.Increment(ref made);
+                    return Fails ? throw new InvalidOperationException("Planted fault.") : handler;
+                });
+            }
         }
     }
 

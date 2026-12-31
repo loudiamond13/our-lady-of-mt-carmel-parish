@@ -7,6 +7,7 @@ internal static class EmailSetup
         services.AddSingleton(provider => MailSettings.Read(
             provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
         services.AddSingleton<EmailLink>();
+        services.AddSingleton<EmailWakeUp>();
         services.AddScoped<EmailQueue>();
         services.AddSingleton<EmailLimit>();
         services.AddSingleton<EmailSending>();
