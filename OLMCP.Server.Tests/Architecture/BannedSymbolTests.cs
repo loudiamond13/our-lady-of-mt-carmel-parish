@@ -85,6 +85,18 @@ public sealed class BannedSymbolTests
 #pragma warning restore RS0030
     public void EveryTypeThatStartsATransactionIsBanned(Type type) => AssertBanned([$"T:{type.FullName}"]);
 
+    // D-467: without the transaction of a save, a change could be saved and its audit entry not.
+    [Fact]
+    public void EverySwitchForTheTransactionOfASaveIsBanned()
+    {
+        var switches = typeof(DatabaseFacade).GetProperties(Declared)
+            .Where(property => property.Name.StartsWith("AutoTransaction", StringComparison.Ordinal))
+            .Select(property => $"P:{typeof(DatabaseFacade).FullName}.{property.Name}")
+            .ToList();
+
+        AssertBanned(switches);
+    }
+
     private static void AssertBanned(List<string> calls)
     {
         Assert.NotEmpty(calls);
