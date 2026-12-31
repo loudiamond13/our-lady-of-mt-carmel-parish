@@ -152,7 +152,7 @@ public sealed class AuditEntryTests(OwnDatabase database) : IClassFixture<OwnDat
     }
 
     [Fact]
-    public async Task EntriesOfOneInstantBothStayAndAreReadByTimeAndThenById()
+    public async Task TwoEntriesOfOneInstantAreBothKeptWithTheirOwnIds()
     {
         var id = await AddRoleAsync("Acolytes");
         var clock = new FakeTimeProvider(Noon.AddMinutes(1));
