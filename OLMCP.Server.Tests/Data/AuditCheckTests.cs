@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -110,6 +111,52 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Writer(context).Record(role, "permission taken", Maria);
         await context.SaveChangesAsync(Cancel);
         Assert.Equal(0, await GrantsOfAsync(id));
+    }
+
+    [Fact]
+    public async Task ADeleteOfARoleFailsUntilItsPermissionsAreReadAndThenRecordsThemAll()
+    {
+        var id = await AddRoleAsync("Deleted with permissions");
+        await using (var context = database.Open())
+        {
+            var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+            context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
+            context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManagePages });
+            Writer(context).Record(role, "permissions given", Maria);
+            await context.SaveChangesAsync(Cancel);
+        }
+
+        await using (var unread = database.Open())
+        {
+            var role = await unread.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+            unread.Remove(role);
+            Writer(unread).Record(role, "deleted unread", Maria);
+
+            var error = await Assert.ThrowsAsync<DbUpdateException>(() => unread.SaveChangesAsync(Cancel));
+
+            // 547: a row still points to the role.
+            Assert.Equal(547, Assert.IsType<SqlException>(error.InnerException).Number);
+        }
+
+        Assert.Equal("Deleted with permissions", await NameOfAsync(id));
+        Assert.Equal(2, await GrantsOfAsync(id));
+        Assert.Single(await EntriesOfAsync(id));
+
+        await using (var read = database.Open())
+        {
+            var role = await read.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+            await read.RolePermissions.Where(grant => grant.RoleId == id).LoadAsync(Cancel);
+            read.Remove(role);
+            Writer(read).Record(role, "deleted read", Maria);
+            await read.SaveChangesAsync(Cancel);
+        }
+
+        Assert.Null(await NameOfAsync(id));
+        Assert.Equal(0, await GrantsOfAsync(id));
+        var deleted = Assert.Single(await EntriesOfAsync(id), entry => entry.Action == "deleted read");
+        Assert.Contains(
+            new AuditChange("Permissions", $"{Permissions.ManageNews}, {Permissions.ManagePages}", null),
+            deleted.Changes);
     }
 
     [Fact]

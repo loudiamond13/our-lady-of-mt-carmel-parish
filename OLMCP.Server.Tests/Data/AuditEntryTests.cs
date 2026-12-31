@@ -58,13 +58,21 @@ public sealed class AuditEntryTests(OwnDatabase database) : IClassFixture<OwnDat
         clock.Advance(TimeSpan.FromMinutes(1));
         await ChangeRoleAsync(id, clock, (_, role) => role.Name = "Choir");
         clock.Advance(TimeSpan.FromMinutes(1));
-        await ChangeRoleAsync(id, clock, (context, role) => context.Remove(role));
+        // A delete that has not read the permissions fails, so no entry can leave them out (D-439).
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => ChangeRoleAsync(id, clock, (context, role) => context.Remove(role)));
+        await ChangeRoleAsync(id, clock, (context, role) =>
+        {
+            context.RolePermissions.Where(grant => grant.RoleId == id).Load();
+            context.Remove(role);
+        });
 
         var entries = await EntriesOfAsync(id);
 
         Assert.Equal(["Singers", "Choir", "Choir"], entries.Select(entry => entry.ItemName));
         Assert.Equal([new("Name", null, null)], entries[1].Changes);
-        Assert.Equal([new("HasEveryPermission", "False", null)], entries[2].Changes);
+        Assert.Equal(
+            [new("HasEveryPermission", "False", null), new("Permissions", "pages.manage", null)], entries[2].Changes);
         Assert.All(entries, entry => Assert.Equal("Maria Santos", entry.ActorName));
     }
 
