@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T08:17:49-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T10:49:59-06:00*
 
 ## Overview
 
@@ -443,6 +443,7 @@ Plans:
 - Owner: UI contracts for the users and roles, audit log, profile and accept invitation screens, because none has a design (D-25).
 
 **Notes**:
+- On the role screen, a change of the permissions alone also compares the version of the role (D-462, with D-458).
 - Role changes ask for the password again (AUTH-17, built in phase 5).
 - Every new endpoint from here on needs its entry in the ROLE-09 test.
 - The order (D-337, D-338): the first deploy, the second deploy, the test email, a check of sign-in on the real host, then the screens. The two deploy plans were written before phases 4 and 5: bring them up to date first.

@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T08:41:08-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T10:49:59-06:00*
 
 ## What This Is
 
@@ -592,6 +592,10 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-459 | A save is refused when it changes or removes audited data that was not read from the database first (owner, 2026-12-31) | D-440, D-457, AUDIT-04 | A copy built by hand could put a made-up name in the log |
 | D-460 | The threat model is approved with the date 2026-12-31. The date is added only after D-459 is built, the file says so, and all checks pass (owner, 2026-12-31) | SEC-02, D-425, B-146 | Phase 5 can then be planned |
 | D-461 | The branch of Phase 4 may be pushed, and a pull request opened, after the final check passes. The merge still waits for the owner (owner, 2026-12-31) | D-430 | The automatic checks run only after a push |
+| D-462 | On the role screen, a change of the permissions alone also compares the version of the role. It is built and tested in Phase 6 (owner, 2026-12-31) | D-457, D-458, AUDIT-04 | The audit entry then never shows an old name of the role |
+| D-463 | App code starts no database transaction of its own, and a check fails when it does. A feature that needs one asks the owner first (owner, 2026-12-31) | D-447, D-457 | After an undone transaction the log could keep a name that was never saved |
+| D-464 | The approval of the threat model (D-460) also holds with D-462 and D-463 written in it. Anything else new is asked again (owner, 2026-12-31) | SEC-02, D-460 | The file changed after the first approval |
+| D-465 | The last private finding of Phase 1 gets a private advisory on GitHub, as a draft (owner, 2026-12-31) | D-45, D-101 | The details stay out of the public files |
 
 ### Follow-on effects to carry into requirements
 
