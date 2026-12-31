@@ -755,11 +755,22 @@
       "olmcp.server": {
         "type": "Project",
         "dependencies": {
+          "MailKit": "[5.2.1, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.AspNetCore.SpaProxy": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.16, )",
           "Microsoft.Identity.Client.NativeInterop": "[0.20.8, )",
+          "MimeKit.Core": "[5.2.1, )",
           "Serilog.AspNetCore": "[10.0.0, )"
+        }
+      },
+      "MailKit": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.1, )",
+        "resolved": "5.2.1",
+        "contentHash": "z9+SvfkJUUMVZLJNZAFcNX/LXmaVpTui96o0CqNS+4oIh+hU0jlZMqLxpMxoAwwcrYYA6iWZNAmY7ZcAHbY6bQ==",
+        "dependencies": {
+          "MimeKit.Core": "5.2.1"
         }
       },
       "Microsoft.AspNetCore.OpenApi": {
@@ -822,6 +833,12 @@
         "requested": "[0.20.8, )",
         "resolved": "0.20.8",
         "contentHash": "/V7Go1k3+2vcFgTnBIEiUqVPHiJivWPkDIIzpJbZ6ZbNN8iLFeDXCYwoN7fkyczNpqtyL8NKIyrmYEEdq2rO+g=="
+      },
+      "MimeKit.Core": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.1, )",
+        "resolved": "5.2.1",
+        "contentHash": "iMtY/O8Y68iLcd7zLmdMDyB/KVzzBpqbkWR9n65j5SykDRZG5zGt+iHDREuIw4wjLgGDauA1N3n9WDN23rlVVQ=="
       },
       "Serilog.AspNetCore": {
         "type": "CentralTransitive",
