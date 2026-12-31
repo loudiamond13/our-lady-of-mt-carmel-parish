@@ -391,6 +391,19 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         }
     }
 
+    // D-454: only a connection that was dropped before the answer (233) is worth another try.
+    [Theory]
+    [InlineData(233, 3)]
+    [InlineData(4060, 1)]
+    public async Task OnlyADroppedConnectionIsTriedAgainForARefusedLogin(int number, int tries)
+    {
+        await using var server = new FakeSqlServer { SignInError = number };
+
+        var error = await Refusal(new(server.ConnectionString) { Pooling = false, ConnectRetryCount = 0 });
+
+        Assert.Equal((number, tries), (error.Number, server.SignIns));
+    }
+
     [Fact]
     public async Task ARefusedLoginIsLoggedWithoutTheNames()
     {

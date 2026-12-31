@@ -34,6 +34,7 @@ public sealed class FakeSqlServer : IAsyncDisposable
     private readonly CancellationTokenSource stop = new();
     private readonly Task work;
     private int questions;
+    private int signIns;
     private int open;
     private int waiting;
 
@@ -47,6 +48,11 @@ public sealed class FakeSqlServer : IAsyncDisposable
 
     // When set, each question is answered with this SQL error number.
     public int? QuestionError { get; set; }
+
+    // When set, each sign-in is refused with this SQL error number.
+    public int? SignInError { get; set; }
+
+    public int SignIns => Volatile.Read(ref signIns);
 
     // Even when silent, it answers the next cancel. False once it has.
     public bool AnswersNextCancel { get; set; }
@@ -108,10 +114,15 @@ public sealed class FakeSqlServer : IAsyncDisposable
                     {
                         Interlocked.Increment(ref questions);
                     }
+                    else if (kind == SignIn)
+                    {
+                        Interlocked.Increment(ref signIns);
+                    }
 
                     var answer = kind switch
                     {
                         Greeting => GreetingAnswer,
+                        SignIn when SignInError is { } number => Refusal(number),
                         SignIn => [.. SignInAccepted(), .. Done],
                         Cancellation when AnswersNextCancel => Cancelled,
                         Question when QuestionError is { } number && !Silent => Refusal(number),
