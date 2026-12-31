@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace OLMCP.Server.Data.Audit;
 
-// A change without an entry, or an entry that does not fit its change. The text names types and fields, never a value.
+// A change without an entry, or an entry that does not fit what is saved. The text names types and fields, never a value.
 internal sealed class AuditRefusedException(string message) : InvalidOperationException(message);
 
 // Every change to audited data needs a new entry in the same save (D-408), every new entry
 // of an item needs a change in that save (D-440), a change gets one entry only (D-452),
-// and the values that an entry keeps are the saved ones (D-455).
+// and an entry of an item fits what is saved exactly (D-455, D-457).
 internal static class AuditCheck
 {
     public static void RefuseUnrecorded(ChangeTracker tracker, AuditRules rules)
@@ -51,19 +51,18 @@ internal static class AuditCheck
             }
         }
 
-        RefuseOtherValues(added, changed);
+        RefuseMisfits(added, changed);
     }
 
-    // An entry of a job names no item and keeps no value, so there is nothing to compare for it.
-    private static void RefuseOtherValues(List<AuditEntry> added, IReadOnlyList<AuditFinding> changed)
+    // The name, the fields and the values of an entry of an item are those that are saved. A job entry names
+    // no item, so it is not compared.
+    private static void RefuseMisfits(List<AuditEntry> added, IReadOnlyList<AuditFinding> changed)
     {
         foreach (var entry in added.Where(entry => entry.ItemId is not null))
         {
-            var saved = changed.Single(finding => finding.Kind == entry.ItemKind && finding.Id == entry.ItemId).Changes;
-            // What only one of the two has, where a value is kept. For the other fields the name is enough.
-            var wrong = saved.Except(entry.Changes)
-                .Concat(entry.Changes.Except(saved))
-                .Where(change => change.Old is not null || change.New is not null)
+            var saved = changed.Single(finding => finding.Kind == entry.ItemKind && finding.Id == entry.ItemId);
+            var wrong = saved.Changes.Except(entry.Changes)
+                .Concat(entry.Changes.Except(saved.Changes))
                 .Select(change => change.Field)
                 .Distinct()
                 .Order(StringComparer.Ordinal)
@@ -71,19 +70,24 @@ internal static class AuditCheck
             if (wrong.Count > 0)
             {
                 throw new AuditRefusedException(
-                    "An audit entry does not keep the values that are saved. "
+                    "An audit entry does not fit what is saved. "
                         + $"Kind: {entry.ItemKind}. Fields: {string.Join(", ", wrong)}.");
+            }
+
+            // There is no name to compare with when only rows of the item change and it was not read.
+            if (saved.Name is not null && saved.Name != entry.ItemName)
+            {
+                throw new AuditRefusedException(
+                    $"An audit entry does not keep the name of its item. Kind: {entry.ItemKind}.");
             }
         }
     }
 
-    private static bool Covers(AuditEntry entry, AuditFinding finding, bool byPerson)
-    {
-        // One entry of a job covers all its changes of a kind (D-407), but never in a save with a person.
-        var job = entry.ActorKind == AuditActorKind.System && entry.ItemId is null && !byPerson;
-        return entry.ItemKind == finding.Kind
-            && (job || entry.ItemId == finding.Id)
-            // Provisional (B-149): the entry names every changed field.
-            && finding.Changes.All(change => entry.Changes.Any(named => named.Field == change.Field));
-    }
+    // An entry of the item covers its change, and is compared afterwards. One entry of a job covers all changes
+    // of a kind that it names (D-407, D-446), but never in a save with a person.
+    private static bool Covers(AuditEntry entry, AuditFinding finding, bool byPerson) =>
+        entry.ItemKind == finding.Kind
+        && (entry.ItemId == finding.Id
+            || (entry.ItemId is null && entry.ActorKind == AuditActorKind.System && !byPerson
+                && finding.Changes.All(change => entry.Changes.Any(named => named.Field == change.Field))));
 }

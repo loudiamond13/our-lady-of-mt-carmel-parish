@@ -85,7 +85,7 @@ internal sealed class AuditRules(params AuditRule[] rules)
         return found is null ? null : found with { Name = Kept(rule.Name(item)) };
     }
 
-    // Every item with a change, without its name. A child row counts as its parent.
+    // Every item with a change, with its name when the item is tracked. A child row counts as its parent.
     public IReadOnlyList<AuditFinding> Changed(ChangeTracker tracker)
     {
         tracker.DetectChanges();
@@ -93,15 +93,23 @@ internal sealed class AuditRules(params AuditRule[] rules)
         tracker.CascadeChanges();
         var items = new Dictionary<(string Kind, Guid Id), List<AuditChange>>();
         var rows = new Dictionary<(ChildRule Rule, Guid Parent), (List<string> Old, List<string> New)>();
+        var names = new Dictionary<(string Kind, Guid Id), string>();
 
         foreach (var entry in tracker.Entries())
         {
+            var rule = rules.FirstOrDefault(rule => rule.Type == entry.Metadata.ClrType);
+            // Also of an item with no change of its own, because its rows can have one.
+            if (rule is ItemRule named)
+            {
+                names[(named.Kind, named.Id(entry.Entity))] = Kept(named.Name(entry.Entity));
+            }
+
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
             {
                 continue;
             }
 
-            switch (rules.FirstOrDefault(rule => rule.Type == entry.Metadata.ClrType))
+            switch (rule)
             {
                 case ItemRule item:
                     var fields = FieldsOf(entry, item).ToList();
@@ -150,7 +158,10 @@ internal sealed class AuditRules(params AuditRule[] rules)
             .. items.Select(item => new AuditFinding(
                 item.Key.Kind,
                 item.Key.Id,
-                [.. item.Value.OrderBy(change => change.Field, StringComparer.Ordinal)])),
+                [.. item.Value.OrderBy(change => change.Field, StringComparer.Ordinal)])
+            {
+                Name = names.GetValueOrDefault(item.Key),
+            }),
         ];
     }
 
