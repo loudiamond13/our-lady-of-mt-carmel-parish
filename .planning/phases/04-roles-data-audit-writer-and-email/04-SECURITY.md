@@ -7,7 +7,7 @@ threats_open: 0
 threats_not_built: 0
 asvs_level: 1
 created: "2026-12-31T04:57:42-06:00"
-updated: "2026-12-31T08:23:26-06:00"
+updated: "2026-12-31T11:03:57-06:00"
 ---
 
 # Phase 4: Security
@@ -121,4 +121,4 @@ Line numbers are from `ee7f66d`. `S/` is `OLMCP.Server/`, `T/` is `OLMCP.Server.
 
 ## Approval
 
-The owner accepted the risks that stay (D-451). The threat model still waits for its approval date (B-146).
+The owner accepted the risks that stay (D-451). The owner approved the threat model on 2026-12-31 (D-460, D-464, D-468).

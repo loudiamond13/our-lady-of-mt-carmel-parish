@@ -1,15 +1,11 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T10:50:17-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. You accepted its risks (D-451, D-453). It is up to date. Only the date is missing, and only you can give it.
-  - A (recommended): give the date.
-  - B: ask for changes first.
-  - The count "Open holes: 1" is the older private finding of Phase 1 (D-101). It has a private advisory on GitHub since 2026-12-31 (D-465). It is decided with the rate limits in Phase 5.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
@@ -231,6 +227,7 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-153, two unusual ways to save:** the build stops them (D-447).
 - **B-150, B-151, B-152, B-154 and B-155, five small points:** nothing changes now (D-449).
 - **B-145, the six emails:** approved (D-450).
+- **B-146, the threat model:** approved with the date 2026-12-31 (D-460, D-464, D-468). The older private finding has a private advisory (D-465) and is decided with the rate limits in Phase 5.
 - **B-163, two audit entries for one change:** the second one is refused (D-452).
 - **B-82 and B-155, a server test that fails now and then:** the cause is a dropped connection, number 233. The test tries again then (D-454).
 

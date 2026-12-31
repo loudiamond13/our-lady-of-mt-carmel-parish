@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T10:49:59-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 ## What This Is
 
@@ -596,6 +596,9 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-463 | App code starts no database transaction of its own, and a check fails when it does. A feature that needs one asks the owner first (owner, 2026-12-31) | D-447, D-457 | After an undone transaction the log could keep a name that was never saved |
 | D-464 | The approval of the threat model (D-460) also holds with D-462 and D-463 written in it. Anything else new is asked again (owner, 2026-12-31) | SEC-02, D-460 | The file changed after the first approval |
 | D-465 | The last private finding of Phase 1 gets a private advisory on GitHub, as a draft (owner, 2026-12-31) | D-45, D-101 | The details stay out of the public files |
+| D-466 | The owner agrees with the verdict on the 35 "must not" rules of Phase 4 that rest on judgment: none is broken (owner, 2026-12-31) | 04-VERIFICATION | No test can prove them |
+| D-467 | App code never switches off the transaction of a save, and the build stops it (owner, 2026-12-31) | D-463, AUDIT-04 | Otherwise a change could be saved and its audit entry not |
+| D-468 | The approval of the threat model also holds with D-467 written in it (owner, 2026-12-31) | SEC-02, D-460, D-464 | The file changed after the approval |
 
 ### Follow-on effects to carry into requirements
 

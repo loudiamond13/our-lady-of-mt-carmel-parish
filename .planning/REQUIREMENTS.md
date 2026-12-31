@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T10:50:17-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -230,7 +230,7 @@
 ### Security
 
 - [x] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
-- [ ] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps. The file is [THREAT-MODEL.md](THREAT-MODEL.md).
+- [x] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps. The file is [THREAT-MODEL.md](THREAT-MODEL.md).
 - [x] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
 - [x] **SEC-04**: HTTPS only, with HSTS.
 - [ ] **SEC-05**: Cookies are `Secure`, `HttpOnly` where scripts do not need them, and `SameSite`.
@@ -531,7 +531,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | API-08 | Phase 1 | Complete |
 | API-09 | Phase 1 | Complete |
 | SEC-01 | Phase 1 | Complete |
-| SEC-02 | Phase 4 | Pending |
+| SEC-02 | Phase 4 | Complete |
 | SEC-03 | Phase 1 | Complete |
 | SEC-04 | Phase 1 | Complete |
 | SEC-05 | Phase 5 | Pending |

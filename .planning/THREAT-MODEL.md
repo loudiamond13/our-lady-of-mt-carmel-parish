@@ -1,6 +1,6 @@
 # Threat model: sign-in, roles, audit log and email
 
-*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T10:57:59-06:00*
+*Created: 2026-12-31T04:05:28-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 This file says what could go wrong, what we do about it, and what is still left. It is for the owner to judge before sign-in is planned (SEC-02, D-425). It is a draft until the approval line at the end has a date.
 
@@ -155,7 +155,7 @@ A border is a place where we must not trust what arrives:
 | 48 | An email arrives more than once after a crash, a database failure or a slow mail server | D | None fits | The app sends at least once, not exactly once. A mail server that takes an email but answers after 8 seconds can get it again, up to 3 or 5 times. Later phases make a new code for each try, and the email says that only the newest one works | MAIL-03 | `EmailRetryTests` for a new try. A database failure right after a send is not tested | accepted (D-451) |
 | 49 | Waiting emails stay unsent while the host has stopped an idle app | D | None fits | They are kept in the database and go when the app runs again | MAIL-03 | `EmailRetryTests` | accepted (D-451) |
 | 50 | The test inbox program that CI downloads is harmful | E | T1195.002 | One exact version, checked against a written checksum. The job that runs it can only read, and holds no stored secret | MAIL-04 | `tools/get-tools.test.mjs`, `tools/gates/workflow-content.test.mjs` | accepted (D-451) |
-| 51 | An audit entry is not complete, or tells of a change that did not happen | R | None fits | Built now: a change and its entry are saved together. A role cannot be deleted before its permissions are read (D-439). An entry with no change of its item is refused (D-440). A second entry for the same change is refused (D-452). The entry must fit what is saved: name, fields and values (D-457). Data that was not read from the database first cannot be changed or removed (D-459). App code starts no transaction of its own (D-463). Planned for the role screen in Phase 6: a change of the permissions alone compares the version of the role too, so the entry never shows an old name (D-462). An entry of a background job names fields only | AUDIT-01, AUDIT-04 | `AuditTogetherTests`, `AuditEntryTests`, `AuditCheckTests`, `AuditReadTests`, `BannedSymbolTests` | planned |
+| 51 | An audit entry is not complete, or tells of a change that did not happen | R | None fits | Built now: a change and its entry are saved together. A role cannot be deleted before its permissions are read (D-439). An entry with no change of its item is refused (D-440). A second entry for the same change is refused (D-452). The entry must fit what is saved: name, fields and values (D-457). Data that was not read from the database first cannot be changed or removed (D-459). App code starts no transaction of its own (D-463) and never switches off the one of a save (D-467). Planned for the role screen in Phase 6: a change of the permissions alone compares the version of the role too, so the entry never shows an old name (D-462). An entry of a background job names fields only | AUDIT-01, AUDIT-04 | `AuditTogetherTests`, `AuditEntryTests`, `AuditCheckTests`, `AuditReadTests`, `BannedSymbolTests` | planned |
 
 ## 3. What risks stay?
 
@@ -198,7 +198,7 @@ ASVS is the checklist of OWASP for app security. The two points named here are f
 ### What was checked
 
 - Each "built" row was compared with the code and names tests that exist.
-- On 2026-12-31, on the development PC, all 1304 server tests passed, and so did all 1766 tests of the tools.
+- On 2026-12-31, on the development PC, all 1305 server tests passed, and so did all 1766 tests of the tools.
 - Code reviews and a security check read the code of all 15 plans. Their results are in `04-REVIEW.md` and `04-SECURITY.md` of Phase 4.
 - The ids of ATT&CK and CAPEC were checked against the MITRE pages.
 
@@ -232,4 +232,4 @@ Counted on 2026-12-31 from the records in the repo (D-101). The repo holds no de
 
 Only the owner fills in this line (D-425). Phase 5 is not planned before it has a date.
 
-Approved by the owner on:
+Approved by the owner on: 2026-12-31 (D-460, D-464, D-468)
