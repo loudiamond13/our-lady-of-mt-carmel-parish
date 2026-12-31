@@ -22,6 +22,18 @@ public sealed class PrivateTextTests
     [InlineData("maria%40example.test")]
     [InlineData("root@localhost")]
     [InlineData("d'maria@example.test")]
+    // The other marks that a name may hold and that do not part a web address.
+    [InlineData("maria!jose@example.test")]
+    [InlineData("maria#jose@example.test")]
+    [InlineData("maria$jose@example.test")]
+    [InlineData("maria&jose@example.test")]
+    [InlineData("maria*jose@example.test")]
+    [InlineData("maria^jose@example.test")]
+    [InlineData("maria{jose}@example.test")]
+    [InlineData("maria|jose@example.test")]
+    [InlineData("maria~jose@example.test")]
+    [InlineData("maria`jose@example.test")]
+    [InlineData("maria&@example.test")]
     public void AnAddressIsRemovedAloneAndInASentence(string address)
     {
         Assert.Equal(Removed, PrivateText.Clean(address));
@@ -35,6 +47,9 @@ public sealed class PrivateTextTests
     [InlineData("to=maria@example.test", "to=[removed]")]
     [InlineData("'maria@example.test' and \"maria@example.test\"", "'[removed]' and \"[removed]\"")]
     [InlineData("maria@example.test;jose@example.test", "[removed];[removed]")]
+    // A mark before a name stays, and so does the one that parts a web address.
+    [InlineData("`maria@example.test` {maria@example.test}", "`[removed]` {[removed]}")]
+    [InlineData("a/maria@example.test?=maria@example.test", "a/[removed]?=[removed]")]
     public void TheMarksAroundAnAddressStay(string text, string cleaned) =>
         Assert.Equal(cleaned, PrivateText.Clean(text));
 
@@ -163,6 +178,7 @@ public sealed class PrivateTextTests
     [InlineData("a.", "@")]
     [InlineData("a@", "")]
     [InlineData("a%40", "")]
+    [InlineData("a&", "@")]
     [InlineData("a://", "")]
     [InlineData("a1 ", "")]
     public void AMillionCharactersAreCleanedWithoutANoticeableWait(string part, string end)
