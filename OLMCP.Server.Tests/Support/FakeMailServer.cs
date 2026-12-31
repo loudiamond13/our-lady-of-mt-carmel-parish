@@ -58,6 +58,9 @@ internal sealed class FakeMailServer : IAsyncDisposable
 
     public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
 
+    // Of the certificate it has shown.
+    public string? CertificateHash => certificate?.GetCertHashString();
+
     // The command lines it got, without the lines of an email.
     public IReadOnlyList<string> Commands => [.. commands];
 

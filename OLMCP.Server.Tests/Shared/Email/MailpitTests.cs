@@ -1,4 +1,6 @@
 using System.Net.NetworkInformation;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
 using MailKit;
@@ -112,6 +114,35 @@ public sealed partial class MailpitTests(TestInbox inbox, OwnDatabase database)
         Assert.Equal(said, server.Commands);
         // The kind of the inner error tells a bad certificate from a slow server.
         await AssertFailedTryAsync(host, row, "SslHandshakeException, inner AuthenticationException");
+    }
+
+    // So the test above fails on trust alone, and not because the fake server cannot do TLS.
+    [Theory]
+    [InlineData(FakeTls.OnConnect)]
+    [InlineData(FakeTls.StartTls)]
+    public async Task WithTheCertificateOfTheFakeServerTrustedTheGreetingOfTlsIsFinished(FakeTls tls)
+    {
+        await using var server = new FakeMailServer { Tls = tls }.Start();
+        using var client = new SmtpClient { LocalDomain = "parish.example.test" };
+        var wrong = SslPolicyErrors.None;
+        var named = false;
+        // Trusted by this one client: no store of the machine is touched.
+        client.ServerCertificateValidationCallback = (_, certificate, _, errors) =>
+        {
+            wrong = errors;
+            // By the alternative name, which Linux asks for.
+            named = certificate is X509Certificate2 shown
+                && shown.MatchesHostname(FakeMailServer.Host, allowCommonName: false);
+            return certificate?.GetCertHashString() == server.CertificateHash;
+        };
+        var security = tls == FakeTls.OnConnect ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+
+        await client.ConnectAsync(FakeMailServer.Host, server.Port, security, Cancel);
+
+        Assert.True(client.IsSecure);
+        Assert.Equal(SslPolicyErrors.RemoteCertificateChainErrors, wrong);
+        Assert.True(named, "The certificate does not name the address of the server.");
+        await client.DisconnectAsync(quit: true, Cancel);
     }
 
     // The greeting of TLS is wrapped by the mail package, also when it is cut off.
