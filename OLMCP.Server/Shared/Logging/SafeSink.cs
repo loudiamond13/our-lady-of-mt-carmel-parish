@@ -59,7 +59,7 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
             entry.Properties.Select(field => new LogEventProperty(
                 field.Key,
                 // EF Core names the connection in two values of its own.
-                (framework && field.Key is "server" or "database") || Holds(field.Value, texts)
+                (framework && field.Key is "server" or "database") || Holds(field.Key, field.Value, texts)
                     ? new ScalarValue(PrivateText.Removed)
                     : Cleaned(field.Key, field.Value))),
             entry.TraceId ?? default,
@@ -178,7 +178,17 @@ internal sealed class SafeSink(ILogEventSink next) : ILogEventSink, IDisposable
     private static bool Holds(string value, List<string> texts) =>
         value.Contains(typeof(SqlException).FullName!, StringComparison.Ordinal)
         || PrintedMailError.IsMatch(value)
-        || texts.Exists(text => value.Contains(text, StringComparison.Ordinal));
+        || HoldsText(value, texts);
+
+    private static bool HoldsText(string value, List<string> texts) =>
+        texts.Exists(text => value.Contains(text, StringComparison.Ordinal));
+
+    // A visitor chooses a request path, so a type name in it says nothing: only the texts of this entry's
+    // error are looked for there. A request path starts with a slash, and a printed error never does.
+    private static bool Holds(string name, LogEventPropertyValue value, List<string> texts) =>
+        name is "Path" or "RequestPath" && value is ScalarValue { Value: string path } && path.StartsWith('/')
+            ? HoldsText(path, texts)
+            : Holds(value, texts);
 
     private static bool Holds(LogEventPropertyValue value, List<string> texts) => value switch
     {
