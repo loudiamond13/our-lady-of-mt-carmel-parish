@@ -49,6 +49,41 @@ namespace OLMCP.Server.Data.Migrations
                 table: "Roles",
                 column: "Name",
                 unique: true);
+
+            // Written once, as plain values: a migration must not change when the code does.
+            migrationBuilder.InsertData(
+                table: "Roles",
+                columns: new[] { "Id", "Name", "HasEveryPermission" },
+                values: new object[,]
+                {
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "IT Admin", true },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "Parish Admin", false },
+                });
+
+            migrationBuilder.InsertData(
+                table: "RolePermissions",
+                columns: new[] { "RoleId", "Permission" },
+                values: new object[,]
+                {
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "parish-info.edit" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "schedule.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "news.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "bulletin-board.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "weekly-bulletins.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "pages.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "users.view" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "users.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "roles.manage" },
+                    { new Guid("1b8f4468-d360-4798-b163-e24495826470"), "audit.view" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "parish-info.edit" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "schedule.manage" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "news.manage" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "bulletin-board.manage" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "weekly-bulletins.manage" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "pages.manage" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "users.view" },
+                    { new Guid("f8119d2b-ff6b-45f1-9ce6-d6adf132b3f2"), "users.manage" },
+                });
         }
 
         /// <inheritdoc />
