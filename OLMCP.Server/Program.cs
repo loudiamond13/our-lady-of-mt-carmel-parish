@@ -48,16 +48,13 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TimeZoneFinder>(ParishClock.FindSystemZone);
 builder.Services.AddSingleton(services => ParishClock.Create(
     services.GetRequiredService<TimeProvider>(), services.GetRequiredService<TimeZoneFinder>()));
-builder.Services.AddSingleton(services => MailSettings.Read(
-    services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()));
-builder.Services.AddSingleton<EmailLink>();
+builder.Services.AddEmail();
 
 // With no connection string the app still starts, and /health reports the database as unavailable.
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("AppDb")));
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddScoped<RolePermissions>();
-builder.Services.AddScoped<EmailQueue>();
 // The writer asks whether there is a web request, so no job entry is written inside one.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(AuditRules.App);
