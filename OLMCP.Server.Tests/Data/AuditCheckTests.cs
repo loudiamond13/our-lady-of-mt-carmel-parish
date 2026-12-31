@@ -366,7 +366,6 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
     [Theory]
     [InlineData("update")]
     [InlineData("state")]
-    [InlineData("one field")]
     [InlineData("update with an old row version")]
     public async Task AnItemThatWasNeverReadNeedsAnEntryThatNamesWhatIsWritten(string way)
     {
@@ -383,10 +382,6 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
             case "state":
                 context.Entry(role).State = EntityState.Modified;
                 break;
-            case "one field":
-                context.Attach(role);
-                context.Entry(role).Property(entry => entry.Name).IsModified = true;
-                break;
             default:
                 role.Version = [];
                 context.Update(role);
@@ -402,8 +397,7 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
 
         Assert.Equal(after, await NameOfAsync(id));
         var entry = Assert.Single(await EntriesOfAsync(id));
-        string[] written = way == "one field" ? ["Name"] : ["HasEveryPermission", "Name"];
-        Assert.Equal(written.Select(field => new AuditChange(field, null, null)), entry.Changes);
+        Assert.Equal([new("HasEveryPermission", null, null), new("Name", null, null)], entry.Changes);
     }
 
     [Fact]
@@ -428,6 +422,21 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         context.Update(await context.Roles.SingleAsync(entry => entry.Id == id, Cancel));
 
         await AssertRefusedAsync(context);
+    }
+
+    // The way an edit is saved, so that an old version is refused also when the text is the same.
+    [Fact]
+    public async Task AReadItemSavedWithOneFieldMarkedAndNothingDifferentNeedsNoEntry()
+    {
+        var id = await AddRoleAsync("Saved as it was");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        context.Entry(role).Property(entry => entry.Name).IsModified = true;
+
+        Writer(context).Record(role, "role changed", Maria);
+
+        Assert.Empty(context.ChangeTracker.Entries<AuditEntry>());
+        Assert.Equal(1, await context.SaveChangesAsync(Cancel));
     }
 
     // A library may read an item, change one field and pass it to Update. Its old values are true.

@@ -165,10 +165,18 @@ internal sealed class AuditRules(params AuditRule[] rules)
     // The fields of one item that an entry names, with values only where the rule lists the field.
     private static IEnumerable<AuditChange> FieldsOf(EntityEntry entry, ItemRule rule)
     {
-        foreach (var property in entry.Properties)
+        var fields = entry.Properties
+            .Where(property => !property.Metadata.IsPrimaryKey() && !IsRowVersion(property.Metadata))
+            .ToList();
+        // Update() on an item that was never read copies the new values to the old ones: all of it is written
+        // and nothing differs. Then every field counts as changed, and no value is known.
+        var blind = entry.State == EntityState.Modified
+            && fields.All(property => property.IsModified && !Differs(property));
+
+        foreach (var property in fields)
         {
             var field = property.Metadata;
-            if (field.IsPrimaryKey() || IsRowVersion(field) || rule.NotAudited.Contains(field.Name))
+            if (rule.NotAudited.Contains(field.Name))
             {
                 continue;
             }
@@ -185,13 +193,18 @@ internal sealed class AuditRules(params AuditRule[] rules)
                 case EntityState.Deleted when old is not null:
                     yield return new(field.Name, old, null);
                     break;
-                case EntityState.Modified
-                    when !field.GetValueComparer().Equals(property.OriginalValue, property.CurrentValue):
+                case EntityState.Modified when Differs(property):
                     yield return new(field.Name, old, now);
+                    break;
+                case EntityState.Modified when blind:
+                    yield return new(field.Name, null, null);
                     break;
             }
         }
     }
+
+    private static bool Differs(PropertyEntry property) =>
+        !property.Metadata.GetValueComparer().Equals(property.OriginalValue, property.CurrentValue);
 
     private static bool IsRowVersion(IProperty field) =>
         field.IsConcurrencyToken && field.ValueGenerated == ValueGenerated.OnAddOrUpdate;
