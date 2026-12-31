@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Net.Mail;
+using MimeKit;
 
 namespace OLMCP.Server.Shared.Email;
 
@@ -115,9 +116,9 @@ internal sealed class MailSettings
             null);
     }
 
-    // One address alone, with no name beside it.
+    // One address alone, with no name beside it, that the mail package can also use.
     public static bool IsPlainAddress([NotNullWhen(true)] string? text) =>
-        MailAddress.TryCreate(text, out var parsed) && parsed.Address == text;
+        MailAddress.TryCreate(text, out var parsed) && parsed.Address == text && MailboxAddress.TryParse(text, out _);
 
     // Provisional: B-140 is open.
     private static bool IsLiveSite(IConfiguration configuration, IHostEnvironment environment) =>
