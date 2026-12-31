@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +20,9 @@ import { answers, profile, run } from './dev.mjs';
 const scratch = mkdtempSync(join(tmpdir(), 'dev-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
+// The temp folder of one run, so no test touches the one of the machine.
+const temporary = () => mkdtempSync(join(scratch, 'temp-'));
+
 const ports = { smtp: 1025, inbox: 8025, app: 7116, plain: 5019, client: 65319 };
 const launch = {
   urls: 'https://localhost:7116;http://localhost:5019',
@@ -19,7 +31,7 @@ const launch = {
 };
 
 // The programs, the ports, the build, the clock and the stop signals are stand-ins. No .NET, no Mailpit and no port.
-function fakes({ taken = [], takenByTheBuild = [], built = true, endsAtOnce, silent } = {}) {
+function fakes({ taken = [], takenByTheBuild = [], built = true, endsAtOnce, silent, temp = temporary() } = {}) {
   const signals = new EventEmitter();
   const open = new Set(taken);
   const seen = { events: [], said: [], starts: {}, kills: {}, children: {}, signals };
@@ -53,6 +65,7 @@ function fakes({ taken = [], takenByTheBuild = [], built = true, endsAtOnce, sil
     return child;
   };
   const parts = {
+    temp,
     signals,
     start,
     env: { PATH: 'somewhere', Mail__User: 'planted-user', MAIL__HOST: 'mail.example.test', MP_SMTP_RELAY_ALL: 'true' },
@@ -149,14 +162,14 @@ test('it builds, starts the test inbox and then the app, names both addresses an
 });
 
 test('the test inbox listens on this PC only, starts empty in a folder of its own and passes nothing on', async () => {
-  const { seen, ended } = await up();
+  const { seen, parts, ended } = await up();
   const { args, options } = seen.starts.inbox;
   assert.deepEqual(args.slice(0, 4), ['--smtp', '127.0.0.1:1025', '--listen', '127.0.0.1:8025']);
   assert.ok(!args.includes('--database'));
   assert.equal(options.env.MP_SMTP_RELAY_ALL, undefined);
   assert.equal(options.env.TEMP, options.cwd);
   assert.equal(options.env.TMP, options.cwd);
-  assert.ok(options.cwd.startsWith(tmpdir()));
+  assert.ok(options.cwd.startsWith(join(parts.temp, 'olmcp-dev-')));
   assert.ok(existsSync(options.cwd));
 
   signal(seen, 'SIGINT');
@@ -164,6 +177,53 @@ test('the test inbox listens on this PC only, starts empty in a folder of its ow
 
   assert.equal(existsSync(options.cwd), false, 'the folder of the inbox is removed');
 });
+
+// A temp folder with what an ended run leaves behind, and with things that are not ours.
+function leftBehind() {
+  const temp = temporary();
+  const outside = temporary();
+  writeFileSync(join(outside, 'kept'), 'kept');
+  const folder = (...path) => {
+    mkdirSync(join(temp, ...path), { recursive: true });
+    writeFileSync(join(temp, ...path, 'email'), 'an old email');
+  };
+  folder('olmcp-dev-old');
+  symlinkSync(outside, join(temp, 'olmcp-dev-old', 'inside'), 'junction');
+  folder('olmcp-development');
+  folder('another', 'olmcp-dev-deeper');
+  writeFileSync(join(temp, 'olmcp-dev-file'), 'a file');
+  symlinkSync(outside, join(temp, 'olmcp-dev-link'), 'junction');
+  return { temp, outside };
+}
+
+const names = (folder) => readdirSync(folder).sort();
+const notOurs = ['another', 'olmcp-dev-file', 'olmcp-dev-link', 'olmcp-development'];
+
+test('it first removes the folders that earlier runs left behind, nothing else, and follows no link', async () => {
+  const { temp, outside } = leftBehind();
+  const { seen, ended } = await up({ temp });
+
+  assert.equal(existsSync(join(temp, 'olmcp-dev-old')), false);
+  signal(seen, 'SIGINT');
+  assert.equal(await ended, 0);
+
+  assert.deepEqual(names(temp), notOurs);
+  assert.ok(existsSync(join(temp, 'another', 'olmcp-dev-deeper', 'email')));
+  assert.equal(readFileSync(join(outside, 'kept'), 'utf8'), 'kept');
+});
+
+for (const [when, options] of [
+  ['at the start', { taken: [ports.smtp] }],
+  ['during the build', { takenByTheBuild: [ports.smtp] }],
+]) {
+  test(`with a port taken ${when}, the folders of another run stay`, async () => {
+    const { temp } = leftBehind();
+
+    await refuses({ ...options, temp }, /in use/);
+
+    assert.deepEqual(names(temp), [...notOurs, 'olmcp-dev-old'].sort());
+  });
+}
 
 test('the app is started as F5 starts it, with its mail pointed at the test inbox for its process only', async () => {
   const before = { ...process.env };
@@ -317,6 +377,7 @@ async function real(label) {
   let ready;
   const started = new Promise((resolve) => (ready = resolve));
   const parts = {
+    temp: temporary(),
     signals,
     env: { ...process.env, STAND_IN: files.inbox, STAND_IN_APP: files.app },
     mailpit: { program: process.execPath, before: [inboxFile] },
