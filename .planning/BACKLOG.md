@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T02:11:26-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T02:52:06-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -53,6 +53,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-152, a private value inside an object written as text (Phase 4, SEC-10, plan 04-03, 2026-12-31). Can wait for your review of the phase:** the log cleaner knows a private value by the name of its field or by its shape. A whole object can end up in the log as one piece of text. The field names are then inside the text, so a short password there is not seen. Email addresses, links and long tokens are still removed. No code writes such an object today.
   - A (recommended): leave it. The first rule stays: never log such a value. It costs nothing.
   - B: also remove what follows a private name inside any text. It is stricter, but it can hide harmless words.
+- **B-153, two unusual ways to save that the audit check does not fully see (Phase 4, D-408, plan 04-10, 2026-12-31). Can wait for your review of the phase:** the check learns what changed by comparing an object with what was read from the database. Code can also build an object itself and save it without reading it first. The two usual ways of doing that are now refused without an entry. Two unusual ways are not. First: attach such an object and mark single fields to be written, and it saves with no entry. Second: change such an object again after `Update`, and the entry it needs names only the fields that differ. No code in the app does either today.
+  - A (recommended): also stop the build when the app's own code calls `Attach` or `Update`, so an object is read before it is changed. It is small and closes both for our code. The sign-in library of Phase 5 is not affected.
+  - B: let the app remember which objects it read, and count every written field of any other object. It closes both for any code, but it is more code, and one test of plan 04-06 changes.
+  - C: leave it, and let code review catch it.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.

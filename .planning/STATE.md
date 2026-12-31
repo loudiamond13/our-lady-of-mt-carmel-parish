@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
 status: executing
-stopped_at: Completed 04-09-PLAN.md
-last_updated: "2026-12-31T08:38:07.152Z"
+stopped_at: Completed 04-10-PLAN.md
+last_updated: "2026-12-31T08:53:51.661Z"
 last_activity: 2026-12-31
 last_activity_desc: Phase 4 execution started
-state_head: 5cd8f583e94ee95fcedcb486b615f32deb199933
+state_head: b80ee3bb42cf7241704301e16e80fa145bc2318d
 progress:
   total_phases: 12
   completed_phases: 3
   total_plans: 101
-  completed_plans: 93
+  completed_plans: 94
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-31T02:38:13-06:00"
+updated: "2026-12-31T02:53:58-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 4 (Roles data, audit writer and email) — EXECUTING
-Plan: 10 of 15
+Plan: 11 of 15
 Status: Ready to execute
 Last activity: 2026-12-31 — Phase 4 execution started
 
@@ -150,6 +150,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 04 P07 | 10min | 3 tasks | 7 files |
 | Phase 04 P08 | 10min | 2 tasks | 2 files |
 | Phase 04 P09 | 6min | 2 tasks | 10 files |
+| Phase 04 P10 | 10min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -357,6 +358,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 04]: On Windows a job ends Mailpit when the test run is ended by force
 - [Phase 04]: 04-09: EmailQueue.Add refuses the address-changed kind; only AddToOldAddress takes an address, and the caller's save stores the row
 - [Phase 04]: 04-09: the constant for the kind new-password is EmailKind.Reset, so the secret scan does not take it for a password
+- [Phase 04]: 04-10: a save of audited data needs a new entry that names every changed field (B-149 open); bulk calls are allowed for waiting emails only
+- [Phase 04]: 04-10: a whole item written with nothing different (Update, state Modified) needs an entry; a single marked field with the same value does not. AUDIT-01 stays open for phases 5 to 10
 
 ### Pending Todos
 
@@ -412,6 +415,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T08:38:05.284Z
-Stopped at: Completed 04-09-PLAN.md
+Last session: 2026-12-31T08:53:50.008Z
+Stopped at: Completed 04-10-PLAN.md
 Resume file: None
