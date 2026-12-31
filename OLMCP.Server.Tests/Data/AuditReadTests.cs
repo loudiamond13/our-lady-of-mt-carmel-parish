@@ -188,7 +188,9 @@ public sealed class AuditReadTests(OwnDatabase database) : IClassFixture<OwnData
     {
         await using var context = database.Open();
         var role = new Role { Name = "Rolled back" };
+#pragma warning disable RS0030 // The app starts no transaction (D-463). This shows what one would leave.
         await using (var transaction = await context.Database.BeginTransactionAsync(Cancel))
+#pragma warning restore RS0030
         {
             context.Add(role);
             Writer(context).Record(role, "added and rolled back", Maria);
