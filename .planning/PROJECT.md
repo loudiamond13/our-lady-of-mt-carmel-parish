@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T23:15:03-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T23:27:32-06:00*
 
 ## What This Is
 
@@ -127,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. D-244 to D-271 came from the Phase 3 discussion. Its questions 21 to 48 are still open, except 23, the React Router and TanStack Query part of 21, and the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. D-244 to D-271 came from the Phase 3 discussion, and D-403 to D-425 from the Phase 4 discussion. Its questions 21 to 48 are still open, except 23, 29, 32, the React Router and TanStack Query part of 21, and the Serilog and MailKit parts of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -533,6 +533,29 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-400 | "Open the website" on the code page may be pressed twice. A second press with a wrong code uses one more of the 20 tries (owner, 2026-12-30) | B-135, D-365 | Few people use this page, and it goes away at launch |
 | D-401 | D-385 also holds for the two older server tests of the database records. The reason stands beside each wait (owner, 2026-12-30) | B-136, D-385 | Nothing outside shows that a change is trying, so there is no event to wait for |
 | D-402 | For pull request 25 only, the session ticked the seven boxes and clicked Merge in the merge window, because the owner told it to. For every later merge D-118 and D-224 hold as before: the owner clicks (owner, 2026-12-30) | D-118, D-224 | The owner knew the rule and asked for this one merge |
+| D-403 | The audit log may hold names, never email addresses. An email change says only that it changed (owner, 2026-12-30) | Research 32, AUDIT-03 | You can still tell who did what, with less personal data kept |
+| D-404 | An audit entry holds the item, its name and the names of the changed fields. Old and new values are kept only for role, permissions, status and publish state (owner, 2026-12-30) | AUDIT-01 | Clear enough to follow, without copying content |
+| D-405 | The name of a removed person stays in older audit entries until each entry is 2 years old (owner, 2026-12-30) | D-23, AUDIT-02 | The log stays useful and entries are never edited |
+| D-406 | The audit log keeps the IP address only for sign-ins, failed sign-ins and lockouts (owner, 2026-12-30) | AUDIT-01 | It helps to spot a break-in and does not follow daily work |
+| D-407 | Changes with no person behind them are recorded as "System", one short entry for each job (owner, 2026-12-30) | AUDIT-01 | Automatic changes can be told from staff changes |
+| D-408 | A change to audited data with no audit entry is refused, on the live site too (owner, 2026-12-30) | AUDIT-04 | A forgotten entry shows up in tests |
+| D-409 | Emails wait in a database table that never holds the readable code or link. The code or link is made when the email is sent, and a retry makes a new one (owner, 2026-12-30) | Research 29, MAIL-03 | Nothing is lost when the host stops the app |
+| D-410 | Sign-in codes and password resets get 3 tries within about 5 minutes. Invitations and notices get 5 tries over about a day (owner, 2026-12-30) | MAIL-03 | Someone waits for a code. An invitation can wait out a mail outage |
+| D-411 | An email that finally fails goes to the technical log and is marked in the table. It is not an audit entry. The user list of Phase 6 can show it (owner, 2026-12-30) | MAIL-03, SEC-10 | An admin can then resend an invitation |
+| D-412 | Finished and failed email rows are kept for 30 days (owner, 2026-12-30) | D-23 | Long enough to answer "I never got the email" |
+| D-413 | Near the hourly email limit, codes and resets go first and other emails wait. The limit is a setting (owner, 2026-12-30) | D-85 | A batch of invitations must not stop staff from signing in |
+| D-414 | An email whose reason is gone is dropped just before sending and marked "not needed" (owner, 2026-12-30) | MAIL-03 | Nobody gets a useless or wrong email |
+| D-415 | MailKit 5.1.1 and MimeKit.Core 5.1.1 are approved, both MIT. They are added only after 2026-12-31 16:29 UTC, when MailKit is 15 days old (owner, 2026-12-30) | Research 22 (part), SUP-04 | No published advisory for this version, not deprecated, and it has a fix for cancelled mail sign-ins |
+| D-416 | Mailpit 1.35.1 (MIT) is the test inbox on the PC and in CI, and listens only on the same machine (owner, 2026-12-30) | MAIL-04, SUP-04 | It needs no Docker. Versions up to 1.35.0 have a published security problem |
+| D-417 | Outside the live site, the app refuses to start when the mail server is not on the same machine (owner, 2026-12-30) | MAIL-04 | A wrong setting must not email real people |
+| D-418 | On the live site, missing or wrong mail settings do not stop the site. Emails wait and the log says why (owner, 2026-12-30) | MAIL-03 | Mass times and news stay up |
+| D-419 | The dev command starts and stops the test inbox with the app. It is downloaded once with a file check, and starts empty each time (owner, 2026-12-30) | MAIL-04 | Nothing is left running and no old codes stay on the PC |
+| D-420 | Parish Admin starts with 8 of the 10 permissions: all except "manage roles" and "view audit log" (owner, 2026-12-30) | ROLE-06, ROLE-14 | The user stories give roles to the IT Admin, and the log shows IT Admin activity |
+| D-421 | Emails are simple styled HTML with no pictures, and each has a plain-text version (owner, 2026-12-30) | MAIL-05 | Easy to read on a phone and less likely to land in spam |
+| D-422 | Phase 4 makes the layouts of all emails that the requirements name, not only a test email (owner, 2026-12-30) | WEB-09, MAIL-05 | The owner asked for all of them in this phase |
+| D-423 | Emails are in English only (owner, 2026-12-30) | MAIL-05 | They go only to staff and stay short |
+| D-424 | The threat model is public. Holes that are not fixed yet go in a private GitHub advisory, and the public file says only how many are open (owner, 2026-12-30) | SEC-02, D-45 | The repo is public |
+| D-425 | The owner approves the threat model at the end of Phase 4, before Phase 5 is planned (owner, 2026-12-30) | SEC-02 | Roles, audit and email do not have to wait for it |
 
 ### Follow-on effects to carry into requirements
 
