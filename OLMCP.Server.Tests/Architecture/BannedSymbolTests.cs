@@ -1,9 +1,15 @@
+using System.Data;
+using System.Data.Common;
 using System.Reflection;
 using System.Security.Claims;
 using System.Security.Principal;
+using System.Transactions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using OLMCP.Server.Tests.Support;
 using Xunit;
 
@@ -50,6 +56,32 @@ public sealed class BannedSymbolTests
 
         AssertBanned(calls);
     }
+
+    // D-463: after a rolled back transaction the context still holds values that were never saved,
+    // and an audit entry would keep them.
+    [Theory]
+    [InlineData(typeof(DatabaseFacade))]
+    [InlineData(typeof(RelationalDatabaseFacadeExtensions))]
+    [InlineData(typeof(DbConnection))]
+    [InlineData(typeof(IDbConnection))]
+    [InlineData(typeof(SqlConnection))]
+    public void EveryCallThatStartsOrJoinsATransactionIsBanned(Type type)
+    {
+        string[] starts = ["BeginTransaction", "UseTransaction", "EnlistTransaction"];
+        var calls = type.GetMethods(Declared)
+            .Where(method => starts.Any(start => method.Name.StartsWith(start, StringComparison.Ordinal)))
+            .Select(Id)
+            .ToList();
+
+        AssertBanned(calls);
+    }
+
+    [Theory]
+    [InlineData(typeof(TransactionScope))]
+    [InlineData(typeof(CommittableTransaction))]
+    [InlineData(typeof(IDbContextTransactionManager))]
+    [InlineData(typeof(IRelationalTransactionManager))]
+    public void EveryTypeThatStartsATransactionIsBanned(Type type) => AssertBanned([$"T:{type.FullName}"]);
 
     private static void AssertBanned(List<string> calls)
     {
