@@ -47,7 +47,8 @@ internal sealed partial class EmailSending(
                 return new[] { held, await FreeLaterAsync(kinds, now, cancel) }.Min();
             }
 
-            // A row with no try left was left by an app that stopped during its last one.
+            // A row with no try left: its last try was never recorded, because the app stopped or the database
+            // was lost. The email may have gone.
             var spent = row.Tries >= EmailRules.ByKind[row.Kind].Tries;
             // No claim means that another copy has it.
             if (await ClaimAsync(row, now, newTry: !spent, cancel) is not { } claim)
@@ -61,7 +62,7 @@ internal sealed partial class EmailSending(
             }
             else if (await EndAsync(row, claim, EmailStatus.Failed))
             {
-                LogStoppedInLastTry(logger, row.Id, row.Kind, row.AccountId, row.Tries);
+                LogLastTryNotRecorded(logger, row.Id, row.Kind, row.AccountId, row.Tries);
             }
         }
 
@@ -271,9 +272,9 @@ internal sealed partial class EmailSending(
         ILogger logger, Guid rowId, string kind, Guid? accountId, int tries, string errorType);
 
     [LoggerMessage(Level = LogLevel.Error,
-        Message = "Email {RowId} of kind {Kind} failed for good: the app stopped during its last try. "
-            + "Account {AccountId}, tries {Tries}.")]
-    private static partial void LogStoppedInLastTry(ILogger logger, Guid rowId, string kind, Guid? accountId, int tries);
+        Message = "Email {RowId} of kind {Kind} failed for good: its last try was not recorded, "
+            + "so the email may have gone. Account {AccountId}, tries {Tries}.")]
+    private static partial void LogLastTryNotRecorded(ILogger logger, Guid rowId, string kind, Guid? accountId, int tries);
 
     [LoggerMessage(Level = LogLevel.Warning,
         Message = "Another copy of the app took over email {RowId} of kind {Kind}, so nothing was recorded here.")]
