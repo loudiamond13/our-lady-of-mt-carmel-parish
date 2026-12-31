@@ -64,6 +64,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
     // A name or value as an entry keeps it.
     public static string Kept(string text) => Cut(PrivateText.Clean(text));
 
+    public bool HasKind(string kind) => rules.OfType<ItemRule>().Any(rule => rule.Kind == kind);
+
     // The item with its name, or null when nothing of it changed.
     public AuditFinding? Find(ChangeTracker tracker, object item)
     {
