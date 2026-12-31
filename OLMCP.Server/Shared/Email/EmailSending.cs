@@ -156,22 +156,23 @@ internal sealed partial class EmailSending(
         return changed == 1 ? claim : null;
     }
 
-    // In a scope of its own, and with no open transaction.
+    // In a scope of its own, and with no open transaction. A handler or a sender that cannot be had
+    // fails this try, like a send that fails.
     private async Task SendAsync(WaitingEmail row, Guid claim, CancellationToken cancel)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetServices<IEmailHandler>().Single(one => one.Kind == row.Kind);
-        var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
         using var limit = new CancellationTokenSource(SendTime, clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, limit.Token);
 
         AddressedEmail? written;
         try
         {
-            written = await handler.WriteAsync(row, stop.Token);
+            var handler = scope.ServiceProvider.GetServices<IEmailHandler>().Single(one => one.Kind == row.Kind);
+            var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+            // Also a handler or a sender that does not listen to the token is left after the time.
+            written = await handler.WriteAsync(row, stop.Token).WaitAsync(stop.Token);
             if (written is not null)
             {
-                // Also a sender that does not listen to the token is left after the time.
                 await sender.SendAsync(written.Address, written.Email, stop.Token).WaitAsync(stop.Token);
             }
         }
