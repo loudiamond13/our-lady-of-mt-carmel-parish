@@ -49,7 +49,8 @@ internal sealed class MailSender(MailSettings settings, EmailLink link) : IEmail
                 await client.AuthenticateAsync(new SaslMechanismPlain(user, password), cancel);
             }
 
-            await client.SendAsync(EmailMessage.For(email, address, server.From, host), cancel);
+            using var message = EmailMessage.For(email, address, server.From, host);
+            await client.SendAsync(message, cancel);
             accepted();
             try
             {
