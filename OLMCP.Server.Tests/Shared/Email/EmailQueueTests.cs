@@ -221,8 +221,31 @@ public sealed class EmailQueueTests(OwnDatabase database) : IClassFixture<OwnDat
         });
         Assert.Empty(context.ChangeTracker.Entries<WaitingEmail>());
 
-        queue.AddToOldAddress(Guid.NewGuid(), null, new string('a', 254));
+        const string Host = "@example.test";
+        queue.AddToOldAddress(Guid.NewGuid(), null, new string('a', 254 - Host.Length) + Host);
         Assert.Single(context.ChangeTracker.Entries<WaitingEmail>());
+    }
+
+    [Theory]
+    [InlineData("maria.santos")]
+    [InlineData("maria.santos@")]
+    [InlineData("maria.santos@example.test, juan.cruz@example.test")]
+    [InlineData("maria.santos@example.test;juan.cruz@example.test")]
+    [InlineData("Maria Santos <maria.santos@example.test>")]
+    [InlineData("<maria.santos@example.test>")]
+    [InlineData(" maria.santos@example.test")]
+    [InlineData("maria.santos@example.test\n")]
+    [InlineData("maria.santos@example.test\r\nBcc: juan.cruz@example.test")]
+    public void AnOldAddressThatIsNotOnePlainAddressIsRefusedAndNotQuoted(string address)
+    {
+        using var context = database.Open();
+        var queue = new EmailQueue(context, new FakeTimeProvider(Noon));
+
+        var error = Assert.Throws<ArgumentException>(() => queue.AddToOldAddress(Guid.NewGuid(), null, address));
+
+        Assert.Equal("address", error.ParamName);
+        Assert.DoesNotContain("maria", error.Message, StringComparison.Ordinal);
+        Assert.Empty(context.ChangeTracker.Entries<WaitingEmail>());
     }
 
     [Theory]
