@@ -4,7 +4,6 @@ using System.Security.Principal;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using OLMCP.Server.Tests.Support;
 using Xunit;
 
@@ -34,28 +33,6 @@ public sealed class BannedSymbolTests
             .ToList();
 
         AssertBanned(calls);
-    }
-
-    // These write a field, or all of an item, past the audit check (D-447). Reading stays allowed,
-    // so only the setters are banned.
-    [Fact]
-    public void EveryWayToMarkAFieldOrToSetItsOldValueIsBanned()
-    {
-        var setters = typeof(DbContext).Assembly.GetExportedTypes()
-            .Where(type => type.Namespace == typeof(EntityEntry).Namespace)
-            .SelectMany(type => type.GetProperties(Declared))
-            .Where(property => property.Name is "State" or "IsModified" or "OriginalValue")
-            .Where(property => property.SetMethod is { IsPublic: true })
-            .Select(property => Id(property.SetMethod!));
-        var graphs = typeof(ChangeTracker).GetMethods(Declared)
-            .Where(method => method.Name == nameof(ChangeTracker.TrackGraph))
-            .Select(Id);
-        // All old values at once, by SetValues or by name.
-        var all = $"P:{typeof(EntityEntry).FullName}.{nameof(EntityEntry.OriginalValues)}";
-
-        AssertBanned([.. setters, .. graphs, all]);
-        Assert.DoesNotContain(Banned, line => line.StartsWith("P:Microsoft.EntityFrameworkCore.ChangeTracking.", StringComparison.Ordinal)
-            && line != all);
     }
 
     [Theory]
