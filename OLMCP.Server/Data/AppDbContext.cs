@@ -7,8 +7,11 @@ using OLMCP.Server.Data.Roles;
 
 namespace OLMCP.Server.Data;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public sealed class AppDbContext : DbContext
 {
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options) => ChangeTracker.Tracked += Read.OnTracked;
+
     public DbSet<Role> Roles => Set<Role>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
@@ -17,18 +20,31 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     internal DbSet<WaitingEmail> WaitingEmails => Set<WaitingEmail>();
 
+    internal ReadItems Read { get; } = new(AuditRules.App);
+
     // Every way of saving ends in one of these two.
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        AuditCheck.RefuseUnrecorded(ChangeTracker, AuditRules.App);
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        var added = Checked();
+        var rows = base.SaveChanges(acceptAllChangesOnSuccess);
+        added.ForEach(Read.Add);
+        return rows;
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        var added = Checked();
+        var rows = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        added.ForEach(Read.Add);
+        return rows;
+    }
+
+    // Refuses the save, or gives what it adds: known once the save has worked.
+    private List<object> Checked()
+    {
         AuditCheck.RefuseUnrecorded(ChangeTracker, AuditRules.App);
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        return [.. ChangeTracker.Entries().Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity)];
     }
 
     // Here, so that a context built from options alone has the guard too.

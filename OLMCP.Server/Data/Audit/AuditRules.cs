@@ -73,6 +73,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
     // A name or value as an entry keeps it.
     public static string Kept(string text) => Cut(PrivateText.Clean(text));
 
+    public bool Audits(Type type) => rules.Any(rule => rule.Type == type);
+
     public bool HasKind(string kind) => rules.OfType<ItemRule>().Any(rule => rule.Kind == kind);
 
     public Type TypeOf(string kind) => rules.OfType<ItemRule>().Single(rule => rule.Kind == kind).Type;
@@ -200,8 +202,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
         var fields = entry.Properties
             .Where(property => !property.Metadata.IsPrimaryKey() && !IsRowVersion(property.Metadata))
             .ToList();
-        // Update() on an item that was never read copies the new values to the old ones: all of it is written
-        // and nothing differs. Then every field counts as changed, and no value is known.
+        // After Update() with nothing that differs, all of it is written. Then every field counts as changed,
+        // and no value is known.
         var blind = entry.State == EntityState.Modified
             && fields.All(property => property.IsModified && !Differs(property));
 

@@ -8,7 +8,8 @@ internal sealed class AuditRefusedException(string message) : InvalidOperationEx
 
 // Every change to audited data needs a new entry in the same save (D-408), every new entry
 // of an item needs a change in that save (D-440), a change gets one entry only (D-452),
-// and an entry of an item fits what is saved exactly (D-455, D-457).
+// and an entry of an item fits what is saved exactly (D-455, D-457). Only what was read
+// from the database, or added and saved by the same context, may be changed or removed (D-459).
 internal static class AuditCheck
 {
     public static void RefuseUnrecorded(ChangeTracker tracker, AuditRules rules)
@@ -20,6 +21,7 @@ internal static class AuditCheck
             throw new AuditRefusedException("An audit entry cannot be changed or deleted.");
         }
 
+        RefuseUnread(tracker, rules, changed);
         var added = entries.Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity).ToList();
         // A job entry names a kind and no item. An event names neither.
         var empty = added.Find(entry => entry.ItemKind is not null && !changed.Any(finding =>
@@ -52,6 +54,29 @@ internal static class AuditCheck
         }
 
         RefuseMisfits(added, changed);
+    }
+
+    // Also an item whose rows change: the entry takes its name from it.
+    private static void RefuseUnread(ChangeTracker tracker, AuditRules rules, IReadOnlyList<AuditFinding> changed)
+    {
+        var read = ((AppDbContext)tracker.Context).Read;
+        foreach (var entry in tracker.Entries())
+        {
+            var rule = rules.All.FirstOrDefault(rule => rule.Type == entry.Metadata.ClrType);
+            var touched = rule is not null && entry.State switch
+            {
+                EntityState.Modified or EntityState.Deleted => true,
+                EntityState.Unchanged => rule is ItemRule item
+                    && changed.Any(finding => finding.Kind == item.Kind && finding.Id == item.Id(entry.Entity)),
+                _ => false,
+            };
+            if (touched && !read.Holds(entry.Entity))
+            {
+                throw new AuditRefusedException(
+                    "An item that was not read from the database cannot be changed or removed. "
+                        + $"Type: {entry.Metadata.ClrType.Name}.");
+            }
+        }
     }
 
     // The name, the fields and the values of an entry of an item are those that are saved. A job entry names
