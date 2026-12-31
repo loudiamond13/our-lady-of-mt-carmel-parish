@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T03:56:41-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T04:09:53-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -34,7 +34,14 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - The words. All of them are a draft.
   - The button in the two notices. D-421 asks for one code or one button, and a notice needs no action. So "Your email address was changed" has "Contact the parish", and "The payment details were changed" has "Look at the Give page".
   - A line for people who did not ask. The password, invitation and confirm emails have none today. A (recommended): add "If you did not ask for this, you can ignore this email." to the password and confirm emails. B: leave them as they are.
-- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is written in this phase. Its place will be added here when it exists.
+- **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. It is a draft. To approve it, you give a date for its approval line, or you say what to correct. Only you can do this. Phase 5 is not planned before that (D-425). Please judge these:
+  - The risks that stay. None of them is accepted. Say yes or no to each: a false sign-in page; a second email after a crash or a database failure; emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup; the test inbox program in CI; two app copies that each go one over the hourly limit; a role name that the build does not see (B-151); a private value that the cleaners miss (B-152); two ways of saving that the audit check does not fully see (B-153); a very low email limit (B-154); a code that waits after a database fault (B-156).
+  - The open questions B-143 (how long a code works), B-144 (who gets the payment notice), B-148 (a long token in a page address in the log) and B-157 (IT Admins and emailed codes).
+  - The one accepted risk: emailed codes are a weaker second step (D-15). Check that the file says what you meant.
+  - The count "Open holes: 1". It is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45, D-424). If it has none, a private advisory is waiting to be written. Nothing was sent to GitHub.
+  - A (recommended): read it, answer the points above, then give the date.
+  - B: give the date now and leave the listed risks as "proposed". Phase 5 can then be planned, but those risks stay undecided.
+  - C: ask for changes first.
 - **B-147, does "Confirm your new email address" go first near the hourly limit? (Phase 4, D-413, 2026-12-31). Needed before Phase 5 is planned:** D-413 names only codes and resets. The build follows that, so this email waits when the hour is almost full. A person may be waiting for it.
   - A (recommended): let it go first too, like a code. It already retries like one (D-426). The change is small.
   - B: keep it waiting, as D-413 says today.
@@ -69,6 +76,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): a save ends the pause early. A save that works shows that the database is back. The change is small. A fault that stays would then log one line more for each such save.
   - B: keep it as built. The pauses stay exactly as planned and the log stays smallest.
   - C: keep the pauses, but never longer than 2 minutes. A long fault then writes about 7 times as many lines.
+- **B-157, may an IT Admin who has an authenticator app still sign in with an emailed code? (Phase 5, AUTH-02, AUTH-15, 2026-12-31). Needed before Phase 5 is planned:** D-15 says that IT Admins must set up the app. No ruling says that emailed codes then stop working for them. If they still work, the app does not protect an IT Admin account from someone who reads the mailbox.
+  - A (recommended): no. After the setup, an IT Admin uses the app or a recovery code only. It is the safer rule for the strongest accounts.
+  - B: yes, either one works. It is easier when a phone is lost, but the app then adds little safety.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
