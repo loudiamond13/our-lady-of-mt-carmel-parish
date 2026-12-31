@@ -6,8 +6,8 @@ namespace OLMCP.Server.Data.Audit;
 // A change without an entry, or an entry without a change. The text names types and fields, never a value.
 internal sealed class AuditRefusedException(string message) : InvalidOperationException(message);
 
-// Every change to audited data needs a new entry in the same save (D-408), and every new entry
-// of an item needs a change in that save (D-440).
+// Every change to audited data needs a new entry in the same save (D-408), every new entry
+// of an item needs a change in that save (D-440), and a change gets one entry only (D-452).
 internal static class AuditCheck
 {
     public static void RefuseUnrecorded(ChangeTracker tracker, AuditRules rules)
@@ -26,6 +26,15 @@ internal static class AuditCheck
         if (empty is not null)
         {
             throw new AuditRefusedException($"An audit entry has no change in this save. Kind: {empty.ItemKind}.");
+        }
+
+        // By kind and item, so two job entries of one kind count as two for one change. Events have no kind.
+        var twice = added.Where(entry => entry.ItemKind is not null)
+            .GroupBy(entry => (entry.ItemKind, entry.ItemId))
+            .FirstOrDefault(group => group.Count() > 1);
+        if (twice is not null)
+        {
+            throw new AuditRefusedException($"A change has two audit entries in this save. Kind: {twice.Key.ItemKind}.");
         }
 
         var byPerson = added.Any(entry => entry.ActorKind == AuditActorKind.Person);
