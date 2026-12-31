@@ -165,7 +165,8 @@ internal sealed partial class EmailSending(
         using var limit = new CancellationTokenSource(SendTime, clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, limit.Token);
 
-        AddressedEmail? written;
+        AddressedEmail? written = null;
+        var taken = false;
         try
         {
             var handler = scope.ServiceProvider.GetServices<IEmailHandler>().Single(one => one.Kind == row.Kind);
@@ -174,16 +175,22 @@ internal sealed partial class EmailSending(
             written = await handler.WriteAsync(row, stop.Token).WaitAsync(stop.Token);
             if (written is not null)
             {
-                await sender.SendAsync(written.Address, written.Email, () => { }, stop.Token).WaitAsync(stop.Token);
+                await sender.SendAsync(written.Address, written.Email, () => taken = true, stop.Token)
+                    .WaitAsync(stop.Token);
             }
         }
         catch (Exception error)
         {
-            // An app that is told to stop leaves the row claimed. It is taken again later.
-            cancel.ThrowIfCancellationRequested();
-            // Only the name of the type: the error can quote an address, a code or a link.
-            await FailedAsync(row, claim, error.GetType().Name);
-            return;
+            // An email that the server has taken counts as sent, also when the time or the app ends during the goodbye.
+            if (!taken)
+            {
+                // An app that is told to stop leaves the row claimed. It is taken again later.
+                cancel.ThrowIfCancellationRequested();
+                // Only the kind of error: its words can quote an address, a code or a link.
+                // A MailSendException holds nothing but that kind.
+                await FailedAsync(row, claim, error is MailSendException ? error.Message : error.GetType().Name);
+                return;
+            }
         }
 
         if (written is null)

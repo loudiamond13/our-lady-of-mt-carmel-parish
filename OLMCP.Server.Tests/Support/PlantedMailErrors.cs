@@ -1,5 +1,5 @@
-// Stand-ins for the errors of the mail library. The log knows them by their namespace,
-// so the tests need no mail package.
+// Stand-ins for the errors of the mail library, with numbers and words of their own. The log knows
+// them by their namespace.
 namespace MailKit.Planted
 {
     internal enum PlantedStatus

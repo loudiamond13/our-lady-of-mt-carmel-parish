@@ -14,14 +14,25 @@ internal sealed class PlantedSender : IEmailSender
     // What happens during a send. Null: the send works at once.
     public Func<CancellationToken, Task>? During { get; set; }
 
+    // True: it says that the server has the email before it does what During says, as a slow goodbye would.
+    public bool TakesItFirst { get; set; }
+
     public async Task SendAsync(string address, WrittenEmail email, Action accepted, CancellationToken cancel)
     {
         sends.Enqueue(new(address, email));
+        if (TakesItFirst)
+        {
+            accepted();
+        }
+
         if (During is { } during)
         {
             await during(cancel);
         }
 
-        accepted();
+        if (!TakesItFirst)
+        {
+            accepted();
+        }
     }
 }

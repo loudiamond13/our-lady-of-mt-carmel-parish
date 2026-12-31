@@ -179,6 +179,44 @@ public sealed class EmailRetryTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Null(read.ClaimId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEmailThatTheServerTookIsMarkedAsSentAlsoWhenTheSenderDoesNotReturnInTime(bool appStops)
+    {
+        var row = await database.AddEmailAsync(EmailKind.Invitation, Noon);
+        await using var host = new EmailTestHost(database);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Sender.TakesItFirst = true;
+        // It does not listen to the token.
+        host.Sender.During = _ =>
+        {
+            started.SetResult();
+            return new TaskCompletionSource().Task;
+        };
+        var pass = host.RunOnceAsync(stop.Token);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+
+        if (appStops)
+        {
+            await stop.CancelAsync();
+        }
+        else
+        {
+            host.Clock.Advance(TimeSpan.FromSeconds(8));
+        }
+
+        var error = await Record.ExceptionAsync(() => pass.WaitAsync(TimeSpan.FromSeconds(30), Cancel));
+
+        // An app that is told to stop ends the pass, but only after the email is recorded.
+        Assert.Equal(appStops, error is OperationCanceledException);
+        var read = await database.EmailAsync(row.Id);
+        Assert.Equal((EmailStatus.Sent, 1), (read.Status, read.Tries));
+        Assert.Null(read.ClaimId);
+        Assert.DoesNotContain("failed", string.Join('\n', host.LogFiles.Lines()), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AHandlerThatNeverAnswersIsLeftAfterEightSecondsAndTheOtherEmailsStillGo()
     {
