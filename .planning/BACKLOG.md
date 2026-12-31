@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T03:19:20-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T03:56:41-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -47,6 +47,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-150, one server test failed once and its name was lost (Phase 4, plan 04-01, 2026-12-31). Blocks nothing:** the first full run with coverage had 1 failure in 615 tests. My command kept only the end of the output, so the test is not known. Nine later full runs all passed, eight of them with coverage. The failed run also showed a log file that was closed too early. None of the nine later runs shows that.
   - A (recommended): keep the whole output of every later full run, and repair the test when it fails again. It costs nothing now.
   - B: spend a task now on running all tests many times until it fails.
+  - Seen again in plan 04-13 (2026-12-31): the message "The log file has been disposed" comes in every full run, also in green ones. The usual test command hides it then, so earlier runs could not show it. Running the built test program prints it. It needs no email worker: it also comes with the worker tests left out. The health tests alone bring it out, about 20 seconds after their last app stopped, but no single one of them does. The lost failure itself has not come back.
 - **B-151, two ways of asking by role name that the build cannot see (Phase 4, ROLE-02, plan 04-02, 2026-12-31). Can wait until the users and roles screens are planned:** the build now stops seven calls that ask for a role by name. It cannot stop code that compares the text of a role name, or that reads a role name out of the sign-in details ("claims"). No code does either today.
   - A (recommended): leave it, and let code review catch it. It costs nothing.
   - B: when those screens are built, also stop every reading of a role name, with a named exception for each screen that shows it. It is stricter, but adds exceptions to look after.
@@ -61,6 +62,13 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): leave it. Look again only if the real limit of the mail host, known in Phase 6, is 20 or less. It costs nothing now.
   - B: do not accept a limit under 21. It is a small change, but a lower real limit could then not be set.
   - C: keep a record of each try, so the count is exact. It needs a database change.
+- **B-155, one server test failed once because the local database dropped the connection (Phase 4, plan 04-13, 2026-12-31). Blocks nothing:** `LogSafetyTests.ARefusedLoginIsLoggedWithoutTheNames` failed in one full run of six with the message "The database is not named: number 233." Number 233 means that the database server closed the connection before it answered. The test expects a refused login. It passed three times alone.
+  - A (recommended): leave it and watch. It has happened once, and the cause is outside the code under test. It costs nothing.
+  - B: let the test try its two refused logins again when the server drops the connection. It is a small change to an older test.
+- **B-156, should a save end a long pause of the email worker? (Phase 4, MAIL-03, plan 04-13, 2026-12-31). Needed before Phase 5 is planned:** when a pass fails, the worker waits 1, 2, 4, 8 and then 15 minutes, as planned. A save does not cut that wait short. So after a long database fault, a sign-in code asked just after it could wait up to 15 minutes, which is as long as the code works.
+  - A (recommended): a save ends the pause early. A save that works shows that the database is back. The change is small. A fault that stays would then log one line more for each such save.
+  - B: keep it as built. The pauses stay exactly as planned and the log stays smallest.
+  - C: keep the pauses, but never longer than 2 minutes. A long fault then writes about 7 times as many lines.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
