@@ -1,0 +1,14 @@
+namespace OLMCP.Server.Shared.Email;
+
+internal static class EmailSetup
+{
+    public static IServiceCollection AddEmail(this IServiceCollection services)
+    {
+        services.AddSingleton(provider => MailSettings.Read(
+            provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
+        services.AddSingleton<EmailLink>();
+        services.AddScoped<EmailQueue>();
+        services.AddSingleton<EmailSending>();
+        return services;
+    }
+}
