@@ -1,5 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using OLMCP.Server.Shared.Email;
 
 namespace OLMCP.Server.Tests.Support;
 
@@ -60,6 +66,22 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
         if (PreviewLock is not null)
         {
             builder.UseSetting("Preview:Lock", PreviewLock);
+        }
+
+        // Development would load the owner's user secrets, and tests must not use them.
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            var secrets = configuration.Sources.OfType<JsonConfigurationSource>()
+                .Where(source => source.Path == "secrets.json").ToList();
+            secrets.ForEach(source => configuration.Sources.Remove(source));
+        });
+
+        if (!RunEmailWorker)
+        {
+            // Exactly this one. It fails if the app registers the worker another way.
+            builder.ConfigureTestServices(services => services.Remove(services.Single(service =>
+                service.ServiceType == typeof(IHostedService)
+                && service.ImplementationType == typeof(EmailWorker))));
         }
 
         configure?.Invoke(builder);

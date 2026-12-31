@@ -2,8 +2,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OLMCP.Server.Data;
@@ -85,14 +83,6 @@ public sealed class AppFactory : TestApp
         {
             builder.UseSetting(key, value);
         }
-
-        // Development would load the owner's user secrets, and tests must not use them.
-        builder.ConfigureAppConfiguration((_, configuration) =>
-        {
-            var secrets = configuration.Sources.OfType<JsonConfigurationSource>()
-                .Where(source => source.Path == "secrets.json").ToList();
-            secrets.ForEach(source => configuration.Sources.Remove(source));
-        });
 
         if (SampleNotesConnection is { } sample)
         {
