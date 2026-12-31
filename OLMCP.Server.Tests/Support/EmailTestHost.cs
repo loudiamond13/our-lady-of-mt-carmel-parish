@@ -145,7 +145,7 @@ internal sealed class PlantedHandler(string kind) : IEmailHandler
     }
 }
 
-// Holds two copies after their first read that finds a row, until both have read it.
+// Holds two copies after their first read of a waiting email, until both have read it.
 // So only the database can tell them apart.
 internal sealed class ReadMeeting
 {
@@ -176,13 +176,18 @@ internal sealed class ReadMeeting
             DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
             CancellationToken cancellationToken = default)
         {
-            if (result.HasRows && Interlocked.Exchange(ref taken, 1) == 0)
+            // Only the read of a row asks for its old address. The hourly count comes before it.
+            if (result.HasRows && Names(result, nameof(WaitingEmail.OldAddress))
+                && Interlocked.Exchange(ref taken, 1) == 0)
             {
                 await meeting.ArriveAsync(cancellationToken);
             }
 
             return result;
         }
+
+        private static bool Names(DbDataReader result, string column) =>
+            Enumerable.Range(0, result.FieldCount).Any(field => result.GetName(field) == column);
     }
 }
 
