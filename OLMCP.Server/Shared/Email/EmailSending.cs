@@ -174,7 +174,7 @@ internal sealed partial class EmailSending(
             written = await handler.WriteAsync(row, stop.Token).WaitAsync(stop.Token);
             if (written is not null)
             {
-                await sender.SendAsync(written.Address, written.Email, stop.Token).WaitAsync(stop.Token);
+                await sender.SendAsync(written.Address, written.Email, () => { }, stop.Token).WaitAsync(stop.Token);
             }
         }
         catch (Exception error)

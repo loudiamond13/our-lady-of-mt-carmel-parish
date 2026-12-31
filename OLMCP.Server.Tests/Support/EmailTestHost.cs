@@ -34,7 +34,8 @@ internal sealed class EmailTestHost : IAsyncDisposable
         bool withSender = true,
         IReadOnlyDictionary<string, string?>? settings = null,
         IInterceptor? interceptor = null,
-        Action<IServiceCollection>? more = null)
+        Action<IServiceCollection>? more = null,
+        bool realSender = false)
     {
         Clock = clock ?? new FakeTimeProvider(Noon);
         Sender = sender ?? new PlantedSender();
@@ -76,11 +77,14 @@ internal sealed class EmailTestHost : IAsyncDisposable
             }
         });
         collection.AddEmail();
-        // The sender of the app, once it has one, is never used in a test.
-        collection.RemoveAll<IEmailSender>();
-        if (withSender)
+        // The sender of the app is used only by a test that asks for it, with a mail server on this machine.
+        if (!realSender)
         {
-            collection.AddSingleton<IEmailSender>(Sender);
+            collection.RemoveAll<IEmailSender>();
+            if (withSender)
+            {
+                collection.AddSingleton<IEmailSender>(Sender);
+            }
         }
 
         foreach (var handler in Handlers)
@@ -103,6 +107,9 @@ internal sealed class EmailTestHost : IAsyncDisposable
     public LogFolder LogFiles { get; } = new();
 
     public PlantedHandler Handler(string kind) => Handlers.Single(handler => handler.Kind == kind);
+
+    public T Service<T>()
+        where T : notnull => services.GetRequiredService<T>();
 
     // One pass, as the worker makes it.
     public Task<DateTimeOffset?> PassAsync() => RunOnceAsync(TestContext.Current.CancellationToken);

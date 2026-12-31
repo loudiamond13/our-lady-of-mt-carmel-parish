@@ -68,6 +68,9 @@ public sealed class TestInbox : IAsyncLifetime
     public async Task<InboxEmail> MessageAsync(string id) =>
         (await Web.GetFromJsonAsync<InboxEmail>($"api/v1/message/{Uri.EscapeDataString(id)}", Cancel))!;
 
+    // The email as the inbox got it, with every header.
+    public Task<string> RawAsync(string id) => Web.GetStringAsync($"api/v1/message/{Uri.EscapeDataString(id)}/raw", Cancel);
+
     public async Task ClearAsync()
     {
         using var answer = await Web.DeleteAsync("api/v1/messages", Cancel);

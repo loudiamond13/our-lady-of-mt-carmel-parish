@@ -10,6 +10,7 @@ internal static class EmailSetup
         services.AddSingleton<EmailWakeUp>();
         services.AddScoped<EmailQueue>();
         services.AddSingleton<EmailLimit>();
+        services.AddSingleton<IEmailSender, MailSender>();
         services.AddSingleton<EmailSending>();
         services.AddSingleton<EmailCleanUp>();
         services.AddHostedService<EmailWorker>();

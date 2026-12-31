@@ -14,12 +14,14 @@ internal sealed class PlantedSender : IEmailSender
     // What happens during a send. Null: the send works at once.
     public Func<CancellationToken, Task>? During { get; set; }
 
-    public async Task SendAsync(string address, WrittenEmail email, CancellationToken cancel)
+    public async Task SendAsync(string address, WrittenEmail email, Action accepted, CancellationToken cancel)
     {
         sends.Enqueue(new(address, email));
         if (During is { } during)
         {
             await during(cancel);
         }
+
+        accepted();
     }
 }
