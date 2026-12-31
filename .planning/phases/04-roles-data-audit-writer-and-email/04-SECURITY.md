@@ -3,11 +3,11 @@ phase: "4"
 slug: "roles-data-audit-writer-and-email"
 status: open
 # threats_open counts the threats rated high or above that are not closed. The unbuilt plan 04-15 is counted apart.
-threats_open: 1
+threats_open: 0
 threats_not_built: 7
 asvs_level: 1
 created: "2026-12-31T04:57:42-06:00"
-updated: "2026-12-31T04:57:42-06:00"
+updated: "2026-12-31T06:26:13-06:00"
 ---
 
 # Phase 4: Security
@@ -16,17 +16,17 @@ updated: "2026-12-31T04:57:42-06:00"
 
 ## Result
 
-**Not closed.** One threat rated high, T-04-44, needs a ruling by the owner (B-161). Plan 04-15 is not built (B-139).
+**Not finished.** Plan 04-15 is not built. No threat rated high is open in the rest: the owner moved T-04-44 to Phase 5 (D-433).
 
 | Severity | Closed | Open | Not accepted yet | Not built (04-15) |
 |---|---|---|---|---|
-| high | 25 | 0 | 1 | 4 |
+| high | 26 | 0 | 0 | 4 |
 | medium | 20 | 0 | 1 | 2 |
 | low | 6 | 0 | 2 | 1 |
-| total | 51 | 0 | 4 | 7 |
+| total | 52 | 0 | 3 | 7 |
 
 - No threat was rated critical.
-- "Not accepted yet" means that a plan proposed to accept or move the threat, and no ruling says so. T-04-44 is B-161. The other three are in B-146.
+- "Not accepted yet" means that a plan proposed to accept or move the threat, and no ruling says so. The three are in B-146.
 - Four of the threats that are not built are rated high. They must be checked after plan 04-15.
 
 ## Trust Boundaries
@@ -91,7 +91,7 @@ Line numbers are from `ee7f66d`. `S/` is `OLMCP.Server/`, `T/` is `OLMCP.Server.
 | T-04-41 | Info discl. | medium | mitigate | `EmailSending.cs:222-232`. `EmailEndingTests.cs:75` covers all four endings. | CLOSED |
 | T-04-42 | Repudiation | low | accept | No ruling. Waits in B-146. Threat model row 48. | NOT ACCEPTED |
 | T-04-43 | DoS | medium | mitigate | `EmailLimit.cs:47-58`, `EmailSending.cs:40`. `EmailLimitTests.cs:33,70`. B-147, B-154. | CLOSED |
-| T-04-44 | DoS | high | transfer | The move to Phase 5 is written in SEC-07, the roadmap and threat model row 8. The limits themselves rest on D-14. **No ruling records the transfer.** Not reachable now: there is no "Forgot password" page. It is asked in B-161. | NOT ACCEPTED |
+| T-04-44 | DoS | high | transfer | The move to Phase 5 is written in SEC-07, the roadmap and threat model row 8. The limits themselves rest on D-14. Not reachable now: there is no "Forgot password" page. D-433 records the transfer. | CLOSED (moved to Phase 5) |
 | T-04-45 | Info discl. | low | mitigate | `EmailCleanUp.cs:11,21`. `EmailCleanUpTests.cs:29`. D-412. | CLOSED |
 | T-04-46 | DoS | high | mitigate | `EmailWorker.cs:51-57`. `EmailWorkerTests.cs:36,59`. B-156. | CLOSED |
 | T-04-47 | DoS | high | mitigate | The page only saves a row (`EmailQueue.cs:24`). `EmailWorkerTests.cs:241` holds the sender. | CLOSED |
@@ -117,7 +117,7 @@ Line numbers are from `ee7f66d`. `S/` is `OLMCP.Server/`, `T/` is `OLMCP.Server.
 | N-3 | low | No test holds the list of refused role calls. Removing a line fails nothing | deferred: the threat model says so in row 30, and B-151 is open |
 | N-4 | low | The bulk copy of the database driver is not seen by the audit check. No code uses it | deferred: B-153 |
 | N-5 | low | Inside a web request, code can still name "the system" as the actor of one change. No code does | deferred: looked at again when the first screen changes audited data |
-| N-6 | question | The public files name limits of some defenses | waits for the owner before a push: B-162 |
+| N-6 | question | The public files name limits of some defenses | answered: they may (D-432) |
 
 ## Approval
 

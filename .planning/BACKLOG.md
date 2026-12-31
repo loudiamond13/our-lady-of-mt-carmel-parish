@@ -1,101 +1,22 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T04:57:02-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T06:26:13-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
 ## Waiting for an answer
 
-- **B-139, which MailKit version (Phase 4, 2026-12-30). Needed before the app can send email:** you approved 5.1.1 (D-415) when it had no known security problem. Its author has since published five that cover it, on 2026-12-22 and 2026-12-29. One touches our use: a hostile mail server can keep the app's processor busy. The risk is low, because the app talks to one server that you choose. But once the package site lists these problems, every build with 5.1.1 fails. Version 5.2.1 fixes all five. It is MIT and came out on 2026-12-28. MimeKit.Core moves with it. Nothing is added until you answer. Everything else in the phase goes on.
-  - A (recommended): approve MailKit 5.2.1 and MimeKit.Core 5.2.1 now, as an urgent fix under D-24. It closes the problems, but few people have used it yet.
-  - B: wait until 5.2.1 is 15 days old, on 2027-01-12 at 18:32 UTC.
-  - C: use 5.1.1 now and change on that date. Builds can fail in between.
-- **B-140, how the app knows that it is the live site (Phase 4, D-417 and D-418, 2026-12-30). Needed before the first deploy:** tests also run as "Production", so that word is not enough.
-  - A (recommended, planned for now because it sends nothing when in doubt): a setting on the host says "this is the live site". Without it, the site stays up, sends no email and the log says why. In development and tests, a mail server on another machine still stops the start.
-  - B: the same setting, but the app does not start without it. A forgotten setting then takes the site down.
-  - C: treat every "Production" run as live. A test could then send real email.
-  - Built as A for now, only provisionally (plan 04-07, 2026-12-31). B or C is a small change in `MailSettings.cs`.
-- **B-141, the "dev command" of D-419 (Phase 4, 2026-12-30). Blocks only that command:** there is none today. You press F5 or use `dotnet run`, and neither can start and stop a second program cleanly.
-  - A (recommended): a new command, `node tools/dev.mjs`, starts the test inbox and the app and stops both. F5 still works. Emails then wait until the inbox runs.
-  - B: the app starts the inbox itself in development. It works with F5, but puts test code into the server.
-  - C: a Visual Studio start profile. It works only there and does not stop cleanly.
-- **B-142, the parish contact in the email footer (Phase 4, D-427, 2026-12-30). Blocks only where the contact comes from:** the table for parish information comes in a later phase, and parish data may not be in the repo.
-  - A (recommended): a setting on the host for now, and the parish information page later. Without the setting, the footer says "Please contact the parish office."
-  - B: only those words until the table exists.
-  - C: a link to the contact page.
-- **B-143, how long a sign-in code works (AUTH-04, 2026-12-30). Needed before Phase 5 is planned:** the rule today is 15 minutes. The OWASP security checklist says 10 at most.
-  - A (recommended): keep 15 and write it down as accepted. Shared hosting can deliver email slowly, and the few tries for each code protect it more.
-  - B: change to 10 minutes.
-- **B-144, who gets "Payment details were changed" (INFO-07, 2026-12-30). Needed before Phase 7:** there can be several IT Admins.
-  - A (recommended): every active IT Admin. A thief with one account cannot hide the change.
-  - B: only the first one.
-  - C: one address in a setting.
-- **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. They are in `OLMCP.Server.Tests/Unit/Shared/Email/Samples/`, with made-up names and links. Open the `.html` files in a browser. The `.txt` files are the plain-text versions. Nothing in them is approved: only you can approve them. The parish contact in the footer is made up and waits for B-142. Please judge these:
+- **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. They are in `OLMCP.Server.Tests/Unit/Shared/Email/Samples/`, with made-up names and links. Open the `.html` files in a browser. The `.txt` files are the plain-text versions. Nothing in them is approved: only you can approve them. The parish contact in the footer is made up and goes away (D-444). Please judge these:
   - The words. All of them are a draft.
   - The button in the two notices. D-421 asks for one code or one button, and a notice needs no action. So "Your email address was changed" has "Contact the parish", and "The payment details were changed" has "Look at the Give page".
-  - A line for people who did not ask. The password, invitation and confirm emails have none today. A (recommended): add "If you did not ask for this, you can ignore this email." to the password and confirm emails. B: leave them as they are.
+  - The line for people who did not ask is decided (D-448).
 - **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. It is a draft. To approve it, you give a date for its approval line, or you say what to correct. Only you can do this. Phase 5 is not planned before that (D-425). Please judge these:
   - The risks that stay. None of them is accepted. Say yes or no to each: emailed codes are a weaker second step than an app (D-15 chose this, but does not say that you accept the risk); a false sign-in page; the same email more than once after a crash, a database failure or a slow mail server (up to 3 or 5 times); emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup, or in the table without an end if the mail settings are missing; the test inbox program in CI; two app copies that each go one over the hourly limit; a role name that the build does not see (B-151); a private value that the cleaners miss (B-152); two ways of saving that the audit check does not fully see (B-153); a very low email limit (B-154); a code that waits after a database fault (B-156).
-  - The open questions B-143 (how long a code works), B-144 (who gets the payment notice), B-148 (a long token in a page address in the log) and B-157 (IT Admins and emailed codes).
   - Three risks also stand in the security check as "not accepted": the test inbox program in CI (T-04-17), direct access to the database (T-04-37) and an email sent twice (T-04-42).
   - The count "Open holes: 1". It is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45, D-424). If it has none, a private advisory is waiting to be written. Nothing was sent to GitHub.
   - A (recommended): read it, answer the points above, then give the date.
   - B: give the date now and leave the listed risks as "proposed". Phase 5 can then be planned, but those risks stay undecided.
   - C: ask for changes first.
-- **B-147, does "Confirm your new email address" go first near the hourly limit? (Phase 4, D-413, 2026-12-31). Needed before Phase 5 is planned:** D-413 names only codes and resets. The build follows that, so this email waits when the hour is almost full. A person may be waiting for it.
-  - A (recommended): let it go first too, like a code. It already retries like one (D-426). The change is small.
-  - B: keep it waiting, as D-413 says today.
-- **B-148, a long token in a page address in the log (Phase 4, SEC-10, 2026-12-31). Needed before Phase 5 is planned:** the log cleaner removes long tokens everywhere except in the path of a request. A test from an earlier phase keeps the first 200 letters of a long path. Our own links do not put the token there.
-  - A (recommended): keep it so. The log stays useful for finding faults, and our tokens never reach that place.
-  - B: remove them there too, and change that test. It is stricter, but some normal long addresses become unreadable in the log.
-- **B-149, how strict is the audit check? (Phase 4, D-408, 2026-12-31). Can wait for your review of the phase:** D-408 asks for an entry with each change. The build also asks that the entry names every changed field.
-  - A (recommended): keep the stricter check. An old entry then cannot cover a new change.
-  - B: only ask for an entry for the same item.
-- **B-150, one server test failed once and its name was lost (Phase 4, plan 04-01, 2026-12-31). Blocks nothing:** the first full run with coverage had 1 failure in 615 tests. My command kept only the end of the output, so the test is not known. Nine later full runs all passed, eight of them with coverage. The failed run also showed a log file that was closed too early. None of the nine later runs shows that.
-  - A (recommended): keep the whole output of every later full run, and repair the test when it fails again. It costs nothing now.
-  - B: spend a task now on running all tests many times until it fails.
-  - Seen again in plan 04-13 (2026-12-31): the message "The log file has been disposed" comes in every full run, also in green ones. The usual test command hides it then, so earlier runs could not show it. Running the built test program prints it. It needs no email worker: it also comes with the worker tests left out. The health tests alone bring it out, about 20 seconds after their last app stopped, but no single one of them does. The lost failure itself has not come back.
-- **B-151, two ways of asking by role name that the build cannot see (Phase 4, ROLE-02, plan 04-02, 2026-12-31). Can wait until the users and roles screens are planned:** the build now stops seven calls that ask for a role by name. It cannot stop code that compares the text of a role name, or that reads a role name out of the sign-in details ("claims"). No code does either today.
-  - A (recommended): leave it, and let code review catch it. It costs nothing.
-  - B: when those screens are built, also stop every reading of a role name, with a named exception for each screen that shows it. It is stricter, but adds exceptions to look after.
-- **B-152, a private value inside an object written as text (Phase 4, SEC-10, plan 04-03, 2026-12-31). Can wait for your review of the phase:** the log cleaner knows a private value by the name of its field or by its shape. A whole object can end up in the log as one piece of text. The field names are then inside the text, so a short password there is not seen. Email addresses, links and long tokens are still removed. No code writes such an object today.
-  - A (recommended): leave it. The first rule stays: never log such a value. It costs nothing.
-  - B: also remove what follows a private name inside any text. It is stricter, but it can hide harmless words.
-- **B-153, two unusual ways to save that the audit check does not fully see (Phase 4, D-408, plan 04-10, 2026-12-31). Can wait for your review of the phase:** the check learns what changed by comparing an object with what was read from the database. Code can also build an object itself and save it without reading it first. The two usual ways of doing that are now refused without an entry. Two unusual ways are not. First: attach such an object and mark single fields to be written, and it saves with no entry. Second: change such an object again after `Update`, and the entry it needs names only the fields that differ. The bulk copy of the database driver, which only adds rows, is not seen either. No code in the app does any of these today.
-  - A (recommended): also stop the build when the app's own code calls `Attach` or `Update`, so an object is read before it is changed. It is small and closes both for our code. The sign-in library of Phase 5 is not affected.
-  - B: let the app remember which objects it read, and count every written field of any other object. It closes both for any code, but it is more code, and one test of plan 04-06 changes.
-  - C: leave it, and let code review catch it.
-- **B-154, a very low email limit would let invitations use up the room kept for sign-in codes (Phase 4, D-413, plan 04-12, 2026-12-31). Blocks nothing. It matters only with a limit of 20 or less:** the app counts every try of an email that was tried in the last hour, also its older tries. So one invitation can add 5 at once. With the limit of 50 this is safe: invitations and notices cannot push the count above 44, so codes keep room for at least 6 sends. With 20 or less they can fill the whole hour, and a sign-in code then waits up to an hour.
-  - A (recommended): leave it. Look again only if the real limit of the mail host, known in Phase 6, is 20 or less. It costs nothing now.
-  - B: do not accept a limit under 21. It is a small change, but a lower real limit could then not be set.
-  - C: keep a record of each try, so the count is exact. It needs a database change.
-- **B-155, one server test failed once because the local database dropped the connection (Phase 4, plan 04-13, 2026-12-31). Blocks nothing:** `LogSafetyTests.ARefusedLoginIsLoggedWithoutTheNames` failed in one full run of six with the message "The database is not named: number 233." Number 233 means that the database server closed the connection before it answered. The test expects a refused login. It passed three times alone.
-  - A (recommended): leave it and watch. It has happened once, and the cause is outside the code under test. It costs nothing.
-  - B: let the test try its two refused logins again when the server drops the connection. It is a small change to an older test.
-- **B-156, should a save end a long pause of the email worker? (Phase 4, MAIL-03, plan 04-13, 2026-12-31). Needed before Phase 5 is planned:** when a pass fails, the worker waits 1, 2, 4, 8 and then 15 minutes, as planned. A save does not cut that wait short. So after a long database fault, a sign-in code asked just after it could wait up to 15 minutes, which is as long as the code works.
-  - A (recommended): a save ends the pause early. A save that works shows that the database is back. The change is small. A fault that stays would then log one line more for each such save.
-  - B: keep it as built. The pauses stay exactly as planned and the log stays smallest.
-  - C: keep the pauses, but never longer than 2 minutes. A long fault then writes about 7 times as many lines.
-- **B-157, may an IT Admin who has an authenticator app still sign in with an emailed code? (Phase 5, AUTH-02, AUTH-15, 2026-12-31). Needed before Phase 5 is planned:** D-15 says that IT Admins must set up the app. No ruling says that emailed codes then stop working for them. If they still work, the app does not protect an IT Admin account from someone who reads the mailbox.
-  - A (recommended): no. After the setup, an IT Admin uses the app or a recovery code only. It is the safer rule for the strongest accounts.
-  - B: yes, either one works. It is easier when a phone is lost, but the app then adds little safety.
-- **B-158, a deleted role can leave an entry without its permissions (Phase 4, review WR-01, 2026-12-31). Needed before roles can be deleted (Phase 6):** the database removes a role's permissions by itself. If the code has not read them first, the audit entry does not say which ones were lost. No code deletes a role today.
-  - A (recommended): the database stops removing them by itself. A delete that has not read them then fails, and a test shows it. It changes one rule in the database. No data is lost.
-  - B: the audit writer reads them itself before it records a delete. The database stays as it is, but the writer does more work.
-- **B-159, an audit entry with no change behind it can be saved (Phase 4, D-408, review WR-02, 2026-12-31). Needed before the first screen that changes audited data:** the check makes sure that every change has an entry. It does not ask whether every entry has a change. After a save that failed, a second save could keep the old entry, and the log would tell of a change that did not happen. No code does this today.
-  - A (recommended): refuse such an entry too. It is stricter than D-408 asks, and the log then tells only what happened.
-  - B: throw away the waiting entries when a save fails. It is softer, but an entry for a field that was set back is still kept.
-  - C: leave it, and let code review catch it.
-- **B-160, a web address typed as a name can become a link in our emails (Phase 4, review IN-08, 2026-12-31). Needed before names can be typed (Phase 5 or 6):** a name cannot add HTML to an email. But many mail apps turn a typed web address into a link. A name has no length limit either. Nobody can type a name today.
-  - A (recommended): check names where they are saved: no web address, no hidden characters, and a length limit. It helps every screen, not only emails.
-  - B: leave the name out of the notice to an old address. It changes a text that waits in B-145.
-  - C: both.
-- **B-161, may the limits on "Forgot password" come with Phase 5? (Phase 4, threat T-04-44, SEC-07, 2026-12-31). Needed before Phase 5 is planned:** someone could use "Forgot password" to use up the emails of the hour. The limits against it stand in SEC-07, which is planned for Phase 5, together with the page itself. The page does not exist, so nobody can do this today. The security check rates it high, and wants your ruling that it moves. Until then, the check of Phase 4 stays open.
-  - A (recommended): yes. Phase 5 builds the page and the limits together, and the page does not ship without them.
-  - B: no. Build the limits now, before the page. They could not be tried out on a real page.
-- **B-162, do the limits named in the threat model count as holes? (Phase 4, D-424, 2026-12-31). Needed before this branch is pushed:** D-424 keeps holes that are not fixed out of public files. The threat model, this backlog and the review name what some defenses do not cover (B-148, B-151 to B-154, B-156, B-158 to B-161). A stranger can use none of them today. Nothing of this branch is on GitHub yet, and what is pushed cannot be taken back.
-  - A (recommended): they are not holes. They are limits that matter only for code that is not written yet, and later plans need to read about them.
-  - B: they are holes. Move the details to a private GitHub advisory and leave only a count. The branch history then also has to be cleaned before the push.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
@@ -301,6 +222,24 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-134, "Coming soon" beside a notch:** looked at in the phone check of plan 06-02 (D-399).
 - **B-135, "Open the website" pressed twice:** it stays as it is (D-400).
 - **B-136, two older server tests that wait 0.2 seconds:** the reason stands beside each (D-401).
+- **B-139, which MailKit version:** 5.2.1 now, as an urgent fix (D-431).
+- **B-162, may the public files name limits of our defenses:** yes (D-432).
+- **B-161, limits on "Forgot password":** in Phase 5, with the page (D-433).
+- **B-157, emailed codes for IT Admins:** no, after the app is set up (D-434).
+- **B-143, how long a sign-in code works:** 15 minutes, as an accepted risk (D-435).
+- **B-147, "Confirm your new email address" near the limit:** goes first too (D-436).
+- **B-148, a long token in a page address in the log:** it stays (D-437).
+- **B-156, a save during a long pause:** ends the pause (D-438).
+- **B-158, permissions of a deleted role:** a delete that has not read them fails (D-439).
+- **B-159, an entry with no change behind it:** refused (D-440).
+- **B-160, a web address typed as a name:** refused where names are saved (D-441).
+- **B-140, how the app knows that it is the live site:** a setting, and no email without it (D-442).
+- **B-144, who gets "Payment details were changed":** every active IT Admin (D-443).
+- **B-142, the contact in the email footer:** only "Please contact the parish office." for now (D-444).
+- **B-141, the dev command:** `node tools/dev.mjs` (D-445).
+- **B-149, how strict the audit check is:** it stays strict (D-446).
+- **B-153, two unusual ways to save:** the build stops them (D-447).
+- **B-150, B-151, B-152, B-154 and B-155, five small points:** nothing changes now (D-449).
 
 ## Good to know
 

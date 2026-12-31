@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T04:09:53-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T06:26:13-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -45,7 +45,7 @@
 - [ ] **AUTH-01**: Identity uses ASP.NET Core Identity.
 - [ ] **AUTH-02**: After a correct password, sign-in completes only with a second step: a 6-digit code sent by email, or the authenticator app or a recovery code (AUTH-15). [D-15]
 - [ ] **AUTH-03**: The code comes from a cryptographic random number generator.
-- [ ] **AUTH-04**: The code expires after 15 minutes and works once.
+- [ ] **AUTH-04**: The code expires after 15 minutes and works once. [D-435]
 - [ ] **AUTH-05**: The code is stored only as a hash and never appears in logs.
 - [ ] **AUTH-06**: Password and code attempts are rate-limited to 10 a minute for each address, and the account locks for 15 minutes after 5 wrong passwords or codes. [D-14]
 - [ ] **AUTH-07**: "Forgot password" on the login page works by email only, through a single-use link that expires after 30 minutes. [D-14]
@@ -56,7 +56,7 @@
 - [ ] **AUTH-12** (derived): A password change or reset ends every other session.
 - [ ] **AUTH-13** (derived): Two browser tabs that refresh at the same moment do not sign the user out.
 - [ ] **AUTH-14** (derived): Sign-ins survive app restarts and deploys, so the Data Protection keys are stored outside the folder that a deploy replaces.
-- [ ] **AUTH-15**: A user can set up an authenticator app and one-time recovery codes. IT Admins must do so. It works when email is down. [D-15]
+- [ ] **AUTH-15**: A user can set up an authenticator app and one-time recovery codes. IT Admins must do so, and emailed codes then no longer work for them. It works when email is down. [D-15, D-434]
 - [ ] **AUTH-16**: A user can request a new emailed code after 60 seconds. The new code cancels the old one. [D-16]
 - [ ] **AUTH-17**: Role changes, payment detail changes and other sensitive actions ask for the password again. [D-17, D-30]
 - [ ] **AUTH-18**: Sign-in is held only in `HttpOnly` cookies, with the site and API on one origin. Page scripts can never read them. [D-18]
@@ -111,7 +111,7 @@
 - [ ] **INFO-04**: The page shows "Unsaved changes" or "All changes saved", and who last saved it and when.
 - [ ] **INFO-05**: One admin destination, "Pages and Links", lets staff edit all remaining public content: Plan a Visit, About, Privacy, the four sacrament pages, Mass Intentions, Give, and the link destinations. [D-08, D-19, D-33]
 - [ ] **INFO-06**: Addresses use street, barangay, city or municipality, province and ZIP code. Phone fields accept Philippine mobile and landline numbers, with or without +63. [D-09]
-- [ ] **INFO-07**: Changing payment details on the Give page asks for the password again and emails the IT Admin. [D-30]
+- [ ] **INFO-07**: Changing payment details on the Give page asks for the password again and emails every active IT Admin. [D-30, D-443]
 - [ ] **INFO-08**: Staff can mark each news post, notice and page as English or Filipino. English is the default. [D-32]
 
 ### Mass schedule

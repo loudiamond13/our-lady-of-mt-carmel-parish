@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T23:27:32-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T06:26:13-06:00*
 
 ## What This Is
 
@@ -561,6 +561,25 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-428 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 is approved, with `Microsoft.Extensions.Identity.Stores` 10.0.16 that it brings in. Both may be added in Phase 4 if the plans need them (owner, 2026-12-30) | AUTH-01, ROLE-02, SUP-04 | MIT, released 2026-12-08, not deprecated, no known security problem in this version. 10.0.15 has one |
 | D-429 | The notice to an old email address keeps that address in its own waiting row. It is erased as soon as the email is sent or finally fails. No other email row holds an address (owner, 2026-12-30) | D-409, ACCT-07 | An exception to D-409. The address is kept for the shortest time |
 | D-430 | While the owner is away, Phase 4 is researched, planned, checked and then built on its branch, as far as nothing needs the owner. Questions, approvals and manual checks go to the backlog. No push and no merge (owner, 2026-12-30) | Phase 4 | The owner reviews the backlog on return |
+| D-431 | MailKit 5.2.1 and MimeKit.Core 5.2.1 are approved now, as an urgent security fix. D-415 no longer counts (owner, 2026-12-31) | D-24, D-415, MAIL-04 | It fixes every published problem. Looked up again on 2026-12-31: no known problem, MIT, not deprecated, not withdrawn, 3 days old. The one open bug report is about reading HTML emails, which the app does not do |
+| D-432 | The public files may name the limits of our defenses that B-162 lists. They do not count as holes under D-424 (owner, 2026-12-31) | D-424 | They matter only for code that is not written yet, and later plans need to read about them |
+| D-433 | The limits on "Forgot password" are built in Phase 5, together with the page. The page does not ship without them (owner, 2026-12-31) | SEC-07, T-04-44 | The page does not exist yet |
+| D-434 | After the setup of the authenticator app, an IT Admin signs in with the app or a recovery code only. An emailed code no longer works for them (owner, 2026-12-31) | D-15, AUTH-02, AUTH-15 | A person who reads the mailbox still cannot get in |
+| D-435 | A sign-in code keeps working for 15 minutes. That it is longer than the 10 minutes of ASVS 5.0, 6.5.5 is an accepted risk (owner, 2026-12-31) | AUTH-04 | Shared hosting can deliver email slowly, and the few tries protect the code more |
+| D-436 | "Confirm your new email address" also goes first near the hourly email limit, like sign-in codes and resets (owner, 2026-12-31) | D-413, D-426 | A person may be waiting for it |
+| D-437 | The log keeps a long token that stands in the path of a request (owner, 2026-12-31) | SEC-10 | The log stays useful, and our own links never put a secret there |
+| D-438 | A saved email ends a long pause of the email worker early (owner, 2026-12-31) | MAIL-03 | A save that works shows that the database is back |
+| D-439 | The database no longer removes the permissions of a deleted role by itself. A delete that has not read them first fails (owner, 2026-12-31) | D-404, AUDIT-03 | The audit entry then always holds them. No data is lost |
+| D-440 | The app refuses to save an audit entry of an item when no change of that item is saved with it (owner, 2026-12-31) | D-408, AUDIT-04 | The log tells only what happened |
+| D-441 | Names are checked where they are saved: no web address, no hidden characters, and a length limit. This is built with the first form that takes a name (owner, 2026-12-31) | ACCT-02, MAIL-05 | It helps every screen, not only emails |
+| D-442 | A setting on the host says "this is the live site". Without it the site stays up, sends no email, and the log says why (owner, 2026-12-31) | D-417, D-418 | Nothing is sent when in doubt. It is already built so |
+| D-443 | Every active IT Admin gets "Payment details were changed" (owner, 2026-12-31) | INFO-07 | A thief with one account cannot hide the change |
+| D-444 | Until the parish information page exists, the footer of an email says only "Please contact the parish office." (owner, 2026-12-31) | D-427 | The owner chose it over a setting on the host |
+| D-445 | The dev command of D-419 is `node tools/dev.mjs`. It starts the test inbox and the app, and stops both. F5 still works (owner, 2026-12-31) | D-419 | F5 cannot start and stop a second program cleanly |
+| D-446 | The audit check stays strict: an entry must name every field that changed (owner, 2026-12-31) | D-408 | An old entry cannot cover a new change |
+| D-447 | The build stops when the app's own code calls `Attach` or `Update` (owner, 2026-12-31) | D-408, AUDIT-04 | It closes two unusual ways of saving that the audit check does not fully see |
+| D-448 | The emails about a new password and about a new address also say "If you did not ask for this, you can ignore this email." The rest of the six emails still waits for the owner (owner, 2026-12-31) | D-422, MAIL-05 | People who did not ask know what to do |
+| D-449 | These five points stay as they are. Nothing is changed for them now (owner, 2026-12-31) | B-150, B-151, B-152, B-154, B-155 | Each is rare or has no code that meets it today |
 
 ### Follow-on effects to carry into requirements
 
