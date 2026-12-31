@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
 status: executing
-stopped_at: Completed 04-06-PLAN.md
-last_updated: "2026-12-31T08:00:27.713Z"
+stopped_at: Completed 04-07-PLAN.md
+last_updated: "2026-12-31T08:12:14.730Z"
 last_activity: 2026-12-31
 last_activity_desc: Phase 4 execution started
-state_head: d695ac200868c5d1722158ba286481c27dc218f7
+state_head: ee9697b3e3f14adb2a2706acf179a04d349d1620
 progress:
   total_phases: 12
   completed_phases: 3
   total_plans: 101
-  completed_plans: 90
+  completed_plans: 91
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-31T02:00:38-06:00"
+updated: "2026-12-31T02:12:22-06:00"
 ---
 
 # Project State
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-26)
 ## Current Position
 
 Phase: 4 (Roles data, audit writer and email) — EXECUTING
-Plan: 7 of 15
+Plan: 8 of 15
 Status: Ready to execute
 Last activity: 2026-12-31 — Phase 4 execution started
 
@@ -147,6 +147,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 04 P04 | 6min | 3 tasks | 18 files |
 | Phase 04 P05 | 6min | 2 tasks | 4 files |
 | Phase 4 P06 | 8 min | 2 tasks | 11 files |
+| Phase 04 P07 | 10min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -348,6 +349,8 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 04]: Plan 05: only Mailpit is skipped when already installed; a note beside it holds both checksums. The scanner rule allows two exact install lines, no pattern.
 - [Phase 4]: 04-06: an added or deleted item always gets an audit entry, also when no field is left to name
 - [Phase 4]: 04-06: the audit action code is cleaned like a name, and a job entry for an unknown kind throws
+- [Phase 04]: Provisional (B-140): the live site is Production with Mail:LiveSite set to yes, in MailSettings.IsLiveSite
+- [Phase 04]: No mail server setting has a default. A missing part makes emails wait, and a non-Production run refuses another machine
 
 ### Pending Todos
 
@@ -403,6 +406,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T08:00:26.249Z
-Stopped at: Completed 04-06-PLAN.md
+Last session: 2026-12-31T08:12:13.221Z
+Stopped at: Completed 04-07-PLAN.md
 Resume file: None

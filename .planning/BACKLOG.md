@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T01:38:49-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T02:11:26-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -14,6 +14,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended, planned for now because it sends nothing when in doubt): a setting on the host says "this is the live site". Without it, the site stays up, sends no email and the log says why. In development and tests, a mail server on another machine still stops the start.
   - B: the same setting, but the app does not start without it. A forgotten setting then takes the site down.
   - C: treat every "Production" run as live. A test could then send real email.
+  - Built as A for now, only provisionally (plan 04-07, 2026-12-31). B or C is a small change in `MailSettings.cs`.
 - **B-141, the "dev command" of D-419 (Phase 4, 2026-12-30). Blocks only that command:** there is none today. You press F5 or use `dotnet run`, and neither can start and stop a second program cleanly.
   - A (recommended): a new command, `node tools/dev.mjs`, starts the test inbox and the app and stops both. F5 still works. Emails then wait until the inbox runs.
   - B: the app starts the inbox itself in development. It works with F5, but puts test code into the server.
