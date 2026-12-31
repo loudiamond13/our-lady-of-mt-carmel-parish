@@ -68,6 +68,26 @@ internal sealed partial class EmailSending(
         return null;
     }
 
+    // Why emails cannot go, as a sentence for the log. Null: nothing stands in their way.
+    public async Task<string?> WhyHeldAsync()
+    {
+        if (!settings.MaySend)
+        {
+            return settings.WhyNot;
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        if (scope.ServiceProvider.GetService<IEmailSender>() is null)
+        {
+            return "The app has no part that sends email, so emails wait.";
+        }
+
+        return !link.Ready && scope.ServiceProvider.GetServices<IEmailHandler>()
+            .Any(handler => EmailRules.ByKind.TryGetValue(handler.Kind, out var rule) && rule.NeedsLink)
+            ? "Site:Address is missing or wrong, so emails with a link wait."
+            : null;
+    }
+
     // The other kinds stay waiting: no sender, no handler, or a link that cannot be made yet.
     private async Task<string[]> SendableKindsAsync()
     {

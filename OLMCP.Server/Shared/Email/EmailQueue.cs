@@ -1,14 +1,14 @@
+using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
 using OLMCP.Server.Data.Email;
 
 namespace OLMCP.Server.Shared.Email;
 
 // The one way to ask for an email. It only adds a row to the context, so the caller's save
-// stores the email together with its change. No mail server is involved here.
+// stores the email together with its change. No mail server is involved here. After that save
+// the worker is woken.
 internal sealed class EmailQueue(AppDbContext db, TimeProvider clock, EmailWakeUp? wakeUp = null)
 {
-    private readonly EmailWakeUp? wakeUp = wakeUp;
-
     public void Add(string kind, Guid? accountId, Guid? reference)
     {
         if (!EmailKind.All.Contains(kind))
@@ -22,6 +22,7 @@ internal sealed class EmailQueue(AppDbContext db, TimeProvider clock, EmailWakeU
         }
 
         db.Add(Waiting(kind, accountId, reference));
+        WakeAfterTheSave();
     }
 
     // The only way an address gets into a row (D-429).
@@ -33,6 +34,20 @@ internal sealed class EmailQueue(AppDbContext db, TimeProvider clock, EmailWakeU
 
         var row = db.Add(Waiting(EmailKind.AddressChanged, accountId, reference));
         row.Property(email => email.OldAddress).CurrentValue = address;
+        WakeAfterTheSave();
+    }
+
+    // EF Core raises this only for a save that worked. Removed first, so it is there once.
+    private void WakeAfterTheSave()
+    {
+        db.SavedChanges -= Wake;
+        db.SavedChanges += Wake;
+    }
+
+    private void Wake(object? sender, SavedChangesEventArgs saved)
+    {
+        db.SavedChanges -= Wake;
+        wakeUp?.Call();
     }
 
     // Due at once.

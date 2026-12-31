@@ -110,6 +110,41 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         Assert.DoesNotContain(logs.Entries, one => one.Level >= LogLevel.Error);
     }
 
+    // Nothing listens at the address. The app starts, answers and stops, and the worker waits longer each time.
+    [Fact]
+    public async Task WithADatabaseThatCannotBeReachedTheAppRunsOnAndTheWorkerWaits()
+    {
+        var clock = new SleepingClock();
+        var logs = new CapturedLogs();
+        await using var app = new TestApp(builder =>
+        {
+            builder.UseEnvironment("Testing");
+            builder.UseWebRoot(AppFactory.EmptyWebRoot());
+            builder.UseSetting(
+                "ConnectionStrings:AppDb",
+                "Server=127.0.0.1,1;Database=no-such-database;Integrated Security=true;Connect Timeout=2");
+            builder.ConfigureServices(services =>
+            {
+                services.AddSingleton<Serilog.Core.ILogEventSink>(logs);
+                services.AddSingleton<TimeProvider>(clock);
+            });
+        })
+        {
+            RunEmailWorker = true,
+        };
+        using var client = app.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+
+        Assert.Equal(Minutes(1), await clock.SleepAsync());
+        Assert.Equal(Minutes(2), await clock.AfterAsync(Minutes(1)));
+        using var answer = await client.GetAsync("/api/v1/nothing", Cancel);
+        var worker = Worker(app.Services);
+        await worker.StopAsync(Cancel);
+
+        Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
+        Assert.True(worker.ExecuteTask!.IsCompletedSuccessfully);
+        Assert.Equal(2, logs.Entries.Count(one => one.Message == PassFailed));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -179,8 +214,8 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         await stopping.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
         Assert.True(worker.ExecuteTask!.IsCompletedSuccessfully);
         Assert.DoesNotContain(app.Logs.Entries, one => one.Level >= LogLevel.Error);
-        // Let go, so that nothing is left waiting.
-        never.SetResult(null);
+        // Let go as cancelled, so that the left pass ends and writes nothing.
+        never.SetCanceled(Cancel);
     }
 
     [Fact]

@@ -3,10 +3,14 @@ namespace OLMCP.Server.Shared.Email;
 // Sends the waiting emails in the background of the app, and removes the old ones.
 // No error here stops the app.
 internal sealed partial class EmailWorker(
-    EmailSending sending, EmailCleanUp cleanUp, IConfiguration configuration, TimeProvider clock,
-    ILogger<EmailWorker> logger) : BackgroundService
+    EmailSending sending, EmailCleanUp cleanUp, EmailWakeUp wakeUp, IConfiguration configuration,
+    TimeProvider clock, ILogger<EmailWorker> logger) : BackgroundService
 {
-    private static readonly TimeSpan Sleep = TimeSpan.FromMinutes(1);
+    // So a row that another copy of the app added is found.
+    private static readonly TimeSpan LongestSleep = TimeSpan.FromMinutes(1);
+
+    // So nothing can make the worker spin.
+    private static readonly TimeSpan ShortestSleep = TimeSpan.FromSeconds(1);
 
     // After a failed pass, and then after each further one.
     private static readonly TimeSpan[] Pauses = [.. new[] { 1, 2, 4, 8, 15 }.Select(m => TimeSpan.FromMinutes(m))];
@@ -17,6 +21,9 @@ internal sealed partial class EmailWorker(
     private static readonly TimeSpan CleanUpEvery = TimeSpan.FromDays(1);
 
     private DateTimeOffset nextCleanUp;
+
+    // Logged, and not to be logged again until it changes (D-418).
+    private string? why;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -31,9 +38,10 @@ internal sealed partial class EmailWorker(
         {
             try
             {
-                await UntilStoppedAsync(Task.Run(() => PassAsync(stoppingToken), CancellationToken.None), stoppingToken);
+                var next = await UntilStoppedAsync(
+                    Task.Run(() => PassAsync(stoppingToken), CancellationToken.None), stoppingToken);
                 failed = 0;
-                await Task.Delay(Sleep, clock, stoppingToken);
+                await wakeUp.WaitAsync(SleepUntil(next), clock, stoppingToken);
             }
             // Whatever ends the pass of an app that stops is not an error.
             catch (Exception) when (stoppingToken.IsCancellationRequested)
@@ -50,26 +58,48 @@ internal sealed partial class EmailWorker(
         }
     }
 
-    private async Task PassAsync(CancellationToken cancel)
+    private async Task<DateTimeOffset?> PassAsync(CancellationToken cancel)
     {
-        await sending.RunOnceAsync(cancel);
+        Say(await sending.WhyHeldAsync());
+        var next = await sending.RunOnceAsync(cancel);
         if (clock.GetUtcNow() >= nextCleanUp)
         {
             await cleanUp.RunAsync(cancel);
             nextCleanUp = clock.GetUtcNow() + CleanUpEvery;
         }
+
+        return next;
+    }
+
+    private void Say(string? reason)
+    {
+        if (reason is not null && reason != why)
+        {
+            LogCannotSend(logger, reason);
+        }
+
+        why = reason;
+    }
+
+    // Until the time that the pass gave, between the shortest and the longest sleep.
+    private TimeSpan SleepUntil(DateTimeOffset? next)
+    {
+        var left = next - clock.GetUtcNow() ?? LongestSleep;
+        var sleep = TimeSpan.FromTicks(Math.Clamp(left.Ticks, ShortestSleep.Ticks, LongestSleep.Ticks));
+        // A timer counts whole milliseconds, so a part of one is rounded up.
+        return TimeSpan.FromMilliseconds(Math.Ceiling(sleep.TotalMilliseconds));
     }
 
     // A call to a silent database can go on long after it is cancelled, so a stop does not wait for it for ever.
-    private async Task UntilStoppedAsync(Task pass, CancellationToken stop)
+    private async Task<T> UntilStoppedAsync<T>(Task<T> pass, CancellationToken stop)
     {
         try
         {
-            await pass.WaitAsync(stop);
+            return await pass.WaitAsync(stop);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
-            await pass.WaitAsync(StopLimit, clock, CancellationToken.None);
+            return await pass.WaitAsync(StopLimit, clock, CancellationToken.None);
         }
     }
 
