@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using OLMCP.Server.Data;
 using OLMCP.Server.Data.Roles;
 using Xunit;
@@ -40,5 +41,44 @@ public sealed class TrackerWriteTests
         db.ChangeTracker.TrackGraph(role, node => { });
     }
 
-    private static List<string> Writes(Assembly code) => [];
+    // Every call of one of them in an assembly, as the type and the name.
+    private static List<string> Writes(Assembly code)
+    {
+        using var file = new PEReader(File.OpenRead(code.Location));
+        var metadata = file.GetMetadataReader();
+        var found = new List<string>();
+        foreach (var handle in metadata.MemberReferences)
+        {
+            var member = metadata.GetMemberReference(handle);
+            var name = metadata.GetString(member.Name);
+            if (Unsafe.Contains(name) && TypeOf(metadata, member.Parent) is { } type
+                && metadata.GetString(type.Namespace) == typeof(EntityEntry).Namespace)
+            {
+                found.Add($"{metadata.GetString(type.Name)}.{name}");
+            }
+        }
+
+        return found;
+    }
+
+    private static TypeReference? TypeOf(MetadataReader metadata, EntityHandle parent)
+    {
+        if (parent.Kind == HandleKind.TypeSpecification)
+        {
+            var spec = metadata.GetTypeSpecification((TypeSpecificationHandle)parent);
+            var signature = metadata.GetBlobReader(spec.Signature);
+            if (signature.ReadSignatureTypeCode() != SignatureTypeCode.GenericTypeInstance)
+            {
+                return null;
+            }
+
+            // Then whether it is a class, then the type itself.
+            signature.ReadByte();
+            parent = signature.ReadTypeHandle();
+        }
+
+        return parent.Kind == HandleKind.TypeReference
+            ? metadata.GetTypeReference((TypeReferenceHandle)parent)
+            : null;
+    }
 }
