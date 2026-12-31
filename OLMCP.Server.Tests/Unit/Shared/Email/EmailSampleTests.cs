@@ -13,7 +13,6 @@ public sealed partial class EmailSampleTests
     private const string Name = "Maria";
     private const string Code = "000000";
     private const string Role = "Parish Admin";
-    private const string Contact = "Parish office, office@example.test";
     private const string Site = "https://example.test";
 
     private static readonly string[] Kinds =
@@ -144,7 +143,7 @@ public sealed partial class EmailSampleTests
     public void AnInvitationWithoutARoleIsRefused()
     {
         var error = Assert.Throws<ArgumentException>(
-            () => EmailTexts.Invitation(Name, " ", $"{Site}/invitation#sample-token", "72 hours", Contact));
+            () => EmailTexts.Invitation(Name, " ", $"{Site}/invitation#sample-token", "72 hours"));
 
         Assert.Equal("role", error.ParamName);
     }
@@ -163,15 +162,14 @@ public sealed partial class EmailSampleTests
     // The times are those of the rules today. They are inputs, so a new rule changes no text.
     private static WrittenEmail Write(string kind, string? firstName = Name, string? worksFor = null) => kind switch
     {
-        "sign-in-code" => EmailTexts.SignInCode(firstName, Code, worksFor ?? "15 minutes", Contact),
-        "new-password" => EmailTexts.NewPassword(
-            firstName, $"{Site}/new-password#sample-token", worksFor ?? "30 minutes", Contact),
+        "sign-in-code" => EmailTexts.SignInCode(firstName, Code, worksFor ?? "15 minutes"),
+        "new-password" => EmailTexts.NewPassword(firstName, $"{Site}/new-password#sample-token", worksFor ?? "30 minutes"),
         "invitation" => EmailTexts.Invitation(
-            firstName, Role, $"{Site}/invitation#sample-token", worksFor ?? "72 hours", Contact),
+            firstName, Role, $"{Site}/invitation#sample-token", worksFor ?? "72 hours"),
         "confirm-address" => EmailTexts.ConfirmAddress(
-            firstName, $"{Site}/confirm-address#sample-token", worksFor ?? "24 hours", Contact),
-        "address-changed" => EmailTexts.AddressChanged(firstName, $"{Site}/contact", Contact),
-        "payment-details-changed" => EmailTexts.PaymentDetailsChanged(firstName, $"{Site}/give", Contact),
+            firstName, $"{Site}/confirm-address#sample-token", worksFor ?? "24 hours"),
+        "address-changed" => EmailTexts.AddressChanged(firstName, $"{Site}/contact"),
+        "payment-details-changed" => EmailTexts.PaymentDetailsChanged(firstName, $"{Site}/give"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

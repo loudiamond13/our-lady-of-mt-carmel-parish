@@ -19,14 +19,14 @@ internal sealed record EmailContent
     public string? Link { get; init; }
 
     public required string Note { get; init; }
-
-    public required string Contact { get; init; }
 }
 
 // Writes both versions from the same parts, so they cannot drift apart. Every value in the HTML is encoded.
 internal static class EmailLayout
 {
+    // The footer of every email (D-427, D-444).
     private const string Replies = "Nobody reads replies to this email.";
+    private const string Contact = "Please contact the parish office.";
     private const string Font = "font-family:'Red Hat Text',Arial,sans-serif;";
     private const string Paragraph = "margin:0 0 16px;";
 
@@ -41,8 +41,7 @@ internal static class EmailLayout
             Needed(content.Text, nameof(content.Text), "text"),
             code,
             ButtonOf(content, code),
-            Needed(content.Note, nameof(content.Note), "note"),
-            Needed(content.Contact, nameof(content.Contact), "parish contact"));
+            Needed(content.Note, nameof(content.Note), "note"));
         return new(heading, PlainText(parts), Html(parts));
     }
 
@@ -94,7 +93,7 @@ internal static class EmailLayout
         parts.Note,
         "",
         Replies,
-        parts.Contact,
+        Contact,
     ]);
 
     // Tables and styles on each part, because many mail apps drop everything else.
@@ -122,7 +121,7 @@ internal static class EmailLayout
         .. parts.Button is { } button ? ButtonAndLink(button) : [LargeCode(parts.Code)],
         Sentence(parts.Note),
         $"""<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #DCE3F0;font-size:14px;">{Encode(Replies)}<br>""",
-        $"{Encode(parts.Contact)}</p>",
+        $"{Encode(Contact)}</p>",
         "</td>",
         "</tr>",
         "</table>",
@@ -168,7 +167,7 @@ internal static class EmailLayout
     private static string Encode(string value) => HtmlEncoder.Default.Encode(value);
 
     private sealed record Parts(
-        string Heading, string Greeting, string Text, string Code, Button? Button, string Note, string Contact);
+        string Heading, string Greeting, string Text, string Code, Button? Button, string Note);
 
     private sealed record Button(string Label, string Link);
 }

@@ -12,4 +12,4 @@ https://example.test/invitation#sample-token
 Only the newest email works.
 
 Nobody reads replies to this email.
-Parish office, office@example.test
+Please contact the parish office.

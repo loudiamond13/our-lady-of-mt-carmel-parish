@@ -5,7 +5,7 @@ internal static class EmailTexts
 {
     private const string NewestOnly = "Only the newest email works.";
 
-    public static WrittenEmail SignInCode(string? firstName, string code, string worksFor, string contact)
+    public static WrittenEmail SignInCode(string? firstName, string code, string worksFor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worksFor);
         return EmailLayout.Write(new()
@@ -16,11 +16,10 @@ internal static class EmailTexts
             Code = code,
             Note = "Use the newest email. If you did not try to sign in, someone may know your password. "
                 + "Set a new password and contact the parish.",
-            Contact = contact,
         });
     }
 
-    public static WrittenEmail NewPassword(string? firstName, string link, string worksFor, string contact)
+    public static WrittenEmail NewPassword(string? firstName, string link, string worksFor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worksFor);
         return EmailLayout.Write(new()
@@ -31,12 +30,10 @@ internal static class EmailTexts
             ButtonLabel = "Choose a new password",
             Link = link,
             Note = NewestOnly,
-            Contact = contact,
         });
     }
 
-    public static WrittenEmail Invitation(
-        string? firstName, string role, string link, string worksFor, string contact)
+    public static WrittenEmail Invitation(string? firstName, string role, string link, string worksFor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(role);
         ArgumentException.ThrowIfNullOrWhiteSpace(worksFor);
@@ -48,11 +45,10 @@ internal static class EmailTexts
             ButtonLabel = "Set your password",
             Link = link,
             Note = NewestOnly,
-            Contact = contact,
         });
     }
 
-    public static WrittenEmail ConfirmAddress(string? firstName, string link, string worksFor, string contact)
+    public static WrittenEmail ConfirmAddress(string? firstName, string link, string worksFor)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(worksFor);
         return EmailLayout.Write(new()
@@ -63,12 +59,11 @@ internal static class EmailTexts
             ButtonLabel = "Confirm this address",
             Link = link,
             Note = NewestOnly,
-            Contact = contact,
         });
     }
 
     // Goes to the old address, so it never names the new one.
-    public static WrittenEmail AddressChanged(string? firstName, string link, string contact) =>
+    public static WrittenEmail AddressChanged(string? firstName, string link) =>
         EmailLayout.Write(new()
         {
             Heading = "Your email address was changed",
@@ -77,10 +72,9 @@ internal static class EmailTexts
             ButtonLabel = "Contact the parish",
             Link = link,
             Note = "If you did not make this change, contact the parish.",
-            Contact = contact,
         });
 
-    public static WrittenEmail PaymentDetailsChanged(string? firstName, string link, string contact) =>
+    public static WrittenEmail PaymentDetailsChanged(string? firstName, string link) =>
         EmailLayout.Write(new()
         {
             Heading = "The payment details were changed",
@@ -89,6 +83,5 @@ internal static class EmailTexts
             ButtonLabel = "Look at the Give page",
             Link = link,
             Note = "Check that they are right.",
-            Contact = contact,
         });
 }

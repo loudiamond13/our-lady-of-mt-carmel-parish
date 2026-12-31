@@ -10,7 +10,7 @@ public sealed partial class EmailLayoutTests
 {
     private const string Parish = "Our Lady of Mt. Carmel Parish";
     private const string Replies = "Nobody reads replies to this email.";
-    private const string Contact = "Parish office, office@example.test";
+    private const string Contact = "Please contact the parish office.";
     private const string Link = "https://example.test/reset?page=1&lang=en#sample-token";
 
     [Fact]
@@ -87,7 +87,6 @@ public sealed partial class EmailLayoutTests
             ButtonLabel = "4" + Planted,
             Link = "https://example.test/5" + Planted,
             Note = "6" + Planted,
-            Contact = "7" + Planted,
         });
         var withCode = EmailLayout.Write(WithCode() with { Code = "8" + Planted });
 
@@ -97,7 +96,7 @@ public sealed partial class EmailLayoutTests
             Assert.DoesNotContain("\"&'", html, StringComparison.Ordinal);
         }
 
-        Assert.Contains("7" + Planted, Seen(email.Html));
+        Assert.Contains("6" + Planted, Seen(email.Html));
         Assert.Contains("8" + Planted, Seen(withCode.Html));
     }
 
@@ -113,12 +112,6 @@ public sealed partial class EmailLayoutTests
         Assert.Contains("Hello Maria Santos,", Lines(email.Text));
         Assert.Contains("Hello Maria Santos,", Seen(email.Html));
     }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("  ")]
-    public void AnEmailWithoutAContactIsRefused(string contact) =>
-        Refused(WithCode() with { Contact = contact }, "Contact", "contact");
 
     [Theory]
     [InlineData(null)]
@@ -201,7 +194,6 @@ public sealed partial class EmailLayoutTests
         Text = "A short text.",
         Code = "000000",
         Note = "A note.",
-        Contact = Contact,
     };
 
     private static EmailContent WithButton() => WithCode() with
