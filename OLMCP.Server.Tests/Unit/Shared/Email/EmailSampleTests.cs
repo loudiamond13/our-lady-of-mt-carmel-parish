@@ -82,7 +82,7 @@ public sealed partial class EmailSampleTests
 
     [Theory]
     [MemberData(nameof(Emails))]
-    public void BothVersionsNameTheParishAndItsContactAndNobodyReadsReplies(string kind)
+    public void BothVersionsNameTheParishAndEndByAskingToContactItsOfficeAsNobodyReadsReplies(string kind)
     {
         var email = Write(kind);
 
@@ -90,10 +90,16 @@ public sealed partial class EmailSampleTests
         {
             Assert.Contains(Parish, version, StringComparison.Ordinal);
             Assert.Contains("Nobody reads replies to this email.", version, StringComparison.Ordinal);
-            Assert.Contains("Parish office, office", version, StringComparison.Ordinal);
+            Assert.DoesNotContain("office@", version, StringComparison.Ordinal);
             Assert.DoesNotContain('\u2013', version);
             Assert.DoesNotContain('\u2014', version);
         }
+
+        // D-444: these two lines are the whole footer.
+        Assert.EndsWith(
+            "\n\nNobody reads replies to this email.\nPlease contact the parish office.\n", email.Text, StringComparison.Ordinal);
+        Assert.Contains(
+            "Nobody reads replies to this email.<br>\nPlease contact the parish office.</p>", email.Html, StringComparison.Ordinal);
     }
 
     [Theory]
