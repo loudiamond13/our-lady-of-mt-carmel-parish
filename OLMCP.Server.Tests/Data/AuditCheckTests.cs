@@ -740,6 +740,107 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal(before, (await EntriesOfAsync(id)).Count);
     }
 
+    // D-455: the values that an entry keeps are the ones that are saved.
+    [Theory]
+    [InlineData("one more permission", "Permissions")]
+    [InlineData("one permission taken back", "Permissions")]
+    [InlineData("every new permission taken back", "Permissions")]
+    [InlineData("one more permission taken away", "Permissions")]
+    [InlineData("another permission instead", "Permissions")]
+    [InlineData("a kept value set back", "HasEveryPermission")]
+    public async Task AnEntryWhoseValuesAreNotTheSavedOnesIsRefused(string what, string field)
+    {
+        var id = await AddRoleWithPermissionsAsync($"Later, {what}");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        var grants = await context.RolePermissions.Where(grant => grant.RoleId == id)
+            .ToDictionaryAsync(grant => grant.Permission, Cancel);
+        var users = new RolePermission { RoleId = id, Permission = Permissions.ViewUsers };
+        var schedule = new RolePermission { RoleId = id, Permission = Permissions.ManageSchedule };
+        role.Name = $"Later, {what}, renamed";
+        switch (what)
+        {
+            case "one more permission":
+                context.Add(users);
+                Record();
+                context.Add(schedule);
+                break;
+            case "one permission taken back":
+                context.AddRange(users, schedule);
+                Record();
+                context.Remove(schedule);
+                break;
+            case "every new permission taken back":
+                context.Add(users);
+                Record();
+                context.Remove(users);
+                break;
+            case "one more permission taken away":
+                context.Remove(grants[Permissions.ManageNews]);
+                Record();
+                context.Remove(grants[Permissions.ManagePages]);
+                break;
+            case "another permission instead":
+                context.Add(users);
+                Record();
+                context.Remove(users);
+                context.Add(schedule);
+                break;
+            default:
+                context.Entry(role).Property(entry => entry.HasEveryPermission).CurrentValue = true;
+                Record();
+                context.Entry(role).Property(entry => entry.HasEveryPermission).CurrentValue = false;
+                break;
+        }
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal(
+            $"An audit entry does not keep the values that are saved. Kind: role. Fields: {field}.", error.Message);
+        Assert.Equal($"Later, {what}", await NameOfAsync(id));
+        Assert.Equal(2, await GrantsOfAsync(id));
+
+        void Record() => Writer(context).Record(role, "recorded too early", Maria);
+    }
+
+    [Fact]
+    public async Task AKeptValueThatChangesAgainAfterItsEntryIsRefused()
+    {
+        var planted = new AuditRules(
+            ItemRule.For<Role>("role", role => role.Id, role => role.Name, keepValues: [nameof(Role.Name)]));
+        var id = await AddRoleAsync("Kept and changed again");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = "Kept and changed once";
+        new AuditWriter(context, new FakeTimeProvider(Noon), planted, new HttpContextAccessor())
+            .Record(role, "role renamed", Maria);
+        AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted);
+        role.Name = "Kept and changed twice";
+
+        var error = Assert.Throws<AuditRefusedException>(
+            () => AuditCheck.RefuseUnrecorded(context.ChangeTracker, planted));
+
+        Assert.Equal("An audit entry does not keep the values that are saved. Kind: role. Fields: Name.", error.Message);
+    }
+
+    [Fact]
+    public async Task AnEntryMadeAfterTheLastChangeIsSavedWithTheSavedValues()
+    {
+        var id = await AddRoleWithPermissionsAsync("Recorded at the end");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        var users = new RolePermission { RoleId = id, Permission = Permissions.ViewUsers };
+        var schedule = new RolePermission { RoleId = id, Permission = Permissions.ManageSchedule };
+        context.AddRange(users, schedule);
+        context.Remove(schedule);
+        Writer(context).Record(role, "recorded at the end", Maria);
+
+        await context.SaveChangesAsync(Cancel);
+
+        var entry = Assert.Single(await EntriesOfAsync(id), row => row.Action == "recorded at the end");
+        Assert.Equal([new("Permissions", null, Permissions.ViewUsers)], entry.Changes);
+    }
+
     [Fact]
     public async Task AJobEntryIsRefusedWhenNothingOfItsKindIsSaved()
     {
