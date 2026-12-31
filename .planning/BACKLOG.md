@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T08:23:26-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T10:50:17-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -9,7 +9,7 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is `.planning/THREAT-MODEL.md`. You accepted its risks (D-451, D-453). It is up to date. Only the date is missing, and only you can give it.
   - A (recommended): give the date.
   - B: ask for changes first.
-  - One check for you: the count "Open holes: 1" is the older private finding of Phase 1 (D-101). The repo does not show that it has a private GitHub advisory (D-45). If it has none, one still has to be written. Nothing was sent to GitHub.
+  - The count "Open holes: 1" is the older private finding of Phase 1 (D-101). It has a private advisory on GitHub since 2026-12-31 (D-465). It is decided with the rate limits in Phase 5.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.

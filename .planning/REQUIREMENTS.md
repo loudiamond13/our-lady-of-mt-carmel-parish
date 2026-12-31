@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T07:30:40-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T10:50:17-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -238,7 +238,7 @@
 - [ ] **SEC-07**: Sign-in and every endpoint that sends email are rate-limited. Emailed codes and links are limited to 1 a minute and 5 an hour for each account. [D-14]
 - [x] **SEC-08**: No secrets in git, ever. The repo is treated as public from day one: no real passwords, connection strings, server or database names, emails or customer data in code, tests or docs. Test values are clearly fake.
 - [ ] **SEC-09** (derived): Rate limits use the visitor's real address behind the host's proxy, and trust forwarded headers only from that proxy.
-- [ ] **SEC-10** (derived): Logs never hold passwords, codes, tokens or full email addresses.
+- [x] **SEC-10** (derived): Logs never hold passwords, codes, tokens or full email addresses.
 - [ ] **SEC-11**: Before launch, an OWASP ZAP scan runs signed in as staff. [D-26 (S-12)]
 
 ### Merge gate
@@ -539,7 +539,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | SEC-07 | Phase 5 | Pending |
 | SEC-08 | Phase 1 | Complete |
 | SEC-09 | Phase 5 | Pending |
-| SEC-10 | Phase 4 | Pending |
+| SEC-10 | Phase 4 | Complete |
 | SEC-11 | Phase 12 | Pending |
 | GATE-01 | Phase 1 | Complete |
 | GATE-02 | Phase 2 | Complete |
