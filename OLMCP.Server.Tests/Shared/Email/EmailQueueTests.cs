@@ -229,6 +229,7 @@ public sealed class EmailQueueTests(OwnDatabase database) : IClassFixture<OwnDat
     [Theory]
     [InlineData("maria.santos")]
     [InlineData("maria.santos@")]
+    [InlineData("maria.santos.@example.test")]
     [InlineData("maria.santos@example.test, juan.cruz@example.test")]
     [InlineData("maria.santos@example.test;juan.cruz@example.test")]
     [InlineData("Maria Santos <maria.santos@example.test>")]

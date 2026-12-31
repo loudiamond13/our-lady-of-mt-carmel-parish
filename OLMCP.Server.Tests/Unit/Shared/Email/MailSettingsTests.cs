@@ -189,6 +189,7 @@ public sealed class MailSettingsTests
     [InlineData("Mail:From", "Planted <no-reply@example.test>")]
     [InlineData("Mail:From", "one@example.test,two@example.test")]
     [InlineData("Mail:From", " no-reply@example.test")]
+    [InlineData("Mail:From", "no-reply.@example.test")]
     [InlineData("Mail:User", null)]
     [InlineData("Mail:Password", null)]
     [InlineData("Mail:Password", "")]
