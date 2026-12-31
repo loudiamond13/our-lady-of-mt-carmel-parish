@@ -77,10 +77,12 @@ public sealed class BannedSymbolTests
     }
 
     [Theory]
+#pragma warning disable RS0030 // Named only to find their lines.
     [InlineData(typeof(TransactionScope))]
     [InlineData(typeof(CommittableTransaction))]
     [InlineData(typeof(IDbContextTransactionManager))]
     [InlineData(typeof(IRelationalTransactionManager))]
+#pragma warning restore RS0030
     public void EveryTypeThatStartsATransactionIsBanned(Type type) => AssertBanned([$"T:{type.FullName}"]);
 
     private static void AssertBanned(List<string> calls)
