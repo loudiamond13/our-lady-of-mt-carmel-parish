@@ -23,6 +23,7 @@ namespace OLMCP.Server.Tests.Email;
 public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDatabase>, IAsyncLifetime
 {
     private const string PassFailed = "A pass of the email worker failed.";
+    private const string CleanUpFailed = "Ended emails could not be removed. The app tries again in an hour.";
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -230,6 +231,51 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
 
         await clock.AfterAsync(TimeSpan.FromDays(1));
         Assert.False(await IsThereAsync(later));
+    }
+
+    [Fact]
+    public async Task ACleanUpThatFailsHoldsNoEmailBackAndIsTriedAgainAfterAnHour()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts();
+        var removal = new Removal { Fails = true };
+        var old = await EndedAsync(Noon.AddDays(-31));
+        await database.AddEmailAsync(EmailKind.SignInCode, Noon.AddSeconds(30));
+        await using var app = App(clock, services => Watched(services, parts, removal));
+        using var client = app.CreateClient();
+
+        // The time of the next email, not the pause after a failed pass.
+        Assert.Equal(TimeSpan.FromSeconds(30), await clock.SleepAsync());
+        await clock.AfterAsync(TimeSpan.FromSeconds(30));
+        Assert.Single(parts.Sender.Sends);
+        var entry = Assert.Single(app.Logs.Entries, one => one.Message == CleanUpFailed);
+        Assert.Equal(LogLevel.Error, entry.Level);
+
+        removal.Fails = false;
+        await clock.AfterAsync(Minutes(58));
+        Assert.Equal(1, removal.Tried);
+        Assert.True(await IsThereAsync(old));
+
+        await clock.AfterAsync(Minutes(2));
+        Assert.Equal(2, removal.Tried);
+        Assert.False(await IsThereAsync(old));
+        Assert.DoesNotContain(app.Logs.Entries, one => one.Message == PassFailed);
+    }
+
+    [Fact]
+    public async Task AStopDuringACleanUpEndsTheWorkerWithNoError()
+    {
+        var clock = new SleepingClock();
+        var removal = new Removal { Hangs = true };
+        await using var app = App(clock, services => Watched(services, new Parts(), removal));
+        using var client = app.CreateClient();
+        await removal.Started.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+        var worker = Worker(app.Services);
+
+        await worker.StopAsync(Cancel);
+
+        Assert.True(worker.ExecuteTask!.IsCompletedSuccessfully);
+        Assert.DoesNotContain(app.Logs.Entries, one => one.Level >= LogLevel.Error);
     }
 
     // The test holds the sender, gets the answer, and only then lets the sender go.
@@ -503,6 +549,12 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         };
     }
 
+    private static void Watched(IServiceCollection services, Parts parts, IInterceptor database)
+    {
+        parts.Into(services);
+        services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(database));
+    }
+
     private static EmailWorker Worker(IServiceProvider services) =>
         services.GetServices<IHostedService>().OfType<EmailWorker>().Single();
 
@@ -611,6 +663,43 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
             if (eventData.CommandSource == CommandSource.LinqQuery && asked.TrySetResult())
             {
                 await answer.Task;
+            }
+
+            return result;
+        }
+    }
+
+    // The removal of ended emails: it can fail, or hang until it is cancelled.
+    private sealed class Removal : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int tried;
+
+        public bool Fails { get; set; }
+
+        public bool Hangs { get; set; }
+
+        public int Tried => Volatile.Read(ref tried);
+
+        public Task Started => started.Task;
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (eventData.CommandSource == CommandSource.ExecuteDelete)
+            {
+                Interlocked.Increment(ref tried);
+                started.TrySetResult();
+                if (Hangs)
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                }
+
+                if (Fails)
+                {
+                    throw new InvalidOperationException("Planted fault.");
+                }
             }
 
             return result;
