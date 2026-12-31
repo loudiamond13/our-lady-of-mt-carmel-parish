@@ -89,6 +89,8 @@ internal sealed class AuditRules(params AuditRule[] rules)
     public IReadOnlyList<AuditFinding> Changed(ChangeTracker tracker)
     {
         tracker.DetectChanges();
+        // The save deletes the rows of a removed item, also those read after its removal. Do it now, to see them (D-439).
+        tracker.CascadeChanges();
         var items = new Dictionary<(string Kind, Guid Id), List<AuditChange>>();
         var rows = new Dictionary<(ChildRule Rule, Guid Parent), (List<string> Old, List<string> New)>();
 
