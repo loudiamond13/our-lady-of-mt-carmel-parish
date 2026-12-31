@@ -626,6 +626,27 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
         Assert.Equal("A job records twice", await NameOfAsync(id));
     }
 
+    // A job entry covers every change of its kind, so the change of that item would be told twice.
+    [Theory]
+    [InlineData("person")]
+    [InlineData("system")]
+    [InlineData("unknown")]
+    public async Task AJobEntryBesideAnEntryOfOneItemOfItsKindIsRefused(string actor)
+    {
+        var id = await AddRoleAsync($"An item and a job, {actor}");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        role.Name = $"An item and a job, {actor}, renamed";
+        Writer(context).Record(role, "recorded for the item", Actor(actor));
+        Writer(context).RecordJob("role", "recorded for the job");
+
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("A change has two audit entries in this save. Kind: role.", error.Message);
+        Assert.Equal($"An item and a job, {actor}", await NameOfAsync(id));
+        Assert.Empty(await EntriesOfAsync(id));
+    }
+
     [Fact]
     public async Task TwoItemsWithOneEntryEachAreSaved()
     {
