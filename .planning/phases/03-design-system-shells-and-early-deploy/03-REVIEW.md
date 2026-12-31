@@ -1,7 +1,7 @@
 ---
 phase: 03-design-system-shells-and-early-deploy
 created: "2026-12-29T19:42:31-06:00"
-updated: "2026-12-30T17:00:56-06:00"
+updated: "2026-12-30T18:24:32-06:00"
 reviewed: "2026-12-29T19:39:27-06:00"
 depth: standard
 files_reviewed: 233
@@ -349,4 +349,8 @@ One reviewer read the changes for D-384 to D-393, `863db7e` to `6e2f5f5`. No cri
 | S3-10 | The settings check looked only at logins stored for the whole repo, and D-388 says any place other than `production` | Fixed: it looks in the other environments too |
 | S3-11 | `layoutBreak.test.tsx` had no file of its name beside it, and the layout check refused it | Fixed: the message has its own part, `MessageAlone.tsx` |
 | S3-12 | A browser test failed once in the full check. It was a real fault: when a sliding menu was opened again in the instant its closing ended, the first Tab passed by all its links, the menu closed, and Escape did not bring the focus back | Fixed: an opening menu no longer waits with its display. With quick keys at that instant the focus was lost 7 times in 532 before, and never in 532 after |
-| S3-13 | The browser run in Firefox found it: at 640 by 320 px the phone bottom menu covered 4 px of the ring of three footer links | Fixed (D-394): the free space is 128 px. A test checks that it holds the menu, a whole link and its ring. Firefox passed all its tests with it. In WebKit the space did not grow with larger text, so it is now set in em. The next run must confirm that |
+| S3-13 | The browser run in Firefox found it: at 640 by 320 px the phone bottom menu covered 4 px of the ring of three footer links | Fixed (D-394): the free space is 128 px. A test checks that it holds the menu, a whole link and its ring. Firefox passed all its tests with it. In WebKit the space did not grow with larger text, so it is now set in em. WebKit passed all its tests with it (weekly run 52863023712) |
+
+## The fourth look, right before the merge
+
+The session read every line changed since the third look, `6e2f5f5` to `cc5199a`, outside `.planning`. No new finding. The list of files is in `03-MERGE-PROOF.md`.

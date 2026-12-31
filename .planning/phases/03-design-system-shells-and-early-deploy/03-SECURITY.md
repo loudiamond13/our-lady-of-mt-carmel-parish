@@ -1,12 +1,12 @@
 ---
 phase: "3"
 slug: "design-system-shells-and-early-deploy"
-status: open
+status: verified
 # threats_open counts the open threats rated high or above. They block the security step.
 threats_open: 0
 asvs_level: 1
 created: "2026-12-29T19:39:27-06:00"
-updated: "2026-12-30T09:49:32-06:00"
+updated: "2026-12-30T18:24:32-06:00"
 ---
 
 # Phase 3: Security
@@ -201,8 +201,11 @@ The list is the one in `01-CWE-REVIEW.md`. Only rows that Phase 3 changed are he
 | 2026-12-29 | `25ec037` | 107 | 90 | 1 (14 more wait, 2 accepted) | gsd-security-auditor |
 | 2026-12-29 | `11580bc` | 107 | 91 | 0 (14 more wait, 2 accepted) | the orchestrator, T-03-61 only |
 | 2026-12-30 | `5cc2d80` | the lines changed since `25ec037` | no new problem | 0 | the orchestrator |
+| 2026-12-30 | `cc5199a` | the lines changed since `5cc2d80` | no new problem | 0 | the orchestrator |
 
 The second look: the lock now also serves the tab icon, a fixed drawing without script. The deploy tools also stop on Ctrl+Break, and the package check became stricter (N-1). The client has no new address, storage or raw HTML. No package and no workflow changed.
+
+The third look: a layout that breaks shows the approved message and no code details (D-384). Git ignores the login files of a host (D-387). The settings check reads the names of secrets, never a value, and prints only the five names of the host login (D-388). `ws` went to 8.23.4, which closes four published flaws (D-395). It is no part of the site. No address, storage, raw HTML or workflow changed.
 
 ## Sign-Off
 
@@ -210,6 +213,6 @@ The second look: the lock now also serves the tab icon, a fixed drawing without 
 - [x] Accepted risks are in the log
 - [x] `threats_open: 0` for Phase 3
 - [x] The owner has answered the findings (N-2: D-389, N-3: D-383)
-- [ ] `status: verified` set in the frontmatter
+- [x] `status: verified` set in the frontmatter
 
-**Approval:** not yet
+**Approval:** 2026-12-30, after the owner answered both findings (D-383, D-389). The 14 rows that wait for the host are closed by the security step of Phase 6.
