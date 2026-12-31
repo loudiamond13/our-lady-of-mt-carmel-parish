@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T01:29:49-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T01:38:49-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -29,7 +29,10 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
   - A (recommended): every active IT Admin. A thief with one account cannot hide the change.
   - B: only the first one.
   - C: one address in a setting.
-- **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. The place to look will be added here when they exist.
+- **B-145, approve the six emails (Phase 4, D-422):** how they look and read. The samples are made in this phase. They are in `OLMCP.Server.Tests/Unit/Shared/Email/Samples/`, with made-up names and links. Open the `.html` files in a browser. The `.txt` files are the plain-text versions. Nothing in them is approved: only you can approve them. The parish contact in the footer is made up and waits for B-142. Please judge these:
+  - The words. All of them are a draft.
+  - The button in the two notices. D-421 asks for one code or one button, and a notice needs no action. So "Your email address was changed" has "Contact the parish", and "The payment details were changed" has "Look at the Give page".
+  - A line for people who did not ask. The password, invitation and confirm emails have none today. A (recommended): add "If you did not ask for this, you can ignore this email." to the password and confirm emails. B: leave them as they are.
 - **B-146, approve the threat model (Phase 4, D-425). Needed before Phase 5 is planned:** the file is written in this phase. Its place will be added here when it exists.
 - **B-147, does "Confirm your new email address" go first near the hourly limit? (Phase 4, D-413, 2026-12-31). Needed before Phase 5 is planned:** D-413 names only codes and resets. The build follows that, so this email waits when the hour is almost full. A person may be waiting for it.
   - A (recommended): let it go first too, like a code. It already retries like one (D-426). The change is small.
