@@ -29,6 +29,16 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
 
     private static TimeSpan Minutes(int count) => TimeSpan.FromMinutes(count);
 
+    private static TimeSpan Second => TimeSpan.FromSeconds(1);
+
+    // As a feature does it: the email is saved, and the save signals the worker.
+    private static async Task SaveAnEmailAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<EmailQueue>().Add(EmailKind.SignInCode, Guid.NewGuid(), null);
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().SaveChangesAsync(Cancel);
+    }
+
     public async ValueTask InitializeAsync() => await database.ClearEmailsAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -81,6 +91,97 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         Assert.Equal(Minutes(1), await clock.AfterAsync(Minutes(1)));
         Assert.Equal(Minutes(2), await clock.AfterAsync(Minutes(1)));
         Assert.Equal(8, app.Logs.Entries.Count(one => one.Message == PassFailed));
+    }
+
+    [Fact]
+    public async Task ASavedEmailEndsALongPause()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts { Fails = true };
+        await using var app = App(clock, parts.Into);
+        using var client = app.CreateClient();
+        var pause = await clock.SleepAsync();
+        while (pause < Minutes(15))
+        {
+            pause = await clock.AfterAsync(pause);
+        }
+
+        parts.Fails = false;
+        await SaveAnEmailAsync(app.Services);
+
+        // The shortest sleep is still kept.
+        Assert.Equal(Second, await clock.SleepAsync());
+        Assert.Empty(parts.Sender.Sends);
+        Assert.Equal(Minutes(1), await clock.AfterAsync(Second));
+        Assert.Single(parts.Sender.Sends);
+    }
+
+    [Fact]
+    public async Task ASaveThatEndsAPauseDoesNotStartThePausesOverAndTheWorkerDoesNotSpin()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts { Fails = true };
+        await using var app = App(clock, parts.Into);
+        using var client = app.CreateClient();
+        Assert.Equal(Minutes(1), await clock.SleepAsync());
+        var passes = 1;
+
+        foreach (var next in new[] { Minutes(2), Minutes(4), Minutes(8) })
+        {
+            // Two saves close together are one signal.
+            await SaveAnEmailAsync(app.Services);
+            await SaveAnEmailAsync(app.Services);
+            Assert.Equal(Second, await clock.SleepAsync());
+            clock.Advance(Second - TimeSpan.FromMilliseconds(1));
+            Assert.Equal(passes, app.Logs.Entries.Count(one => one.Message == PassFailed));
+
+            Assert.Equal(next, await clock.AfterAsync(TimeSpan.FromMilliseconds(1)));
+            Assert.Equal(++passes, app.Logs.Entries.Count(one => one.Message == PassFailed));
+        }
+    }
+
+    [Fact]
+    public async Task AnEmailSavedWhileAPassFailsIsNotLeftForTheWholePause()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts { Fails = true };
+        await using var app = App(clock, parts.Into);
+        var saved = 0;
+        // The app's own services: the factory of the test is not ready while its first pass runs.
+        parts.BeforeFault = services =>
+        {
+            if (Interlocked.Exchange(ref saved, 1) == 0)
+            {
+                SaveAnEmailAsync(services).GetAwaiter().GetResult();
+            }
+        };
+        using var client = app.CreateClient();
+
+        Assert.Equal(Minutes(1), await clock.SleepAsync());
+        Assert.Equal(Second, await clock.SleepAsync());
+        parts.Fails = false;
+        await clock.AfterAsync(Second);
+
+        Assert.Single(parts.Sender.Sends);
+    }
+
+    [Fact]
+    public async Task AStopInTheShortestSleepAfterASaveEndsTheWorkerAtOnce()
+    {
+        var clock = new SleepingClock();
+        var parts = new Parts { Fails = true };
+        await using var app = App(clock, parts.Into);
+        using var client = app.CreateClient();
+        await clock.SleepAsync();
+        await SaveAnEmailAsync(app.Services);
+        Assert.Equal(Second, await clock.SleepAsync());
+        var worker = Worker(app.Services);
+
+        // The clock does not move.
+        await worker.StopAsync(Cancel).WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+
+        Assert.True(worker.ExecuteTask!.IsCompletedSuccessfully);
+        Assert.Single(app.Logs.Entries, one => one.Level >= LogLevel.Error);
     }
 
     [Fact]
@@ -629,6 +730,9 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
 
         public bool Fails { get; set; }
 
+        // Runs inside a pass, just before it fails.
+        public Action<IServiceProvider>? BeforeFault { get; set; }
+
         public bool HasSender { get; set; } = true;
 
         // How often a handler was asked for. A worker that does not rest would raise it fast.
@@ -646,9 +750,14 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
             foreach (var kind in kinds)
             {
                 var handler = kind == Handler.Kind ? Handler : new PlantedHandler(kind);
-                services.AddScoped<IEmailHandler>(_ =>
+                services.AddScoped<IEmailHandler>(provider =>
                 {
                     Interlocked.Increment(ref made);
+                    if (Fails)
+                    {
+                        BeforeFault?.Invoke(provider);
+                    }
+
                     return Fails ? throw new InvalidOperationException("Planted fault.") : handler;
                 });
             }
