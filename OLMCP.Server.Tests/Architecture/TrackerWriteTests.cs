@@ -18,7 +18,7 @@ public sealed class TrackerWriteTests
 
     private static readonly string[] Planted =
     [
-        "ChangeTracker.TrackGraph", "EntityEntry.get_OriginalValues", "EntityEntry.set_State",
+        "ChangeTracker.AcceptAllChanges", "ChangeTracker.TrackGraph", "EntityEntry.get_OriginalValues", "EntityEntry.set_State",
         "MemberEntry.set_IsModified", "PropertyEntry.set_OriginalValue", "PropertyEntry`2.set_OriginalValue",
     ];
 
@@ -39,6 +39,7 @@ public sealed class TrackerWriteTests
         entry.Property(item => item.Name).OriginalValue = role.Name;
         entry.OriginalValues.SetValues(role);
         db.ChangeTracker.TrackGraph(role, node => { });
+        db.ChangeTracker.AcceptAllChanges();
     }
 
     // Every call of one of them in an assembly, as the type and the name.
