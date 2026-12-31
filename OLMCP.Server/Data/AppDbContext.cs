@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using OLMCP.Server.Data.Audit;
 using OLMCP.Server.Data.Roles;
 
 namespace OLMCP.Server.Data;
@@ -8,6 +11,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Role> Roles => Set<Role>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    internal DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +29,29 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             grant.Property(entry => entry.Permission).HasMaxLength(64);
             grant.Property(entry => entry.Version).IsRowVersion();
             grant.HasOne<Role>().WithMany().HasForeignKey(entry => entry.RoleId);
+        });
+
+        modelBuilder.Entity<AuditEntry>(audit =>
+        {
+            audit.Property(entry => entry.ActorKind).HasMaxLength(16).HasConversion(
+                kind => kind.ToString().ToLowerInvariant(),
+                text => Enum.Parse<AuditActorKind>(text, true));
+            audit.Property(entry => entry.ActorName).HasMaxLength(AuditRules.TextLength);
+            audit.Property(entry => entry.Action).HasMaxLength(AuditRules.TextLength);
+            audit.Property(entry => entry.ItemKind).HasMaxLength(64);
+            audit.Property(entry => entry.ItemName).HasMaxLength(AuditRules.TextLength);
+            // One text column and no table of its own, so a save holds only whole entries.
+            audit.Property(entry => entry.Changes).HasConversion(
+                changes => JsonSerializer.Serialize(changes, (JsonSerializerOptions?)null),
+                text => JsonSerializer.Deserialize<List<AuditChange>>(text, (JsonSerializerOptions?)null)!,
+                new ValueComparer<IReadOnlyList<AuditChange>>(
+                    (left, right) => left!.SequenceEqual(right!),
+                    changes => changes.Aggregate(0, (hash, change) => HashCode.Combine(hash, change)),
+                    changes => changes.ToList()));
+            audit.Property(entry => entry.IpAddress).HasMaxLength(45);
+            audit.Property(entry => entry.Version).IsRowVersion();
+            audit.HasIndex(entry => entry.At);
+            audit.HasIndex(entry => new { entry.ItemKind, entry.ItemId });
         });
     }
 }
