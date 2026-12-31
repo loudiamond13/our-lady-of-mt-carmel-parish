@@ -9,6 +9,11 @@ namespace OLMCP.Server.Tests.Data;
 // D-108: every table has a row version, and no date is kept as text. Only the model is read: no database.
 public sealed class ModelRuleTests
 {
+    private static readonly Type[] DateTypes =
+        [typeof(DateTime), typeof(DateTimeOffset), typeof(DateOnly), typeof(TimeOnly), typeof(TimeSpan)];
+
+    private static readonly string[] DateEndings = ["At", "On", "Until", "Date", "Time"];
+
     [Fact]
     public void APlantedTypeWithoutARowVersionIsReported()
     {
@@ -49,9 +54,53 @@ public sealed class ModelRuleTests
         Assert.Empty(DatesAsText(app.Model));
     }
 
-    private static IReadOnlyList<string> WithoutRowVersion(IModel model) => [];
+    // A row version is a token that the database sets anew on every save.
+    private static IReadOnlyList<string> WithoutRowVersion(IModel model) =>
+    [
+        .. model.GetEntityTypes()
+            .Where(type => !type.GetProperties().Any(property => property.ClrType == typeof(byte[])
+                && property.IsConcurrencyToken
+                && property.ValueGenerated == ValueGenerated.OnAddOrUpdate))
+            .Select(type => type.ClrType.Name)
+            .Order(StringComparer.Ordinal),
+    ];
 
-    private static IReadOnlyList<string> DatesAsText(IModel model) => [];
+    // A date type in a text column, or a text property that is named like a date.
+    private static IReadOnlyList<string> DatesAsText(IModel model) =>
+    [
+        .. model.GetEntityTypes()
+            .SelectMany(type => type.GetFlattenedProperties())
+            .Where(property => IsKeptAsText(property) && (IsDate(property.ClrType) || IsNamedAsADate(property)))
+            .Select(NameOf)
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsKeptAsText(IProperty property)
+    {
+        var column = property.GetColumnType();
+        return column.Contains("char", StringComparison.OrdinalIgnoreCase)
+            || column.Contains("text", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDate(Type type) => DateTypes.Contains(Nullable.GetUnderlyingType(type) ?? type);
+
+    private static bool IsNamedAsADate(IProperty property) => property.ClrType == typeof(string)
+        && DateEndings.Any(ending => property.Name.EndsWith(ending, StringComparison.Ordinal));
+
+    // The type, then the way to the property through any parts it sits in.
+    private static string NameOf(IProperty property)
+    {
+        var names = new Stack<string>([property.Name]);
+        var holder = property.DeclaringType;
+        while (holder is IComplexType part)
+        {
+            names.Push(part.ComplexProperty.Name);
+            holder = part.ComplexProperty.DeclaringType;
+        }
+
+        names.Push(holder.ClrType.Name);
+        return string.Join('.', names);
+    }
 
     private sealed class PlantedContext : DbContext
     {
