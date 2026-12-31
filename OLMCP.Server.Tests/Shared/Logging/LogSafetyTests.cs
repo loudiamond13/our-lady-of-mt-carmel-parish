@@ -513,6 +513,43 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         Assert.DoesNotContain(message, Written(app.LogFiles), StringComparison.Ordinal);
     }
 
+    // Code can put the message of an error straight into the text of the entry.
+    [Fact]
+    public async Task ADatabaseOrMailMessageInTheTextOfAnEntryIsRemovedToo()
+    {
+        var data = Planted();
+        var mail = Planted();
+        var printed = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+        var logger = Planting(app);
+
+        LogText(logger, "Save failed: " + data, new PlantedDatabaseError(data));
+        LogText(logger, "Send failed: " + mail, Thrown(new PlantedSendException(mail)));
+        // With the error itself not at hand.
+        LogText(logger, "Send failed: " + new PlantedSendException(printed), null);
+
+        var logged = PlantedEntries(app);
+        Assert.Equal(["[removed]", "[removed]", "[removed]"], logged.Select(entry => Text(entry, "@mt")));
+        foreach (var value in new[] { data, mail, printed })
+        {
+            Assert.DoesNotContain(value, Written(app.LogFiles), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task AMailErrorInTheKeyOfAMapIsRemovedToo()
+    {
+        var said = Planted();
+        await using var app = App();
+        using var client = app.CreateClient();
+
+        LogMap(Planting(app), new() { [new PlantedSendException(said).ToString()] = "one" });
+
+        Assert.Equal("[removed]", Text(Assert.Single(PlantedEntries(app)), "Map"));
+        Assert.DoesNotContain(said, Written(app.LogFiles), StringComparison.Ordinal);
+    }
+
     // Outside Development the error handler answers first. Here the refusal passes the request line itself.
     [Fact]
     public async Task InDevelopmentARefusedRequestKeepsItsStatusInTheLine()
@@ -867,6 +904,14 @@ public sealed partial class LogSafetyTests(DatabaseFixture database)
         Dictionary<string, string> map,
         Dictionary<string, string> keys,
         PlantedRow item);
+
+    // The text as given, the way a call without a fixed text logs it.
+    private static void LogText(ILogger logger, string text, Exception? exception) => logger.Log(
+        LogLevel.Error,
+        default,
+        new KeyValuePair<string, object?>[] { new("{OriginalFormat}", text) },
+        exception,
+        (_, _) => text);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Map {Map}")]
     private static partial void LogMap(ILogger logger, Dictionary<string, string> map);
