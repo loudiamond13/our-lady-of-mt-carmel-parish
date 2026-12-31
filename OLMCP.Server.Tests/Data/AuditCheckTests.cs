@@ -861,7 +861,6 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
 
     [Theory]
     [InlineData("renamed again")]
-    [InlineData("removed and then renamed")]
     [InlineData("given a permission under another name")]
     public async Task AnEntryThatKeepsAnotherNameThanItsItemIsRefused(string what)
     {
@@ -874,11 +873,6 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
                 role.Name = $"Name, {what}, once";
                 Writer(context).Record(role, "name kept", Maria);
                 role.Name = $"Name, {what}, twice";
-                break;
-            case "removed and then renamed":
-                context.Remove(role);
-                Writer(context).Record(role, "name kept", Maria);
-                role.Name = $"Name, {what}, after";
                 break;
             default:
                 // Only a row of the role changes, and the entry is made from another copy of it.
@@ -895,17 +889,46 @@ public sealed class AuditCheckTests(OwnDatabase database) : IClassFixture<OwnDat
 
     // With only its rows in the save and the item not read, there is no name to compare with.
     [Fact]
-    public async Task TheNameOfAnItemThatIsNotReadIsKeptAsItWasGiven()
+    public async Task AnEntryOfAnItemThatIsNotReadIsRefused()
     {
         var id = await AddRoleAsync("Not read");
         await using var context = database.Open();
         context.Add(new RolePermission { RoleId = id, Permission = Permissions.ManageNews });
-        Writer(context).Record(new Role { Id = id, Name = "As it was given" }, "given unread", Maria);
+        Writer(context).Record(new Role { Id = id, Name = "Not read" }, "given unread", Maria);
 
+        var error = await AssertRefusedAsync(context);
+
+        Assert.Equal("The item of an audit entry must be read before the save. Kind: role.", error.Message);
+        Assert.Equal(0, await GrantsOfAsync(id));
+    }
+
+    // A name that a removed item was given before its removal was never saved.
+    [Theory]
+    [InlineData("before")]
+    [InlineData("after")]
+    public async Task TheEntryOfARenamedAndRemovedItemKeepsWhatWasSaved(string renamed)
+    {
+        var id = await AddRoleAsync($"Removed, renamed {renamed}");
+        await using var context = database.Open();
+        var role = await context.Roles.SingleAsync(entry => entry.Id == id, Cancel);
+        if (renamed == "before")
+        {
+            role.Name = "A name never saved";
+            context.Entry(role).Property(entry => entry.HasEveryPermission).CurrentValue = true;
+        }
+
+        context.Remove(role);
+        if (renamed == "after")
+        {
+            role.Name = "A name never saved";
+        }
+
+        Writer(context).Record(role, "role removed", Maria);
         await context.SaveChangesAsync(Cancel);
 
-        var entry = Assert.Single(await EntriesOfAsync(id), row => row.Action == "given unread");
-        Assert.Equal("As it was given", entry.ItemName);
+        var entry = Assert.Single(await EntriesOfAsync(id));
+        Assert.Equal($"Removed, renamed {renamed}", entry.ItemName);
+        Assert.Equal([new("HasEveryPermission", "False", null)], entry.Changes);
     }
 
     [Fact]
