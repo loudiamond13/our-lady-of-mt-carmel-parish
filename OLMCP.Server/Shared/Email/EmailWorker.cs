@@ -20,6 +20,9 @@ internal sealed partial class EmailWorker(
 
     private static readonly TimeSpan CleanUpEvery = TimeSpan.FromDays(1);
 
+    // After a clean-up that failed.
+    private static readonly TimeSpan CleanUpAgain = TimeSpan.FromHours(1);
+
     private DateTimeOffset nextCleanUp;
 
     // Logged, and not to be logged again until it changes (D-418).
@@ -64,11 +67,28 @@ internal sealed partial class EmailWorker(
         var next = await sending.RunOnceAsync(cancel);
         if (clock.GetUtcNow() >= nextCleanUp)
         {
-            await cleanUp.RunAsync(cancel);
-            nextCleanUp = clock.GetUtcNow() + CleanUpEvery;
+            await CleanUpAsync(cancel);
         }
 
         return next;
+    }
+
+    // It has its own catch: a clean-up that fails must not hold the emails back.
+    private async Task CleanUpAsync(CancellationToken cancel)
+    {
+        var again = CleanUpEvery;
+        try
+        {
+            await cleanUp.RunAsync(cancel);
+        }
+        // A stop passes through.
+        catch (Exception error) when (!cancel.IsCancellationRequested)
+        {
+            LogCleanUpFailed(logger, error);
+            again = CleanUpAgain;
+        }
+
+        nextCleanUp = clock.GetUtcNow() + again;
     }
 
     private void Say(string? reason)
@@ -105,6 +125,9 @@ internal sealed partial class EmailWorker(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A pass of the email worker failed.")]
     private static partial void LogPassFailed(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Ended emails could not be removed. The app tries again in an hour.")]
+    private static partial void LogCleanUpFailed(ILogger logger, Exception error);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Reason}")]
     private static partial void LogCannotSend(ILogger logger, string reason);

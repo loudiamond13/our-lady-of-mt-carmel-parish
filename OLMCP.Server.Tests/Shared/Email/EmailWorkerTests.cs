@@ -124,10 +124,17 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
             builder.UseSetting(
                 "ConnectionStrings:AppDb",
                 "Server=127.0.0.1,1;Database=no-such-database;Integrated Security=true;Connect Timeout=2");
+            foreach (var (key, value) in MailOnThisMachine())
+            {
+                builder.UseSetting(key, value);
+            }
+
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<Serilog.Core.ILogEventSink>(logs);
                 services.AddSingleton<TimeProvider>(clock);
+                // With a sender and a handler, so that the send pass itself asks the database.
+                new Parts().Into(services);
             });
         })
         {
@@ -521,15 +528,7 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
         string environment = "Testing",
         bool planted = false)
     {
-        // A mail server on the same machine that no test ever calls.
-        var values = new Dictionary<string, string>
-        {
-            ["Mail:Host"] = "localhost",
-            ["Mail:Port"] = "1025",
-            ["Mail:Security"] = "none",
-            ["Mail:From"] = "parish@example.test",
-            ["Site:Address"] = Site,
-        };
+        var values = MailOnThisMachine();
         foreach (var (key, value) in settings ?? [])
         {
             values[key] = value;
@@ -548,6 +547,16 @@ public sealed class EmailWorkerTests(OwnDatabase database) : IClassFixture<OwnDa
             },
         };
     }
+
+    // A mail server on the same machine that no test ever calls.
+    private static Dictionary<string, string> MailOnThisMachine() => new()
+    {
+        ["Mail:Host"] = "localhost",
+        ["Mail:Port"] = "1025",
+        ["Mail:Security"] = "none",
+        ["Mail:From"] = "parish@example.test",
+        ["Site:Address"] = Site,
+    };
 
     private static void Watched(IServiceCollection services, Parts parts, IInterceptor database)
     {
