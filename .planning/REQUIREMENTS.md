@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T19:28:52-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T01:05:32-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -13,11 +13,11 @@
 
 ### Roles and permissions
 
-- [ ] **ROLE-01**: Two roles are seeded: IT Admin and Parish Admin.
+- [x] **ROLE-01**: Two roles are seeded: IT Admin and Parish Admin.
 - [ ] **ROLE-02**: Permissions are data. Roles and their grants are stored in the database, and no code checks a role by name to decide access, except the protection of IT Admin accounts in ROLE-07.
 - [ ] **ROLE-03**: The IT Admin can create, rename and delete roles, and set what each role may do, without a code change.
 - [ ] **ROLE-04**: The IT Admin can assign any user to any role. Each user has exactly one role. [D-20]
-- [ ] **ROLE-05**: The IT Admin role always has every permission.
+- [x] **ROLE-05**: The IT Admin role always has every permission.
 - [ ] **ROLE-06**: The Parish Admin role can manage users and edit all public content.
 - [ ] **ROLE-07**: A Parish Admin can never create, edit, deactivate, delete or reset an IT Admin account, and can never give anyone the IT Admin role. The API enforces this, not only the UI.
 - [x] **ROLE-08**: Authorization is default-deny. Every endpoint declares its policy, and an endpoint with no declared policy fails a test and denies access at run time.
@@ -26,7 +26,7 @@
 - [ ] **ROLE-11** (derived): A role that still has users cannot be deleted until they are moved.
 - [ ] **ROLE-12** (derived): A change to a role or a user's role takes effect on that user's next request, not at the next sign-in.
 - [ ] **ROLE-13**: A Parish Admin can assign only roles with no more permissions than their own. They see IT Admin accounts as read-only. [D-20]
-- [ ] **ROLE-14**: The permission list starts with: edit parish information, manage schedule, manage news, manage bulletin board, manage weekly bulletins, manage pages, view users, manage users, manage roles, view audit log. [D-26 (S-02)]
+- [x] **ROLE-14**: The permission list starts with: edit parish information, manage schedule, manage news, manage bulletin board, manage weekly bulletins, manage pages, view users, manage users, manage roles, view audit log. [D-26 (S-02)]
 
 ### Accounts
 
@@ -374,11 +374,11 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 
 | Requirement | Phase | Status |
 |---|---|---|
-| ROLE-01 | Phase 4 | Pending |
+| ROLE-01 | Phase 4 | Complete |
 | ROLE-02 | Phase 4 | Pending |
 | ROLE-03 | Phase 6 | Pending |
 | ROLE-04 | Phase 6 | Pending |
-| ROLE-05 | Phase 4 | Pending |
+| ROLE-05 | Phase 4 | Complete |
 | ROLE-06 | Phase 6 | Pending |
 | ROLE-07 | Phase 6 | Pending |
 | ROLE-08 | Phase 1 | Complete |
@@ -387,7 +387,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | ROLE-11 | Phase 6 | Pending |
 | ROLE-12 | Phase 6 | Pending |
 | ROLE-13 | Phase 6 | Pending |
-| ROLE-14 | Phase 4 | Pending |
+| ROLE-14 | Phase 4 | Complete |
 | ACCT-01 | Phase 5 | Pending |
 | ACCT-02 | Phase 6 | Pending |
 | ACCT-03 | Phase 6 | Pending |

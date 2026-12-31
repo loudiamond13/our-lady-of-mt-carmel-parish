@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T00:33:28-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T01:05:32-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -40,6 +40,9 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-149, how strict is the audit check? (Phase 4, D-408, 2026-12-31). Can wait for your review of the phase:** D-408 asks for an entry with each change. The build also asks that the entry names every changed field.
   - A (recommended): keep the stricter check. An old entry then cannot cover a new change.
   - B: only ask for an entry for the same item.
+- **B-150, one server test failed once and its name was lost (Phase 4, plan 04-01, 2026-12-31). Blocks nothing:** the first full run with coverage had 1 failure in 615 tests. My command kept only the end of the output, so the test is not known. Nine later full runs all passed, eight of them with coverage. The failed run also showed a log file that was closed too early. None of the nine later runs shows that.
+  - A (recommended): keep the whole output of every later full run, and repair the test when it fails again. It costs nothing now.
+  - B: spend a task now on running all tests many times until it fails.
 - **B-38, one gap in the icon rule (Phase 3, plan 03-03, 2026-12-27):** loading all of `lucide-react` on demand, with `import('lucide-react')`, brings in the whole icon set and makes the page heavy. The lint rule cannot refuse that and still allow icons by name. No code does it today. It blocks nothing.
   - A (recommended): leave it, and let code review catch it. It is rare and costs nothing.
   - B: add a small script check for it.
