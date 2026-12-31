@@ -18,13 +18,12 @@ internal static class EmailRules
     private static readonly IReadOnlyList<TimeSpan> OverADay =
         [TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(55), TimeSpan.FromHours(5), TimeSpan.FromHours(18)];
 
-    // Only codes and resets go first (D-413). All but the sign-in code carry a link.
+    // Codes, resets and new-address checks go first (D-413, D-436). All but the sign-in code carry a link.
     public static IReadOnlyDictionary<string, EmailRule> ByKind { get; } = new Dictionary<string, EmailRule>
     {
         [EmailKind.SignInCode] = new(GoesFirst: true, NeedsLink: false, Soon),
         [EmailKind.Reset] = new(GoesFirst: true, NeedsLink: true, Soon),
-        // Provisional: B-147 is open.
-        [EmailKind.ConfirmAddress] = new(GoesFirst: false, NeedsLink: true, Soon),
+        [EmailKind.ConfirmAddress] = new(GoesFirst: true, NeedsLink: true, Soon),
         [EmailKind.Invitation] = new(GoesFirst: false, NeedsLink: true, OverADay),
         [EmailKind.AddressChanged] = new(GoesFirst: false, NeedsLink: true, OverADay),
         [EmailKind.PaymentDetailsChanged] = new(GoesFirst: false, NeedsLink: true, OverADay),
