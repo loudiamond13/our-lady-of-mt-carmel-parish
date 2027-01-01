@@ -270,7 +270,8 @@ public sealed partial class MailpitTests(TestInbox inbox, OwnDatabase database)
         await server.Closed;
         var read = await database.EmailAsync(row.Id);
         Assert.Equal((EmailStatus.Waiting, 1), (read.Status, read.Tries));
-        Assert.Contains("TaskCanceledException", string.Join('\n', host.LogFiles.Lines()), StringComparison.Ordinal);
+        // A cut-off just after the connection opens has the second name.
+        Assert.Matches("\"ErrorType\":\"(Task|Operation)CanceledException\"", string.Join('\n', host.LogFiles.Lines()));
     }
 
     // Review IN-05: nothing goes on in the background once the send is cut off.

@@ -6,7 +6,7 @@ status: validated
 nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-30T23:51:05-06:00"
-updated: "2026-12-31T17:01:34-06:00"
+updated: "2026-12-31T19:12:28-06:00"
 ---
 
 # Phase 4: Validation Strategy
@@ -157,3 +157,12 @@ The other open branches there are extra safeguards behind a tested check, shortc
 | Gaps found | 2 |
 | Resolved | 2 |
 | Escalated | 0 |
+
+## A test that failed by chance, 2026-12-31
+
+After the merge, the `ci` run on `main` failed on one test: `AServerThatNeverAnswersIsGivenUpAfterEightSecondsAndTheConnectionIsClosed`. The same files had passed on the pull request.
+
+- **Cause, as found on the PC:** a send that is cut off just after the connection opens gives `OperationCanceledException`. A moment later it gives `TaskCanceledException`. The test took only the second name. In a throwaway loop the sender gave the first name in 4 of 600 tries.
+- **Not seen directly:** the log of the failed run is cut short, so it does not show which name it got.
+- **The app is right.** Both names mean the send was cut off, and the email waits for its next try.
+- **Fix:** the test takes both names, and still refuses any other error. No app code changed.
