@@ -1,6 +1,6 @@
 # Backlog for the owner
 
-*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-30T21:38:49-06:00*
+*Created: 2026-12-23T01:26:26-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 Questions, approvals and manual checks parked while the owner is away. Nothing here is decided. Each answer becomes a dated ruling in `PROJECT.md`.
 
@@ -82,9 +82,6 @@ Questions, approvals and manual checks parked while the owner is away. Nothing h
 - **B-78, does D-322 allow removing a failed early read? (plan 03-34, 2026-12-29). Blocks nothing:** D-322 says no query reset. When an early read fails, the app now removes that one empty entry, so that the page then tries for itself. It is a different function than the reset with the fault.
   - A (recommended, built now): allow it. No data is lost, because the entry is empty.
   - B: remove nothing. The page then shows "This page could not load." without having tried.
-- **B-82, a server test that failed once (full check after plan 03-18, 2026-12-29). Blocks nothing:** `ARefusedLoginIsLoggedWithoutTheNames` failed in one full run. The database refused the login within 149 ms, but with another error than expected, and the test did not say which. It passed three times alone and in the next full run. The cause is unknown. The test now prints the error number.
-  - A (recommended, done now): wait for the next failure and use its number to find the cause.
-  - B: look for the cause now, by running the server tests many times under load.
 - **B-84, when the admin frame itself cannot load (plan 03-20, 2026-12-29). Blocks nothing:** the contract says the menu stays on screen when a page cannot load. If the file of the menu fails, there is no menu to show.
   - A (recommended, built now): show the message and "Try again" alone.
   - B: show a plain navy bar above it, without admin words.
@@ -151,7 +148,7 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-86, the speed test:** it runs with the graphics card off. No limit changes (D-328).
 - **B-87, the big home heading:** slightly tight letter spacing on tablet and desktop, as built (D-329).
 - **B-88, the hills on a very narrow phone with large text:** they get a fixed height, so the arch shows (D-330).
-- **B-89, who can press the deploy button:** the owner's personal Claude settings ask before `gh workflow run`. The owner makes that change (D-331).
+- **B-89, who can press the deploy button:** the owner's personal Claude settings ask before `gh workflow run`. The owner made that change, and it was checked on 2026-12-31 (D-331).
 - **B-90, betterleaks on GitHub's Windows machine:** the Windows job of CI installs it too, before plan 03-35 (D-332).
 - **B-91, the words in the Run window:** "What to do" and "Full commit id of main (for deploy only)" (D-333).
 - **B-92, the color of the frame after "Skip to main content":** a single blue line with all four sides showing. Its weak contrast on navy is an approved exception (D-334).
@@ -211,8 +208,34 @@ From the last check of phase 3 (`03-VERIFICATION.md`, 2026-12-30). It blocks not
 - **B-134, "Coming soon" beside a notch:** looked at in the phone check of plan 06-02 (D-399).
 - **B-135, "Open the website" pressed twice:** it stays as it is (D-400).
 - **B-136, two older server tests that wait 0.2 seconds:** the reason stands beside each (D-401).
+- **B-139, which MailKit version:** 5.2.1 now, as an urgent fix (D-431).
+- **B-162, may the public files name limits of our defenses:** yes (D-432).
+- **B-161, limits on "Forgot password":** in Phase 5, with the page (D-433).
+- **B-157, emailed codes for IT Admins:** no, after the app is set up (D-434).
+- **B-143, how long a sign-in code works:** 15 minutes, as an accepted risk (D-435).
+- **B-147, "Confirm your new email address" near the limit:** goes first too (D-436).
+- **B-148, a long token in a page address in the log:** it stays (D-437).
+- **B-156, a save during a long pause:** ends the pause (D-438).
+- **B-158, permissions of a deleted role:** a delete that has not read them fails (D-439).
+- **B-159, an entry with no change behind it:** refused (D-440).
+- **B-160, a web address typed as a name:** refused where names are saved (D-441).
+- **B-140, how the app knows that it is the live site:** a setting, and no email without it (D-442).
+- **B-144, who gets "Payment details were changed":** every active IT Admin (D-443).
+- **B-142, the contact in the email footer:** only "Please contact the parish office." for now (D-444).
+- **B-141, the dev command:** `node tools/dev.mjs` (D-445).
+- **B-149, how strict the audit check is:** it stays strict (D-446).
+- **B-153, two unusual ways to save:** the build stops them (D-447).
+- **B-150, B-151, B-152, B-154 and B-155, five small points:** nothing changes now (D-449).
+- **B-145, the six emails:** approved (D-450).
+- **B-146, the threat model:** approved with the date 2026-12-31 (D-460, D-464, D-468). The older private finding has a private advisory (D-465) and is decided with the rate limits in Phase 5.
+- **B-163, two audit entries for one change:** the second one is refused (D-452).
+- **B-82 and B-155, a server test that fails now and then:** the cause is a dropped connection, number 233. The test tries again then (D-454).
 
 ## Good to know
 
 - The client builds and passes its tests. The owner ran F5 on 2026-12-23 and it works. No test covers it.
+- For Phase 6, when the live site is set up: send a real test email before anybody is invited (D-456). A wrong mail password or server otherwise uses up the tries of each email.
+- For Phase 6, with the real mail host (D-338): no email has gone over TLS yet, and no sign-in to a real mail server was tried. The tests show only that nothing goes without TLS, because a working send would need a certificate that this PC trusts.
 - `nuget-license` 4.0.21 is out. Nobody has checked it, and the project stays on 4.0.20 (D-56).
+- For every later phase that queues an email: add a test that each queued kind has a handler (Phase 4 review, IN-09). A kind without one waits without an end, and the log says nothing.
+- An audit entry of a role now also keeps whether the role has every permission (Phase 4 review, WR-04). It follows D-404, which names permissions. Say so if you did not mean it.

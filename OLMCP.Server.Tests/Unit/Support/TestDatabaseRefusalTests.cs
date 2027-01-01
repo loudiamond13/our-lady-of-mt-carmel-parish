@@ -127,7 +127,7 @@ public sealed class TestDatabaseRefusalTests : IDisposable
         Assert.Null(DatabaseRecord.Find(folder, Name));
     }
 
-    // Tables are added under the same proof as a drop.
+    // Tables and migrations are added under the same proof as a drop.
     [Theory]
     [InlineData("not ours")]
     [InlineData("no record")]
@@ -167,6 +167,7 @@ public sealed class TestDatabaseRefusalTests : IDisposable
             Cancel));
 
         Assert.False(opened);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Guard.MigrateAsync(name, Cancel));
     }
 
     [Fact]

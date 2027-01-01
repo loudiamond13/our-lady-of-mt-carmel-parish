@@ -1,6 +1,6 @@
 # Roadmap: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-30T21:39:15-06:00*
+*Created: 2026-12-22T22:01:40-06:00 · Updated: 2026-12-31T10:49:59-06:00*
 
 ## Overview
 
@@ -327,19 +327,50 @@ The reviews and the merge come after the last plan: `03-MERGE-STEPS.md` (D-316).
   3. Every email has a plain-text version, and tests on the PC show it with a fake mail server. The test email from the real host is in Phase 6 (D-338).
   4. A slow or failing mail server does not hold up the web request. A failed message is retried a limited number of times, then logged without its code, link or full address. Development and tests never send real email.
   5. The owner has approved a written threat model for sign-in.
-**Plans**: TBD
+**Plans**: 15/15 plans executed, built one at a time. All but the last can be built while the owner is away
+Plans:
+**Wave 1**
+- [x] 04-01-PLAN.md: The two roles and the ten permissions in the database, and the list of permissions of a role (wave 1)
+- [x] 04-02-PLAN.md: Code that asks for a role by name does not build (wave 1)
+- [x] 04-03-PLAN.md: The app log never holds an address, a code, a long token or a link (wave 1)
+- [x] 04-04-PLAN.md: The layouts and texts of all six emails, in two versions (wave 1, the owner looks at them at the end of the phase)
+- [x] 04-05-PLAN.md: The tool script installs the test inbox, on the PC and in CI (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 04-06-PLAN.md: The audit table, and what an entry may keep (wave 2)
+- [x] 04-07-PLAN.md: The mail settings, when the app may send, and safe links (wave 2)
+- [x] 04-08-PLAN.md: Tests can start, read and stop the test inbox (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 04-09-PLAN.md: The table of waiting emails, saved together with the change (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 04-10-PLAN.md: A change without its audit entry is refused, and both are saved together or not at all (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 04-11-PLAN.md: Each waiting email is sent once, with a limited number of tries (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 04-12-PLAN.md: The limit for an hour, codes first, and old rows removed after 30 days (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 04-13-PLAN.md: The worker in the background, off in tests, and the checks of the phase so far (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 04-14-PLAN.md: The threat model (wave 8, the owner approves it before Phase 5 is planned)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 04-15-PLAN.md: The mail package and the real sender, proven with the test inbox (wave 9, the version is D-431)
 
 **Research**: Start the threat model research here, because the sign-in phase depends on it.
 
-**Owner questions before planning**:
-- 22 (part): MailKit
-- 29: keeping waiting emails in a database table that never holds the readable code
-- 32: whether the audit log may hold names and email addresses
+**Owner questions before planning**: all answered on 2026-12-30: 22 (part, MailKit) in D-415, 29 in D-409 and 32 in D-403. All rulings of the discussion are D-403 to D-430, in `04-CONTEXT.md`.
 
 **Notes**:
 - Nothing signs in yet, so this phase proves the audit writer with tests. Real entries for sign-ins, lockouts and role changes follow in phases 5 and 6.
+- This phase makes the layouts of all emails (D-422). Nobody reads replies, and the footer says so (D-427).
 - First real data. Tests must show that every record type has a row version and that no date is stored as text (D-108).
-- The step that compares a person's row version with the saved one is only in test code. Share it or test it with the first item that staff can edit.
+- The step that compares a person's row version with the saved one is only in test code. It becomes one shared, named step with the first item that staff can edit, and the only exception to the write scan `TrackerWriteTests` (D-458).
 
 ### Phase 5: Sign-in
 **Goal**: Staff can sign in safely with a password and a second step, stay signed in, and get back in when something goes wrong.
@@ -412,6 +443,7 @@ Plans:
 - Owner: UI contracts for the users and roles, audit log, profile and accept invitation screens, because none has a design (D-25).
 
 **Notes**:
+- On the role screen, a change of the permissions alone also compares the version of the role (D-462, with D-458).
 - Role changes ask for the password again (AUTH-17, built in phase 5).
 - Every new endpoint from here on needs its entry in the ROLE-09 test.
 - The order (D-337, D-338): the first deploy, the second deploy, the test email, a check of sign-in on the real host, then the screens. The two deploy plans were written before phases 4 and 5: bring them up to date first.
@@ -624,7 +656,7 @@ Phases run in number order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 �
 | 1. Core gates | 15/15 | Complete    | 2026-12-24 |
 | 2. Extra gates | 36/36 | Complete    | 2026-12-26 |
 | 3. Design system, shells and early deploy | 33/33 | Complete    | 2026-12-30 |
-| 4. Roles data, audit writer and email | 0/TBD | Not started | - |
+| 4. Roles data, audit writer and email | 15/15 | In Progress | - |
 | 5. Sign-in | 0/TBD | Not started | - |
 | 6. Users, roles and audit screens | 0/2 written | Not started | - |
 | 7. Parish information, pages and uploads | 0/TBD | Not started | - |

@@ -32,6 +32,22 @@
     "ruling": "D-56"
   },
   {
+    "system": "nuget",
+    "name": "MailKit",
+    "version": "5.2.1",
+    "kind": "age",
+    "reason": "Urgent security fix for the version approved before it.",
+    "ruling": "D-431"
+  },
+  {
+    "system": "nuget",
+    "name": "MimeKit.Core",
+    "version": "5.2.1",
+    "kind": "age",
+    "reason": "Urgent security fix for the version approved before it.",
+    "ruling": "D-431"
+  },
+  {
     "system": "npm",
     "name": "ws",
     "version": "8.23.4",

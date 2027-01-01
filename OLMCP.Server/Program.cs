@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using OLMCP.Server.Data;
+using OLMCP.Server.Data.Audit;
+using OLMCP.Server.Shared.Email;
 using OLMCP.Server.Shared.Errors;
 using OLMCP.Server.Shared.Health;
 using OLMCP.Server.Shared.Hosting;
@@ -46,11 +48,17 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TimeZoneFinder>(ParishClock.FindSystemZone);
 builder.Services.AddSingleton(services => ParishClock.Create(
     services.GetRequiredService<TimeProvider>(), services.GetRequiredService<TimeZoneFinder>()));
+builder.Services.AddEmail();
 
 // With no connection string the app still starts, and /health reports the database as unavailable.
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("AppDb")));
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+builder.Services.AddScoped<RolePermissions>();
+// The writer asks whether there is a web request, so no job entry is written inside one.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(AuditRules.App);
+builder.Services.AddScoped<AuditWriter>();
 
 builder.Services.AddAuthentication(NoSignInHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, NoSignInHandler>(NoSignInHandler.SchemeName, null);
@@ -64,10 +72,11 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
-// Created now, so a missing time zone stops the start and not a later request.
+// Created now, so a missing time zone or a dangerous mail setting (D-417) stops the start.
 try
 {
     app.Services.GetRequiredService<ParishClock>();
+    app.Services.GetRequiredService<MailSettings>();
 }
 catch (Exception error)
 {

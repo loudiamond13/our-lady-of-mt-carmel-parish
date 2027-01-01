@@ -147,6 +147,7 @@ const expected = {
           'run: dotnet build OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-restore -c Release',
           'run: dotnet format OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --verify-no-changes --no-restore',
           'run: dotnet format OLMCP.Server/OLMCP.Server.csproj --verify-no-changes --no-restore',
+          'run: bash tools/get-tools.sh mailpit',
           lines(
             'run: >-',
             'dotnet test --project OLMCP.Server.Tests/OLMCP.Server.Tests.csproj --no-build -c Release',
@@ -1004,8 +1005,13 @@ function commandProblems(name, text) {
   return withoutComments(text).filter((line) => /^\s*(- )?(run|shell):.*(\$\{\{|[|>][+-]?$)/.test(line));
 }
 
-// D-332: the Windows job of CI tries the install of the deploy machine. It scans nothing.
-const installTrial = 'ci.yml published-app: run: bash tools/get-tools.sh betterleaks';
+// The only other installs that may name less than both scanners, each as one exact text.
+const allowedInstalls = [
+  // D-332: the Windows job of CI tries the install of the deploy machine. It scans nothing.
+  'ci.yml published-app: run: bash tools/get-tools.sh betterleaks',
+  // D-416: Mailpit is the test inbox. It scans nothing.
+  'ci.yml server: run: bash tools/get-tools.sh mailpit',
+];
 
 // D-325: each command that works with one scanner only, outside the job "deploy" of deploy.yml.
 function scannerProblems(name, text) {
@@ -1019,7 +1025,7 @@ function scannerProblems(name, text) {
         .flatMap((step) => step.split('\n'))
         .filter(oneOnly)
         .map((line) => `${name} ${id}: ${line}`)
-        .filter((found) => found !== installTrial),
+        .filter((found) => !allowedInstalls.includes(found)),
     );
 }
 
@@ -1092,6 +1098,9 @@ for (const [what, problems, name, from, to] of [
   ['a web job that installs one scanner', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks gitleaks', 'get-tools.sh betterleaks'],
   ['the install of the Windows job in another job', scannerProblems, 'ci.yml', /\n  lighthouse:\n[\s\S]*?\n    steps:\n/, (start) => `${start}      - run: bash tools/get-tools.sh betterleaks\n        shell: bash\n`],
   ['another single scanner in the Windows job', scannerProblems, 'ci.yml', 'get-tools.sh betterleaks\n', 'get-tools.sh gitleaks\n'],
+  ['the install of the test inbox in another job', scannerProblems, 'ci.yml', /\n  lighthouse:\n[\s\S]*?\n    steps:\n/, (start) => `${start}      - run: bash tools/get-tools.sh mailpit\n`],
+  ['the install of the test inbox in another workflow', scannerProblems, 'hygiene.yml', /      - run: bash tools\/get-tools\.sh .*\n/, (step) => `${step}      - run: bash tools/get-tools.sh mailpit\n`],
+  ['a scanner added to the install of the test inbox', scannerProblems, 'ci.yml', 'get-tools.sh mailpit\n', 'get-tools.sh mailpit betterleaks\n'],
 ]) {
   test(`its own rule catches ${name} with ${what}`, () => {
     const original = read(name);

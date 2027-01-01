@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OLMCP.Server.Data;
@@ -41,13 +40,17 @@ public sealed class AppFactory : TestApp
     // Settings of this app only, over those of the server.
     public IReadOnlyDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>();
 
+    // Replaces or adds services after the app has added its own: a sender, a handler, a clock.
+    public Action<IServiceCollection>? ExtraServices { get; init; }
+
     // What the app under test logs.
     public CapturedLogs Logs { get; } = new();
 
     // For tests that need no database. Nothing listens at the address, so they need no server.
     public static AppFactory WithoutDatabase(
         string environment = "Testing", bool planted = false, string? webRoot = null,
-        IReadOnlyDictionary<string, string>? settings = null, string? previewLock = "off") =>
+        IReadOnlyDictionary<string, string>? settings = null, string? previewLock = "off",
+        bool emailWorker = false) =>
         new(NoDatabase, new SqlConnectionStringBuilder
         {
             DataSource = "127.0.0.1,1",
@@ -61,6 +64,7 @@ public sealed class AppFactory : TestApp
             WebRoot = webRoot,
             Settings = settings ?? new Dictionary<string, string>(),
             PreviewLock = previewLock,
+            RunEmailWorker = emailWorker,
         };
 
     // The built client is not there in a test run, so the app gets an empty web root.
@@ -80,14 +84,6 @@ public sealed class AppFactory : TestApp
             builder.UseSetting(key, value);
         }
 
-        // Development would load the owner's user secrets, and tests must not use them.
-        builder.ConfigureAppConfiguration((_, configuration) =>
-        {
-            var secrets = configuration.Sources.OfType<JsonConfigurationSource>()
-                .Where(source => source.Path == "secrets.json").ToList();
-            secrets.ForEach(source => configuration.Sources.Remove(source));
-        });
-
         if (SampleNotesConnection is { } sample)
         {
             builder.ConfigureServices(services =>
@@ -105,6 +101,11 @@ public sealed class AppFactory : TestApp
                 services.AddAuthorizationBuilder()
                     .AddPolicy(PlantedAccessController.Policy, policy => policy.RequireAssertion(_ => true));
             });
+        }
+
+        if (ExtraServices is { } extra)
+        {
+            builder.ConfigureTestServices(extra);
         }
     }
 

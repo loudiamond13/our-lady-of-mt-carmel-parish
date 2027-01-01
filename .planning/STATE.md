@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 current_phase: 4
 current_phase_name: Roles data, audit writer and email
-status: planning
-stopped_at: Phase 3 complete, ready to plan Phase 4
-last_updated: "2026-12-31T03:38:55.286Z"
-last_activity: 2026-12-30
-last_activity_desc: Phase 3 complete, transitioned to Phase 4
-state_head: c8a7219eea933f2354cf35c5f7c5fb5f4db3392e
+status: verifying
+stopped_at: Completed 04-15-PLAN.md
+last_updated: "2026-12-31T13:32:35.667Z"
+last_activity: 2026-12-31
+last_activity_desc: Phase 4 execution started
+state_head: 89c07cb036459720b89328d32b4fdcd798488967
 progress:
   total_phases: 12
   completed_phases: 3
-  total_plans: 86
-  completed_plans: 84
+  total_plans: 101
+  completed_plans: 99
   percent: 25
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-30T21:39:15-06:00"
+updated: "2026-12-31T07:32:43-06:00"
 ---
 
 # Project State
@@ -25,14 +25,14 @@ updated: "2026-12-30T21:39:15-06:00"
 See: .planning/PROJECT.md (updated 2026-12-26)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** The merge of Phase 3 (owner), then planning Phase 4
+**Current focus:** Phase 4 — Roles data, audit writer and email
 
 ## Current Position
 
-Phase: 4 — Roles data, audit writer and email
-Plan: Not started
-Status: Ready to plan. The merge of Phase 3 waits for the owner (`03-MERGE-STEPS.md`)
-Last activity: 2026-12-30 — Phase 3 complete, transitioned to Phase 4
+Phase: 4 (Roles data, audit writer and email) — EXECUTING
+Plan: 15 of 15
+Status: Phase complete — ready for verification
+Last activity: 2026-12-31 — Phase 4 execution started
 
 Progress: [███░░░░░░░] 25%
 
@@ -141,6 +141,21 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P28 | 65 min | 3 tasks | 22 files |
 | Phase 03 P29 | 70min | 2 tasks | 12 files |
 | Phase 03 P30 | 45 min | 2 tasks | 13 files |
+| Phase 04 P01 | 17min | 3 tasks | 16 files |
+| Phase 04 P02 | 4min | 2 tasks | 2 files |
+| Phase 04 P03 | 18min | 2 tasks | 5 files |
+| Phase 04 P04 | 6min | 3 tasks | 18 files |
+| Phase 04 P05 | 6min | 2 tasks | 4 files |
+| Phase 4 P06 | 8 min | 2 tasks | 11 files |
+| Phase 04 P07 | 10min | 3 tasks | 7 files |
+| Phase 04 P08 | 10min | 2 tasks | 2 files |
+| Phase 04 P09 | 6min | 2 tasks | 10 files |
+| Phase 04 P10 | 10min | 3 tasks | 12 files |
+| Phase 04 P11 | 8min | 3 tasks | 11 files |
+| Phase 04 P12 | 9min | 2 tasks | 7 files |
+| Phase 04 P13 | 34min | 3 tasks | 14 files |
+| Phase 4 P14 | 8min | 2 tasks | 3 files |
+| Phase 04 P15 | 34min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -332,6 +347,37 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 03]: A11Y-03 stays open: phase 3 has nothing that saves, cancels or deletes (03-29, owner to confirm)
 - [Phase 03]: 03-30: a page that gets built is marked ready in its list; tools/launch-check/not-ready.mjs lists the others (19 today) and is run before the lock is switched off
 - [Phase 03]: 03-30: every limit holds on the finished layouts with no limit changed; public 117.6 KB, admin 120.7 KB, Lighthouse middle 100
+- [Phase 04]: 04-01: role permissions are read by role id and the flag, never by name; RolePermissions has a cascading foreign key to Roles
+- [Phase 04]: 04-01: a test class that writes rows uses OwnDatabase, a temporary database made by the migrations
+- [Phase 04]: 04-02: the build refuses seven calls that ask for a role by name; a banned class member does not cover its interface member, so both are listed
+- [Phase 04]: Log cleaning (04-03): a long token in a request path stays until B-148 is answered; only the exact names StatusCode, ErrorCode and ExitCode are let through
+- [Phase 04]: Mail errors are written as type, StatusCode and ErrorCode numbers and stack, known by namespace (04-03)
+- [Phase 04]: Plan 04-04: the subject of an email is its heading, a fixed text with no code, link or name
+- [Phase 04]: Plan 04-04: links, times, the role name and the parish contact are inputs of the email texts. The words are a draft until B-145
+- [Phase 04]: Plan 05: only Mailpit is skipped when already installed; a note beside it holds both checksums. The scanner rule allows two exact install lines, no pattern.
+- [Phase 4]: 04-06: an added or deleted item always gets an audit entry, also when no field is left to name
+- [Phase 4]: 04-06: the audit action code is cleaned like a name, and a job entry for an unknown kind throws
+- [Phase 04]: Provisional (B-140): the live site is Production with Mail:LiveSite set to yes, in MailSettings.IsLiveSite
+- [Phase 04]: No mail server setting has a default. A missing part makes emails wait, and a non-Production run refuses another machine
+- [Phase 04]: The test inbox is used only when both of its ports repeat a random label and size limit that its start gave it
+- [Phase 04]: On Windows a job ends Mailpit when the test run is ended by force
+- [Phase 04]: 04-09: EmailQueue.Add refuses the address-changed kind; only AddToOldAddress takes an address, and the caller's save stores the row
+- [Phase 04]: 04-09: the constant for the kind new-password is EmailKind.Reset, so the secret scan does not take it for a password
+- [Phase 04]: 04-10: a save of audited data needs a new entry that names every changed field (B-149 open); bulk calls are allowed for waiting emails only
+- [Phase 04]: 04-10: a whole item written with nothing different (Update, state Modified) needs an entry; a single marked field with the same value does not. AUDIT-01 stays open for phases 5 to 10
+- [Phase 04]: [04-11] The 8 seconds of a send cover writing and sending, and a sender that ignores the cancel signal is left too
+- [Phase 04]: [04-11] An email that has gone is recorded as sent also when the app is told to stop
+- [Phase 04]: [04-12] The count of the last hour is the sum of tries of every row tried in it. It can be too high, never too low
+- [Phase 04]: [04-12] Provisional (B-147): Confirm your new email address waits near the hourly limit
+- [Phase 04]: [04-12] The sending pass returns when the limit has room again, not the next retry time
+- [Phase 04]: A stop waits 5 seconds at most for a pass of the email worker, so a silent database cannot hold up the end of the app
+- [Phase 04]: The email worker never sleeps less than 1 second, so nothing can make it spin
+- [Phase 04]: A save does not cut short the pause after a failed pass (open question B-156)
+- [Phase 04]: [04-13] A sending pass now returns the earliest next retry, end of a claim or new room. This replaces the 04-12 note that it returns new room only
+- [Phase 4]: 04-14: the threat model is a draft; it says one open hole (D-101) and calls only D-15's risk accepted
+- [Phase 4]: 04-14: SEC-02 stays open until the owner approves (B-146); B-157 asks whether an IT Admin with an app may still use an emailed code
+- [Phase 4]: 04-15: an email that the mail server has taken counts as sent, also when the goodbye fails, the 8 seconds run out or the app stops
+- [Phase 4]: 04-15: with no Site:Address, the greeting and the message id use the domain of Mail:From
 
 ### Pending Todos
 
@@ -387,6 +433,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-30T14:24:08.241Z
-Stopped at: Phase 3 complete, ready to plan Phase 4
+Last session: 2026-12-31T13:32:33.677Z
+Stopped at: Completed 04-15-PLAN.md
 Resume file: None

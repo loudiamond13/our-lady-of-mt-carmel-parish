@@ -1,6 +1,6 @@
 # Requirements: Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-30T19:28:52-06:00*
+*Created: 2026-12-22T21:53:35-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 **Defined:** 2026-12-22
 **Core Value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
@@ -13,11 +13,11 @@
 
 ### Roles and permissions
 
-- [ ] **ROLE-01**: Two roles are seeded: IT Admin and Parish Admin.
-- [ ] **ROLE-02**: Permissions are data. Roles and their grants are stored in the database, and no code checks a role by name to decide access, except the protection of IT Admin accounts in ROLE-07.
+- [x] **ROLE-01**: Two roles are seeded: IT Admin and Parish Admin.
+- [x] **ROLE-02**: Permissions are data. Roles and their grants are stored in the database, and no code checks a role by name to decide access, except the protection of IT Admin accounts in ROLE-07.
 - [ ] **ROLE-03**: The IT Admin can create, rename and delete roles, and set what each role may do, without a code change.
 - [ ] **ROLE-04**: The IT Admin can assign any user to any role. Each user has exactly one role. [D-20]
-- [ ] **ROLE-05**: The IT Admin role always has every permission.
+- [x] **ROLE-05**: The IT Admin role always has every permission.
 - [ ] **ROLE-06**: The Parish Admin role can manage users and edit all public content.
 - [ ] **ROLE-07**: A Parish Admin can never create, edit, deactivate, delete or reset an IT Admin account, and can never give anyone the IT Admin role. The API enforces this, not only the UI.
 - [x] **ROLE-08**: Authorization is default-deny. Every endpoint declares its policy, and an endpoint with no declared policy fails a test and denies access at run time.
@@ -26,7 +26,7 @@
 - [ ] **ROLE-11** (derived): A role that still has users cannot be deleted until they are moved.
 - [ ] **ROLE-12** (derived): A change to a role or a user's role takes effect on that user's next request, not at the next sign-in.
 - [ ] **ROLE-13**: A Parish Admin can assign only roles with no more permissions than their own. They see IT Admin accounts as read-only. [D-20]
-- [ ] **ROLE-14**: The permission list starts with: edit parish information, manage schedule, manage news, manage bulletin board, manage weekly bulletins, manage pages, view users, manage users, manage roles, view audit log. [D-26 (S-02)]
+- [x] **ROLE-14**: The permission list starts with: edit parish information, manage schedule, manage news, manage bulletin board, manage weekly bulletins, manage pages, view users, manage users, manage roles, view audit log. [D-26 (S-02)]
 
 ### Accounts
 
@@ -45,7 +45,7 @@
 - [ ] **AUTH-01**: Identity uses ASP.NET Core Identity.
 - [ ] **AUTH-02**: After a correct password, sign-in completes only with a second step: a 6-digit code sent by email, or the authenticator app or a recovery code (AUTH-15). [D-15]
 - [ ] **AUTH-03**: The code comes from a cryptographic random number generator.
-- [ ] **AUTH-04**: The code expires after 15 minutes and works once.
+- [ ] **AUTH-04**: The code expires after 15 minutes and works once. [D-435]
 - [ ] **AUTH-05**: The code is stored only as a hash and never appears in logs.
 - [ ] **AUTH-06**: Password and code attempts are rate-limited to 10 a minute for each address, and the account locks for 15 minutes after 5 wrong passwords or codes. [D-14]
 - [ ] **AUTH-07**: "Forgot password" on the login page works by email only, through a single-use link that expires after 30 minutes. [D-14]
@@ -56,7 +56,7 @@
 - [ ] **AUTH-12** (derived): A password change or reset ends every other session.
 - [ ] **AUTH-13** (derived): Two browser tabs that refresh at the same moment do not sign the user out.
 - [ ] **AUTH-14** (derived): Sign-ins survive app restarts and deploys, so the Data Protection keys are stored outside the folder that a deploy replaces.
-- [ ] **AUTH-15**: A user can set up an authenticator app and one-time recovery codes. IT Admins must do so. It works when email is down. [D-15]
+- [ ] **AUTH-15**: A user can set up an authenticator app and one-time recovery codes. IT Admins must do so, and emailed codes then no longer work for them. It works when email is down. [D-15, D-434]
 - [ ] **AUTH-16**: A user can request a new emailed code after 60 seconds. The new code cancels the old one. [D-16]
 - [ ] **AUTH-17**: Role changes, payment detail changes and other sensitive actions ask for the password again. [D-17, D-30]
 - [ ] **AUTH-18**: Sign-in is held only in `HttpOnly` cookies, with the site and API on one origin. Page scripts can never read them. [D-18]
@@ -68,9 +68,9 @@
 
 - [ ] **MAIL-01**: Email goes through SmarterASP.NET's email hosting over SMTP with TLS.
 - [ ] **MAIL-02**: SPF, DKIM and DMARC records are merged with the domain's existing records, never replaced.
-- [ ] **MAIL-03** (derived): Sending does not block the web request. Failed messages are retried a limited number of times and then logged without the code, link or full address.
-- [ ] **MAIL-04** (derived): Development and tests use a fake mail server and never send real email.
-- [ ] **MAIL-05** (derived): Every email has a plain-text version.
+- [x] **MAIL-03** (derived): Sending does not block the web request. Failed messages are retried a limited number of times and then logged without the code, link or full address.
+- [x] **MAIL-04** (derived): Development and tests use a fake mail server and never send real email.
+- [x] **MAIL-05** (derived): Every email has a plain-text version.
 
 ### Public site
 
@@ -111,7 +111,7 @@
 - [ ] **INFO-04**: The page shows "Unsaved changes" or "All changes saved", and who last saved it and when.
 - [ ] **INFO-05**: One admin destination, "Pages and Links", lets staff edit all remaining public content: Plan a Visit, About, Privacy, the four sacrament pages, Mass Intentions, Give, and the link destinations. [D-08, D-19, D-33]
 - [ ] **INFO-06**: Addresses use street, barangay, city or municipality, province and ZIP code. Phone fields accept Philippine mobile and landline numbers, with or without +63. [D-09]
-- [ ] **INFO-07**: Changing payment details on the Give page asks for the password again and emails the IT Admin. [D-30]
+- [ ] **INFO-07**: Changing payment details on the Give page asks for the password again and emails every active IT Admin. [D-30, D-443]
 - [ ] **INFO-08**: Staff can mark each news post, notice and page as English or Filipino. English is the default. [D-32]
 
 ### Mass schedule
@@ -162,8 +162,8 @@
 
 - [ ] **AUDIT-01**: Every staff action that changes data is recorded: who, what, when and which item. Sign-ins, lockouts and role changes are recorded too.
 - [ ] **AUDIT-02**: The log is append-only. No screen or staff endpoint edits or deletes an entry. Only the daily job removes entries, once they are older than 2 years. [D-23]
-- [ ] **AUDIT-03**: Entries never hold passwords, codes, tokens or links that grant access.
-- [ ] **AUDIT-04** (derived): The change and its audit entry are saved together or not at all.
+- [x] **AUDIT-03**: Entries never hold passwords, codes, tokens or links that grant access.
+- [x] **AUDIT-04** (derived): The change and its audit entry are saved together or not at all.
 
 ### Frontend structure and design
 
@@ -175,7 +175,7 @@
 - [x] **WEB-06**: Icons come from `lucide-react` only.
 - [ ] **WEB-07**: One shared component library (buttons, inputs, tables, dialogs, cards, skeletons, empty states) is used everywhere. Phase 3 builds the parts its pages use. Later parts come with the first page that needs them, and this is ticked when all exist. [D-312]
 - [x] **WEB-08** (derived): Fonts are served by the app itself, because the strict Content Security Policy should not depend on Google Fonts. Their license notice is kept.
-- [ ] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". The screens do since Phase 3. This is ticked with the first email. [D-21, D-397]
+- [x] **WEB-09**: Every screen and email uses the name "Our Lady of Mt. Carmel". The screens do since Phase 3. This is ticked with the first email. [D-21, D-397]
 
 ### API client
 
@@ -230,7 +230,7 @@
 ### Security
 
 - [x] **SEC-01**: The current MITRE CWE Top 25 drives the security review of every phase. The result is recorded.
-- [ ] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps.
+- [x] **SEC-02**: A threat model, informed by MITRE ATT&CK and CAPEC, exists before the sign-in phase and is updated when the attack surface changes. OWASP ASVS is checked where it helps. The file is [THREAT-MODEL.md](THREAT-MODEL.md).
 - [x] **SEC-03**: A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, on public and admin pages.
 - [x] **SEC-04**: HTTPS only, with HSTS.
 - [ ] **SEC-05**: Cookies are `Secure`, `HttpOnly` where scripts do not need them, and `SameSite`.
@@ -238,7 +238,7 @@
 - [ ] **SEC-07**: Sign-in and every endpoint that sends email are rate-limited. Emailed codes and links are limited to 1 a minute and 5 an hour for each account. [D-14]
 - [x] **SEC-08**: No secrets in git, ever. The repo is treated as public from day one: no real passwords, connection strings, server or database names, emails or customer data in code, tests or docs. Test values are clearly fake.
 - [ ] **SEC-09** (derived): Rate limits use the visitor's real address behind the host's proxy, and trust forwarded headers only from that proxy.
-- [ ] **SEC-10** (derived): Logs never hold passwords, codes, tokens or full email addresses.
+- [x] **SEC-10** (derived): Logs never hold passwords, codes, tokens or full email addresses.
 - [ ] **SEC-11**: Before launch, an OWASP ZAP scan runs signed in as staff. [D-26 (S-12)]
 
 ### Merge gate
@@ -374,11 +374,11 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 
 | Requirement | Phase | Status |
 |---|---|---|
-| ROLE-01 | Phase 4 | Pending |
-| ROLE-02 | Phase 4 | Pending |
+| ROLE-01 | Phase 4 | Complete |
+| ROLE-02 | Phase 4 | Complete |
 | ROLE-03 | Phase 6 | Pending |
 | ROLE-04 | Phase 6 | Pending |
-| ROLE-05 | Phase 4 | Pending |
+| ROLE-05 | Phase 4 | Complete |
 | ROLE-06 | Phase 6 | Pending |
 | ROLE-07 | Phase 6 | Pending |
 | ROLE-08 | Phase 1 | Complete |
@@ -387,7 +387,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | ROLE-11 | Phase 6 | Pending |
 | ROLE-12 | Phase 6 | Pending |
 | ROLE-13 | Phase 6 | Pending |
-| ROLE-14 | Phase 4 | Pending |
+| ROLE-14 | Phase 4 | Complete |
 | ACCT-01 | Phase 5 | Pending |
 | ACCT-02 | Phase 6 | Pending |
 | ACCT-03 | Phase 6 | Pending |
@@ -420,9 +420,9 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | AUTH-21 | Phase 5 | Pending |
 | MAIL-01 | Phase 6 | Pending |
 | MAIL-02 | Phase 6 | Pending |
-| MAIL-03 | Phase 4 | Pending |
-| MAIL-04 | Phase 4 | Pending |
-| MAIL-05 | Phase 4 | Pending |
+| MAIL-03 | Phase 4 | Complete |
+| MAIL-04 | Phase 4 | Complete |
+| MAIL-05 | Phase 4 | Complete |
 | PUB-01 | Phase 11 | Pending |
 | PUB-02 | Phase 8 | Pending |
 | PUB-03 | Phase 8 | Pending |
@@ -487,8 +487,8 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | USER-04 | Phase 6 | Pending |
 | AUDIT-01 | Phase 4 | Pending |
 | AUDIT-02 | Phase 6 | Pending |
-| AUDIT-03 | Phase 4 | Pending |
-| AUDIT-04 | Phase 4 | Pending |
+| AUDIT-03 | Phase 4 | Complete |
+| AUDIT-04 | Phase 4 | Complete |
 | WEB-01 | Phase 1 | Complete |
 | WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
@@ -497,7 +497,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | WEB-06 | Phase 3 | Complete |
 | WEB-07 | Phase 3 | Deferred |
 | WEB-08 | Phase 3 | Complete |
-| WEB-09 | Phase 3 | Deferred |
+| WEB-09 | Phase 3 | Complete |
 | NET-01 | Phase 3 | Deferred |
 | NET-02 | Phase 3 | Deferred |
 | NET-03 | Phase 5 | Pending |
@@ -531,7 +531,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | API-08 | Phase 1 | Complete |
 | API-09 | Phase 1 | Complete |
 | SEC-01 | Phase 1 | Complete |
-| SEC-02 | Phase 4 | Pending |
+| SEC-02 | Phase 4 | Complete |
 | SEC-03 | Phase 1 | Complete |
 | SEC-04 | Phase 1 | Complete |
 | SEC-05 | Phase 5 | Pending |
@@ -539,7 +539,7 @@ Each requirement belongs to one phase in `ROADMAP.md`.
 | SEC-07 | Phase 5 | Pending |
 | SEC-08 | Phase 1 | Complete |
 | SEC-09 | Phase 5 | Pending |
-| SEC-10 | Phase 4 | Pending |
+| SEC-10 | Phase 4 | Complete |
 | SEC-11 | Phase 12 | Pending |
 | GATE-01 | Phase 1 | Complete |
 | GATE-02 | Phase 2 | Complete |

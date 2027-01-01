@@ -13,6 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.AspNetCore.SpaProxy" />
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers">
@@ -26,6 +27,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <!-- D-38: named here only to keep it out of the output. It may not be handed out. -->
     <PackageReference Include="Microsoft.Identity.Client.NativeInterop" ExcludeAssets="all" />
+    <PackageReference Include="MimeKit.Core" />
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
 

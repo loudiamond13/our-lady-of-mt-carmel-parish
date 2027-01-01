@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-30T19:28:52-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T11:03:57-06:00*
 
 ## What This Is
 
@@ -127,7 +127,7 @@ Approved by the owner on 2026-12-22 (D-14).
 
 ## Key Decisions
 
-All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. D-244 to D-271 came from the Phase 3 discussion. Its questions 21 to 48 are still open, except 23, the React Router and TanStack Query part of 21, and the Serilog part of 22, and are asked in the phase that needs them. All outcomes are pending.
+All rulings were made by the owner on 2026-12-22, unless the ruling gives another date. D-28 to D-36 came after the research, and D-37 to D-51 came from the Phase 1 discussion, and D-52 to D-61 from the Phase 1 research and planning. "Research N" is the question number in `research/SUMMARY.md`. D-117 to D-137 came from the Phase 2 discussion, and D-138 to D-153 from its research and planning, and D-154 to D-243 from its execution. D-244 to D-271 came from the Phase 3 discussion, and D-403 to D-425 from the Phase 4 discussion. Its questions 21 to 48 are still open, except 23, 29, 32, the React Router and TanStack Query part of 21, and the Serilog and MailKit parts of 22, and are asked in the phase that needs them. All outcomes are pending.
 
 | ID | Decision | Answers | Rationale |
 |---|---|---|---|
@@ -532,6 +532,73 @@ All rulings were made by the owner on 2026-12-22, unless the ruling gives anothe
 | D-399 | "Coming soon" on a phone with a notch, held sideways, is looked at in the phone check of plan 06-02 (owner, 2026-12-30) | B-134, D-377, plan 06-02 | It needs a real phone |
 | D-400 | "Open the website" on the code page may be pressed twice. A second press with a wrong code uses one more of the 20 tries (owner, 2026-12-30) | B-135, D-365 | Few people use this page, and it goes away at launch |
 | D-401 | D-385 also holds for the two older server tests of the database records. The reason stands beside each wait (owner, 2026-12-30) | B-136, D-385 | Nothing outside shows that a change is trying, so there is no event to wait for |
+| D-402 | For pull request 25 only, the session ticked the seven boxes and clicked Merge in the merge window, because the owner told it to. For every later merge D-118 and D-224 hold as before: the owner clicks (owner, 2026-12-30) | D-118, D-224 | The owner knew the rule and asked for this one merge |
+| D-403 | The audit log may hold names, never email addresses. An email change says only that it changed (owner, 2026-12-30) | Research 32, AUDIT-03 | You can still tell who did what, with less personal data kept |
+| D-404 | An audit entry holds the item, its name and the names of the changed fields. Old and new values are kept only for role, permissions, status and publish state (owner, 2026-12-30) | AUDIT-01 | Clear enough to follow, without copying content |
+| D-405 | The name of a removed person stays in older audit entries until each entry is 2 years old (owner, 2026-12-30) | D-23, AUDIT-02 | The log stays useful and entries are never edited |
+| D-406 | The audit log keeps the IP address only for sign-ins, failed sign-ins and lockouts (owner, 2026-12-30) | AUDIT-01 | It helps to spot a break-in and does not follow daily work |
+| D-407 | Changes with no person behind them are recorded as "System", one short entry for each job (owner, 2026-12-30) | AUDIT-01 | Automatic changes can be told from staff changes |
+| D-408 | A change to audited data with no audit entry is refused, on the live site too (owner, 2026-12-30) | AUDIT-04 | A forgotten entry shows up in tests |
+| D-409 | Emails wait in a database table that never holds the readable code or link. The code or link is made when the email is sent, and a retry makes a new one (owner, 2026-12-30) | Research 29, MAIL-03 | Nothing is lost when the host stops the app |
+| D-410 | Sign-in codes and password resets get 3 tries within about 5 minutes. Invitations and notices get 5 tries over about a day (owner, 2026-12-30) | MAIL-03 | Someone waits for a code. An invitation can wait out a mail outage |
+| D-411 | An email that finally fails goes to the technical log and is marked in the table. It is not an audit entry. The user list of Phase 6 can show it (owner, 2026-12-30) | MAIL-03, SEC-10 | An admin can then resend an invitation |
+| D-412 | Finished and failed email rows are kept for 30 days (owner, 2026-12-30) | D-23 | Long enough to answer "I never got the email" |
+| D-413 | Near the hourly email limit, codes and resets go first and other emails wait. The limit is a setting (owner, 2026-12-30) | D-85 | A batch of invitations must not stop staff from signing in |
+| D-414 | An email whose reason is gone is dropped just before sending and marked "not needed" (owner, 2026-12-30) | MAIL-03 | Nobody gets a useless or wrong email |
+| D-415 | MailKit 5.1.1 and MimeKit.Core 5.1.1 are approved, both MIT. They are added only after 2026-12-31 16:29 UTC, when MailKit is 15 days old (owner, 2026-12-30) | Research 22 (part), SUP-04 | No published advisory for this version, not deprecated, and it has a fix for cancelled mail sign-ins |
+| D-416 | Mailpit 1.35.1 (MIT) is the test inbox on the PC and in CI, and listens only on the same machine (owner, 2026-12-30) | MAIL-04, SUP-04 | It needs no Docker. Versions up to 1.35.0 have a published security problem |
+| D-417 | Outside the live site, the app refuses to start when the mail server is not on the same machine (owner, 2026-12-30) | MAIL-04 | A wrong setting must not email real people |
+| D-418 | On the live site, missing or wrong mail settings do not stop the site. Emails wait and the log says why (owner, 2026-12-30) | MAIL-03 | Mass times and news stay up |
+| D-419 | The dev command starts and stops the test inbox with the app. It is downloaded once with a file check, and starts empty each time (owner, 2026-12-30) | MAIL-04 | Nothing is left running and no old codes stay on the PC |
+| D-420 | Parish Admin starts with 8 of the 10 permissions: all except "manage roles" and "view audit log" (owner, 2026-12-30) | ROLE-06, ROLE-14 | The user stories give roles to the IT Admin, and the log shows IT Admin activity |
+| D-421 | Emails are simple styled HTML with no pictures, and each has a plain-text version (owner, 2026-12-30) | MAIL-05 | Easy to read on a phone and less likely to land in spam |
+| D-422 | Phase 4 makes the layouts of all emails that the requirements name, not only a test email (owner, 2026-12-30) | WEB-09, MAIL-05 | The owner asked for all of them in this phase |
+| D-423 | Emails are in English only (owner, 2026-12-30) | MAIL-05 | They go only to staff and stay short |
+| D-424 | The threat model is public. Holes that are not fixed yet go in a private GitHub advisory, and the public file says only how many are open (owner, 2026-12-30) | SEC-02, D-45 | The repo is public |
+| D-425 | The owner approves the threat model at the end of Phase 4, before Phase 5 is planned (owner, 2026-12-30) | SEC-02 | Roles, audit and email do not have to wait for it |
+| D-426 | "Confirm your new email address" retries like sign-in codes: 3 tries within about 5 minutes (owner, 2026-12-30) | D-410, ACCT-06 | The person is waiting for it |
+| D-427 | Nobody reads replies to the app's emails. The footer says so and gives the parish contact (owner, 2026-12-30) | D-421, MAIL-05 | Simple, and replies cannot pass codes or links around |
+| D-428 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 is approved, with `Microsoft.Extensions.Identity.Stores` 10.0.16 that it brings in. Both may be added in Phase 4 if the plans need them (owner, 2026-12-30) | AUTH-01, ROLE-02, SUP-04 | MIT, released 2026-12-08, not deprecated, no known security problem in this version. 10.0.15 has one |
+| D-429 | The notice to an old email address keeps that address in its own waiting row. It is erased as soon as the email is sent or finally fails. No other email row holds an address (owner, 2026-12-30) | D-409, ACCT-07 | An exception to D-409. The address is kept for the shortest time |
+| D-430 | While the owner is away, Phase 4 is researched, planned, checked and then built on its branch, as far as nothing needs the owner. Questions, approvals and manual checks go to the backlog. No push and no merge (owner, 2026-12-30) | Phase 4 | The owner reviews the backlog on return |
+| D-431 | MailKit 5.2.1 and MimeKit.Core 5.2.1 are approved now, as an urgent security fix. D-415 no longer counts (owner, 2026-12-31) | D-24, D-415, MAIL-04 | It fixes every published problem. Looked up again on 2026-12-31: no known problem, MIT, not deprecated, not withdrawn, 3 days old. The one open bug report is about reading HTML emails, which the app does not do |
+| D-432 | The public files may name the limits of our defenses that B-162 lists. They do not count as holes under D-424 (owner, 2026-12-31) | D-424 | They matter only for code that is not written yet, and later plans need to read about them |
+| D-433 | The limits on "Forgot password" are built in Phase 5, together with the page. The page does not ship without them (owner, 2026-12-31) | SEC-07, T-04-44 | The page does not exist yet |
+| D-434 | After the setup of the authenticator app, an IT Admin signs in with the app or a recovery code only. An emailed code no longer works for them (owner, 2026-12-31) | D-15, AUTH-02, AUTH-15 | A person who reads the mailbox still cannot get in |
+| D-435 | A sign-in code keeps working for 15 minutes. That it is longer than the 10 minutes of ASVS 5.0, 6.5.5 is an accepted risk (owner, 2026-12-31) | AUTH-04 | Shared hosting can deliver email slowly, and the few tries protect the code more |
+| D-436 | "Confirm your new email address" also goes first near the hourly email limit, like sign-in codes and resets (owner, 2026-12-31) | D-413, D-426 | A person may be waiting for it |
+| D-437 | The log keeps a long token that stands in the path of a request (owner, 2026-12-31) | SEC-10 | The log stays useful, and our own links never put a secret there |
+| D-438 | A saved email ends a long pause of the email worker early (owner, 2026-12-31) | MAIL-03 | A save that works shows that the database is back |
+| D-439 | The database no longer removes the permissions of a deleted role by itself. A delete that has not read them first fails (owner, 2026-12-31) | D-404, AUDIT-03 | The audit entry then always holds them. No data is lost |
+| D-440 | The app refuses to save an audit entry of an item when no change of that item is saved with it (owner, 2026-12-31) | D-408, AUDIT-04 | The log tells only what happened |
+| D-441 | Names are checked where they are saved: no web address, no hidden characters, and a length limit. This is built with the first form that takes a name (owner, 2026-12-31) | ACCT-02, MAIL-05 | It helps every screen, not only emails |
+| D-442 | A setting on the host says "this is the live site". Without it the site stays up, sends no email, and the log says why (owner, 2026-12-31) | D-417, D-418 | Nothing is sent when in doubt. It is already built so |
+| D-443 | Every active IT Admin gets "Payment details were changed" (owner, 2026-12-31) | INFO-07 | A thief with one account cannot hide the change |
+| D-444 | Until the parish information page exists, the footer of an email says only "Please contact the parish office." (owner, 2026-12-31) | D-427 | The owner chose it over a setting on the host |
+| D-445 | The dev command of D-419 is `node tools/dev.mjs`. It starts the test inbox and the app, and stops both. F5 still works (owner, 2026-12-31) | D-419 | F5 cannot start and stop a second program cleanly |
+| D-446 | The audit check stays strict: an entry must name every field that changed (owner, 2026-12-31) | D-408 | An old entry cannot cover a new change |
+| D-447 | The build stops when the app's own code calls `Attach` or `Update` (owner, 2026-12-31) | D-408, AUDIT-04 | It closes two unusual ways of saving that the audit check does not fully see |
+| D-448 | The emails about a new password and about a new address also say "If you did not ask for this, you can ignore this email." The rest of the six emails still waits for the owner (owner, 2026-12-31) | D-422, MAIL-05 | People who did not ask know what to do |
+| D-449 | These five points stay as they are. Nothing is changed for them now (owner, 2026-12-31) | B-150, B-151, B-152, B-154, B-155 | Each is rare or has no code that meets it today |
+| D-450 | The six emails are approved: words, look and the button in the two notices, together with the changes of D-444 and D-448 (owner, 2026-12-31) | D-422, MAIL-05, WEB-09 | The owner looked at the samples |
+| D-451 | Ten risks of the threat model are accepted: emailed codes for people who are not IT Admins; a false sign-in page; an email that arrives more than once; emails that wait while the host is idle; direct access to the database or the hosting account; an old address in a backup, or in the waiting table while the mail settings are missing; the test inbox program in CI; two app copies that each go one over the hourly limit; rare coding mistakes that no check catches (a role name used for access, a private value inside a longer text, a bulk copy with no entry); an hourly limit of 20 or less that delays codes (owner, 2026-12-31) | SEC-02, D-15, B-146, T-04-17, T-04-37, T-04-42 | The approval date of the threat model is still to come |
+| D-452 | The app refuses a second audit entry for the same change (owner, 2026-12-31) | D-440, AUDIT-04, B-163 | The log tells each change once |
+| D-453 | It is accepted that the audit check covers only the one database class of the app. A second one would not be checked (owner, 2026-12-31) | SEC-02, B-146 | There is only one, and code is reviewed |
+| D-454 | The test `ARefusedLoginIsLoggedWithoutTheNames` tries a refused login again when the local database drops the connection (number 233), and only then. This replaces D-449 for B-155 (owner, 2026-12-31) | D-449, B-82, B-155 | It failed again. What it checks stays the same |
+| D-455 | The app refuses a save when the values that an audit entry keeps are not the ones that are saved (owner, 2026-12-31) | D-408, D-446, AUDIT-04 | The log is then always true |
+| D-456 | A wrong mail password or server on the live site still uses up the tries of an email. A real test email is sent when the live site is set up in Phase 6 (owner, 2026-12-31) | D-410, D-411, D-418, MAIL-01 | The log shows the kind of error for each email |
+| D-457 | An audit entry of an item must fit what is saved exactly: its name, its fields and its values (owner, 2026-12-31) | D-446, D-455, AUDIT-04 | The log is then always true |
+| D-458 | The step that compares the versions of an edited item is one shared, named piece of code. Only it may use the database call that D-447 stops, and every edit screen uses it (owner, 2026-12-31) | D-108, D-447 | Nobody overwrites the work of another, and the build stops the call everywhere else |
+| D-459 | A save is refused when it changes or removes audited data that was not read from the database first (owner, 2026-12-31) | D-440, D-457, AUDIT-04 | A copy built by hand could put a made-up name in the log |
+| D-460 | The threat model is approved with the date 2026-12-31. The date is added only after D-459 is built, the file says so, and all checks pass (owner, 2026-12-31) | SEC-02, D-425, B-146 | Phase 5 can then be planned |
+| D-461 | The branch of Phase 4 may be pushed, and a pull request opened, after the final check passes. The merge still waits for the owner (owner, 2026-12-31) | D-430 | The automatic checks run only after a push |
+| D-462 | On the role screen, a change of the permissions alone also compares the version of the role. It is built and tested in Phase 6 (owner, 2026-12-31) | D-457, D-458, AUDIT-04 | The audit entry then never shows an old name of the role |
+| D-463 | App code starts no database transaction of its own, and a check fails when it does. A feature that needs one asks the owner first (owner, 2026-12-31) | D-447, D-457 | After an undone transaction the log could keep a name that was never saved |
+| D-464 | The approval of the threat model (D-460) also holds with D-462 and D-463 written in it. Anything else new is asked again (owner, 2026-12-31) | SEC-02, D-460 | The file changed after the first approval |
+| D-465 | The last private finding of Phase 1 gets a private advisory on GitHub, as a draft (owner, 2026-12-31) | D-45, D-101 | The details stay out of the public files |
+| D-466 | The owner agrees with the verdict on the 35 "must not" rules of Phase 4 that rest on judgment: none is broken (owner, 2026-12-31) | 04-VERIFICATION | No test can prove them |
+| D-467 | App code never switches off the transaction of a save, and the build stops it (owner, 2026-12-31) | D-463, AUDIT-04 | Otherwise a change could be saved and its audit entry not |
+| D-468 | The approval of the threat model also holds with D-467 written in it (owner, 2026-12-31) | SEC-02, D-460, D-464 | The file changed after the approval |
 
 ### Follow-on effects to carry into requirements
 

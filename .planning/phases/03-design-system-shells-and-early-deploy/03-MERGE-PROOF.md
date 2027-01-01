@@ -1,8 +1,8 @@
 # Phase 3: proof for the merge
 
-*Created: 2026-12-30T18:24:32-06:00 · Updated: 2026-12-30T21:32:35-06:00*
+*Created: 2026-12-30T18:24:32-06:00 · Updated: 2026-12-30T23:15:03-06:00*
 
-The steps are in `03-MERGE-STEPS.md`. The merge itself is the owner's act and has not happened yet.
+The steps are in `03-MERGE-STEPS.md`. The merge is done.
 
 ## What the reviews found
 
@@ -54,4 +54,12 @@ Two weekly runs failed before this one, and both faults were repaired:
 
 - Push the branch, start the weekly run, and push repairs until the checks pass: yes (2026-12-30, D-396).
 - The five questions of the design review and the final check: answered (2026-12-30, D-397 to D-401).
-- The merge: not asked yet.
+- The list of findings was shown, and the owner answered "yes, open the merge window once the checks are green" (2026-12-30).
+- The boxes: "TICK IT". The merge: "just do it". The session ticked the boxes and clicked Merge in the window, for this one merge only (D-402).
+
+## The merge
+
+- Pull request 25 was merged on 2026-12-30 at commit `23ec7157abebcd16f1d4f170297be446df9a72c0`. All its checks had passed.
+- The commit on `main` is `a8e85628ef731207393c74d9d42e8c8a3e421626`.
+- `git diff --name-only f489103 a8e8562 -- . ":(exclude).planning"` lists nothing, so the merged code is the reviewed code.
+- The checks on `main` passed: `ci` 52897823976, `codeql` 52897823827, `hygiene` 52897823888.

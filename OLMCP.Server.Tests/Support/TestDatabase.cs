@@ -6,6 +6,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using OLMCP.Server.Data;
 
 namespace OLMCP.Server.Tests.Support;
 
@@ -90,18 +91,34 @@ public sealed partial class TestDatabase(
         string name, Func<DbContextOptions<TContext>, TContext> open, CancellationToken cancel)
         where TContext : DbContext
     {
+        var connection = await ProvenConnectionAsync(name, cancel);
+        await using var context = open(new DbContextOptionsBuilder<TContext>().UseSqlServer(connection).Options);
+#pragma warning disable RS0030 // Tables only, from the model, in a database that the record proves is ours.
+        await context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(cancel);
+#pragma warning restore RS0030
+        return connection;
+    }
+
+    // Applies the app's migrations to a database that the record proves is ours. Returns how to reach it.
+    public async Task<string> MigrateAsync(string name, CancellationToken cancel)
+    {
+        var connection = await ProvenConnectionAsync(name, cancel);
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connection).Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.MigrateAsync(cancel);
+        return connection;
+    }
+
+    // Only for a database that its record proves is ours, and that is still the one the record names.
+    private async Task<string> ProvenConnectionAsync(string name, CancellationToken cancel)
+    {
         var created = ProvenCreationDate(name);
         if (await server.FindCreationDateAsync(name, cancel) is not { } live || live != created)
         {
             throw new InvalidOperationException($"{name} is not the database its record names. Ask the owner.");
         }
 
-        var connection = settings.For(name);
-        await using var context = open(new DbContextOptionsBuilder<TContext>().UseSqlServer(connection).Options);
-#pragma warning disable RS0030 // Tables only, from the model, in a database that the record proves is ours.
-        await context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(cancel);
-#pragma warning restore RS0030
-        return connection;
+        return settings.For(name);
     }
 
     public async Task DropAsync(string name, CancellationToken cancel)

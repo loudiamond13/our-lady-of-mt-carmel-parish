@@ -36,3 +36,50 @@ T:Microsoft.Data.SqlClient.SqlBatchCommand;No SQL text in the app. Use LINQ, Exe
 P:System.Data.IDbCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
 P:System.Data.Common.DbCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
 P:System.Data.Common.DbBatchCommand.CommandText;No SQL text in the app. Use LINQ, ExecuteUpdate or ExecuteDelete.
+M:System.Security.Claims.ClaimsPrincipal.IsInRole(System.String);Check a permission, never a role name.
+M:Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder.RequireRole(System.String[]);Check a permission, never a role name.
+M:Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder.RequireRole(System.Collections.Generic.IEnumerable{System.String});Check a permission, never a role name.
+P:Microsoft.AspNetCore.Authorization.AuthorizeAttribute.Roles;Check a permission, never a role name.
+M:System.Security.Principal.IPrincipal.IsInRole(System.String);Check a permission, never a role name.
+P:Microsoft.AspNetCore.Authorization.IAuthorizeData.Roles;Check a permission, never a role name.
+M:Microsoft.AspNetCore.Authorization.Infrastructure.RolesAuthorizationRequirement.#ctor(System.Collections.Generic.IEnumerable{System.String});Check a permission, never a role name.
+M:Microsoft.EntityFrameworkCore.DbContext.Attach(System.Object);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.Attach``1(``0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.AttachRange(System.Object[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.AttachRange(System.Collections.Generic.IEnumerable{System.Object});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.Attach(`0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.AttachRange(`0[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.AttachRange(System.Collections.Generic.IEnumerable{`0});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.Update(System.Object);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.Update``1(``0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.UpdateRange(System.Object[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbContext.UpdateRange(System.Collections.Generic.IEnumerable{System.Object});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.Update(`0);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.UpdateRange(`0[]);The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.EntityFrameworkCore.DbSet`1.UpdateRange(System.Collections.Generic.IEnumerable{`0});The audit check does not see all that it writes. Read the item first, then change it.
+M:Microsoft.Data.SqlClient.SqlConnection.BeginTransaction;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.Data.SqlClient.SqlConnection.BeginTransaction(System.Data.IsolationLevel);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.Data.SqlClient.SqlConnection.BeginTransaction(System.Data.IsolationLevel,System.String);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.Data.SqlClient.SqlConnection.BeginTransaction(System.String);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.Data.SqlClient.SqlConnection.EnlistTransaction(System.Transactions.Transaction);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.BeginTransaction;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.BeginTransactionAsync(System.Threading.CancellationToken);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.BeginTransaction(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Data.IsolationLevel);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.BeginTransactionAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Data.IsolationLevel,System.Threading.CancellationToken);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.UseTransaction(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Data.Common.DbTransaction);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.UseTransaction(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Data.Common.DbTransaction,System.Guid);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.UseTransactionAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Data.Common.DbTransaction,System.Guid,System.Threading.CancellationToken);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.UseTransactionAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Data.Common.DbTransaction,System.Threading.CancellationToken);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.Common.DbConnection.BeginTransaction;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.Common.DbConnection.BeginTransaction(System.Data.IsolationLevel);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.Common.DbConnection.BeginTransactionAsync(System.Data.IsolationLevel,System.Threading.CancellationToken);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.Common.DbConnection.BeginTransactionAsync(System.Threading.CancellationToken);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.Common.DbConnection.EnlistTransaction(System.Transactions.Transaction);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.IDbConnection.BeginTransaction;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+M:System.Data.IDbConnection.BeginTransaction(System.Data.IsolationLevel);A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+T:Microsoft.EntityFrameworkCore.Storage.IDbContextTransactionManager;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+T:Microsoft.EntityFrameworkCore.Storage.IRelationalTransactionManager;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+T:System.Transactions.CommittableTransaction;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+T:System.Transactions.TransactionScope;A rolled back transaction leaves unsaved values in the context, and the audit log would keep them. Ask the owner first (D-463).
+P:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.AutoTransactionBehavior;Without the transaction of a save, a change could be saved and its audit entry not (D-467).
+P:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.AutoTransactionsEnabled;Without the transaction of a save, a change could be saved and its audit entry not (D-467).

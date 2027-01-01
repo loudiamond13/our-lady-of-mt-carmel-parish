@@ -1,5 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using OLMCP.Server.Shared.Email;
 
 namespace OLMCP.Server.Tests.Support;
 
@@ -50,12 +56,34 @@ public class TestApp(Action<IWebHostBuilder>? configure = null) : WebApplication
     // The "Coming soon" lock (D-263), off unless a test says otherwise. Null leaves the setting out.
     public string? PreviewLock { get; init; } = "off";
 
+    // The email worker, off unless a test says otherwise (MAIL-04). Some tests start this class itself,
+    // so the switch is here.
+    public bool RunEmailWorker { get; init; }
+
+    // The source that AddUserSecrets adds. Only its name is looked at, never a value.
+    public static bool IsOwnersSecrets(JsonConfigurationSource source) => source.Path == "secrets.json";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Logs:Folder", LogFiles.Path);
         if (PreviewLock is not null)
         {
             builder.UseSetting("Preview:Lock", PreviewLock);
+        }
+
+        // Development would load the owner's user secrets, and tests must not use them.
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            var secrets = configuration.Sources.OfType<JsonConfigurationSource>().Where(IsOwnersSecrets).ToList();
+            secrets.ForEach(source => configuration.Sources.Remove(source));
+        });
+
+        if (!RunEmailWorker)
+        {
+            // Exactly this one. It fails if the app registers the worker another way.
+            builder.ConfigureTestServices(services => services.Remove(services.Single(service =>
+                service.ServiceType == typeof(IHostedService)
+                && service.ImplementationType == typeof(EmailWorker))));
         }
 
         configure?.Invoke(builder);
