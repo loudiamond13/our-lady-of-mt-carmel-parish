@@ -1,45 +1,45 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 4
-current_phase_name: Roles data, audit writer and email
-status: verifying
-stopped_at: Completed 04-15-PLAN.md
-last_updated: "2026-12-31T13:32:35.667Z"
+current_phase: 5
+current_phase_name: Sign-in
+status: planning
+stopped_at: Phase 4 complete, ready to plan Phase 5
+last_updated: "2027-01-01T01:24:28.436Z"
 last_activity: 2026-12-31
-last_activity_desc: Phase 4 execution started
-state_head: 89c07cb036459720b89328d32b4fdcd798488967
+last_activity_desc: Phase 4 complete, transitioned to Phase 5
+state_head: 4789adba7db40fd3ed6ed84772c72725f97f7910
 progress:
   total_phases: 12
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 101
   completed_plans: 99
-  percent: 25
+  percent: 33
 created: "2026-12-22T22:01:40-06:00"
-updated: "2026-12-31T07:32:43-06:00"
+updated: "2026-12-31T19:24:51-06:00"
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-26)
+See: .planning/PROJECT.md (updated 2026-12-31)
 
 **Core value:** A parishioner can find the next Mass and current parish news within seconds on a phone, and parish staff can keep that information correct without a developer.
-**Current focus:** Phase 4 — Roles data, audit writer and email
+**Current focus:** Planning Phase 5, sign-in. It starts with the questions for the owner
 
 ## Current Position
 
-Phase: 4 (Roles data, audit writer and email) — EXECUTING
-Plan: 15 of 15
-Status: Phase complete — ready for verification
-Last activity: 2026-12-31 — Phase 4 execution started
+Phase: 5 — Sign-in
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-31 — Phase 4 complete, transitioned to Phase 5
 
-Progress: [███░░░░░░░] 25%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 84
+- Total plans completed: 99
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -50,6 +50,7 @@ Progress: [███░░░░░░░] 25%
 | 1 | 15 | - | - |
 | 02 | 36 | - | - |
 | 3 | 33 | - | - |
+| 4 | 15 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -374,17 +375,18 @@ Decisions are logged in PROJECT.md, D-01 to D-243. The ones that matter most for
 - [Phase 04]: The email worker never sleeps less than 1 second, so nothing can make it spin
 - [Phase 04]: A save does not cut short the pause after a failed pass (open question B-156)
 - [Phase 04]: [04-13] A sending pass now returns the earliest next retry, end of a claim or new room. This replaces the 04-12 note that it returns new room only
-- [Phase 4]: 04-14: the threat model is a draft; it says one open hole (D-101) and calls only D-15's risk accepted
-- [Phase 4]: 04-14: SEC-02 stays open until the owner approves (B-146); B-157 asks whether an IT Admin with an app may still use an emailed code
+- [Phase 4]: 04-14: the threat model, approved on 2026-12-31 (D-460, D-464, D-468), says one open hole (D-101) and calls only D-15's risk accepted
+- [Phase 4]: 04-14: SEC-02 is complete with that approval. An IT Admin with an app may not use an emailed code (D-434)
 - [Phase 4]: 04-15: an email that the mail server has taken counts as sent, also when the goodbye fails, the 8 seconds run out or the app stops
 - [Phase 4]: 04-15: with no Site:Address, the greeting and the message id use the domain of Mail:From
 
 ### Pending Todos
 
 - R3-IN-03 (Phase 3): when the first page is loaded on demand, the owner decides whether the files of the public home page count as part of its first load, for the size limit of TEST-07. Today the size check follows only what is loaded at once.
-- D-224: the window with Merge and Cancel is built (quick task 261226-g17). The owner clicked Merge in a trial, and it gave a yes. Still to see: the first real merge through it, and that Merge goes off when the owner switches away.
-- D-231 (after Monday 2026-12-28): look whether the timers of `codeql.yml` and `weekly.yml` started a run.
-- Pull request 20 (npm updates): the versions are approved (D-242), and the session merges it when green (D-243).
+- D-224: the window with Merge and Cancel is built (quick task 261226-g17). The owner clicked Merge in a trial, and it gave a yes. The merge of Phase 4 went through it on 2026-12-31. Still to see: that Merge goes off when the owner switches away.
+- D-231, done: on Monday 2026-12-28 the timers of `codeql.yml` and `weekly.yml` each started a run, and both passed.
+- AUDIT-01 stays open until Phase 10. The tool that closes a phase ticks it by mistake, so look at it after each close.
+- Phase 5: three lines of `THREAT-MODEL.md` are out of date (still a draft, 1305 server tests, not run in CI). Correct them with the next change of that file.
 
 ### Blockers/Concerns
 
@@ -434,5 +436,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-31T13:32:33.677Z
-Stopped at: Completed 04-15-PLAN.md
+Stopped at: Phase 4 complete, ready to plan Phase 5
 Resume file: None

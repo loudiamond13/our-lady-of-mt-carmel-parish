@@ -1,6 +1,6 @@
 # Our Lady of Mt. Carmel Parish (OLMCP)
 
-*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T11:03:57-06:00*
+*Created: 2026-12-22T21:20:00-06:00 · Updated: 2026-12-31T19:24:51-06:00*
 
 ## What This Is
 
@@ -43,7 +43,9 @@ The full wording is in `OLMCP-PRD.md`. The groups below are hypotheses until shi
 ### Validated
 
 - ✓ The core checks, the empty app they run on, and a protected `main`: Phase 1.
-- ✓ The merge script, the full CI, the CodeQL and ZAP scans, the weekly run and the deploy package: Phase 2. The two Monday timers have not been seen yet (D-225, D-231).
+- ✓ The merge script, the full CI, the CodeQL and ZAP scans, the weekly run and the deploy package: Phase 2. The two Monday timers ran and passed on 2026-12-28 (D-225, D-231).
+- ✓ The design system, both page shells and the prepared deploy: Phase 3.
+- ✓ The roles data, the audit writer, the email sending and the approved threat model: Phase 4. AUDIT-01 stays open until the staff actions of Phases 5 to 10 are recorded.
 
 The exact IDs are ticked in `REQUIREMENTS.md`. The groups below stay active until all their IDs are done.
 
@@ -633,4 +635,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-26 after Phase 2*
+*Last updated: 2026-12-31 after Phase 4*
