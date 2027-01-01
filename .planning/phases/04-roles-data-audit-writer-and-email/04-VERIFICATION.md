@@ -1,8 +1,8 @@
 ---
 phase: 04-roles-data-audit-writer-and-email
 created: "2026-12-31T08:33:14-06:00"
-updated: "2026-12-31T11:04:56-06:00"
-verified: "2026-12-31T11:04:56-06:00"
+updated: "2026-12-31T19:23:49-06:00"
+verified: "2026-12-31T19:23:49-06:00"
 status: passed
 score: 8/8 must-haves verified
 covered_files:
@@ -153,14 +153,13 @@ covered_files:
   - "tools/gates/workflow-content.test.mjs"
   - "tools/get-tools.sh"
   - "tools/get-tools.test.mjs"
-covered_digest: "v4:sha256:34365a96338fbf748ba019616acd6e417d48101f2397723defdfcdcf144af241"
+covered_digest: "v4:sha256:22bf931a40db721347dcb5d3f16f2fb1e54845b2fdf87b95b44efd9334b6c97e"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed
-  previous_score: 7/8
-  gaps_closed:
-    - "Success criterion 5: the threat model is approved (D-460, D-464, D-468)"
+  previous_status: passed
+  previous_score: 8/8
+  gaps_closed: []
   gaps_remaining: []
   regressions: []
 deferred:
@@ -182,13 +181,35 @@ coincidental_reliance_items:
 # Phase 4: Roles data, audit writer and email. Verification report
 
 **Phase Goal:** The three things that sign-in depends on are in place: roles stored as data, a safe record of changes, and email that is ready to send.
-**Verified:** 2026-12-31T11:04:56-06:00
+**Verified:** 2026-12-31T19:23:49-06:00
 **Status:** passed
-**Re-verification:** Yes, the last step, after the owner answered.
+**Re-verification:** Yes. A test file changed after the last report, so the report was out of date.
 
 ## Short answer
 
-The phase goal is achieved. All 8 truths are verified. No gap and no open human item is left.
+The phase goal is achieved. All 8 truths are verified at commit `10b75c1`. No gap and no open human item is left.
+
+**One warning about delivery, not about the goal:** the last `ci` run on `main` failed, on one server test. The fix for that test is on this branch. It has not run in CI yet.
+
+## What changed since the last check
+
+- Phase 4 was merged into `main` as `feca821` (PR 26).
+- From the commit of the last report (`12f3b83`) to `10b75c1`, three files changed: `04-VALIDATION.md`, `MailpitTests.cs` and `LogSafetyTests.cs`. No app code, tool, workflow, package or ban list changed.
+- `LogSafetyTests.cs` has two new tests. `MailpitTests.cs` has one changed check.
+
+### The failed CI run and the changed check
+
+The `ci` run on `main` had 1304 of 1305 server tests passing. The failed test was `AServerThatNeverAnswersIsGivenUpAfterEightSecondsAndTheConnectionIsClosed`. It looked for the name `TaskCanceledException` in the log and did not find it. The CI log is cut, so it does not show which name was there.
+
+The check now accepts `TaskCanceledException` or `OperationCanceledException`, and only in the `ErrorType` field. Both names mean that the send was cut off. **Verdict: the check is not too weak.**
+
+| Question | Evidence |
+|---|---|
+| Does the second name really happen? | Yes. A throwaway probe ran the same case 500 times. The log had `TaskCanceledException` 499 times and `OperationCanceledException` once. |
+| Is the result the same with both names? | Yes. In all 500 runs the email was waiting with one try counted, and the connection was closed. |
+| Does the test still fail when the app is wrong? | Yes. With the eight second limit taken out of a throwaway copy, this test failed on the changed check. |
+
+That the CI failure had this same cause is very likely, but not proved, because the CI log is cut.
 
 ## Goal Achievement
 
@@ -196,33 +217,16 @@ The phase goal is achieved. All 8 truths are verified. No gap and no open human 
 
 | # | Truth | Status | Evidence |
 |---|---|---|---|
-| 1 | Success criterion 1: the two roles and ten permissions are stored. The IT Admin always has every permission. No code decides access by role name. | VERIFIED | Migration `AddRoles`, `RolePermissions.cs` (reads by id and flag), `BannedSymbols.txt`. `RoleSeedTests`, `RolePermissionsTests`, `BannedSymbolTests` passed again. |
-| 2 | Success criterion 2: a change and its entry are saved together or not at all. Entries and app logs hold no private values. | VERIFIED | `AuditTogetherTests` forces both failures. The writer takes no field value. `SafeSink` cleans every log entry. `LogSafetyTests` passed again. Limits: D-437 and D-451. |
-| 3 | Success criterion 3: every email has a plain-text version, shown with a fake mail server. | VERIFIED | Email code is unchanged since the first check. `MailpitTests` passed again. |
-| 4 | Success criterion 4: a bad mail server does not hold up a request. Tries are limited and logged without private parts. Development and tests send no real email. | VERIFIED | Unchanged. `EmailWorkerTests` and `EmailRetryTests` passed again. |
-| 5 | Success criterion 5: the owner has approved a written threat model for sign-in. | VERIFIED | The approval line reads 2026-12-31 and names D-460, D-464 and D-468. The three rulings are in `PROJECT.md`. The date was added after the earlier checks passed, as D-460 asks. |
-| 6 | The audit check refuses a change without an entry, an entry without a change, a second entry, a wrong field or value, and the unusual ways of saving (D-408, D-439, D-440, D-447, D-452, D-455). | VERIFIED | `AuditCheck.cs`, `BulkCallGuard.cs`. `AuditCheckTests`, `BulkCallGuardTests`, `TrackerWriteTests` passed. |
-| 7 | An entry of an item fits what is saved exactly: name, fields and values (D-457, D-459, D-463, D-467). | VERIFIED | `ReadItems.cs` marks what was read, or added and saved. `AuditCheck.cs` refuses the rest. A removed item keeps its saved name. `AuditReadTests` passed, and so did the probe below. One case waits for Phase 6 by ruling D-462. |
-| 8 | Each waiting email is claimed once, tried a limited number of times, held near the hourly limit, and removed after 30 days (D-410, D-412, D-413, D-414, D-426, D-429, D-436, D-438). | VERIFIED | Unchanged. The claim, retry, ending, limit, worker and clean-up tests passed again. |
+| 1 | Success criterion 1: the two roles and ten permissions are stored. The IT Admin always has every permission. No code decides access by role name. | VERIFIED | Migration `AddRoles`, `RolePermissions.cs` (reads by id and flag), `BannedSymbols.txt`. `RoleSeedTests`, `RolePermissionsTests` and `BannedSymbolTests` passed. With a check by role name put in the copy, `RenamingBothRolesChangesNoPermission` failed. |
+| 2 | Success criterion 2: a change and its entry are saved together or not at all. Entries and app logs hold no private values. | VERIFIED | `AuditTogetherTests` forces two failures on a real database. The writer takes no field value. `SafeSink` cleans every log entry. `LogSafetyTests` and `PrivateTextTests` passed. Limits: D-437 and D-451. |
+| 3 | Success criterion 3: every email has a plain-text version, shown with a fake mail server. | VERIFIED | `MailpitTests`, `EmailSampleTests` and `EmailLayoutTests` passed. |
+| 4 | Success criterion 4: a bad mail server does not hold up a request. Tries are limited and logged without private parts. Development and tests send no real email. | VERIFIED | `EmailWorkerTests`, `EmailRetryTests`, `MailSettingsTests`, `MailStartTests` and `AppFactoryTests` passed. The 500 run probe above shows the cut-off. |
+| 5 | Success criterion 5: the owner has approved a written threat model for sign-in. | VERIFIED | The approval line of `THREAT-MODEL.md` has the date 2026-12-31. D-460, D-464 and D-468 are in `PROJECT.md`. |
+| 6 | The audit check refuses a change without an entry, an entry without a change, a second entry, a wrong field or value, and the unusual ways of saving (D-408, D-439, D-440, D-447, D-452, D-455). | VERIFIED | `AuditCheck.cs` and `BulkCallGuard.cs`, called from both ways to save in `AppDbContext.cs`. `AuditCheckTests`, `BulkCallGuardTests` and `TrackerWriteTests` passed. With the check taken out of the copy, 78 audit tests failed. |
+| 7 | An entry of an item fits what is saved exactly: name, fields and values (D-457, D-459, D-463, D-467). | VERIFIED | `ReadItems.cs` marks what was read, or added and saved. `AuditCheck.cs` refuses the rest. `AuditReadTests` passed. One case waits for Phase 6 by ruling D-462. |
+| 8 | Each waiting email is claimed once, tried a limited number of times, held near the hourly limit, and removed after 30 days (D-410, D-412, D-413, D-414, D-426, D-429, D-436, D-438). | VERIFIED | The claim, retry, ending, limit, worker and clean-up tests passed. With the owner of the claim no longer checked in the copy, four tests failed. |
 
 **Score:** 8/8 truths verified (0 present, behavior-unverified).
-
-### The closed gap, checked again
-
-The same throwaway program as before ran the real audit check from the new build. It opened no database.
-
-| Case | First check | Now |
-|---|---|---|
-| Permissions of an unread role change, entry with another name | accepted | refused: the item must be read before the save |
-| A hand-built copy of a role is renamed and removed | accepted, with a name never saved | refused: not read from the database |
-| A role that was read is renamed and removed in one save | not run | accepted, and the entry keeps the saved name |
-| A hand-built copy of a role is removed (D-459) | not run | refused |
-
-For the third case the program marked the role as read, as a database read does. `AuditReadTests` covers it on a real database.
-
-D-463: `BannedSymbols.txt` lists the calls and types that start or join a transaction. `BannedSymbolTests` fails when a line is missing. The app has no such call.
-
-D-467: two new lines ban the switches for the transaction of a save. A new test in `BannedSymbolTests` passed. A small program outside the repo, built with the same ban list, set both switches. The build stopped with error RS0030 on each.
 
 ### Deferred Items
 
@@ -234,22 +238,36 @@ D-467: two new lines ban the switches for the transaction of a save. A new test 
 
 ### Advisory (New Scope, Unevidenced)
 
-None. The one point of the last check is closed by D-467.
+None.
 
 ### Required Artifacts
 
+The artifact tool passed every planned file but one. For plan 04-04 it reports the `Samples/` path as a folder. The folder is there, with its 12 sample files.
+
 | Area | Status | Details |
 |---|---|---|
-| Roles | Exists, real, registered | Unchanged. Phase 5 and 6 add the callers. |
-| Audit | Exists, real, wired into every save | New `ReadItems.cs`, used by `AppDbContext` and `AuditCheck`. No app code writes an entry yet. |
-| Log cleaner | Exists, real, wired | Unchanged |
-| Email | Exists, real, registered | Unchanged. No email kind has a handler yet, so the running app sends none. This is as planned. |
-| Test inbox | Exists, real | Unchanged |
-| Threat model | Exists, real | Row 51 is "planned" and names D-459, D-462, D-463 and D-467. Approval line dated. |
+| Roles | Exists, real, registered | Phases 5 and 6 add the callers. |
+| Audit | Exists, real, wired into every save | No app code writes an entry yet. |
+| Log cleaner | Exists, real, wired | Every log entry goes through it. |
+| Email | Exists, real, registered | No email kind has a handler yet, so the running app sends none. This is as planned. |
+| Test inbox | Exists, real | CI installs it in the `server` job, which runs on Linux. |
+| Threat model | Exists, real | Approval line dated. |
 
 ### Key Link Verification
 
-All links of the first check still hold. The new link from `AppDbContext` to `ReadItems` is WIRED: it follows each start of tracking and adds new items after a save that worked.
+The link tool passed plans 04-05 and 04-08 only. For the others it looks for a file path as text, and C# code names a type instead. Those links were checked by type name in the code, and they are WIRED.
+
+| From | To | Status |
+|---|---|---|
+| `AppDbContext` | `AuditCheck`, `BulkCallGuard`, `ReadItems` | WIRED |
+| `RolePermissions` | the role tables | WIRED |
+| `AuditWriter`, `AuditActor` | `AuditRules`, and through it `PrivateText` | WIRED |
+| `SafeSink` | `PrivateText` | WIRED |
+| `EmailQueue` | the waiting email table and the wake-up call | WIRED |
+| `EmailWorker` | `EmailSending`, then the settings, the limit and the sender | WIRED |
+| `EmailSetup` | `MailSender` as the sender | WIRED |
+| `EmailTexts`, `EmailLayout`, `EmailLink` | layout, parish details, site address | WIRED |
+| `REQUIREMENTS.md` SEC-02 | `THREAT-MODEL.md` | WIRED |
 
 ### Data-Flow Trace (Level 4)
 
@@ -257,14 +275,19 @@ No screen shows data in this phase.
 
 ### Behavioral Spot-Checks
 
+All of these were run for this report, on the development PC.
+
 | Behavior | Command | Result | Status |
 |---|---|---|---|
-| Audit, roles, sending, log safety, test inbox | `node tools/server-tests.mjs` for 20 classes | 400 of 400 | PASS |
-| Old audit name cases | throwaway program | refused, or the saved name is kept | PASS |
-| Ban list, tracker writes, email samples | `node tools/server-tests.mjs` for 3 classes | 74 of 74 | PASS |
-| Both transaction switches (D-467) | throwaway build with the ban list | 2 errors | PASS |
+| All server tests | `node tools/server-tests.mjs --minimum-expected-tests 1307` | 1307 passed, 0 failed, 0 skipped | PASS |
+| Tool tests of this phase (4 files) | `node --test` | 246 passed, 0 failed, 0 skipped | PASS |
+| Name of a cut-off send, 500 times | throwaway probe | 499 and 1, same result each time | PASS |
+| Log cleaner and time limit broken on purpose | 2 test classes on a throwaway copy | 3 of 66 failed, the three expected ones | PASS |
+| Audit check, role check, TLS rule and claim broken on purpose, in one run | 6 test classes on a throwaway copy | 84 of 175 failed, in all four areas | PASS |
 
-The full runs were not repeated. The coordinating session reported 1305 server, 1766 tool and 821 client tests passed (3 expected failures), and a Release build with no warning. The server number and the Release build are from its run after the last changes. These numbers were not checked again here. Tool files did not change since the first check.
+The copy was outside the repo. No tracked file was changed for a probe.
+
+**Not run for this report:** the client tests, the full set of tool tests, and the Release build. The transaction switch probe (D-467) and the old audit name probe were run by the earlier check, not again. Their code has not changed since.
 
 ### Probe Execution
 
@@ -281,18 +304,33 @@ All 12 ids appear in the plan headers and in `REQUIREMENTS.md`. None is left wit
 | AUDIT-03 | 04-06 | SATISFIED | A short private value typed into a name stays (D-451). |
 | AUDIT-04 | 04-10 | SATISFIED | Truths 2, 6 and 7 |
 | MAIL-03, MAIL-04, MAIL-05 | 04-04 to 04-15 | SATISFIED | Truths 3, 4 and 8 |
-| SEC-02 | 04-14 | SATISFIED, now ticked | The model has ATT&CK and CAPEC ids and is approved with a date. Keeping it up to date goes on in later phases. |
-| SEC-10 | 04-03, 04-11 | SATISFIED, now ticked | Plan 04-15 showed the last proof. D-437 and D-451 are its limits. |
+| SEC-02 | 04-14 | SATISFIED | The model has ATT&CK and CAPEC ids and is approved with a date. Keeping it up to date goes on in later phases. |
+| SEC-10 | 04-03, 04-11 | SATISFIED | Truths 2 and 4. D-437 and D-451 are its limits. |
+
+### Decision Coverage
+
+The decision tool found 28 of 28 decisions of `04-CONTEXT.md` honored. This check does not block.
+
+### Test Quality Audit
+
+| Question | Result |
+|---|---|
+| Tests switched off | None among the tests of this phase. The run skipped 0. Two tests elsewhere skip only on systems other than Windows. |
+| Tests that prove themselves | The email samples are compared with saved files. The owner looked at those samples (D-450). |
+| Strength of the checks | Seven deliberate breaks in a throwaway copy each made the fitting tests fail. |
+| The two new log tests | Each failed when its part of `SafeSink` was taken out, and passed with it. |
+| The changed check | Not too weak. See above. |
 
 ### Later steps, not gaps
 
-- **CI.** Nothing was pushed, so CI has not run. By D-461 the push comes after this check. The test inbox has never been installed on Linux.
-- **Private advisory.** Ruling D-465 and the backlog record that it exists as a draft. This check did not look at GitHub.
+- **CI.** `main` is red on `ci` (run 53063369254) until the test fix reaches it. `package` was skipped in that run, so `main` has no deploy package from it. `codeql` and `hygiene` passed. No run exists yet for `10b75c1`.
+- **Threat model text.** Three lines in `THREAT-MODEL.md` are out of date: that it is a draft until the date is there, that 1305 server tests passed, and that the tests have not run in CI. The approval itself is not affected.
+- **Private advisory.** Ruling D-465 records it. This check did not look at it.
 - **Real email.** No email has gone to a real mail server. That is planned for Phase 6.
 
 ### Judgment rules ("MUST NOT")
 
-The plans have 51 such rules. 16 rest on a test, and each has one. 35 rest on judgment. **The verifier judged these by reading. The owner agrees with the verdict (D-466).**
+The plans have 51 such rules. 16 rest on a test, and each has one. 35 rest on judgment. **The earlier check judged these by reading. The owner agreed with the verdict (D-466).** No app code has changed since, so the verdicts are carried over.
 
 | Plan | Rules | Verifier's verdict |
 |---|---|---|
@@ -310,7 +348,7 @@ The plans have 51 such rules. 16 rest on a test, and each has one. 35 rest on ju
 
 ### Anti-Patterns Found
 
-No TBD, FIXME, XXX, TODO, em dash or en dash was added by the new commits. The old comment "A draft for the owner" in `EmailTexts.cs` is gone.
+No TBD, FIXME, XXX or TODO was found in the code files this phase changed. No em dash or en dash was found in them.
 
 | File | Pattern | Severity | Impact |
 |---|---|---|---|
@@ -326,7 +364,7 @@ None. The checks that needed the owner are closed by these rulings in `PROJECT.m
 | The owner looks at the six emails | planned check in plan 04-04 | D-450 |
 | The owner approves the threat model | planned check in plan 04-14 | D-460, D-464, D-468 |
 | The owner picks the mail package version | checkpoint in plan 04-15 | D-431 |
-| The owner judges the 35 rules that no test can prove | this check | D-466 |
+| The owner judges the 35 rules that no test can prove | earlier check | D-466 |
 
 ### Gaps Summary
 
@@ -334,5 +372,5 @@ No gaps.
 
 ---
 
-_Verified: 2026-12-31T11:04:56-06:00_
+_Verified: 2026-12-31T19:23:49-06:00_
 _Verifier: Claude (gsd-verifier)_
